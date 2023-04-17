@@ -5,6 +5,7 @@ import {
   AtomText,
   AtomWrapper,
 } from "lucy-nxtjs";
+import { useRouter } from "next/router";
 import { FC, ReactNode } from "react";
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 };
 
 const LoginPage: FC<Props> = (props) => {
+  const router = useRouter();
   return (
     <AtomWrapper
       customCSS={(css) => css`
@@ -39,7 +41,7 @@ const LoginPage: FC<Props> = (props) => {
             src="https://res.cloudinary.com/whil/image/upload/v1681690426/app/harmony/SVGNORMALIZE_xjjlpj.svg"
           />
           <AtomText fontSize="29px" fontWeight="bold">
-            Harmony
+            Harmony - Login
           </AtomText>
           <AtomText fontSize="17px">
             Design your dream website with ease.
@@ -90,6 +92,15 @@ const LoginPage: FC<Props> = (props) => {
           >
             Login
           </AtomButton>
+          <AtomText
+            width="100%"
+            textAlign="center"
+            cursor="pointer"
+            onClick={() => router.push("/register")}
+            textDecoration="underline"
+          >
+            Do you not have an account?
+          </AtomText>
         </AtomWrapper>
       </AtomWrapper>
       <AtomWrapper
