@@ -9,6 +9,7 @@ const boxElementProgress = (
 ): IElement => {
   const stage = event?.target?.getStage?.() as Konva.Stage;
   const { x, y } = getRelativePointerPosition(stage);
+
   return {
     ...(element ?? {}),
     width: x - element?.x,
