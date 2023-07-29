@@ -17,12 +17,12 @@ const boxElementStart = (
     y,
     pageId,
     parentId: "DEFAULT",
+    isBlocked: false,
     tool: "BOX",
     visible: true,
     rotate: 0,
     height: 100,
     width: 100,
-    zIndex: count + 1,
     view_position: count + 1,
     style: {
       stroke: "#000000",

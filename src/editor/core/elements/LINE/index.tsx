@@ -21,6 +21,7 @@ const AtomEditorElementBox = (item: IFCElement) => {
   return (
     <>
       <Rect
+        {...item}
         id={item?.id}
         x={item?.x}
         y={item?.y}
