@@ -11,8 +11,8 @@ type Props = {
 
 const PagesComponent: FC<Props> = () => {
   const { pages, hnadleSelectPage, page, handleAddPage } = usePages();
-
   const { handleEmptyElement } = useElement();
+
   return (
     <AtomWrapper
       width="100%"
@@ -44,7 +44,7 @@ const PagesComponent: FC<Props> = () => {
       </AtomWrapper>
       <AtomWrapper
         customCSS={(css) => css`
-          height: 15rem;
+          height: 9rem;
           overflow: hidden;
           overflow-x: hidden;
 
