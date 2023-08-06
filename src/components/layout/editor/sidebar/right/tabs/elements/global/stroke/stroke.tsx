@@ -1,5 +1,6 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import { IParamsElement } from "@/editor/core/elements/type";
-import { useElement } from "@/editor/core/hooks";
+import { useElement, useTool } from "@/editor/core/hooks";
 import useElements from "@/editor/core/hooks/elements/hook";
 import useGroups from "@/editor/core/hooks/groups/hook";
 import useSelect from "@/editor/core/hooks/select";
@@ -12,6 +13,7 @@ const SidebarStrokeFC: FC = () => {
   const { SelectedChangeElement, handleSelectedChangeElement } = useSelect();
   const { handleSetElement } = useElement();
   const { handleSetElements } = useElements();
+  const { setTool } = useTool();
   const { handleAddGroup } = useGroups();
   const { style } = SelectedChangeElement;
 
@@ -110,7 +112,11 @@ const SidebarStrokeFC: FC = () => {
               readonly
               type="text"
               value={`#${style?.stroke?.replace(/#/, "")}`}
+              onClick={() => {
+                setTool("WRITING");
+              }}
               onChange={(event) => {
+                setTool("WRITING");
                 handle({
                   style: {
                     ...SelectedChangeElement.style,
@@ -138,7 +144,11 @@ const SidebarStrokeFC: FC = () => {
           <AtomInput
             type="number"
             value={SelectedChangeElement?.style?.strokeWidth}
+            onClick={() => {
+              setTool("WRITING");
+            }}
             onChange={(event) => {
+              setTool("WRITING");
               handle({
                 style: {
                   ...SelectedChangeElement.style,
