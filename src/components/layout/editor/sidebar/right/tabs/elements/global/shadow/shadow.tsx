@@ -47,7 +47,7 @@ const SidebarShadowFC: FC = () => {
         `}
       >
         <AtomText color="white" fontWeight={"bold"}>
-          Stroke
+          Shadow
         </AtomText>
       </AtomWrapper>
       <AtomWrapper
@@ -74,7 +74,7 @@ const SidebarShadowFC: FC = () => {
             <AtomWrapper alignItems="center">
               <AtomInput
                 type="color"
-                id="StrokeColor"
+                id="shadowColor"
                 customCSS={(css) => css`
                   background-color: blue;
                   margin: 0%;
@@ -91,16 +91,16 @@ const SidebarShadowFC: FC = () => {
                   handle({
                     style: {
                       ...SelectedChangeElement.style,
-                      stroke: event.target.value,
+                      shadowColor: event.target.value,
                     },
                   })
                 }
               />
               <AtomText
                 as={"label"}
-                htmlFor="StrokeColor"
+                htmlFor="shadowColor"
                 customCSS={(css) => css`
-                  background-color: ${style?.stroke};
+                  background-color: ${style?.shadowColor};
                   border: 1px solid white;
                   height: 1.7rem;
                   border-radius: 0.4rem;
@@ -111,7 +111,7 @@ const SidebarShadowFC: FC = () => {
             <AtomInput
               readonly
               type="text"
-              value={`#${style?.stroke?.replace(/#/, "")}`}
+              value={`#${style?.shadowColor?.replace(/#/, "")}`}
               onClick={() => {
                 setTool("WRITING");
               }}
@@ -120,7 +120,7 @@ const SidebarShadowFC: FC = () => {
                 handle({
                   style: {
                     ...SelectedChangeElement.style,
-                    stroke: event.target.value,
+                    shadowColor: event.target.value,
                   },
                 });
               }}
@@ -139,11 +139,11 @@ const SidebarShadowFC: FC = () => {
         </AtomWrapper>
         <AtomWrapper gap="0.4em" gridColumn="2" gridRow="1" alignItems="center">
           <AtomText color="white" width="1.5em">
-            w
+            bl
           </AtomText>
           <AtomInput
             type="number"
-            value={SelectedChangeElement?.style?.strokeWidth}
+            value={SelectedChangeElement?.style?.shadowBlur}
             onClick={() => {
               setTool("WRITING");
             }}
@@ -152,7 +152,87 @@ const SidebarShadowFC: FC = () => {
               handle({
                 style: {
                   ...SelectedChangeElement.style,
-                  strokeWidth: Number(event.target.value),
+                  shadowBlur: Number(event.target.value),
+                },
+              });
+            }}
+            customCSS={(css) => css`
+              padding: 0.2em;
+              color: white;
+              width: 100%;
+              border: 1px solid ${themeColors.dark};
+              &:hover {
+                border: 1px solid ${themeColors.white};
+              }
+              background-color: ${themeColors.dark};
+            `}
+          />
+        </AtomWrapper>
+      </AtomWrapper>
+      <AtomWrapper
+        padding="0.5em 0.7em"
+        customCSS={(css) => css`
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          grid-template-rows: 1fr !important;
+          gap: 1em;
+        `}
+      >
+        <AtomWrapper gap="0.4em" gridColumn="1" gridRow="1">
+          <AtomText color="white" width="1.5em">
+            x
+          </AtomText>
+          <AtomInput
+            readonly
+            type="number"
+            value={SelectedChangeElement.style?.shadowOffset?.x}
+            onClick={() => {
+              setTool("WRITING");
+            }}
+            onChange={(event) => {
+              setTool("WRITING");
+              handle({
+                style: {
+                  ...SelectedChangeElement.style,
+                  shadowOffset: {
+                    ...SelectedChangeElement.style?.shadowOffset,
+                    x: Number(event.target.value),
+                  },
+                },
+              });
+            }}
+            customCSS={(css) => css`
+              padding: 0.2em;
+              color: white;
+              width: 100%;
+              border: 1px solid ${themeColors.dark};
+              &:hover {
+                border: 1px solid ${themeColors.white};
+              }
+              background-color: ${themeColors.dark};
+            `}
+          />
+        </AtomWrapper>
+        <AtomWrapper gap="0.4em" gridColumn="2" gridRow="1">
+          <AtomText color="white" width="1.5em">
+            y
+          </AtomText>
+          <AtomInput
+            type="number"
+            value={SelectedChangeElement.style?.shadowOffset?.y}
+            onClick={() => {
+              setTool("WRITING");
+            }}
+            onChange={(event) => {
+              setTool("WRITING");
+              handle({
+                style: {
+                  ...SelectedChangeElement.style,
+                  shadowOffset: {
+                    ...SelectedChangeElement.style?.shadowOffset,
+                    y: Number(event.target.value),
+                  },
                 },
               });
             }}
