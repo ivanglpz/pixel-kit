@@ -61,7 +61,7 @@ function computeStageTransform(shape: IShape | null) {
   };
 }
 
-export const ExportStage = () => {
+export const ExportShape = () => {
   const { config } = useConfiguration();
   const shape = useAtomValue(SHAPE_SELECTED_ATOM);
   const [loading, setLoading] = useState(false);
@@ -255,7 +255,7 @@ export const ExportStage = () => {
         Export
       </p>
       <StageContainer
-        id="preview-stage"
+        id="preview-shape"
         ref={stageRef}
         width={stageWidth}
         height={stageHeight}
