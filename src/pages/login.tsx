@@ -1,25 +1,64 @@
-import { useState } from "react";
+import { loginUser } from "@/services/users";
+import { useMutation } from "@tanstack/react-query";
+import { AxiosError } from "axios";
+import { useFormik } from "formik";
+import Cookies from "js-cookie";
+import { useRouter } from "next/router";
+import { toast } from "sonner";
+import * as Yup from "yup";
+const validationSchema = Yup.object({
+  email: Yup.string()
+    .email("This email is not valid")
+    .required("Email is required"),
+  password: Yup.string().required("Password is required"),
+});
 
 const LoginPage = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const router = useRouter();
+  const mutation = useMutation({
+    mutationFn: loginUser,
+    onSuccess: (e) => {
+      Cookies.set("accessToken", e?.data?.token); // Expira en 7 días
 
-  const signUp = async () => {};
+      router.push("/");
+    },
+    onError: (error) => {
+      if (error instanceof AxiosError) {
+        toast.error("Uh oh! Something went wrong.", {
+          description: error?.response?.data?.error,
+        });
+      }
+    },
+  });
+  const formik = useFormik({
+    initialValues: {
+      password: "",
+      email: "",
+    },
+    validationSchema: validationSchema,
+    onSubmit: (values) => {
+      mutation.mutate(values);
+    },
+  });
 
   return (
     <div>
       <p>LoginPage</p>
       <input
-        type="text"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        type="email"
+        name="email"
+        id="email"
+        value={formik.values.email}
+        onChange={formik.handleChange}
       />
       <input
-        type="text"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        type="password"
+        name="password"
+        id="password"
+        value={formik.values.password}
+        onChange={formik.handleChange}
       />
-      <button onClick={signUp}>click</button>
+      <button onClick={() => formik.submitForm()}>click</button>
     </div>
   );
 };
