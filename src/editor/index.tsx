@@ -70,7 +70,7 @@ const PixelEditor = () => {
         }
       >
         <Autosave />
-        <ThumbnailSync />
+        <ThumbnailSync key={projectId} />
         <div className="grid grid-cols-[240px_1fr_240px] bg-black w-full overflow-hidden relative h-full">
           <SidebarLeft />
           <section className="grid grid-cols-[auto_1fr] relative overflow-hidden">
