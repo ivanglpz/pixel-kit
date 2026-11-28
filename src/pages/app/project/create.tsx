@@ -4,7 +4,6 @@ import { ADD_TAB_ATOM } from "@/editor/states/tabs";
 import { NextPageWithLayout } from "@/pages/_app";
 import { fetchListOrgs } from "@/services/organizations";
 import { createProject } from "@/services/projects";
-import { css } from "@stylespixelkit/css";
 import { useMutation } from "@tanstack/react-query";
 import { useSetAtom } from "jotai";
 import { FileQuestion, LayoutDashboard } from "lucide-react";
@@ -59,30 +58,9 @@ const ProjectCreate: NextPageWithLayout = () => {
   }, []);
 
   return (
-    <section
-      className={css({
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        height: "100%",
-        justifyContent: "center",
-      })}
-    >
-      <div
-        className={css({
-          display: "flex",
-          flexDirection: "column",
-          gap: "lg",
-        })}
-      >
-        <header
-          className={css({
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            gap: "lg",
-          })}
-        >
+    <section className="flex flex-col items-center h-full justify-center">
+      <div className="flex flex-col gap-3">
+        <header className="flex flex-row items-center gap-3">
           <p>Create file in:</p>
           <Input.Container>
             <Input.Select
@@ -102,13 +80,7 @@ const ProjectCreate: NextPageWithLayout = () => {
             ></Input.Select>
           </Input.Container>
         </header>
-        <div
-          className={css({
-            display: "flex",
-            flexDirection: "row",
-            gap: "lg",
-          })}
-        >
+        <div className="flex flex-row gap-3">
           {Array.from({
             length: 5,
           }).map((e, index) => {
@@ -116,37 +88,12 @@ const ProjectCreate: NextPageWithLayout = () => {
               return (
                 <div
                   key={`static-${index}`}
-                  className={css({
-                    padding: "lg",
-                    display: "flex",
-                    flexDirection: "column",
-                    width: 100,
-                    height: 100,
-                    justifyContent: "flex-end",
-                    borderColor: "gray.150",
-                    borderWidth: 1,
-                    color: "black",
-                    _dark: { color: "white", borderColor: "gray.700" },
-                    borderRadius: "lg",
-                    opacity: 0.6,
-                  })}
+                  className="p-3 flex flex-col w-25 h-25 justify-end border-gray-150 border text-black dark:text-white dark:border-gray-700 rounded-[8px] opacity-60"
                 >
                   <FileQuestion size={20} />
 
-                  <div
-                    className={css({
-                      display: "flex",
-                      flexDirection: "row",
-                    })}
-                  >
-                    <p
-                      className={css({
-                        fontWeight: "bold",
-                        width: "auto",
-                      })}
-                    >
-                      ?????
-                    </p>
+                  <div className="flex flex-row">
+                    <p className="font-bold w-auto">?????</p>
                   </div>
                 </div>
               );
@@ -154,23 +101,7 @@ const ProjectCreate: NextPageWithLayout = () => {
             return (
               <button
                 key={`options-create-${index}`}
-                className={css({
-                  padding: "lg",
-                  display: "flex",
-                  flexDirection: "column",
-                  width: 100,
-                  height: 100,
-                  justifyContent: "flex-end",
-                  borderColor: "gray.150",
-                  borderWidth: 1,
-                  color: "black",
-                  _dark: { color: "white", borderColor: "gray.700" },
-                  borderRadius: "lg",
-                  cursor: "pointer",
-                  _hover: {
-                    backgroundColor: "primary",
-                  },
-                })}
+                className="p-3 flex flex-col w-25 h-25 justify-end border-gray-150 border text-black dark:text-white dark:border-gray-700 rounded-[8px] cursor-pointer hover:bg-brand"
                 onClick={() => {
                   mutateNewProject.mutate({
                     name: "Untitled",
@@ -179,20 +110,8 @@ const ProjectCreate: NextPageWithLayout = () => {
               >
                 <LayoutDashboard size={20} />
 
-                <div
-                  className={css({
-                    display: "flex",
-                    flexDirection: "row",
-                  })}
-                >
-                  <p
-                    className={css({
-                      fontWeight: "bold",
-                      width: "auto",
-                    })}
-                  >
-                    Design
-                  </p>
+                <div className="flex flex-row">
+                  <p className="font-bold w-auto">Design</p>
                 </div>
               </button>
             );

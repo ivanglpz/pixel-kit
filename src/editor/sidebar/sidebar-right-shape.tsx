@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
-/* eslint-disable jsx-a11y/alt-text */
+ 
 import { IPhoto } from "@/db/schemas/types";
+import { cn } from "@/lib/utils";
 import {
   SHAPE_SELECTED_ATOM,
   SHAPE_UPDATE_BATCH_ATOM,
@@ -9,7 +10,6 @@ import {
   type UpdatableKeys,
 } from "@/editor/states/shape";
 import { deleteManyPhotos, fetchListPhotosProject } from "@/services/photos";
-import { css } from "@stylespixelkit/css";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PrimitiveAtom, useAtomValue, useSetAtom } from "jotai";
 import { LineCap, LineJoin } from "konva/lib/Shape";
@@ -90,77 +90,21 @@ export const calculateScale = (
 };
 
 export const commonStyles = {
-  container: css({
-    display: "flex",
-    flexDirection: "column",
-    gap: "md",
-  }),
-  sectionTitle: css({
-    fontWeight: "bold",
-    fontSize: "sm",
-  }),
-  labelText: css({
-    color: "text",
-    fontWeight: "600",
-    fontSize: "x-small",
-    height: "15px",
-  }),
-  twoColumnGrid: css({
-    display: "grid",
-    gridTemplateColumns: "2",
-    gap: "md",
-  }),
-  two2ColumnGrid: css({
-    display: "grid",
-    gridTemplateColumns: "1fr 35px",
-    gap: "md",
-  }),
-  threeColumnGrid: css({
-    display: "grid",
-    gridTemplateColumns: "1fr 33.5px 33.5px",
-    alignItems: "end",
-    gap: "md",
-  }),
-  fourColumnGrid: css({
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr 1fr 1fr",
-    gap: "md",
-  }),
-  iconButton: css({
-    backgroundColor: "transparent",
-    border: "none",
-    cursor: "pointer",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    height: "29px",
-  }),
-  addButton: css({
-    border: "none",
-    padding: "sm",
-    cursor: "pointer",
-    borderRadius: "md",
-  }),
-  sectionHeader: css({
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  }),
+  container: "flex flex-col gap-1.5",
+  sectionTitle: "font-bold text-[length:small]",
+  labelText: "text-text font-semibold text-[length:x-small] h-[15px]",
+  twoColumnGrid: "grid grid-cols-2 gap-1.5",
+  two2ColumnGrid: "grid grid-cols-[1fr_35px] gap-1.5",
+  threeColumnGrid: "grid grid-cols-[1fr_33.5px_33.5px] items-end gap-1.5",
+  fourColumnGrid: "grid grid-cols-[1fr_1fr_1fr_1fr] gap-1.5",
+  iconButton:
+    "bg-transparent border-none cursor-pointer flex items-center justify-center h-[29px]",
+  addButton: "border-none p-1 cursor-pointer rounded-[6px]",
+  sectionHeader: "flex flex-row justify-between items-center",
 };
 
 const Separator = () => (
-  <div
-    className={css({
-      height: 1,
-      width: "100%",
-      _dark: {
-        backgroundColor: "gray.700",
-      },
-
-      backgroundColor: "gray.150",
-    })}
-  />
+  <div className="h-px w-full dark:bg-gray-700 bg-gray-150" />
 );
 
 interface LayoutGridProps {
@@ -235,24 +179,7 @@ const LayoutGrid: React.FC<LayoutGridProps> = ({ shape }) => {
   };
 
   return (
-    <div
-      className={css({
-        display: "grid",
-        gridTemplateColumns: "repeat(3, 1fr)",
-        gridTemplateRows: "repeat(3, 1fr)",
-        gap: "sm",
-        aspectRatio: "1",
-        border: "1px solid",
-        borderRadius: "md",
-        padding: "md",
-        _dark: {
-          borderColor: "gray.700",
-          backgroundColor: "gray.800",
-        },
-        backgroundColor: "gray.100",
-        borderColor: "gray.200",
-      })}
-    >
+    <div className="grid grid-cols-[repeat(3,_1fr)] grid-rows-[repeat(3,_1fr)] gap-1 aspect-square border border-solid rounded-[6px] p-1.5 dark:border-gray-700 dark:bg-gray-800 bg-gray-100 border-gray-200">
       {Array.from({ length: 9 }, (_, index) => {
         const row = Math.floor(index / 3);
         const col = index % 3;
@@ -261,19 +188,7 @@ const LayoutGrid: React.FC<LayoutGridProps> = ({ shape }) => {
             key={`grid-${row}-${col}`}
             onClick={() => handleGridClick(row, col)}
             onDoubleClick={() => handleGridDoubleClick(row, col)}
-            className={css({
-              borderRadius: "4",
-              border: "1px solid",
-              cursor: "pointer",
-              aspectRatio: "1",
-              transition: "all 0.2s ease",
-              _dark: {
-                borderColor: "gray.600",
-                backgroundColor: "gray.800",
-              },
-              backgroundColor: "gray.100",
-              borderColor: "gray.200",
-            })}
+            className="rounded-[4px] border border-solid cursor-pointer aspect-square [transition:all_0.2s_ease] dark:border-gray-600 dark:bg-gray-800 bg-gray-100 border-gray-200"
             style={{
               backgroundColor: getSquareColor(row, col),
             }}
@@ -293,15 +208,7 @@ export const SectionHeader = ({
 }) => (
   <div className={commonStyles.sectionHeader}>
     <p className={commonStyles.sectionTitle}>{title}</p>
-    <div
-      className={css({
-        display: "flex",
-        flexDir: "row",
-        gap: "md",
-      })}
-    >
-      {children}
-    </div>
+    <div className="flex flex-row gap-1.5">{children}</div>
   </div>
 );
 
@@ -479,17 +386,7 @@ const ShapeAtomButton = ({ atomo, type, iconType }: ShapeAtomButtonProps) => {
       onClick={() => {
         spHook(type, !value);
       }}
-      className={css({
-        cursor: "pointer",
-        width: 30,
-        height: 30,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: "1px",
-        borderStyle: "solid",
-        borderRadius: "md",
-      })}
+      className="cursor-pointer w-7.5 h-7.5 flex items-center justify-center border border-solid rounded-[6px]"
       style={{
         backgroundColor: value
           ? constants.theme.colors.background
@@ -534,17 +431,7 @@ const ShapeAtomButtonFlex = ({
       onClick={() => {
         spHook(type, direction);
       }}
-      className={css({
-        cursor: "pointer",
-        width: 30,
-        height: 30,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: "1px",
-        borderStyle: "solid",
-        borderRadius: "md",
-      })}
+      className="cursor-pointer w-7.5 h-7.5 flex items-center justify-center border border-solid rounded-[6px]"
       style={{
         backgroundColor: isValid
           ? constants.theme.colors.background
@@ -585,17 +472,7 @@ const ShapeAtomButtonFlexWrap = ({
       onClick={() => {
         spHook("flexWrap", value === "wrap" ? "nowrap" : "wrap");
       }}
-      className={css({
-        cursor: "pointer",
-        width: 30,
-        height: 30,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: "1px",
-        borderStyle: "solid",
-        borderRadius: "md",
-      })}
+      className="cursor-pointer w-7.5 h-7.5 flex items-center justify-center border border-solid rounded-[6px]"
       style={{
         backgroundColor: isValid
           ? constants.theme.colors.background
@@ -642,17 +519,7 @@ export const ShapeAtomButtonStroke = ({
           { type: "lineCap", value: values[1] },
         ]);
       }}
-      className={css({
-        cursor: "pointer",
-        width: 30,
-        height: 30,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: "1px",
-        borderStyle: "solid",
-        borderRadius: "md",
-      })}
+      className="cursor-pointer w-7.5 h-7.5 flex items-center justify-center border border-solid rounded-[6px]"
       style={{
         backgroundColor: isValid
           ? constants.theme.colors.background
@@ -691,14 +558,7 @@ const ShapePaddings = ({ shape }: ShapeIsAllPaddingProps) => {
 
   if (!isAllPadding) return null;
   return (
-    <div
-      className={css({
-        display: "grid",
-        flexDirection: "column",
-        gap: "md",
-        gridTemplateColumns: "2",
-      })}
-    >
+    <div className="grid flex-col gap-1.5 grid-cols-2">
       {paddings.map((e) => {
         return (
           <Input.Container key={`padding-${e}`}>
@@ -971,23 +831,11 @@ export const LayoutShapeConfig = () => {
   if (shape === null) return null;
 
   return (
-    <div
-      className={`${css({
-        display: "flex",
-        flexDirection: "column",
-        gap: "lg",
-      })} scrollbar_container`}
-    >
+    <div className="flex flex-col gap-3 scrollbar_container">
       <Dialog.Provider visible={showIcons} onClose={() => setshowIcons(false)}>
         <Dialog.Container fullWidth fullHeight>
           <Dialog.Header>
-            <p
-              className={css({
-                fontWeight: "bold",
-              })}
-            >
-              Lucide Icons
-            </p>
+            <p className="font-bold">Lucide Icons</p>
             <Dialog.Close onClose={() => setshowIcons(false)} />
           </Dialog.Header>
           <ListIcons
@@ -1009,13 +857,7 @@ export const LayoutShapeConfig = () => {
         <Dialog.Area>
           <section className="flex flex-col p-4 w-full max-w-[540px] h-[520px] rounded-lg bg-neutral-100 dark:bg-neutral-800">
             <Dialog.Header>
-              <p
-                className={css({
-                  fontWeight: "bold",
-                })}
-              >
-                Images
-              </p>
+              <p className="font-bold">Images</p>
               <Dialog.Close
                 onClose={() => {
                   if (isImageUploadBusy) return;
@@ -1031,14 +873,7 @@ export const LayoutShapeConfig = () => {
               <Dialog.Area>
                 <section className="flex flex-col p-4 w-[22dvw] h-[22dvh] rounded-lg bg-neutral-100 dark:bg-neutral-800">
                   <Dialog.Header>
-                    <p
-                      className={css({
-                        fontWeight: "bold",
-                        paddingBottom: "lg",
-                      })}
-                    >
-                      Delete images
-                    </p>
+                    <p className="font-bold pb-3">Delete images</p>
                     <Dialog.Close onClose={() => setDialogDelete(false)} />
                   </Dialog.Header>
                   <section className="h-full w-full flex-1">
@@ -1066,15 +901,7 @@ export const LayoutShapeConfig = () => {
                 </section>
               </Dialog.Area>
             </Dialog.Provider>
-            <section
-              className={css({
-                display: "flex",
-                flexDirection: "column",
-                gap: "lg",
-                flex: 1, // este section ocupa todo el alto
-                minHeight: 0, // clave: evita que el flex se rompa
-              })}
-            >
+            <section className="flex flex-col gap-3 flex-1 min-h-0">
               <input
                 id="file-upload"
                 ref={inputRef}
@@ -1093,28 +920,16 @@ export const LayoutShapeConfig = () => {
                     <button
                       key={photo._id}
                       onClick={() => togglePhotoSelection(photo)}
-                      className={css({
-                        borderWidth: 2,
-                        borderRadius: "lg",
-                        borderColor: selected ? "primary" : "gray.150",
-                        backgroundColor: selected ? "gray.100" : "gray.50",
-                        cursor: "pointer",
-                        display: "flex",
-                        flexDirection: "column",
-                        width: "120px",
-                        height: "120px",
-                      })}
+                      className={cn(
+                        "border-2 rounded-[8px] cursor-pointer flex flex-col w-30 h-30",
+                        selected ? "border-brand" : "border-gray-150",
+                        selected ? "bg-gray-100" : "bg-gray-50",
+                      )}
                     >
                       <img
                         src={photo.url}
                         alt="preview"
-                        className={css({
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          borderRadius: "lg",
-                          userSelect: "none",
-                        })}
+                        className="w-full h-full object-cover rounded-[8px] select-none"
                       />
                     </button>
                   );
@@ -1206,14 +1021,7 @@ export const LayoutShapeConfig = () => {
       {/* SHAPE PROPS FIELDS */}
 
       <section className={commonStyles.container}>
-        <div
-          className={css({
-            display: "flex",
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-          })}
-        >
+        <div className="flex flex-row justify-between items-center">
           <p
             className={commonStyles.sectionTitle}
           >{`[${count}] Shap${count > 1 ? "es" : "e"} `}</p>
@@ -1223,14 +1031,7 @@ export const LayoutShapeConfig = () => {
           <Input.Container>
             <Input.Grid>
               <Input.IconContainer>
-                <p
-                  className={css({
-                    fontWeight: 600,
-                    fontSize: "x-small",
-                  })}
-                >
-                  X
-                </p>
+                <p className="font-semibold text-[length:x-small]">X</p>
               </Input.IconContainer>
               <Input.withPause>
                 <Input.withChange shape={shape} type="x">
@@ -1242,14 +1043,7 @@ export const LayoutShapeConfig = () => {
           <Input.Container>
             <Input.Grid>
               <Input.IconContainer>
-                <p
-                  className={css({
-                    fontWeight: 600,
-                    fontSize: "x-small",
-                  })}
-                >
-                  Y
-                </p>
+                <p className="font-semibold text-[length:x-small]">Y</p>
               </Input.IconContainer>
               <Input.withPause>
                 <Input.withChange shape={shape} type="y">
@@ -1284,14 +1078,7 @@ export const LayoutShapeConfig = () => {
           <Input.Container>
             <Input.Grid>
               <Input.IconContainer>
-                <p
-                  className={css({
-                    fontWeight: 600,
-                    fontSize: "x-small",
-                  })}
-                >
-                  W
-                </p>
+                <p className="font-semibold text-[length:x-small]">W</p>
               </Input.IconContainer>
               <Input.withPause>
                 <Input.withChange shape={shape} type="width">
@@ -1303,14 +1090,7 @@ export const LayoutShapeConfig = () => {
           <Input.Container>
             <Input.Grid>
               <Input.IconContainer>
-                <p
-                  className={css({
-                    fontWeight: 600,
-                    fontSize: "x-small",
-                  })}
-                >
-                  H
-                </p>
+                <p className="font-semibold text-[length:x-small]">H</p>
               </Input.IconContainer>
               <Input.withPause>
                 <Input.withChange shape={shape} type="height">
@@ -1333,29 +1113,11 @@ export const LayoutShapeConfig = () => {
             />
           </SectionHeader>
           <ShapeShowAtomProvider atomo={shape.isLayout} ctx={(e) => !e}>
-            <div
-              className={css({
-                display: "flex",
-                flexDirection: "column",
-                gap: "md",
-              })}
-            >
+            <div className="flex flex-col gap-1.5">
               <div className={commonStyles.twoColumnGrid}>
                 <LayoutGrid shape={shape} />
-                <section
-                  className={css({
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "lg",
-                  })}
-                >
-                  <div
-                    className={css({
-                      display: "flex",
-                      flexDirection: "row",
-                      gap: "sm",
-                    })}
-                  >
+                <section className="flex flex-col gap-3">
+                  <div className="flex flex-row gap-1">
                     <ShapeAtomButtonFlex
                       atomo={shape.flexDirection}
                       iconType="ArrowDown"
@@ -1390,21 +1152,9 @@ export const LayoutShapeConfig = () => {
               </div>
             </div>
             {/* NEW: Padding Section */}
-            <div
-              className={css({
-                display: "flex",
-                flexDir: "column",
-                gap: "md",
-              })}
-            >
+            <div className="flex flex-col gap-1.5">
               <Input.Label text="Padding" />
-              <div
-                className={css({
-                  display: "grid",
-                  gridTemplateColumns: "1fr 30px",
-                  gap: "md",
-                })}
-              >
+              <div className="grid grid-cols-[1fr_30px] gap-1.5">
                 <ShapeIsAllPadding shape={shape} />
                 <ShapeAtomButton
                   atomo={shape.isAllPadding}
@@ -1442,21 +1192,9 @@ export const LayoutShapeConfig = () => {
           atomo={shape.tool}
           ctx={(e) => ["TEXT", "ICON", "DRAW"].includes(e as IShapeTool)}
         >
-          <div
-            className={css({
-              display: "flex",
-              flexDir: "column",
-              gap: "md",
-            })}
-          >
+          <div className="flex flex-col gap-1.5">
             <Input.Label text="Corner Radius" />
-            <div
-              className={css({
-                display: "grid",
-                gridTemplateColumns: "1fr 30px",
-                gap: "md",
-              })}
-            >
+            <div className="grid grid-cols-[1fr_30px] gap-1.5">
               <Input.Container>
                 <Input.Grid>
                   <Input.IconContainer>
@@ -1489,14 +1227,7 @@ export const LayoutShapeConfig = () => {
             atomo={shape.isAllBorderRadius}
             ctx={(value) => !value}
           >
-            <div
-              className={css({
-                display: "grid",
-                flexDirection: "column",
-                gap: "md",
-                gridTemplateColumns: "2",
-              })}
-            >
+            <div className="grid flex-col gap-1.5 grid-cols-2">
               <Input.Container>
                 <Input.Grid>
                   <Input.IconContainer>
@@ -1587,7 +1318,7 @@ export const LayoutShapeConfig = () => {
               </Input.Grid>
             </Input.Container>
           </div>
-          <div className={css({ gridColumn: 2, gridRow: 3 })}>
+          <div className="col-[2] row-[3]">
             <Input.Container>
               <Input.withPause>
                 <Input.withChange shape={shape} type="text">
@@ -1637,14 +1368,7 @@ export const LayoutShapeConfig = () => {
             <Input.Container>
               <Input.Grid>
                 <Input.IconContainer>
-                  <p
-                    className={css({
-                      fontWeight: 600,
-                      fontSize: "x-small",
-                    })}
-                  >
-                    W
-                  </p>
+                  <p className="font-semibold text-[length:x-small]">W</p>
                 </Input.IconContainer>
                 <Input.withPause>
                   <Input.withChange shape={shape} type="strokeWidth">
@@ -1669,13 +1393,7 @@ export const LayoutShapeConfig = () => {
                 </Input.withPause>
               </Input.Grid>
             </Input.Container>
-            <div
-              className={css({
-                alignItems: "flex-end",
-                display: "grid",
-                gridTemplateColumns: "3",
-              })}
-            >
+            <div className="items-end grid grid-cols-3">
               <ShapeAtomButtonStroke
                 values={["round", "round"]}
                 shape={shape}
@@ -1719,25 +1437,11 @@ export const LayoutShapeConfig = () => {
 
       <section className={commonStyles.container}>
         <ShapeInputColor shape={shape} type="shadowColor" />
-        <div
-          className={css({
-            display: "grid",
-            flexDirection: "column",
-            gap: "md",
-            gridTemplateColumns: "2",
-          })}
-        >
+        <div className="grid flex-col gap-1.5 grid-cols-2">
           <Input.Container>
             <Input.Grid>
               <Input.IconContainer>
-                <p
-                  className={css({
-                    fontWeight: 600,
-                    fontSize: "x-small",
-                  })}
-                >
-                  X
-                </p>
+                <p className="font-semibold text-[length:x-small]">X</p>
               </Input.IconContainer>
               <Input.withPause>
                 <Input.withChange shape={shape} type="shadowOffsetX">
@@ -1749,14 +1453,7 @@ export const LayoutShapeConfig = () => {
           <Input.Container>
             <Input.Grid>
               <Input.IconContainer>
-                <p
-                  className={css({
-                    fontWeight: 600,
-                    fontSize: "x-small",
-                  })}
-                >
-                  Y
-                </p>
+                <p className="font-semibold text-[length:x-small]">Y</p>
               </Input.IconContainer>
               <Input.withPause key={"test"}>
                 <Input.withChange shape={shape} type="shadowOffsetY">

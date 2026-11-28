@@ -4,7 +4,6 @@ import { Features } from "@/components/home-features";
 import { Footer } from "@/components/home-footer";
 import { Hero } from "@/components/home-hero";
 import SeoComponent from "@/components/seo";
-import { css } from "@stylespixelkit/css";
 import { NextOnlyPage } from "next";
 
 const PageEditor: NextOnlyPage = () => {
@@ -17,14 +16,7 @@ const PageEditor: NextOnlyPage = () => {
         description="Transform and refine your photos effortlessly with Pixel Kit's Image Editing Mode. Unlock a range of powerful editing tools and elevate your images to the next level. Try it now!"
         url="https://pixel-kit.vercel.app/editor"
       />
-      <section
-        className={css({
-          padding: "lg",
-          gap: "xlg",
-          display: "flex",
-          flexDirection: "column",
-        })}
-      >
+      <section className="p-3 gap-4.5 flex flex-col">
         <Hero />
         <Features />
         <Customization />
