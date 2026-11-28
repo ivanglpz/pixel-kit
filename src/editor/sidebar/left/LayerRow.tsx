@@ -17,7 +17,7 @@ import { useUpdateNode } from "../../bridge/useUpdateNodes";
 import { withStableMemo } from "../../components/withStableMemo";
 import { displayLabel } from "../../core/labels";
 import { LAYER_INDENT_PX } from "../../utils/layer-tree";
-import { InlineNameInput } from "./InlineNameInput";
+import { InlineRenameInput } from "../../components/InlineRenameInput";
 
 interface LayerRowProps {
   nodeId: string;
@@ -161,7 +161,7 @@ export function LayerRow({
           </span>
 
           {isRenaming ? (
-            <InlineNameInput
+            <InlineRenameInput
               label={displayLabel(label)}
               ariaLabel="Layer name"
               onCommit={handleRename}

@@ -1,18 +1,18 @@
 import { useEffect, useRef } from "react";
 
-interface InlineNameInputProps {
+interface InlineRenameInputProps {
   label: string;
   ariaLabel: string;
   onCommit: (label: string) => void;
   onClose: () => void;
 }
 
-export function InlineNameInput({
+export function InlineRenameInput({
   label,
   ariaLabel,
   onCommit,
   onClose,
-}: InlineNameInputProps) {
+}: InlineRenameInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
