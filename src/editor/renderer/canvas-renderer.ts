@@ -1,16 +1,43 @@
 import type { Matrix } from "../core/matrix";
 import type { RenderNode, SceneDiff, TextRenderNode } from "../core/scene";
 import type { Viewport } from "../core/types";
+import { nodeBounds, unionBounds, type Bounds } from "./bounds";
 import type { DrawEnv } from "./draw/env";
 import { drawScene } from "./draw";
 import { loadFonts } from "./fonts";
-import { createImageStore } from "./image-store";
+import { createImageCache } from "./image-cache";
 import type { RasterizeRequest, Renderer, RendererSize } from "./protocol";
+import {
+  buildRenderIndex,
+  queryRenderIndex,
+  type RenderIndex,
+  updateRenderIndex,
+  type VisibleIds,
+} from "./render-index";
+import { createShadowCache, type ShadowCache } from "./shadow-cache";
+import {
+  contextOf,
+  createSurface,
+  surfaceToBlob,
+  type Surface,
+  type SurfaceContext,
+} from "./surface";
 import type { TextLine } from "./text-layout";
+import { createTileStore, type Tile } from "./tile-store";
+import {
+  TILE_SIZE,
+  tierFor,
+  tileBaseMatrix,
+  tileDeviceRect,
+  tileWorldBounds,
+  visibleTiles,
+  type TileCoord,
+} from "./tiles";
 
 export interface CanvasRenderer extends Renderer {
   readonly resize: (size: RendererSize) => void;
   readonly registerIcon: (source: string, bitmap: ImageBitmap | null) => void;
+  readonly releaseIcons: (sources: readonly string[]) => void;
   readonly dispose: () => void;
 }
 
@@ -20,17 +47,16 @@ interface RendererCell {
   background: string;
   rootIds: readonly string[];
   nodes: Readonly<Record<string, RenderNode>>;
+  index: RenderIndex | null;
   layouts: WeakMap<TextRenderNode, readonly TextLine[]>;
   isFrameScheduled: boolean;
   frameHandle: number;
 }
 
-interface Bounds {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-}
+const FRAME_BUDGET_MS = 8;
+const MAX_TILE_BYTES = 96 * 1024 * 1024;
+const TILE_BYTES = TILE_SIZE * TILE_SIZE * 4;
+const EVICT_MARGIN = 1.5;
 
 const INITIAL_VIEWPORT: Viewport = {
   scale: { x: 1, y: 1 },
@@ -41,7 +67,7 @@ function requestFrame(callback: () => void): number {
   if (typeof requestAnimationFrame === "function") {
     return requestAnimationFrame(callback);
   }
-  return setTimeout(callback, 16) as unknown as number;
+  return self.setTimeout(callback, 16);
 }
 
 function cancelFrame(handle: number) {
@@ -49,15 +75,19 @@ function cancelFrame(handle: number) {
     cancelAnimationFrame(handle);
     return;
   }
-  clearTimeout(handle);
+  self.clearTimeout(handle);
 }
 
 function removeNodes(
   nodes: Readonly<Record<string, RenderNode>>,
   removes: readonly string[],
 ): Readonly<Record<string, RenderNode>> {
+  if (removes.length === 0) return nodes;
+  const removed: Readonly<Record<string, true>> = Object.fromEntries(
+    removes.map((id): [string, true] => [id, true]),
+  );
   return Object.fromEntries(
-    Object.entries(nodes).filter(([id]) => !removes.includes(id)),
+    Object.entries(nodes).filter(([id]) => !Object.hasOwn(removed, id)),
   );
 }
 
@@ -71,47 +101,40 @@ function mergeNodes(
   };
 }
 
-function toBaseMatrix(viewport: Viewport, dpr: number): Matrix {
-  return [
-    dpr * viewport.scale.x,
-    0,
-    0,
-    dpr * viewport.scale.y,
-    dpr * viewport.position.x,
-    dpr * viewport.position.y,
-  ];
+function isOutdated(tile: Tile | null): boolean {
+  return tile === null || tile.isStale;
 }
 
-function nodeBounds(node: RenderNode): Bounds {
-  const [a, b, c, d, e, f] = node.world;
-  const xs = [0, node.width].flatMap((x) =>
-    [0, node.height].map((y) => a * x + c * y + e),
-  );
-  const ys = [0, node.width].flatMap((x) =>
-    [0, node.height].map((y) => b * x + d * y + f),
-  );
-  return {
-    left: Math.min(...xs),
-    top: Math.min(...ys),
-    right: Math.max(...xs),
-    bottom: Math.max(...ys),
-  };
+function rasterizeWithin(
+  coords: readonly TileCoord[],
+  deadline: number,
+  rasterize: (coord: TileCoord) => void,
+): readonly TileCoord[] {
+  if (coords.length === 0) return [];
+  const [next, ...rest] = coords;
+  rasterize(next);
+  if (performance.now() >= deadline) return rest;
+  return rasterizeWithin(rest, deadline, rasterize);
 }
 
-function unionBounds(boundsList: readonly Bounds[]): Bounds | null {
-  if (boundsList.length === 0) return null;
-  return {
-    left: Math.min(...boundsList.map((bounds) => bounds.left)),
-    top: Math.min(...boundsList.map((bounds) => bounds.top)),
-    right: Math.max(...boundsList.map((bounds) => bounds.right)),
-    bottom: Math.max(...boundsList.map((bounds) => bounds.bottom)),
-  };
+function changedBounds(
+  previous: Readonly<Record<string, RenderNode>>,
+  diff: SceneDiff,
+): readonly Bounds[] {
+  const previousBounds = [
+    ...diff.upserts.map((node) => node.id),
+    ...diff.removes,
+  ].flatMap((id) =>
+    Object.hasOwn(previous, id) ? [nodeBounds(previous[id])] : [],
+  );
+  return [...diff.upserts.map(nodeBounds), ...previousBounds];
 }
 
 export function createCanvasRenderer(
-  content: OffscreenCanvas,
-  overlay: OffscreenCanvas,
+  content: Surface,
+  overlay: Surface,
   size: RendererSize,
+  onFault: (error: unknown) => void,
 ): CanvasRenderer {
   // Único punto mutable del renderer: la escena espejo, el viewport y el frame pendiente.
   const cell: RendererCell = {
@@ -120,10 +143,14 @@ export function createCanvasRenderer(
     background: "#ffffff",
     rootIds: [],
     nodes: {},
+    index: null,
     layouts: new WeakMap(),
     isFrameScheduled: false,
     frameHandle: 0,
   };
+
+  const tiles = createTileStore();
+  const shadows = createShadowCache();
 
   const resizeCanvases = () => {
     const { width, height, dpr } = cell.size;
@@ -133,55 +160,182 @@ export function createCanvasRenderer(
     overlay.height = content.height;
   };
 
-  const images = createImageStore(() => scheduleFrame());
+  const invalidateImage = (key: string) => {
+    const users = Object.values(cell.nodes).filter(
+      (node) =>
+        (node.kind === "IMAGE" && node.src === key) ||
+        (node.kind === "ICON" && node.source === key),
+    );
+    tiles.invalidate(users.map(nodeBounds));
+    scheduleFrame();
+  };
+
+  const images = createImageCache(invalidateImage);
+
+  const getIndex = (): RenderIndex => {
+    if (cell.index !== null) return cell.index;
+    const index = buildRenderIndex(cell.nodes);
+    cell.index = index;
+    return index;
+  };
 
   const createEnv = (
-    context: OffscreenCanvasRenderingContext2D,
+    context: SurfaceContext,
     base: Matrix,
+    visible: VisibleIds | null,
+    shadowCache: ShadowCache | null,
   ): DrawEnv => ({
     ctx: context,
     nodes: cell.nodes,
     base,
     deviceScale: Math.hypot(base[0], base[1]),
     images,
+    visible,
+    shadows: shadowCache,
+    isShadowEnabled: true,
+    shadowShift: 0,
     layouts: cell.layouts,
   });
 
-  const drawFrame = () => {
-    cell.isFrameScheduled = false;
-    const context = content.getContext("2d");
+  const imageKeysOf = (visible: VisibleIds): readonly string[] =>
+    Object.keys(visible).flatMap((id) => {
+      const node = cell.nodes[id];
+      if (node.kind === "IMAGE") return [node.src];
+      if (node.kind === "ICON") return [node.source];
+      return [];
+    });
+
+  const rasterizeTile = (coord: TileCoord) => {
+    const canvas =
+      tiles.get(coord)?.canvas ?? createSurface(TILE_SIZE, TILE_SIZE);
+    const context = contextOf(canvas);
     if (context === null) return;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.globalAlpha = 1;
     context.fillStyle = cell.background;
+    context.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
+    const visible = queryRenderIndex(getIndex(), tileWorldBounds(coord));
+    images.touch(imageKeysOf(visible));
+    shadows.touch(Object.keys(visible));
+    drawScene(
+      createEnv(context, tileBaseMatrix(coord), visible, shadows),
+      cell.rootIds,
+    );
+    tiles.put(coord, canvas);
+  };
+
+  const drawTile = (context: SurfaceContext, tile: Tile) => {
+    const rect = tileDeviceRect(tile.coord, cell.viewport, cell.size.dpr);
+    const isOutside =
+      rect.x >= content.width ||
+      rect.y >= content.height ||
+      rect.x + rect.width <= 0 ||
+      rect.y + rect.height <= 0;
+    if (isOutside) return;
+    context.drawImage(tile.canvas, rect.x, rect.y, rect.width, rect.height);
+  };
+
+  const compose = (
+    context: SurfaceContext,
+    wanted: readonly TileCoord[],
+    tier: number,
+    hasGaps: boolean,
+  ) => {
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.globalAlpha = 1;
+    context.fillStyle = cell.background;
     context.fillRect(0, 0, content.width, content.height);
+    if (hasGaps) {
+      tiles
+        .all()
+        .filter((tile) => tile.coord.tier !== tier)
+        .toSorted(
+          (left, right) =>
+            Math.abs(right.coord.tier - tier) -
+            Math.abs(left.coord.tier - tier),
+        )
+        .forEach((tile) => drawTile(context, tile));
+    }
+    wanted.forEach((coord) => {
+      const tile = tiles.get(coord);
+      if (tile !== null) drawTile(context, tile);
+    });
+  };
 
-    const base = toBaseMatrix(cell.viewport, cell.size.dpr);
-    drawScene(createEnv(context, base), cell.rootIds);
+  const drawFrame = () => {
+    cell.isFrameScheduled = false;
+    const deadline = performance.now() + FRAME_BUDGET_MS;
+    const context = contextOf(content);
+    if (context === null) return;
 
-    const overlayContext = overlay.getContext("2d");
-    if (overlayContext === null) return;
-    overlayContext.clearRect(0, 0, overlay.width, overlay.height);
+    const tier = tierFor(cell.viewport.scale.x * cell.size.dpr);
+    const wanted = visibleTiles(cell.viewport, cell.size, tier);
+    const remaining = rasterizeWithin(
+      wanted.filter((coord) => isOutdated(tiles.get(coord))),
+      deadline,
+      rasterizeTile,
+    );
+    const hasGaps = wanted.some((coord) => tiles.get(coord) === null);
+    compose(context, wanted, tier, hasGaps);
+    tiles.touch(wanted);
+    images.endFrame();
+    shadows.endFrame();
+    tiles.evict(
+      Math.max(
+        MAX_TILE_BYTES,
+        Math.ceil(wanted.length * EVICT_MARGIN) * TILE_BYTES,
+      ),
+    );
+
+    const overlayContext = contextOf(overlay);
+    if (overlayContext !== null) {
+      overlayContext.clearRect(0, 0, overlay.width, overlay.height);
+    }
+    if (remaining.length > 0) scheduleFrame();
+  };
+
+  const runFrame = () => {
+    try {
+      drawFrame();
+    } catch (error) {
+      onFault(error);
+    }
   };
 
   const scheduleFrame = () => {
     if (cell.isFrameScheduled) return;
     cell.isFrameScheduled = true;
-    cell.frameHandle = requestFrame(drawFrame);
+    cell.frameHandle = requestFrame(runFrame);
   };
 
   resizeCanvases();
   scheduleFrame();
   loadFonts().then(() => {
     cell.layouts = new WeakMap();
+    shadows.clear();
+    tiles.invalidateAll();
     scheduleFrame();
   });
 
   const applyDiff = (diff: SceneDiff) => {
-    const base = diff.kind === "reset" ? {} : cell.nodes;
+    const previous = cell.nodes;
+    const base = diff.kind === "reset" ? {} : previous;
     cell.nodes = mergeNodes(removeNodes(base, diff.removes), diff.upserts);
+    cell.index =
+      diff.kind === "reset" || cell.index === null
+        ? null
+        : updateRenderIndex(cell.index, diff.upserts, diff.removes);
     cell.rootIds = diff.rootIds ?? cell.rootIds;
     cell.background = diff.background ?? cell.background;
+
+    if (diff.kind === "reset") {
+      tiles.clear();
+      shadows.clear();
+    } else if (diff.rootIds !== null || diff.background !== null) {
+      tiles.invalidateAll();
+    } else {
+      tiles.invalidate(changedBounds(previous, diff));
+    }
     scheduleFrame();
   };
 
@@ -199,35 +353,37 @@ export function createCanvasRenderer(
   const registerIcon = (source: string, bitmap: ImageBitmap | null) =>
     images.put(source, bitmap);
 
+  const releaseIcons = (sources: readonly string[]) => images.release(sources);
+
   const rasterize = async (request: RasterizeRequest): Promise<Blob> => {
     const roots = request.rootIds.filter((id) => Object.hasOwn(cell.nodes, id));
     const bounds = unionBounds(roots.map((id) => nodeBounds(cell.nodes[id])));
     if (bounds === null) throw new Error("There is nothing to export");
 
     const ratio = request.pixelRatio;
-    const canvas = new OffscreenCanvas(
+    const canvas = createSurface(
       Math.max(1, Math.ceil((bounds.right - bounds.left) * ratio)),
       Math.max(1, Math.ceil((bounds.bottom - bounds.top) * ratio)),
     );
-    const context = canvas.getContext("2d");
+    const context = contextOf(canvas);
     if (context === null) throw new Error("The export canvas is unavailable");
     drawScene(
-      createEnv(context, [
-        ratio,
-        0,
-        0,
-        ratio,
-        -bounds.left * ratio,
-        -bounds.top * ratio,
-      ]),
+      createEnv(
+        context,
+        [ratio, 0, 0, ratio, -bounds.left * ratio, -bounds.top * ratio],
+        null,
+        null,
+      ),
       roots,
     );
-    return canvas.convertToBlob({ type: "image/png" });
+    return surfaceToBlob(canvas);
   };
 
   const dispose = () => {
     cancelFrame(cell.frameHandle);
     cell.isFrameScheduled = false;
+    tiles.clear();
+    shadows.clear();
     images.dispose();
   };
 
@@ -237,6 +393,7 @@ export function createCanvasRenderer(
     rasterize,
     resize,
     registerIcon,
+    releaseIcons,
     dispose,
   };
 }

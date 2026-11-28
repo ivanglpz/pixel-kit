@@ -79,11 +79,24 @@ export type RenderNode =
   | IconRenderNode
   | DrawRenderNode;
 
+interface RenderInputs {
+  readonly node: NodeRecord;
+  readonly owner: NodeRecord;
+  readonly world: Matrix;
+  readonly children: readonly string[];
+}
+
+interface BuiltNode {
+  readonly render: RenderNode;
+  readonly inputs: RenderInputs;
+}
+
 export interface Scene {
   readonly pageId: string;
   readonly background: string;
   readonly rootIds: readonly string[];
   readonly nodes: Readonly<Record<string, RenderNode>>;
+  readonly inputs: Readonly<Record<string, RenderInputs>>;
 }
 
 export interface SceneDiff {
@@ -211,13 +224,45 @@ function findMirrorSource(
   return getNode(page, sourceId);
 }
 
+function hasSameItems<Item>(
+  left: readonly Item[],
+  right: readonly Item[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((item, index) => item === right[index])
+  );
+}
+
+function hasSameInputs(left: RenderInputs, right: RenderInputs): boolean {
+  return (
+    left.node === right.node &&
+    left.owner === right.owner &&
+    hasSameItems(left.world, right.world) &&
+    hasSameItems(left.children, right.children)
+  );
+}
+
+function findReusable(
+  previous: Scene | null,
+  renderId: string,
+  inputs: RenderInputs,
+): RenderNode | null {
+  if (previous === null || !Object.hasOwn(previous.inputs, renderId)) {
+    return null;
+  }
+  if (!hasSameInputs(previous.inputs[renderId], inputs)) return null;
+  return previous.nodes[renderId];
+}
+
 function buildSubtree(
   page: PageState,
+  previous: Scene | null,
   node: NodeRecord,
   parentWorld: Matrix,
   prefix: string,
   trail: readonly string[],
-): readonly RenderNode[] {
+): readonly BuiltNode[] {
   const source = findMirrorSource(page, node, trail);
   const owner = source ?? node;
   const style = owner.props;
@@ -235,36 +280,42 @@ function buildSubtree(
       ? owner.children.flatMap((childId) => {
           const child = getNode(page, childId);
           if (child === null) return [];
-          return [buildSubtree(page, child, world, childPrefix, childTrail)];
+          return [
+            buildSubtree(page, previous, child, world, childPrefix, childTrail),
+          ];
         })
       : [];
   const visibleResults = childResults.filter((result) => result.length > 0);
 
-  return [
-    toRenderNode(
-      renderId,
-      node,
-      style,
-      world,
-      visibleResults.map((result) => result[0].id),
-    ),
-    ...visibleResults.flat(),
-  ];
+  const inputs: RenderInputs = {
+    node,
+    owner,
+    world,
+    children: visibleResults.map((result) => result[0].render.id),
+  };
+  const render =
+    findReusable(previous, renderId, inputs) ??
+    toRenderNode(renderId, node, style, world, inputs.children);
+
+  return [{ render, inputs }, ...visibleResults.flat()];
 }
 
-export function buildScene(page: PageState): Scene {
+export function buildScene(page: PageState, previous: Scene | null): Scene {
   const rootResults = page.rootIds.flatMap((rootId) => {
     const root = getNode(page, rootId);
     if (root === null) return [];
-    return [buildSubtree(page, root, IDENTITY_MATRIX, "", [])];
+    return [buildSubtree(page, previous, root, IDENTITY_MATRIX, "", [])];
   });
   const visibleRoots = rootResults.filter((result) => result.length > 0);
-  const nodes = visibleRoots.flat();
+  const built = visibleRoots.flat();
   return {
     pageId: page.id,
     background: page.color,
-    rootIds: visibleRoots.map((result) => result[0].id),
-    nodes: Object.fromEntries(nodes.map((node) => [node.id, node])),
+    rootIds: visibleRoots.map((result) => result[0].render.id),
+    nodes: Object.fromEntries(built.map(({ render }) => [render.id, render])),
+    inputs: Object.fromEntries(
+      built.map(({ render, inputs }) => [render.id, inputs]),
+    ),
   };
 }
 
@@ -311,7 +362,8 @@ export function diffScene(previous: Scene | null, next: Scene): SceneDiff {
     upserts: Object.values(next.nodes).filter(
       (node) =>
         !Object.hasOwn(previous.nodes, node.id) ||
-        !isSameValue(previous.nodes[node.id], node),
+        (previous.nodes[node.id] !== node &&
+          !isSameValue(previous.nodes[node.id], node)),
     ),
     removes: Object.keys(previous.nodes).filter(
       (id) => !Object.hasOwn(next.nodes, id),

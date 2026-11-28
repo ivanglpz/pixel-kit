@@ -31,3 +31,16 @@ export async function rasterizeIcon(
     return null;
   }
 }
+
+const ICON_RETRY_DELAY_MS = 1_000;
+
+export async function rasterizeIconWithRetry(
+  source: string,
+  sourceWidth: number,
+  sourceHeight: number,
+): Promise<ImageBitmap | null> {
+  const first = await rasterizeIcon(source, sourceWidth, sourceHeight);
+  if (first !== null) return first;
+  await new Promise((resolve) => setTimeout(resolve, ICON_RETRY_DELAY_MS));
+  return rasterizeIcon(source, sourceWidth, sourceHeight);
+}
