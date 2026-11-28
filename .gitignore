@@ -38,3 +38,6 @@ styled-system
 
 # graphify knowledge graph (generated locally, not versioned)
 graphify-out/
+
+# claude code config (local, not versioned)
+/CLAUDE.md
