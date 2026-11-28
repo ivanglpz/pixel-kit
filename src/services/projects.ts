@@ -40,6 +40,16 @@ export type UpdateProjectPayload = Pick<IProject, "_id" | "name" | "isPublic">;
 export const updateProject = async (payload: UpdateProjectPayload) => {
   return api.put(`/projects/update`, payload).then((e) => e.data?.data);
 };
+export type UpdateProjectPreviewPayload = Pick<
+  IProject,
+  "_id" | "name" | "isPublic" | "previewUrl"
+>;
+
+export const updateProjectPreview = async (
+  payload: UpdateProjectPreviewPayload,
+) => {
+  return api.put(`/projects/update`, payload).then((e) => e.data?.data);
+};
 export const deleteProject = async (id: string) => {
   return api.delete(`/projects/delete?id=${id}`).then((e) => e.data?.data);
 };

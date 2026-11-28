@@ -9,6 +9,7 @@ import { nodeBounds, unionBounds, type Bounds } from "./bounds";
 import type { DrawEnv } from "./draw/env";
 import { drawScene } from "./draw";
 import { drawOverlay, viewMatrix } from "./draw/overlay";
+import { exportSourcesOf } from "./export-sources";
 import { hasSameIds, hiddenIdsOf } from "./hidden";
 import { loadFonts } from "./fonts";
 import { createImageCache } from "./image-cache";
@@ -70,6 +71,8 @@ interface RendererCell {
 const FRAME_BUDGET_MS = 8;
 const TILE_BYTES = TILE_SIZE * TILE_SIZE * 4;
 const EVICT_MARGIN = 1.5;
+const IMAGES_READY_TIMEOUT_MS = 30_000;
+const MAX_EXPORT_SIDE = 16_384;
 
 const INITIAL_VIEWPORT: Viewport = {
   scale: { x: 1, y: 1 },
@@ -470,21 +473,39 @@ export function createCanvasRenderer(
   const releaseIcons = (sources: readonly string[]) => images.release(sources);
 
   const rasterize = async (request: RasterizeRequest): Promise<Blob> => {
+    const sources = exportSourcesOf(cell.nodes, request.rootIds);
+    sources.images.forEach((src) => images.request(src));
+    await Promise.all([
+      images.settle(
+        [...sources.images, ...sources.icons],
+        IMAGES_READY_TIMEOUT_MS,
+      ),
+      sources.hasText ? loadFonts() : Promise.resolve(),
+    ]);
+
     const roots = request.rootIds.filter((id) => Object.hasOwn(cell.nodes, id));
     const bounds = unionBounds(roots.map((id) => nodeBounds(cell.nodes[id])));
     if (bounds === null) throw new Error("There is nothing to export");
 
-    const ratio = request.pixelRatio;
+    const { margin } = request;
+    const left = bounds.left - margin;
+    const top = bounds.top - margin;
+    const width = bounds.right - bounds.left + margin * 2;
+    const height = bounds.bottom - bounds.top + margin * 2;
+    const ratio = Math.min(
+      request.pixelRatio,
+      MAX_EXPORT_SIDE / Math.max(width, height, 1),
+    );
     const canvas = createSurface(
-      Math.max(1, Math.ceil((bounds.right - bounds.left) * ratio)),
-      Math.max(1, Math.ceil((bounds.bottom - bounds.top) * ratio)),
+      Math.max(1, Math.ceil(width * ratio)),
+      Math.max(1, Math.ceil(height * ratio)),
     );
     const context = contextOf(canvas);
     if (context === null) throw new Error("The export canvas is unavailable");
     drawScene(
       createEnv(
         context,
-        [ratio, 0, 0, ratio, -bounds.left * ratio, -bounds.top * ratio],
+        [ratio, 0, 0, ratio, -left * ratio, -top * ratio],
         null,
         null,
         null,
