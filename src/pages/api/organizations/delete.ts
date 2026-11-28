@@ -3,6 +3,7 @@ import { deleteProjectDocuments } from "@/db/projectDocument";
 import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
 import { IOrganization } from "@/db/schemas/types";
+import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
@@ -40,11 +41,15 @@ async function handler(
     const projectIds = await Project.find({ organization: org._id }).distinct(
       "_id",
     );
-    await deleteProjectDocuments(projectIds);
-    await Project.deleteMany({ organization: org._id });
+    const deletedOrganization = await mongoose.connection.transaction(
+      async (session) => {
+        await deleteProjectDocuments(projectIds, session);
+        await Project.deleteMany({ organization: org._id }, { session });
 
-    // Eliminar la organización
-    const deletedOrganization = await Organization.findByIdAndDelete(id);
+        // Eliminar la organización
+        return Organization.findByIdAndDelete(id, { session });
+      },
+    );
 
     return res.status(200).json({
       message: "Organization and its projects deleted successfully",
