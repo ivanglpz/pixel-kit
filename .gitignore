@@ -40,8 +40,5 @@ styled-system
 graphify-out/
 
 # claude code config (local, not versioned)
-
-# claude code: config versionada, estado local fuera
-/.claude/runs/
-/.claude/settings.local.json
-/.claude/graphify-out/
+/.claude
+/CLAUDE.md

@@ -14,6 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: .claude y CLAUDE.md fuera del repo
+        run: |
+          tracked=$(git ls-files .claude CLAUDE.md)
+          if [ -n "$tracked" ]; then
+            echo "::error::.claude/ y CLAUDE.md son config local y el repo es público; no se versionan. Quítalos con git rm -r --cached .claude CLAUDE.md"
+            echo "$tracked"
+            exit 1
+          fi
       - uses: pnpm/action-setup@v4
         with:
           version: 11

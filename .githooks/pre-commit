@@ -1,4 +1,12 @@
 #!/bin/sh
+tracked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(\.claude/|CLAUDE\.md$)' || true)
+if [ -n "$tracked" ]; then
+  echo "pre-commit: .claude/ y CLAUDE.md son config local de Ivan y el repo es público; no se versionan (están en .gitignore)."
+  echo "$tracked"
+  echo "Quítalos con: git restore --staged .claude CLAUDE.md"
+  exit 1
+fi
+
 files=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(src|scripts)/.*\.(ts|tsx)$')
 
 if [ -n "$files" ]; then
