@@ -17,10 +17,8 @@ import type { JSX } from "react";
 const size = 14;
 
 export const icons = {
-  cursor: (
-    <MousePointer2 size={size} className="stroke-black dark:stroke-white" />
-  ),
-  box: <Square size={size} className="stroke-black dark:stroke-white" />,
+  cursor: <MousePointer2 size={size} />,
+  box: <Square size={size} />,
   frame: (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -52,11 +50,11 @@ export const icons = {
       />
     </svg>
   ),
-  circle: <Circle size={size} className="stroke-black dark:stroke-white" />,
-  line: <Slash size={size} className="stroke-black dark:stroke-white" />,
-  image: <Image size={size} className="stroke-black dark:stroke-white" />,
-  text: <Type size={size} className="stroke-black dark:stroke-white" />,
-  peentool: <Pencil size={size} className="stroke-black dark:stroke-white" />,
+  circle: <Circle size={size} />,
+  line: <Slash size={size} />,
+  image: <Image size={size} />,
+  text: <Type size={size} />,
+  peentool: <Pencil size={size} />,
   check: (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -119,7 +117,7 @@ export const icons = {
       />
     </svg>
   ),
-  group: <Group size={size} className="stroke-black dark:stroke-white" />,
+  group: <Group size={size} />,
   code: (
     <svg
       width={size}
@@ -148,8 +146,8 @@ export const icons = {
       />
     </svg>
   ),
-  clip: <Frame size={size} className="stroke-black dark:stroke-white" />,
-  icon: <Smile size={size} className="stroke-black dark:stroke-white" />,
+  clip: <Frame size={size} />,
+  icon: <Smile size={size} />,
 };
 
 export const iconsWithTools: { [key in NodeKind]: JSX.Element } = {
