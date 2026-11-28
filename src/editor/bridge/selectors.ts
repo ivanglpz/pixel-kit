@@ -6,6 +6,8 @@ import {
 } from "../core/document";
 import { DEFAULT_NODE_PROPS } from "../core/factory";
 import { dragDelta, toLocalDelta } from "../core/interaction/drag";
+import { planTransform } from "../core/interaction/transform";
+import type { Command, SetPropsCommand } from "../core/commands/types";
 import type { EditorSnapshot } from "../core/session";
 import type { NodeKind, NodeProps, Point } from "../core/types";
 
@@ -116,11 +118,31 @@ export function selectSelectedCount(snapshot: EditorSnapshot): number {
   return snapshot.selectedIds.length;
 }
 
+function isSetProps(command: Command): command is SetPropsCommand {
+  return command.kind === "setProps";
+}
+
+function liveTransformProps(snapshot: EditorSnapshot): Partial<NodeProps> {
+  const { interaction } = snapshot;
+  const node = selectFirstSelectedNode(snapshot);
+  const page = getCurrentPage(snapshot.doc);
+  if (interaction.kind !== "transform" || !interaction.hasMoved) return {};
+  if (node === null || page === null) return {};
+  const command = planTransform(page, interaction)
+    .filter(isSetProps)
+    .find((candidate) => candidate.nodeIds.includes(node.id));
+  return command === undefined ? {} : command.props;
+}
+
 function livePosition(snapshot: EditorSnapshot): Point {
   const { interaction } = snapshot;
   const node = selectFirstSelectedNode(snapshot);
   const page = getCurrentPage(snapshot.doc);
   const base = selectSelectedProps(snapshot);
+  const transformed = liveTransformProps(snapshot);
+  if (interaction.kind === "transform") {
+    return { x: transformed.x ?? base.x, y: transformed.y ?? base.y };
+  }
   const isDragging =
     interaction.kind === "drag" &&
     interaction.hasMoved &&
@@ -141,4 +163,16 @@ export function selectSelectedX(snapshot: EditorSnapshot): number {
 
 export function selectSelectedY(snapshot: EditorSnapshot): number {
   return Math.round(livePosition(snapshot).y * 100) / 100;
+}
+
+export function selectSelectedWidth(snapshot: EditorSnapshot): number {
+  return (
+    liveTransformProps(snapshot).width ?? selectSelectedProps(snapshot).width
+  );
+}
+
+export function selectSelectedHeight(snapshot: EditorSnapshot): number {
+  return (
+    liveTransformProps(snapshot).height ?? selectSelectedProps(snapshot).height
+  );
 }
