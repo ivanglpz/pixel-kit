@@ -11,7 +11,7 @@ It is intended for engineers reviewing the system to understand how complexity i
 
 - Support a Figma-like editor with high interaction complexity
 - Maintain deterministic behavior (especially undo/redo)
-- Avoid global mutable state
+- Keep the editor core independent from React, the DOM and the renderer
 - Allow incremental feature growth without architectural rewrites
 - Keep frontend and backend loosely coupled
 
@@ -24,18 +24,20 @@ PixelKit follows a **modular layered architecture** with clear domain boundaries
 ```
 Application
 │
-├─ UI Layer
-│  └─ React components (stateless where possible)
+├─ UI Layer (React, src/editor/sidebar, components, canvas)
+│  └─ Reads the core through the bridge; never holds document state
 │
-├─ Editor Domain Layer
-│  ├─ Canvas
-│  ├─ Shapes
-│  ├─ Pages
-│  ├─ Selection
-│  ├─ Undo / Redo
+├─ Bridge (src/editor/bridge)
+│  └─ The only place where React touches the core: sessions, selectors, actions
 │
-├─ State Layer
-│  └─ Jotai atoms (source of truth)
+├─ Core (src/editor/core, pure TypeScript)
+│  └─ Document, commands, history, layout, interaction, scene, serializer
+│
+├─ Renderer (src/editor/renderer, runs in a Worker)
+│  └─ Draws RenderNode diffs on OffscreenCanvas; export and thumbnail
+│
+├─ Input (src/editor/input)
+│  └─ DOM events -> core interaction controller
 │
 ├─ Service Layer
 │  └─ Domain services (projects, uploads, organizations)
@@ -44,95 +46,72 @@ Application
 │  └─ Next.js API routes
 │
 └─ Infrastructure Layer
-   ├─ MongoDB
+   ├─ MongoDB (projects, pages, nodes)
    ├─ Cloudinary
    └─ OpenAI
 ```
 
 ---
 
-## State Management Strategy
+## Editor Core
 
-### Atom-Based State Model
+`src/editor/core` is pure TypeScript: no `react`, no DOM, no renderer imports. One `EditorCore` per open project holds the snapshot (document, history, selection, tool, interaction) and notifies by topic (`doc`, `selection`, `interaction`, `viewport`).
 
-The editor is modeled as a **graph of atoms**, not a single global store.
+- **Document:** pages with a recursive node tree (`FRAME`, `TEXT`, `IMAGE`, `ICON`, `DRAW`). Every change is a command (`dispatch` or `transaction`) run by a pure reducer; an invalid command is rejected with a reason.
+- **Undo / redo:** history stores immutable patches per step. Replaying a step writes it back; nothing is mutated and there is no partial rollback.
+- **Layout:** auto-layout runs in the core (`core/layout`) in the same transaction as the command, so children are placed in the same frame as their parent.
+- **Interaction:** pointer, keyboard, transform and text-edit logic is a controller in `core/interaction` fed by `src/editor/input`; React never decides what a drag means.
+- **Scene:** `buildScene` derives `RenderNode`s (world matrices, mirrors, visibility) from the document; `diffScene` produces the minimum upserts and removes.
+- **Serialization:** `schemaVersion` in the JSON; validators are written by hand and drop unreadable nodes instead of failing the whole project.
 
-Characteristics:
-- Each domain owns its atoms
-- Atoms are immutable snapshots
-- Derived atoms compute state instead of mutating it
-- Write atoms encapsulate side effects
+## Bridge
 
-Benefits:
-- Predictable state transitions
-- Easy undo/redo
-- Clear ownership of state
+`src/editor/bridge` is the only layer where React reads or writes the core. `useCoreSelector(topics, select)` is `useSyncExternalStore` over primitives or snapshot references, so a pointer move or pan never renders React. Sessions live in a registry (up to 5 live projects, the rest suspended as JSON), keyed by project id.
+
+## Renderer
+
+`src/editor/renderer` only reads the scene. `connectCore` sends scene diffs and overlay state to a client that posts them to a Worker, where `OffscreenCanvas` draws tiles within an 8 ms frame budget. Images and fonts load inside the worker; icons are rasterized on the main thread and transferred as bitmaps. If a Worker or `OffscreenCanvas` is not available, the same host runs inline on the main thread. If the worker dies, the client recreates it and gives up after 3 crashes in a minute.
+
+- **Export:** `rasterize` waits until the images and fonts of the exported subtree are ready (30 s cap), then draws at the requested `pixelRatio`. PNG export is one file per selected shape.
+- **Thumbnail:** rendered by the same renderer and uploaded by `ThumbnailSync`, apart from the autosave.
+
+## Persistence
+
+- **Autosave:** subscribes to the `doc` topic, waits 3 s without commits and runs in `requestIdleCallback`. It sends the core's diff as `PATCH /api/projects/:id/changes { baseRev, ops[] }`, in order, with a content hash as `changeId`. A `rev` mismatch answers 409 and pauses saving.
+- **MongoDB:** `projects` (with `rev`), `pages` and `nodes` collections; each op is a `bulkWrite` inside a transaction conditioned on `rev`. Legacy projects keep the whole document in `data` and are read dually until the migration script (`scripts/migrate-projects-to-nodes.ts`) moves them.
+- **`PROJECT_STORAGE`:** `legacy` (default) writes `data`, `nodes` writes `pages` and `nodes`. It is switched to `nodes` only after the migration, once no writer uses `data`.
+
+## App State
+
+Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only client state outside the editor is the open tabs (`src/stores/tabs.ts`, `localStorage` + `useSyncExternalStore`). There is no Jotai and no Konva in the app.
 
 ---
 
 ## Editor Domain Design
 
 ### Pages
-- Each page owns its own shape tree
-- Pages isolate undo/redo history
+
+- Each page owns its node tree and viewport
 - Switching pages does not leak state
 
-### Shapes
-- Shapes form a recursive tree (composite structure)
-- Each shape has:
-  - Identity
-  - Parent reference
-  - Atom-backed state
-- Operations are applied recursively when required
-
 ### Selection
+
 - Selection is ID-based
 - Supports multi-select and group transforms
 - No direct object mutation
 
 ---
 
-## Undo / Redo Architecture
-
-### Pattern Used
-Command + Snapshot hybrid
-
-### How It Works
-1. An editor action produces a command
-2. The command captures affected atom states
-3. The snapshot is pushed to history
-4. Undo replays the previous snapshot
-5. Redo reapplies the next snapshot
-
-### Key Properties
-- Deterministic
-- No partial rollback
-- No mutation during replay
-
----
-
-## Rendering Architecture
-
-### Canvas
-- Built on Konva
-- Rendering is derived from atom state
-- No imperative canvas mutations
-
-### Export
-- Export builds a temporary stage from state
-- No reliance on UI state
-- Enables deterministic PNG generation
-
----
-
 ## Backend Architecture
 
 ### API Design
+
 - Thin controllers
 - Logic delegated to services
 - Explicit authorization per route
 
 ### Database Layer
+
 - Mongoose schemas define persistence contracts
 - No business logic in schemas
 
@@ -142,15 +121,15 @@ Command + Snapshot hybrid
 
 - Frontend: defensive guards + user alerts
 - Backend: structured error responses
-- No silent failures
+- Failures are reported to the user, except the thumbnail upload, which only logs to the console and retries on the next change
 
 ---
 
 ## Scalability Considerations
 
-- Editor domains can be extended independently
-- New shape types do not affect existing logic
-- State graph remains predictable as features grow
+- A new node kind needs a case in the scene builder (`core/scene.ts`) and a draw function in `renderer/draw`; the exhaustive switches make TypeScript flag a missing one
+- Rendering cost does not depend on React: pan, zoom and drag never render components
+- The document is stored per page and node, so a save writes only what changed with `PROJECT_STORAGE=nodes`; in `legacy` mode a save rewrites the whole `data` field
 
 ---
 
@@ -158,15 +137,16 @@ Command + Snapshot hybrid
 
 - Real-time collaboration (not implemented)
 - CRDT or OT complexity
-- Monolithic global state
+- Document state outside the core (no atoms, no React state)
 
 ---
 
 ## Summary
 
 PixelKit is architected to handle **editor-level complexity** with:
+
 - Functional principles
-- Deterministic state transitions
+- Deterministic state transitions in a pure core
 - Clear separation of concerns
 
 This architecture is intentionally over-engineered for demonstration purposes and reflects production-grade design thinking.
