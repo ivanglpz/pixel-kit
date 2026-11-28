@@ -33,11 +33,11 @@ export type DroppedReason =
   | "missing-id"
   | "unknown-tool";
 
-export type DroppedNode = {
+export interface DroppedNode {
   readonly path: string;
   readonly id: string | null;
   readonly reason: DroppedReason;
-};
+}
 
 export type InvalidReason =
   | "malformed-json"
@@ -52,15 +52,15 @@ export type ParseResult =
     }
   | { readonly kind: "invalid"; readonly reason: InvalidReason };
 
-type ParsedNode = {
+interface ParsedNode {
   readonly node: NodeTree | null;
   readonly dropped: readonly DroppedNode[];
-};
+}
 
-type ParsedPage = {
+interface ParsedPage {
   readonly page: PageData | null;
   readonly dropped: readonly DroppedNode[];
-};
+}
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -239,26 +239,25 @@ function applyLegacyStyles(
   props: NodeProps,
   kind: NodeKind,
 ): { readonly props: NodeProps; readonly kind: NodeKind } {
-  const fill = readLegacyList(state.fills).find((item) => item.type === "fill");
-  const imageFill = readLegacyList(state.fills).find(
-    (item) => item.type === "image",
-  );
+  const fill =
+    readLegacyList(state.fills).find((item) => item.type === "fill") ?? null;
+  const imageFill =
+    readLegacyList(state.fills).find((item) => item.type === "image") ?? null;
   const stroke = readLegacyList(state.strokes)[0] ?? null;
   const shadow =
     readLegacyList(state.effects).find((item) => item.type === "shadow") ??
     null;
 
-  const image =
-    imageFill === undefined ? props.image : readImage(imageFill.image);
+  const image = imageFill === null ? props.image : readImage(imageFill.image);
   const isSvgImage =
-    imageFill !== undefined && image.src.startsWith(SVG_DATA_URL_PREFIX);
+    imageFill !== null && image.src.startsWith(SVG_DATA_URL_PREFIX);
 
   return {
     kind: isSvgImage ? "ICON" : kind,
     props: {
       ...props,
       fillColor:
-        fill === undefined
+        fill === null
           ? props.fillColor
           : readString(fill.color, props.fillColor),
       strokeColor:

@@ -41,24 +41,24 @@ export type LineCap = (typeof LINE_CAPS)[number];
 export const LINE_JOINS = ["round", "bevel", "miter"] as const;
 export type LineJoin = (typeof LINE_JOINS)[number];
 
-export type Point = {
+export interface Point {
   readonly x: number;
   readonly y: number;
-};
+}
 
-export type Viewport = {
+export interface Viewport {
   readonly scale: Point;
   readonly position: Point;
-};
+}
 
-export type ImageRef = {
+export interface ImageRef {
   readonly src: string;
   readonly width: number;
   readonly height: number;
   readonly name: string;
-};
+}
 
-export type NodeProps = {
+export interface NodeProps {
   readonly label: string;
   readonly isComponent: boolean;
   readonly sourceShapeId: string | null;
@@ -121,30 +121,30 @@ export type NodeProps = {
   readonly paddingBottom: number;
   readonly paddingLeft: number;
   readonly padding: number;
-};
+}
 
-export type NodeData = {
+export interface NodeData {
   readonly id: string;
   readonly kind: NodeKind;
   readonly parentId: string | null;
   readonly props: NodeProps;
-};
+}
 
-export type NodeTree = NodeData & {
+export interface NodeTree extends NodeData {
   readonly children: readonly NodeTree[];
-};
+}
 
-export type PageData = {
+export interface PageData {
   readonly id: string;
   readonly name: string;
   readonly color: string;
   readonly isVisible: boolean;
   readonly viewport: Viewport;
   readonly roots: readonly NodeTree[];
-};
+}
 
-export type ProjectDocument = {
+export interface ProjectDocument {
   readonly schemaVersion: number;
   readonly pages: readonly PageData[];
   readonly currentPageId: string | null;
-};
+}

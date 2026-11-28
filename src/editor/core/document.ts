@@ -1,0 +1,137 @@
+import type {
+  NodeKind,
+  NodeProps,
+  NodeTree,
+  PageData,
+  ProjectDocument,
+  Viewport,
+} from "./types";
+
+export interface NodeRecord {
+  readonly id: string;
+  readonly kind: NodeKind;
+  readonly parentId: string | null;
+  readonly props: NodeProps;
+  readonly children: readonly string[];
+}
+
+export interface StoredNode extends NodeRecord {
+  readonly version: number;
+}
+
+export interface PageState {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly isVisible: boolean;
+  readonly viewport: Viewport;
+  readonly rootIds: readonly string[];
+  readonly nodes: Readonly<Record<string, StoredNode>>;
+}
+
+export interface DocumentState {
+  readonly schemaVersion: number;
+  readonly pages: readonly PageState[];
+  readonly currentPageId: string | null;
+  readonly version: number;
+  readonly dirty: readonly string[];
+}
+
+export interface NodeChanges {
+  readonly upserts: readonly NodeRecord[];
+  readonly removals: readonly string[];
+  readonly rootIds: readonly string[] | null;
+}
+
+function flattenTree(tree: NodeTree): readonly StoredNode[] {
+  const { children, ...data } = tree;
+  const node: StoredNode = {
+    ...data,
+    children: children.map((child) => child.id),
+    version: 0,
+  };
+  return [node, ...children.flatMap(flattenTree)];
+}
+
+function toPageState(page: PageData): PageState {
+  const nodes = page.roots.flatMap(flattenTree);
+  return {
+    id: page.id,
+    name: page.name,
+    color: page.color,
+    isVisible: page.isVisible,
+    viewport: page.viewport,
+    rootIds: page.roots.map((root) => root.id),
+    nodes: Object.fromEntries(nodes.map((node) => [node.id, node])),
+  };
+}
+
+export function createDocumentState(project: ProjectDocument): DocumentState {
+  return {
+    schemaVersion: project.schemaVersion,
+    pages: project.pages.map(toPageState),
+    currentPageId: project.currentPageId,
+    version: 0,
+    dirty: [],
+  };
+}
+
+export function getPage(doc: DocumentState, pageId: string): PageState | null {
+  return doc.pages.find((page) => page.id === pageId) ?? null;
+}
+
+export function getCurrentPage(doc: DocumentState): PageState | null {
+  if (doc.currentPageId === null) return null;
+  return getPage(doc, doc.currentPageId);
+}
+
+export function getNode(page: PageState, nodeId: string): StoredNode | null {
+  return Object.hasOwn(page.nodes, nodeId) ? page.nodes[nodeId] : null;
+}
+
+function mergeIds(
+  current: readonly string[],
+  incoming: readonly string[],
+): readonly string[] {
+  return [...current, ...incoming.filter((id) => !current.includes(id))];
+}
+
+export function applyNodeChanges(
+  doc: DocumentState,
+  pageId: string,
+  changes: NodeChanges,
+): DocumentState {
+  const page = getPage(doc, pageId);
+  if (page === null) return doc;
+
+  const kept = Object.entries(page.nodes).filter(
+    ([id]) => !changes.removals.includes(id),
+  );
+  const upserted = changes.upserts.map((record): [string, StoredNode] => {
+    const previous = getNode(page, record.id);
+    return [record.id, { ...record, version: (previous?.version ?? 0) + 1 }];
+  });
+  const upsertedIds = changes.upserts.map((record) => record.id);
+
+  const nextPage: PageState = {
+    ...page,
+    rootIds: changes.rootIds ?? page.rootIds,
+    nodes: {
+      ...Object.fromEntries(kept),
+      ...Object.fromEntries(upserted),
+    },
+  };
+
+  return {
+    ...doc,
+    pages: doc.pages.map((candidate) =>
+      candidate.id === pageId ? nextPage : candidate,
+    ),
+    version: doc.version + 1,
+    dirty: mergeIds(doc.dirty, [...upsertedIds, ...changes.removals]),
+  };
+}
+
+export function clearDirty(doc: DocumentState): DocumentState {
+  return doc.dirty.length === 0 ? doc : { ...doc, dirty: [] };
+}
