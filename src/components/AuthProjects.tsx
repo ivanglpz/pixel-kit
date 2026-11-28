@@ -1,4 +1,4 @@
-import { TABS_PERSIST_ATOM } from "@/editor/states/tabs";
+import { TABS_PERSIST_ATOM } from "@/jotai/tabs";
 import { useAtomValue } from "jotai";
 import { ReactNode } from "react";
 

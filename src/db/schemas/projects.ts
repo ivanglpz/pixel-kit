@@ -1,4 +1,4 @@
-import { MODE } from "@/editor/states/mode";
+import type { MODE } from "./types";
 import mongoose, { Schema, Types } from "mongoose";
 
 export type ProjectRole = "developer" | "designer" | "qa" | "viewer";

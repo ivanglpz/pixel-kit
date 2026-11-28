@@ -1,13 +1,19 @@
- 
-import { useAtom, useSetAtom } from "jotai";
-import { FC } from "react";
+import { selectCurrentPageId, selectPageColor } from "../bridge/selectors";
+import { useCoreSelector } from "../bridge/useCoreSelector";
+import { useDispatch } from "../bridge/useDispatch";
 import { Input } from "../components/input";
-import STAGE_CANVAS_BACKGROUND from "../states/canvas";
-import { START_TIMER_ATOM } from "../states/timer";
 
-export const SidebarRightColorBg: FC = () => {
-  const [config, setConfig] = useAtom(STAGE_CANVAS_BACKGROUND);
-  const START = useSetAtom(START_TIMER_ATOM);
+export function SidebarRightColorBg() {
+  const dispatch = useDispatch();
+
+  const pageId = useCoreSelector("doc", selectCurrentPageId);
+  const color = useCoreSelector("doc", selectPageColor);
+
+  if (pageId === null || color === null) return null;
+
+  const handleChange = (nextColor: string) => {
+    dispatch({ kind: "setPageColor", pageId, color: nextColor });
+  };
 
   return (
     <section className="flex flex-col gap-1.5">
@@ -17,16 +23,13 @@ export const SidebarRightColorBg: FC = () => {
           <Input.IconContainer>
             <Input.Color
               id={`pixel-kit-canvas-color`}
-              value={config}
-              onChange={(bg) => {
-                START();
-                setConfig(bg);
-              }}
+              value={color}
+              onChange={handleChange}
             />
           </Input.IconContainer>
-          <Input.Label text={`#${config?.replace(/#/, "") ?? "ffffff"}`} />
+          <Input.Label text={`#${color.replace(/#/, "")}`} />
         </Input.Grid>
       </Input.Container>
     </section>
   );
-};
+}
