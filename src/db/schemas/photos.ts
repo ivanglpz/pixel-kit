@@ -1,4 +1,5 @@
-import mongoose, { model, Schema, Types } from "mongoose";
+import type { Types } from "mongoose";
+import mongoose, { model, Schema } from "mongoose";
 
 export type PhotoType = "PUBLIC" | "PREVIEW";
 export type CloudinaryResourceType = "image" | "video" | "raw" | "auto";
@@ -23,7 +24,6 @@ interface PhotoSchema {
   createdAt: Date;
 
   type: PhotoType;
-  // Cloudinary
   cloudinaryPublicId: string;
   cloudinaryAssetId?: string;
   cloudinaryResourceType: CloudinaryResourceType;
@@ -109,8 +109,6 @@ const PSchema = new Schema(
       default: () => new Date(),
       immutable: true,
     },
-
-    // ---------- Cloudinary ----------
 
     cloudinaryPublicId: {
       type: String,

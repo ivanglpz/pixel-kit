@@ -3,7 +3,7 @@ import { OrganizationInvitation } from "@/db/schemas/invitations";
 import { UserSchema } from "@/db/schemas/users";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-type ResponseData = { message: string; data: any } | { error: string };
+type ResponseData = { message: string; data: unknown } | { error: string };
 
 async function handler(
   req: NextApiRequest & { userId: string },
@@ -26,7 +26,6 @@ async function handler(
     if (!invitation)
       return res.status(404).json({ error: "Invitation not found" });
 
-    // Impedir modificar si ya no está pendiente
     if (invitation.status !== "pending") {
       return res.status(400).json({
         error: `Cannot modify invitation with status "${invitation.status}"`,

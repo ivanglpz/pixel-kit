@@ -1,6 +1,7 @@
-import { CURRENT_SCHEMA_VERSION } from "../../editor/core/migrations";
+import { CURRENT_SCHEMA_VERSION } from "@/editor/document";
 import type { MODE } from "./types";
-import mongoose, { Schema, Types } from "mongoose";
+import type { Types } from "mongoose";
+import mongoose, { Schema } from "mongoose";
 
 export type ProjectRole = "developer" | "designer" | "qa" | "viewer";
 

@@ -1,7 +1,8 @@
 import { withAuth } from "@/db/middleware/auth";
 import { removeAvatar, setAvatar } from "@/db/userAccount";
 import { ACCOUNT_LIMITS, validateAvatarFile } from "@/utils/account";
-import { File, IncomingForm } from "formidable";
+import type { File } from "formidable";
+import { IncomingForm } from "formidable";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 export const config = {
@@ -57,7 +58,7 @@ async function uploadPhoto(
   const { file } = parsed;
 
   const fileError = validateAvatarFile({
-    type: file.mimetype ?? "",
+    type: file.mimetype,
     size: file.size,
   });
   if (fileError !== null) {

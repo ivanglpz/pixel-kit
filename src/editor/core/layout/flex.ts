@@ -59,8 +59,6 @@ interface LineCursor {
   readonly placements: readonly FlexPlacement[];
 }
 
-// El flag `isAllPadding` está invertido a propósito: false usa `padding` y true
-// usa los cuatro lados, igual que `layout-flex.tsx` y el panel derecho.
 export function resolveFlexContainer(props: NodeProps): FlexContainer | null {
   if (props.width === 0 || props.height === 0) return null;
 
@@ -181,6 +179,19 @@ function constrain(value: number, min: number, max: number): number {
   return max > 0 ? Math.min(atLeastMin, max) : atLeastMin;
 }
 
+interface BaseSizeOptions {
+  readonly fillsContainer: boolean;
+  readonly ownSize: number;
+  readonly sharedSize: number;
+  readonly containerSize: number;
+  readonly isSharedAxis: boolean;
+}
+
+function resolveBaseSize(options: BaseSizeOptions): number {
+  if (!options.fillsContainer) return options.ownSize;
+  return options.isSharedAxis ? options.sharedSize : options.containerSize;
+}
+
 function calculateChildDimensions(
   child: FlexChild,
   line: readonly FlexChild[],
@@ -194,16 +205,20 @@ function calculateChildDimensions(
     (container.effectiveHeight - container.gap * (line.length - 1)) /
     line.length;
 
-  const baseWidth = child.fillContainerWidth
-    ? isRow
-      ? sharedWidth
-      : container.effectiveWidth
-    : child.width;
-  const baseHeight = child.fillContainerHeight
-    ? isRow
-      ? container.effectiveHeight
-      : sharedHeight
-    : child.height;
+  const baseWidth = resolveBaseSize({
+    fillsContainer: child.fillContainerWidth,
+    ownSize: child.width,
+    sharedSize: sharedWidth,
+    containerSize: container.effectiveWidth,
+    isSharedAxis: isRow,
+  });
+  const baseHeight = resolveBaseSize({
+    fillsContainer: child.fillContainerHeight,
+    ownSize: child.height,
+    sharedSize: sharedHeight,
+    containerSize: container.effectiveHeight,
+    isSharedAxis: !isRow,
+  });
 
   const width = constrain(baseWidth, child.minWidth, child.maxWidth);
   const height = constrain(baseHeight, child.minHeight, child.maxHeight);

@@ -1,7 +1,7 @@
 import { withAuth } from "@/db/middleware/auth";
 import { UserNotification } from "@/db/schemas/notifications";
 import { Organization } from "@/db/schemas/organizations";
-import { IMembers, IOrganization, Role } from "@/db/schemas/types";
+import type { IMembers, IOrganization, Role } from "@/db/schemas/types";
 import { Types } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -34,7 +34,6 @@ async function handler(
       return res.status(404).json({ error: "Organization not found" });
     }
 
-    // Buscar rol del usuario que realiza la acción
     const actingMember = org.members.find(
       (m: IMembers<Role>) => m.user.toString() === req.userId
     );
@@ -44,7 +43,6 @@ async function handler(
         .json({ error: "Not authorized to remove members" });
     }
 
-    // Buscar al miembro a remover
     const targetMember = org.members.find(
       (m: IMembers<Role>) => m.user.toString() === memberId
     );
@@ -60,13 +58,11 @@ async function handler(
       return res.status(403).json({ error: "Only owner can remove an admin" });
     }
 
-    // Remover miembro
     org.members = org.members.filter(
       (m: IMembers<Role>) => m.user.toString() !== memberId
     );
     const updatedOrg = await org.save();
 
-    // Crear notificación para el usuario removido
     await UserNotification.create({
       user: new Types.ObjectId(memberId),
       type: "organization_removed",

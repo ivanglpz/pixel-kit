@@ -4,10 +4,11 @@ import type { ProjectTab as ProjectTabData } from "@/stores/tabs";
 import { copyToClipboard } from "@/utils/clipboard";
 import { Loader2, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useHasUnsavedChanges } from "../bridge/useHasUnsavedChanges";
 import { InlineRenameInput } from "../components/InlineRenameInput";
 import { useProject } from "../hooks/useProject";
+import { useScrollIntoViewWhen } from "../hooks/useScrollIntoViewWhen";
 import { useUpdateProject } from "../hooks/useUpdateProject";
 import { ICON_MODES_TABS } from "../icons/mode";
 import { ProjectTabMenu } from "./ProjectTabMenu";
@@ -88,10 +89,7 @@ export function ProjectTab({
     if (event.key === "Delete") handleClose();
   };
 
-  useEffect(() => {
-    if (!isSelected) return;
-    tabRef.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
-  }, [isSelected]);
+  useScrollIntoViewWhen(tabRef, isSelected);
 
   const icon = (
     <span aria-hidden="true" className="shrink-0 text-subtle [&_svg]:size-3.5">

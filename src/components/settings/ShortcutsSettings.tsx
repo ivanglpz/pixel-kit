@@ -4,7 +4,7 @@ import {
   MOD_KEY,
   type EditorShortcut,
   type ShortcutGroup,
-} from "@/editor/constants/shortcuts";
+} from "@/editor/ui";
 import { Search } from "lucide-react";
 import { useState } from "react";
 

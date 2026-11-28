@@ -16,7 +16,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import type { IProject } from "@/db/schemas/types";
 import { useDuplicateProject } from "@/hooks/useProjectMutations";
 import { useTabs } from "@/hooks/useTabs";
-import { useUpdateProject } from "@/editor/hooks/useUpdateProject";
+import { useUpdateProject } from "@/editor/projects";
 import { cn } from "@/lib/utils";
 import type { OrganizationRole } from "@/services/organizations";
 import {
@@ -99,7 +99,7 @@ export function ProjectActionsMenu({
   const handleAction = (actionId: ProjectActionId) => {
     if (actionId === "open") {
       addTab(project);
-      router.push(href);
+      void router.push(href);
       return;
     }
     if (actionId === "open-new-tab") {

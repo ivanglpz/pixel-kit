@@ -53,8 +53,8 @@ export function ProfileMenu({ onLogout }: ProfileMenuProps) {
   }>({ isOpen: false, section: "profile" });
 
   const profile = user.data ?? null;
-  const fullName = profile?.fullName ?? "";
-  const email = profile?.email ?? "";
+  const fullName = profile?.fullName;
+  const email = profile?.email;
   const currentTheme = theme ?? "system";
   const currentThemeLabel =
     THEME_OPTIONS.find((option) => option.value === currentTheme)?.label ??

@@ -30,7 +30,6 @@ async function loadAllFonts(): Promise<void> {
   );
 }
 
-// Único punto mutable del módulo: la carga de fuentes, compartida por todos los renderers del worker.
 const loading: { promise: Promise<void> | null } = { promise: null };
 
 export function loadFonts(): Promise<void> {

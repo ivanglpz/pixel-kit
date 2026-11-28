@@ -1,5 +1,5 @@
-import { IPhoto } from "@/db/schemas/types";
-import { DeletePhotosBody } from "@/pages/api/projects/deleteManyPhotos";
+import type { IPhoto } from "@/db/schemas/types";
+import type { DeletePhotosBody } from "@/pages/api/projects/deleteManyPhotos";
 import { api } from "./axios";
 
 export const fetchListPhotosProject = async (

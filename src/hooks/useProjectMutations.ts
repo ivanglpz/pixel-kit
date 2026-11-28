@@ -1,8 +1,8 @@
-import { editorSessions } from "@/editor/bridge/registry";
 import {
+  editorSessions,
   PROJECT_QUERY_KEY,
   PROJECTS_ORGS_QUERY_KEY,
-} from "@/editor/hooks/useProject";
+} from "@/editor/projects";
 import {
   createProject,
   deleteProject,
@@ -22,9 +22,11 @@ export function useCreateProject() {
   return useMutation({
     mutationFn: createProject,
     onSuccess: (project) => {
-      queryClient.invalidateQueries({ queryKey: [PROJECTS_ORGS_QUERY_KEY] });
+      void queryClient.invalidateQueries({
+        queryKey: [PROJECTS_ORGS_QUERY_KEY],
+      });
       addTab(project);
-      router.push(buildProjectHref(project._id));
+      void router.push(buildProjectHref(project._id));
       toast.success("Project created");
     },
   });
@@ -38,13 +40,15 @@ export function useDuplicateProject() {
   return useMutation({
     mutationFn: duplicateProject,
     onSuccess: (copy) => {
-      queryClient.invalidateQueries({ queryKey: [PROJECTS_ORGS_QUERY_KEY] });
+      void queryClient.invalidateQueries({
+        queryKey: [PROJECTS_ORGS_QUERY_KEY],
+      });
       toast.success("Project duplicated", {
         action: {
           label: "Open",
           onClick: () => {
             addTab(copy);
-            router.push(buildProjectHref(copy._id));
+            void router.push(buildProjectHref(copy._id));
           },
         },
       });
@@ -66,7 +70,9 @@ export function useDeleteProject() {
       removeTab(projectId);
       editorSessions.close(projectId);
       queryClient.removeQueries({ queryKey: [PROJECT_QUERY_KEY, projectId] });
-      queryClient.invalidateQueries({ queryKey: [PROJECTS_ORGS_QUERY_KEY] });
+      void queryClient.invalidateQueries({
+        queryKey: [PROJECTS_ORGS_QUERY_KEY],
+      });
       toast.success("Project deleted");
     },
   });

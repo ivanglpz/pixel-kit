@@ -20,7 +20,6 @@ export default async function handler(
 
   const { email, password } = sanitizeInput(req.body);
 
-  // Validar que sean strings y no objetos
   if (
     typeof email !== "string" ||
     typeof password !== "string" ||
@@ -35,10 +34,8 @@ export default async function handler(
   try {
     await DB_CONNECT();
 
-    // Buscar el usuario de manera segura
     const existingUser = await UserSchema.findOne({ email: email.trim() });
 
-    // Validación única para evitar enumeración
     const passwordValid = existingUser
       ? await bcrypt.compare(password, existingUser.password)
       : false;
@@ -47,7 +44,6 @@ export default async function handler(
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    // Generar token JWT
     const token = signToken(existingUser);
 
     return res.status(200).json({

@@ -1,6 +1,6 @@
 import type { IProject } from "@/db/schemas/types";
-import { InlineRenameInput } from "@/editor/components/InlineRenameInput";
-import { useUpdateProject } from "@/editor/hooks/useUpdateProject";
+import { InlineRenameInput } from "@/editor/ui";
+import { useUpdateProject } from "@/editor/projects";
 import { useTabs } from "@/hooks/useTabs";
 import type { OrganizationRole } from "@/services/organizations";
 import { formatEditedAt } from "@/utils/edited";

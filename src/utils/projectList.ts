@@ -29,15 +29,19 @@ export interface ProjectAction {
   readonly label: string;
 }
 
+export const PROJECT_SORT_LABELS: Readonly<Record<ProjectSort, string>> = {
+  edited: "Last edited",
+  "name-asc": "Name A to Z",
+  "name-desc": "Name Z to A",
+  created: "Created",
+};
+
 export const PROJECT_SORT_OPTIONS: readonly {
   readonly value: ProjectSort;
   readonly label: string;
-}[] = [
-  { value: "edited", label: "Last edited" },
-  { value: "name-asc", label: "Name A to Z" },
-  { value: "name-desc", label: "Name Z to A" },
-  { value: "created", label: "Created" },
-];
+}[] = (["edited", "name-asc", "name-desc", "created"] as const).map(
+  (value) => ({ value, label: PROJECT_SORT_LABELS[value] }),
+);
 
 const SORT_COMPARATORS: Readonly<
   Record<ProjectSort, (a: ProjectSortFields, b: ProjectSortFields) => number>

@@ -35,9 +35,13 @@ export function useUnsavedGuard() {
 
   const { mutateAsync } = saveChanges;
 
-  const isReadable = (projectId: string) =>
-    (queryClient.getQueryData<ProjectDetail>([PROJECT_QUERY_KEY, projectId])
-      ?.droppedCount ?? 0) === 0;
+  const isReadable = (projectId: string) => {
+    const detail = queryClient.getQueryData<ProjectDetail>([
+      PROJECT_QUERY_KEY,
+      projectId,
+    ]);
+    return detail === undefined || detail.droppedCount === 0;
+  };
 
   const saveAll = (sessions: readonly DirtySession[]) =>
     sessions

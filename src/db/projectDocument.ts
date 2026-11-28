@@ -2,27 +2,23 @@ import mongoose, {
   type AnyBulkWriteOperation,
   type ClientSession,
 } from "mongoose";
-import { createDocumentState } from "../editor/core/document";
-import { CURRENT_SCHEMA_VERSION } from "../editor/core/migrations";
 import {
   applyOpsToRows,
   chunk,
-  type ProjectChanges,
-  type ProjectOp,
-} from "../editor/core/ops";
-import {
+  createDocumentState,
+  CURRENT_SCHEMA_VERSION,
   documentToRows,
+  loadProjectJson,
   parseNodeRow,
   parsePageRow,
   rowsToPages,
+  serializeProjectJson,
   type NodeRow,
   type PageRow,
+  type ProjectChanges,
+  type ProjectOp,
   type ProjectRows,
-} from "../editor/core/records";
-import {
-  loadProjectJson,
-  serializeProjectJson,
-} from "../editor/core/serializer";
+} from "@/editor/document";
 import { Node } from "./schemas/nodes";
 import { Page } from "./schemas/pages";
 import { readProjectStorage } from "./projectStorage";
@@ -59,7 +55,7 @@ function keepParsed<Row>(
   });
   const droppedCount = raws.length - rows.length;
   if (droppedCount > 0) {
-    console.warn(`Dropped ${droppedCount} unreadable ${label} rows`);
+    console.error(`Dropped ${droppedCount} unreadable ${label} rows`);
   }
   return rows;
 }
@@ -101,11 +97,21 @@ async function readNodesProjectData(
   return rowsToDocument(rows, project.currentPageId ?? null).data;
 }
 
+function resolveStoredRev(source: { readonly rev?: number }): number {
+  // eslint-disable-next-line no-restricted-syntax -- documents saved before `rev` existed have no field, and 0 is their real revision
+  return source.rev ?? 0;
+}
+
+export function resolveStoredData(source: { readonly data?: string }): string {
+  // eslint-disable-next-line no-restricted-syntax -- documents with no `data` stored an empty project, so the empty string is what the parser expects
+  return source.data ?? "";
+}
+
 async function readLegacyData(projectId: unknown): Promise<string> {
   const source = await Project.findById(projectId)
     .select("data")
     .lean<{ data?: string }>();
-  return source?.data ?? "";
+  return source === null ? "" : resolveStoredData(source);
 }
 
 export async function withResolvedData<
@@ -115,7 +121,7 @@ export async function withResolvedData<
     project.storage === "nodes"
       ? await readNodesProjectData(project)
       : (project.data ?? (await readLegacyData(project._id)));
-  return { ...project, data, rev: project.rev ?? 0 };
+  return { ...project, data, rev: resolveStoredRev(project) };
 }
 
 function pageFilter(projectId: unknown, pageId: string) {
@@ -213,7 +219,7 @@ export async function migrateLegacyProject(
   project: ProjectDataSource,
   session: ClientSession,
 ): Promise<MigrationResult> {
-  const loaded = loadProjectJson(project.data ?? "");
+  const loaded = loadProjectJson(resolveStoredData(project));
   if (loaded.kind === "invalid") {
     return { kind: "unreadable", reason: loaded.reason };
   }
@@ -262,7 +268,10 @@ async function commitRev(
     .session(session)
     .select("rev")
     .lean<{ rev?: number }>();
-  return { kind: "conflict", rev: current?.rev ?? 0 };
+  return {
+    kind: "conflict",
+    rev: current === null ? 0 : resolveStoredRev(current),
+  };
 }
 
 async function applyNodesChanges(
@@ -292,7 +301,7 @@ async function applyLegacyChanges(
   changes: ProjectChanges,
   session: ClientSession,
 ): Promise<ApplyResult> {
-  const loaded = loadProjectJson(source.data ?? "");
+  const loaded = loadProjectJson(resolveStoredData(source));
   if (loaded.kind === "invalid") {
     return { kind: "unreadable", reason: loaded.reason };
   }
@@ -324,7 +333,7 @@ function isRepeatedChange(
 ): boolean {
   return (
     source.lastChangeId === changes.changeId &&
-    (source.rev ?? 0) === changes.baseRev + 1
+    resolveStoredRev(source) === changes.baseRev + 1
   );
 }
 
@@ -346,7 +355,7 @@ export async function applyProjectChanges(
           saved: {
             _id: String(source._id),
             updatedAt: source.updatedAt,
-            rev: source.rev ?? 0,
+            rev: resolveStoredRev(source),
           },
         };
       }

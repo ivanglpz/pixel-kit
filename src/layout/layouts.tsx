@@ -1,16 +1,15 @@
-import { AppBar } from "@/editor/app-bar/AppBar";
+import { AppBar } from "@/editor/shell";
 
 import { User } from "lucide-react";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useRouter } from "next/router";
-import React, { ReactNode } from "react";
+import type { ReactNode } from "react";
+import type React from "react";
 
 const jkrt = Plus_Jakarta_Sans({ subsets: ["latin"] });
 
-// 1. Definir los nombres de layout válidos
 export type LayoutKey = "App" | "Editor" | "Default" | "Settings";
 
-// 2. Definir la firma de un layout
 interface LayoutProps {
   children: ReactNode;
 }
@@ -48,7 +47,7 @@ const Settings: React.FC<LayoutProps> = ({ children }) => {
             <p className="text-xs opacity-75">User settings</p>
             <button
               onClick={() => {
-                router.push("/app/settings");
+                void router.push("/app/settings");
               }}
               className="w-full cursor-pointer flex items-center gap-2 justify-start py-3"
             >
@@ -65,7 +64,6 @@ const Settings: React.FC<LayoutProps> = ({ children }) => {
 
 const Default: React.FC<LayoutProps> = ({ children }) => <>{children}</>;
 
-// 4. Mapa entre claves y componentes
 export const Layout: Record<LayoutKey, React.FC<LayoutProps>> = {
   App,
   Editor,

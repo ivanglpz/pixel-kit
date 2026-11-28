@@ -1,5 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
-import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import type { IOrganizationMember } from "@/db/schemas/organizations";
+import { Organization } from "@/db/schemas/organizations";
 import { deleteProjectDocuments } from "@/db/projectDocument";
 import { findUnsharedPublicIds } from "@/db/photoAssets";
 import { PhotoSchema } from "@/db/schemas/photos";
@@ -33,7 +34,6 @@ const deleteProjectPhotos = async (projectId: string): Promise<void> => {
         resource_type: "image",
       });
     } catch (error) {
-      // best-effort cleanup
       console.error("Cloudinary bulk delete failed:", error);
     }
   }
@@ -76,10 +76,8 @@ async function handler(
         .json({ error: "Not authorized to delete this project" });
     }
 
-    // 1. Delete all photos (Cloudinary + Mongo)
     await deleteProjectPhotos(id);
 
-    // 2. Delete pages and nodes, then the project
     const deletedProject = await mongoose.connection.transaction(
       async (session) => {
         await deleteProjectDocuments([project._id], session);

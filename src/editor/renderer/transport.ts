@@ -4,6 +4,7 @@ import type {
   RendererSize,
   ToWorkerMessage,
 } from "./protocol";
+import { reportError } from "@/utils/report-error";
 
 export interface RendererTransport {
   readonly start: (
@@ -30,7 +31,7 @@ export function createWorkerTransport(
     onMessage(event.data),
   );
   worker.addEventListener("error", (event: ErrorEvent) => {
-    console.error(
+    reportError(
       "Renderer worker error",
       event.message,
       event.filename,
@@ -39,7 +40,7 @@ export function createWorkerTransport(
     onCrash();
   });
   worker.addEventListener("messageerror", (event: MessageEvent) => {
-    console.error("Renderer worker message error", event.data);
+    reportError("Renderer worker message error", event.data);
     onCrash();
   });
 

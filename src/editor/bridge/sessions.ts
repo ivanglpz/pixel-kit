@@ -79,7 +79,6 @@ function withoutKey<Value>(
 }
 
 export function createSessionRegistry(limit: number): SessionRegistry {
-  // Punto mutable del registro: las sesiones vivas, las suspendidas y los oyentes.
   const cell: RegistryCell = {
     live: [],
     suspended: {},

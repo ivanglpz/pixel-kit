@@ -1,33 +1,8 @@
-/**
- * Moves every project stored as one `data` string (storage "legacy") to the
- * `pages` and `nodes` collections, and creates the declared indexes.
- *
- * Dry run by default (reads only, writes nothing):
- *   pnpm dlx tsx --env-file=.env.local scripts/migrate-projects-to-nodes.ts
- * Indexes only (before the deploy, writes no project data):
- *   pnpm dlx tsx --env-file=.env.local scripts/migrate-projects-to-nodes.ts --indexes
- * Apply:
- *   pnpm dlx tsx --env-file=.env.local scripts/migrate-projects-to-nodes.ts --apply
- *
- * Cutover order (this branch and main share the database):
- *   1. `--indexes`: creates the indexes of pages, nodes and projects, so the
- *      deployed code never scans a collection.
- *   2. Deploy this branch with PROJECT_STORAGE unset (it defaults to "legacy"):
- *      saves and new projects keep writing `data`, as main does.
- *   3. Dry run, then `--apply`: moves the legacy projects to pages and nodes.
- *      Each project moves in its own transaction and is skipped if a save
- *      already moved it.
- *   4. Close main (or deploy the same code to it), set PROJECT_STORAGE=nodes
- *      and redeploy, so no writer keeps using `data`.
- *
- * Safe to run again: projects already in "nodes" are skipped. `data` stays in
- * place, so the old format can still be read. Projects with unreadable nodes
- * are reported and left alone.
- */
 import mongoose, { type ClientSession } from "mongoose";
 import { DB_CONNECT } from "../src/db/mongodb";
 import {
   migrateLegacyProject,
+  resolveStoredData,
   type ProjectDataSource,
 } from "../src/db/projectDocument";
 import { OrganizationInvitation } from "../src/db/schemas/invitations";
@@ -37,8 +12,7 @@ import { Organization } from "../src/db/schemas/organizations";
 import { Page } from "../src/db/schemas/pages";
 import { PhotoSchema } from "../src/db/schemas/photos";
 import { Project } from "../src/db/schemas/projects";
-import { documentToRows } from "../src/editor/core/records";
-import { loadProjectJson } from "../src/editor/core/serializer";
+import { documentToRows, loadProjectJson } from "../src/editor/document";
 
 type ProjectCheck =
   | { readonly kind: "migrated"; readonly nodeCount: number }
@@ -75,7 +49,7 @@ async function readSource(
 }
 
 function checkSource(source: ProjectDataSource): ProjectOutcome["check"] {
-  const loaded = loadProjectJson(source.data ?? "");
+  const loaded = loadProjectJson(resolveStoredData(source));
   if (loaded.kind === "invalid") {
     return { kind: "unreadable", reason: loaded.reason, nodeCount: 0 };
   }
@@ -121,9 +95,13 @@ async function previewProject(projectId: string): Promise<ProjectOutcome> {
     : { projectId, check: checkSource(source) };
 }
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 async function createIndexes(): Promise<void> {
   await Promise.all(MODELS.map((model) => model.createIndexes()));
-  console.log("Indexes created");
+  printLine("Indexes created");
 }
 
 async function main(): Promise<void> {
@@ -139,7 +117,7 @@ async function main(): Promise<void> {
   const projectIds = await Project.find({ storage: { $ne: "nodes" } }).distinct(
     "_id",
   );
-  console.log(
+  printLine(
     `${projectIds.length} legacy projects (${isApply ? "apply" : "dry run"})`,
   );
 
@@ -149,7 +127,7 @@ async function main(): Promise<void> {
         const outcome = isApply
           ? await migrateProject(String(projectId))
           : await previewProject(String(projectId));
-        console.log(
+        printLine(
           `${outcome.projectId}: ${outcome.check.kind}, ${outcome.check.nodeCount} nodes`,
         );
         return [...done, outcome];
@@ -165,10 +143,10 @@ async function main(): Promise<void> {
   const skipped = outcomes.filter(
     (outcome) => outcome.check.kind === "skipped",
   );
-  console.log(
+  printLine(
     `${outcomes.length - unreadable.length - skipped.length} migrated, ${skipped.length} skipped, ${unreadable.length} unreadable`,
   );
-  unreadable.forEach((line) => console.log(`unreadable ${line}`));
+  unreadable.forEach((line) => printLine(`unreadable ${line}`));
 }
 
 main()

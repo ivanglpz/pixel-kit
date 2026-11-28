@@ -1,12 +1,8 @@
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import dynamic from "next/dynamic";
-import React, {
-  cloneElement,
-  isValidElement,
-  MouseEvent,
-  ReactNode,
-} from "react";
+import type { MouseEvent, ReactNode } from "react";
+import React, { cloneElement, isValidElement } from "react";
 import { createPortal } from "react-dom";
 import { constants } from "../constants/color";
 

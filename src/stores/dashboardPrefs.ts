@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 
-import { isRecord } from "@/editor/core/schema";
+import { isRecord } from "@/editor/document";
 import type { ProjectSort, ProjectsViewMode } from "@/utils/projectList";
 
 const PREFS_STORAGE_KEY = "dashboard_prefs";
@@ -54,7 +54,6 @@ function readStorage(): string | null {
   }
 }
 
-// Único punto mutable del módulo: el último JSON leído, sus preferencias y los oyentes.
 const cell: PrefsCell = { raw: null, prefs: DEFAULT_PREFS, listeners: [] };
 
 function notify() {

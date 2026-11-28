@@ -1,4 +1,4 @@
-import useStopZoom from "../hooks/useStopZoom";
+import { useStopZoom } from "../hooks/useStopZoom";
 import { PixelKitStagePublic } from "./stage";
 
 export function PublicView() {

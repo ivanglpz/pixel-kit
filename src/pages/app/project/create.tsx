@@ -1,12 +1,12 @@
 import { CreateProjectDialog } from "@/components/dashboard/CreateProjectDialog";
-import { NextPageWithLayout } from "@/pages/_app";
+import type { NextPageWithLayout } from "@/pages/_app";
 import { useRouter } from "next/router";
 
 const ProjectCreate: NextPageWithLayout = () => {
   const router = useRouter();
 
   const handleOpenChange = (open: boolean) => {
-    if (!open) router.push("/app");
+    if (!open) void router.push("/app");
   };
 
   return (

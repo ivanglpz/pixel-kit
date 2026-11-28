@@ -1,6 +1,7 @@
 import { withAuth } from "@/db/middleware/auth";
-import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
-import { IOrganization } from "@/db/schemas/types";
+import type { IOrganizationMember } from "@/db/schemas/organizations";
+import { Organization } from "@/db/schemas/organizations";
+import type { IOrganization } from "@/db/schemas/types";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type OrganizationSummary = Pick<IOrganization, "_id" | "name"> & {

@@ -10,7 +10,8 @@ import {
 import { useUser, type UserProfile } from "@/hooks/useUser";
 import { validateAvatarFile, validateFullName } from "@/utils/account";
 import { Loader2, Lock } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useRevokeObjectUrl } from "@/hooks/useRevokeObjectUrl";
+import { useState } from "react";
 import { toast } from "sonner";
 import { AvatarField } from "./AvatarField";
 
@@ -58,7 +59,6 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
   const removeAvatar = useRemoveAvatar();
 
   const profile = user.data ?? null;
-  const fullName = draftName ?? profile?.fullName ?? "";
   const nameError = draftName === null ? null : validateFullName(draftName);
   const isDirty =
     profile !== null && isProfileDirty(profile, draftName, picked);
@@ -101,7 +101,8 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
   };
 
   const handleSave = () => {
-    if (!canSave) return;
+    if (!canSave || profile === null) return;
+    const nextName = (draftName ?? profile.fullName).trim();
 
     const finishSave = () => {
       toast.success("Profile updated");
@@ -115,22 +116,14 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
       uploadAvatar.mutate(picked.file, { onSuccess: finishSave });
     };
 
-    if (profile !== null && fullName.trim() === profile.fullName) {
+    if (nextName === profile.fullName) {
       savePhoto();
       return;
     }
-    updateProfile.mutate(
-      { fullName: fullName.trim() },
-      { onSuccess: savePhoto },
-    );
+    updateProfile.mutate({ fullName: nextName }, { onSuccess: savePhoto });
   };
 
-  useEffect(
-    () => () => {
-      if (picked !== null) URL.revokeObjectURL(picked.url);
-    },
-    [picked],
-  );
+  useRevokeObjectUrl(picked?.url ?? null);
 
   return (
     <>
@@ -175,7 +168,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
               </Label>
               <Input
                 id="profile-full-name"
-                value={fullName}
+                value={draftName ?? profile.fullName}
                 autoComplete="name"
                 aria-invalid={nameError !== null}
                 aria-describedby={

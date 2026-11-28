@@ -1,5 +1,5 @@
-import { IUser } from "@/db/schemas/types";
-import { isRecord } from "@/editor/core/schema";
+import type { IUser } from "@/db/schemas/types";
+import { isRecord } from "@/editor/document";
 import { isAxiosError } from "axios";
 import Cookies from "js-cookie";
 import { api } from "./axios";

@@ -1,13 +1,14 @@
 import { saveProjectChanges, ProjectConflictError } from "@/services/projects";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { markSaved, type DocumentState } from "../core/document";
 import {
   chunk,
   diffDocuments,
+  markSaved,
   MAX_OPS_PER_REQUEST,
   type ProjectChanges,
-} from "../core/ops";
+} from "../bridge/pure-core";
+import type { DocumentState } from "../core/document";
 import type { EditorCore } from "../core/session";
 import { PROJECT_QUERY_KEY, type ProjectDetail } from "./useProject";
 

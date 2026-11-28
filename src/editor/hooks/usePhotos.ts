@@ -1,4 +1,4 @@
-import { IPhoto } from "@/db/schemas/types";
+import type { IPhoto } from "@/db/schemas/types";
 import { fetchListPhotosProject } from "@/services/photos";
 import { skipToken, useQuery } from "@tanstack/react-query";
 

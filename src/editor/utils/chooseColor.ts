@@ -1,4 +1,3 @@
-type HexColor = `#${string}`;
 type TextColor = "#000000" | "#FFFFFF";
 
 const normalizeHex = (hex: string): string =>

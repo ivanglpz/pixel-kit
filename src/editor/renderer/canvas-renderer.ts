@@ -157,7 +157,6 @@ export function createCanvasRenderer(
   size: RendererSize,
   onFault: (error: unknown) => void,
 ): CanvasRenderer {
-  // Único punto mutable del renderer: la escena espejo, el viewport y el frame pendiente.
   const cell: RendererCell = {
     size,
     viewport: INITIAL_VIEWPORT,
@@ -398,7 +397,7 @@ export function createCanvasRenderer(
 
   const requestFonts = () => {
     cell.isFontsRequested = true;
-    loadFonts().then(() => {
+    void loadFonts().then(() => {
       if (cell.isDisposed) return;
       cell.layouts = new WeakMap();
       shadows.clear();

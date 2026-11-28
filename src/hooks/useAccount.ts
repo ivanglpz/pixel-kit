@@ -1,4 +1,4 @@
-import { editorSessions } from "@/editor/bridge/registry";
+import { editorSessions } from "@/editor/projects";
 import {
   changePassword,
   removeUserPhoto,
@@ -36,7 +36,7 @@ function useExpireSession() {
     Cookies.remove("accessToken");
     editorSessions.clear();
     queryClient.clear();
-    router.replace("/");
+    void router.replace("/");
   };
 }
 
@@ -48,7 +48,7 @@ export function useUpdateProfile() {
     mutationFn: updateUserProfile,
     onSuccess: (profile) => {
       queryClient.setQueryData<UserProfile>([USER_QUERY_KEY], profile);
-      queryClient.invalidateQueries({ queryKey: [USER_QUERY_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [USER_QUERY_KEY] });
     },
     onError: (error) => {
       if (isUnauthorized(error)) expireSession();
@@ -66,7 +66,7 @@ export function useUploadAvatar() {
       queryClient.setQueryData<UserProfile>([USER_QUERY_KEY], (previous) =>
         previous === undefined ? previous : { ...previous, photoUrl },
       );
-      queryClient.invalidateQueries({ queryKey: [USER_QUERY_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [USER_QUERY_KEY] });
     },
     onError: (error) => {
       if (isUnauthorized(error)) {

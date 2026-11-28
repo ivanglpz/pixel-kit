@@ -2,6 +2,8 @@ import type { RenderNode, ShadowStyle } from "../../core/scene";
 import type { DrawContext, DrawEnv } from "./env";
 
 const NO_SHADOW_COLOR = "rgba(0, 0, 0, 0)";
+const NO_DASH: number[] = [];
+const DASH_PATTERN: number[] = [0];
 
 export function applyShadow(env: DrawEnv, shadow: ShadowStyle | null) {
   if (shadow === null || !env.isShadowEnabled) return;
@@ -33,7 +35,8 @@ export function strokeCurrentPath(env: DrawEnv, node: RenderNode) {
   const { ctx } = env;
   if (node.fill === null) applyShadow(env, node.shadow);
   ctx.lineWidth = node.strokeWidth;
-  ctx.setLineDash(node.dash > 0 ? [node.dash] : []);
+  DASH_PATTERN[0] = node.dash;
+  ctx.setLineDash(node.dash > 0 ? DASH_PATTERN : NO_DASH);
   ctx.strokeStyle = node.stroke;
   ctx.stroke();
   clearShadow(ctx);

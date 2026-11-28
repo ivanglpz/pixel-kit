@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+/* eslint-disable @next/next/no-img-element -- photo URLs come from Cloudinary and user uploads, hosts that next.config does not allow-list for next/image */
 import { Button as UiButton } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { optimizeImageFile } from "@/utils/opt-img";

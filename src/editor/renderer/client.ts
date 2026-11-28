@@ -15,6 +15,7 @@ import {
   createWorkerTransport,
   type RendererTransport,
 } from "./transport";
+import { reportError } from "@/utils/report-error";
 
 export type RendererCrashReason = "crash" | "worker-unavailable";
 
@@ -52,7 +53,6 @@ export function createRendererClient(
   isWorkerAllowed: boolean,
   onCrash: (reason: RendererCrashReason) => void,
 ): RendererClient {
-  // Único punto mutable del cliente: el viewport pendiente y los pedidos en vuelo.
   const cell: ClientCell = {
     isDisposed: false,
     isReady: false,
@@ -72,7 +72,7 @@ export function createRendererClient(
 
   const handleMessage = (message: FromWorkerMessage) => {
     if (message.kind === "fault") {
-      console.error("Renderer fault", message.detail);
+      reportError("Renderer fault", message.detail);
       handleCrash("crash");
       return;
     }
@@ -121,7 +121,7 @@ export function createRendererClient(
     try {
       return createWorkerTransport(handleMessage, handleWorkerError);
     } catch (error) {
-      console.error("Renderer worker could not be created", error);
+      reportError("Renderer worker could not be created", error);
       return createInlineTransport(handleMessage);
     }
   };
@@ -132,7 +132,7 @@ export function createRendererClient(
   const requestIcon = (source: string, width: number, height: number) => {
     if (cell.requestedIcons.includes(source)) return;
     cell.requestedIcons = [...cell.requestedIcons, source];
-    rasterizeIconWithRetry(source, width, height).then((bitmap) => {
+    void rasterizeIconWithRetry(source, width, height).then((bitmap) => {
       if (cell.isDisposed || !cell.requestedIcons.includes(source)) {
         bitmap?.close();
         return;

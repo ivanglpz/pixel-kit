@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { ProfileAvatar } from "@/editor/app-bar/ProfileAvatar";
+import { ProfileAvatar } from "@/editor/ui";
 import { AVATAR_MIME_TYPES } from "@/utils/account";
 import { Camera } from "lucide-react";
 import { useRef } from "react";

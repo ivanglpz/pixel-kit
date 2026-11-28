@@ -53,7 +53,7 @@ export function scorePassword(value: string): PasswordScore {
 }
 
 export function validateAvatarFile(file: {
-  readonly type: string;
+  readonly type: string | null;
   readonly size: number;
 }): string | null {
   const isAllowedType = AVATAR_MIME_TYPES.some((type) => type === file.type);

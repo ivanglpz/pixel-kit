@@ -1,5 +1,6 @@
-import mongoose, { Document, Schema, Types } from "mongoose";
-import { Role } from "./organizations";
+import type { Document, Types } from "mongoose";
+import mongoose, { Schema } from "mongoose";
+import type { Role } from "./organizations";
 
 export type InvitationStatus =
   | "pending"
@@ -9,9 +10,9 @@ export type InvitationStatus =
 
 export interface IOrganizationInvitation extends Document {
   organization: Types.ObjectId;
-  email: string; // correo del invitado
+  email: string;
   role: Role;
-  invitedBy: Types.ObjectId; // quien envió la invitación
+  invitedBy: Types.ObjectId;
   status: InvitationStatus;
   createdAt: Date;
   expiresAt: Date;

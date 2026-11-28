@@ -23,7 +23,9 @@ export function useUpdateProject() {
               : project,
           ),
       );
-      queryClient.invalidateQueries({ queryKey: [PROJECTS_ORGS_QUERY_KEY] });
+      void queryClient.invalidateQueries({
+        queryKey: [PROJECTS_ORGS_QUERY_KEY],
+      });
       queryClient.setQueryData<ProjectDetail>(
         [PROJECT_QUERY_KEY, payload._id],
         (previous) =>

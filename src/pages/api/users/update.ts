@@ -1,5 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
-import { type AccountProfile, updateProfile } from "@/db/userAccount";
+import type { AccountProfile } from "@/db/userAccount";
+import { updateProfile } from "@/db/userAccount";
 import { sanitizeInput } from "@/utils/sanitize";
 import { validateFullName } from "@/utils/account";
 import type { NextApiRequest, NextApiResponse } from "next";

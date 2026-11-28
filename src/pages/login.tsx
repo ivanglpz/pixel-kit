@@ -1,4 +1,4 @@
-import { Loading } from "@/editor/components/loading";
+import { Loading } from "@/editor/ui";
 import { loginUser } from "@/services/users";
 import { cn } from "@/lib/utils";
 import { useMutation } from "@tanstack/react-query";
@@ -21,9 +21,9 @@ const LoginPage = () => {
   const mutation = useMutation({
     mutationFn: loginUser,
     onSuccess: (e) => {
-      Cookies.set("accessToken", e?.data?.token); // Expira en 7 días
+      Cookies.set("accessToken", e?.data?.token);
 
-      router.push("/app");
+      void router.push("/app");
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
@@ -166,7 +166,7 @@ const LoginPage = () => {
           </button>
         </div>
         <footer className="flex flex-row items-center gap-1 justify-center">
-          <p className="text-[length:small]">Don't have an account?</p>
+          <p className="text-[length:small]">Don&apos;t have an account?</p>
           <Link href={"/signup"} className="text-[length:small] underline">
             Sign up
           </Link>

@@ -1,8 +1,9 @@
 import { withAuth } from "@/db/middleware/auth";
-import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import type { IOrganizationMember } from "@/db/schemas/organizations";
+import { Organization } from "@/db/schemas/organizations";
 import { withResolvedData } from "@/db/projectDocument";
 import { Project } from "@/db/schemas/projects";
-import { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/schemas/types";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -25,21 +26,17 @@ async function handler(
   }
 
   try {
-    // Buscar el proyecto
     const project = await Project.findById(id).select("-data").lean<IProject>();
 
     if (!project) {
       return res.status(404).json({ error: "Project not found" });
     }
 
-    // Obtener la organización del proyecto
     const org = await Organization.findById(project.organization);
     if (!org) {
       return res.status(404).json({ error: "Organization not found" });
     }
 
-    // Verificar que el usuario sea miembro de la organización
-    // Para consulta, permitimos cualquier rol (owner, admin, member)
     const isMember = org.members.some(
       (m: IOrganizationMember) => m.user.toString() === req.userId,
     );

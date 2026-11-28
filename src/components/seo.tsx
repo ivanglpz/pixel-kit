@@ -1,6 +1,6 @@
 import Head from "next/head";
 import Script from "next/script";
-import { FC } from "react";
+import type { FC } from "react";
 
 type Props = {
   title: string;
@@ -16,7 +16,7 @@ const googleVerification = `${process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION}`;
 
 const urlAnalytics = `https://www.googletagmanager.com/gtag/js?id=${googleAnalytics}`;
 
-const SeoComponent: FC<Props> = ({
+export const SeoComponent: FC<Props> = ({
   title,
   content,
   description,
@@ -49,11 +49,9 @@ const SeoComponent: FC<Props> = ({
         <meta name="description" content={description} />
         <link rel="canonical" href={url} />
         <meta name="keywords" content={content} />
-        {/* Googlebot settings */}
         <meta name="googlebot" content="index,follow" />
         <meta name="google-site-verification" content={googleVerification} />
 
-        {/* Open Graph and Twitter meta tags for social sharing */}
         <meta property="og:locale" content="es_ES" />
         <meta property="og:type" content="website" />
         <meta property="og:title" content={title} />
@@ -66,13 +64,11 @@ const SeoComponent: FC<Props> = ({
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content={title} />
 
-        {/* Twitter Card data */}
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:description" content={description} />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:image" content={image} />
 
-        {/* Schema.org for Google Rich Snippets */}
         <script type="application/ld+json">
           {`
           {
@@ -85,10 +81,7 @@ const SeoComponent: FC<Props> = ({
           }
         `}
         </script>
-        {/* Add more Open Graph and Twitter meta tags if needed, e.g., for additional social sharing features. */}
       </Head>
     </>
   );
 };
-
-export default SeoComponent;

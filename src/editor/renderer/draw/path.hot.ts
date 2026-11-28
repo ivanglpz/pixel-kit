@@ -1,6 +1,10 @@
 import type { CornerRadii } from "../../core/scene";
 import type { DrawContext } from "./env";
 
+function clampRadius(radius: number, limit: number): number {
+  return Math.max(0, Math.min(radius, limit));
+}
+
 export function traceRoundedRect(
   ctx: DrawContext,
   width: number,
@@ -8,9 +12,10 @@ export function traceRoundedRect(
   radii: CornerRadii,
 ) {
   const limit = Math.min(width, height) / 2;
-  const [topLeft, topRight, bottomRight, bottomLeft] = radii.map((radius) =>
-    Math.max(0, Math.min(radius, limit)),
-  );
+  const topLeft = clampRadius(radii[0], limit);
+  const topRight = clampRadius(radii[1], limit);
+  const bottomRight = clampRadius(radii[2], limit);
+  const bottomLeft = clampRadius(radii[3], limit);
   ctx.moveTo(topLeft, 0);
   ctx.lineTo(width - topRight, 0);
   ctx.arcTo(width, 0, width, topRight, topRight);
