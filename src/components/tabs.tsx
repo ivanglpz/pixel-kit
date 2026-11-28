@@ -1,7 +1,8 @@
 import { editorSessions } from "@/editor/bridge/registry";
+import { UnsavedChangesDialog } from "@/editor/components/UnsavedChangesDialog";
+import { useUnsavedGuard } from "@/editor/hooks/useUnsavedGuard";
 import { constants } from "@/editor/constants/color";
-import { GET_TABS_BY_USER, REMOVE_TAB_ATOM } from "@/jotai/tabs";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useTabs } from "@/hooks/useTabs";
 import { Home, Plus } from "lucide-react";
 import { useRouter } from "next/router";
 import { Profile } from "./Profile";
@@ -9,14 +10,15 @@ import { Tab } from "./tab";
 
 export const TabsProjects = () => {
   const router = useRouter();
-  const removeTab = useSetAtom(REMOVE_TAB_ATOM);
 
-  const tabs = useAtomValue(GET_TABS_BY_USER);
+  const { userTabs: tabs, removeTab } = useTabs();
+
+  const unsavedGuard = useUnsavedGuard();
 
   const selectedId =
     typeof router.query.id === "string" ? router.query.id : null;
 
-  const handleCloseTab = (projectId: string) => {
+  const closeTab = (projectId: string) => {
     const remainingTabs = tabs.filter((tab) => tab._id !== projectId);
     removeTab(projectId);
     editorSessions.close(projectId);
@@ -27,6 +29,9 @@ export const TabsProjects = () => {
         : "/app",
     );
   };
+
+  const handleCloseTab = (projectId: string) =>
+    unsavedGuard.guard([projectId], () => closeTab(projectId));
 
   return (
     <header className="grid grid-cols-[33px_1fr_40px] gap-4 border-b border-border  p-2 h-12">
@@ -65,6 +70,11 @@ export const TabsProjects = () => {
         </button>
       </div>
       <Profile />
+      <UnsavedChangesDialog
+        open={unsavedGuard.isBlocked}
+        onCancel={unsavedGuard.cancel}
+        onDiscard={unsavedGuard.discard}
+      />
     </header>
   );
 };

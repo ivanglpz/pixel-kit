@@ -10,7 +10,7 @@ import { Input } from "@/editor/components/input";
 import { ICON_MODES_TABS } from "@/editor/icons/mode";
 import { useProject } from "@/editor/hooks/useProject";
 import { useUpdateProject } from "@/editor/hooks/useUpdateProject";
-import type { TabsProps } from "@/jotai/tabs";
+import type { TabsProps } from "@/stores/tabs";
 import { copyToClipboard } from "@/utils/clipboard";
 import { cn } from "@/lib/utils";
 import { Clipboard, X } from "lucide-react";

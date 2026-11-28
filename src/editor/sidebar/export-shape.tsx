@@ -1,18 +1,28 @@
 import { File } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "../components/button";
 import { Dialog } from "../components/dialog";
 import { Input } from "../components/input";
+import { Loading } from "../components/loading";
 import { constants } from "../constants/color";
 import { formats } from "../constants/formats";
+import { useExportSelection } from "../hooks/useExportSelection";
+import { DEFAULT_EXPORT_FORMAT, isExportFormat } from "../utils/exportPlan";
 
 export const ExportShape = () => {
-  const [format, setFormat] = useState("HIGH");
+  const [format, setFormat] = useState(DEFAULT_EXPORT_FORMAT);
   const [showExportDialog, setShowExportDialog] = useState(false);
-  const handleExport = () => {
-    toast.info("Export is unavailable until the native renderer lands");
+
+  const exportSelection = useExportSelection();
+
+  const handleFormatChange = (value: string) => {
+    if (isExportFormat(value)) setFormat(value);
   };
+
+  const handleExport = () =>
+    exportSelection.mutate(format, {
+      onSuccess: () => setShowExportDialog(false),
+    });
 
   return (
     <>
@@ -35,7 +45,7 @@ export const ExportShape = () => {
                     label: key.replace("_", " "),
                     value: key,
                   }))}
-                  onChange={setFormat}
+                  onChange={handleFormatChange}
                   value={format}
                 />
               </Input.Container>
@@ -44,8 +54,17 @@ export const ExportShape = () => {
               <Button.Secondary onClick={() => setShowExportDialog(false)}>
                 Cancel
               </Button.Secondary>
-              <Button.Primary onClick={handleExport}>
-                <File size={constants.icon.size} /> Export
+              <Button.Primary
+                onClick={handleExport}
+                disabled={exportSelection.isPending}
+              >
+                {exportSelection.isPending ? (
+                  <Loading color={constants.theme.colors.black} />
+                ) : (
+                  <>
+                    <File size={constants.icon.size} /> Export
+                  </>
+                )}
               </Button.Primary>
             </footer>
           </section>
