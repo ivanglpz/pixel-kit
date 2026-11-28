@@ -5,7 +5,7 @@ import { nodeBounds, unionBounds, type Bounds } from "./bounds";
 import type { DrawEnv } from "./draw/env";
 import { drawScene } from "./draw";
 import { loadFonts } from "./fonts";
-import { createImageStore } from "./image-store";
+import { createImageCache } from "./image-cache";
 import type { RasterizeRequest, Renderer, RendererSize } from "./protocol";
 import {
   buildRenderIndex,
@@ -28,6 +28,7 @@ import {
 export interface CanvasRenderer extends Renderer {
   readonly resize: (size: RendererSize) => void;
   readonly registerIcon: (source: string, bitmap: ImageBitmap | null) => void;
+  readonly releaseIcons: (sources: readonly string[]) => void;
   readonly dispose: () => void;
 }
 
@@ -153,7 +154,7 @@ export function createCanvasRenderer(
     scheduleFrame();
   };
 
-  const images = createImageStore(invalidateImage);
+  const images = createImageCache(invalidateImage);
 
   const getIndex = (): RenderIndex => {
     if (cell.index !== null) return cell.index;
@@ -176,6 +177,14 @@ export function createCanvasRenderer(
     layouts: cell.layouts,
   });
 
+  const imageKeysOf = (visible: VisibleIds): readonly string[] =>
+    Object.keys(visible).flatMap((id) => {
+      const node = cell.nodes[id];
+      if (node.kind === "IMAGE") return [node.src];
+      if (node.kind === "ICON") return [node.source];
+      return [];
+    });
+
   const rasterizeTile = (coord: TileCoord) => {
     const canvas =
       tiles.get(coord)?.canvas ?? new OffscreenCanvas(TILE_SIZE, TILE_SIZE);
@@ -186,6 +195,7 @@ export function createCanvasRenderer(
     context.fillStyle = cell.background;
     context.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
     const visible = queryRenderIndex(getIndex(), tileWorldBounds(coord));
+    images.touch(imageKeysOf(visible));
     drawScene(createEnv(context, tileBaseMatrix(coord), visible), cell.rootIds);
     tiles.put(coord, canvas);
   };
@@ -244,6 +254,7 @@ export function createCanvasRenderer(
     const hasGaps = wanted.some((coord) => tiles.get(coord) === null);
     compose(context, wanted, tier, hasGaps);
     tiles.touch(wanted);
+    images.endFrame();
     tiles.evict(Math.max(MAX_TILES, Math.ceil(wanted.length * EVICT_MARGIN)));
 
     const overlayContext = overlay.getContext("2d");
@@ -299,6 +310,8 @@ export function createCanvasRenderer(
   const registerIcon = (source: string, bitmap: ImageBitmap | null) =>
     images.put(source, bitmap);
 
+  const releaseIcons = (sources: readonly string[]) => images.release(sources);
+
   const rasterize = async (request: RasterizeRequest): Promise<Blob> => {
     const roots = request.rootIds.filter((id) => Object.hasOwn(cell.nodes, id));
     const bounds = unionBounds(roots.map((id) => nodeBounds(cell.nodes[id])));
@@ -335,6 +348,7 @@ export function createCanvasRenderer(
     rasterize,
     resize,
     registerIcon,
+    releaseIcons,
     dispose,
   };
 }

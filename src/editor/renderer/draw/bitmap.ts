@@ -1,5 +1,5 @@
 import type { IconRenderNode, ImageRenderNode } from "../../core/scene";
-import type { ImageEntry } from "../image-store";
+import type { ImageEntry } from "../image-cache";
 import { calculateCoverCrop } from "./cover";
 import type { DrawEnv } from "./env";
 import { traceRoundedRect } from "./path";
@@ -57,19 +57,25 @@ function drawBitmap(
 function drawEntry(
   env: DrawEnv,
   node: ImageRenderNode | IconRenderNode,
+  key: string,
   entry: ImageEntry | null,
 ) {
   if (entry === null) return;
-  if (entry.kind === "ready") {
-    drawBitmap(env, node, entry.bitmap);
+  const bitmap =
+    entry.kind === "ready"
+      ? env.images.bitmapFor(key, node.width * env.deviceScale)
+      : null;
+  if (bitmap === null) {
+    drawPlaceholder(env, node);
     return;
   }
-  drawPlaceholder(env, node);
+  drawBitmap(env, node, bitmap);
 }
 
 function drawCovered(
   env: DrawEnv,
   node: ImageRenderNode | IconRenderNode,
+  key: string,
   entry: ImageEntry | null,
 ) {
   const { ctx } = env;
@@ -82,16 +88,16 @@ function drawCovered(
 
   ctx.save();
   if (hasRadius) ctx.clip();
-  drawEntry(env, node, entry);
+  drawEntry(env, node, key, entry);
   ctx.restore();
 
   strokeCurrentPath(env, node);
 }
 
 export function drawImage(env: DrawEnv, node: ImageRenderNode) {
-  drawCovered(env, node, env.images.request(node.src));
+  drawCovered(env, node, node.src, env.images.request(node.src));
 }
 
 export function drawIcon(env: DrawEnv, node: IconRenderNode) {
-  drawCovered(env, node, env.images.peek(node.source));
+  drawCovered(env, node, node.source, env.images.peek(node.source));
 }

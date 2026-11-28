@@ -1,6 +1,6 @@
 import type { SceneDiff } from "../core/scene";
 import type { Viewport } from "../core/types";
-import { rasterizeIcon } from "./icon-bitmap";
+import { rasterizeIconWithRetry } from "./icon-bitmap";
 import type {
   FromWorkerMessage,
   RasterizeRequest,
@@ -25,6 +25,7 @@ interface ClientCell {
   isViewportScheduled: boolean;
   frameHandle: number;
   requestedIcons: readonly string[];
+  iconsByNode: Readonly<Record<string, string>>;
   nextRequestId: number;
   pendingExports: Readonly<Record<number, PendingExport>>;
 }
@@ -51,6 +52,7 @@ export function createRendererClient(
     isViewportScheduled: false,
     frameHandle: 0,
     requestedIcons: [],
+    iconsByNode: {},
     nextRequestId: 1,
     pendingExports: {},
   };
@@ -112,8 +114,8 @@ export function createRendererClient(
   const requestIcon = (source: string, width: number, height: number) => {
     if (cell.requestedIcons.includes(source)) return;
     cell.requestedIcons = [...cell.requestedIcons, source];
-    rasterizeIcon(source, width, height).then((bitmap) => {
-      if (cell.isDisposed) {
+    rasterizeIconWithRetry(source, width, height).then((bitmap) => {
+      if (cell.isDisposed || !cell.requestedIcons.includes(source)) {
         bitmap?.close();
         return;
       }
@@ -124,6 +126,34 @@ export function createRendererClient(
     });
   };
 
+  const releaseUnusedIcons = (diff: SceneDiff) => {
+    const kept =
+      diff.kind === "reset"
+        ? {}
+        : Object.fromEntries(
+            Object.entries(cell.iconsByNode).filter(
+              ([nodeId]) => !diff.removes.includes(nodeId),
+            ),
+          );
+    cell.iconsByNode = {
+      ...kept,
+      ...Object.fromEntries(
+        diff.upserts.flatMap((node) =>
+          node.kind === "ICON" ? [[node.id, node.source]] : [],
+        ),
+      ),
+    };
+    const live = Object.values(cell.iconsByNode);
+    const released = cell.requestedIcons.filter(
+      (source) => !live.includes(source),
+    );
+    if (released.length === 0) return;
+    cell.requestedIcons = cell.requestedIcons.filter((source) =>
+      live.includes(source),
+    );
+    post({ kind: "icon-release", sources: released });
+  };
+
   const applyDiff = (diff: SceneDiff) => {
     diff.upserts.forEach((node) => {
       if (node.kind === "ICON") {
@@ -131,6 +161,7 @@ export function createRendererClient(
       }
     });
     post({ kind: "diff", diff });
+    releaseUnusedIcons(diff);
   };
 
   const flushViewport = () => {
