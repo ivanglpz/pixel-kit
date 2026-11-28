@@ -1,58 +1,42 @@
-
 import { withAuth } from "@/db/middleware/auth";
-import { UserSchema } from "@/db/schemas/users";
+import type { AccountProfile } from "@/db/userAccount";
+import { updateProfile } from "@/db/userAccount";
 import { sanitizeInput } from "@/utils/sanitize";
+import { validateFullName } from "@/utils/account";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-type UpdateProfileBody = {
-  fullName: string;
-  photoUrl: string;
-};
-
-type AuthenticatedRequest = NextApiRequest & { userId: string };
-
-type ResponseData = { message: string } | { error: string };
+type ResponseData =
+  | { message: string; user: AccountProfile }
+  | { error: string };
 
 async function handler(
-  req: AuthenticatedRequest,
-  res: NextApiResponse<ResponseData>
+  req: NextApiRequest & { userId: string },
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "PUT") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { fullName, photoUrl } = sanitizeInput(req.body) as UpdateProfileBody;
+  const { fullName } = sanitizeInput(req.body ?? {});
+  if (typeof fullName !== "string") {
+    return res.status(400).json({ error: "fullName is required" });
+  }
 
-  if (
-    typeof fullName !== "string" ||
-    typeof photoUrl !== "string" ||
-    !fullName ||
-    !photoUrl
-  ) {
-    return res
-      .status(400)
-      .json({ error: "fullName and photoUrl are required" });
+  const trimmedName = fullName.trim();
+  const nameError = validateFullName(trimmedName);
+  if (nameError !== null) {
+    return res.status(400).json({ error: nameError });
   }
 
   try {
-    const updatedUser = await UserSchema.findByIdAndUpdate(
-      req.userId,
-      {
-        $set: {
-          fullName,
-          photoUrl,
-        },
-      },
-      { new: true }
-    );
-
-    if (!updatedUser) {
+    const user = await updateProfile(req.userId, trimmedName);
+    if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
 
-    return res.status(200).json({
-      message: "Profile updated successfully",
-    });
+    return res
+      .status(200)
+      .json({ message: "Profile updated successfully", user });
   } catch (error) {
     console.error("Error while updating profile:", error);
     return res.status(500).json({ error: "Internal Server Error" });

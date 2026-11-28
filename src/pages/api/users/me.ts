@@ -1,25 +1,14 @@
 import { withAuth } from "@/db/middleware/auth";
-import { UserSchema } from "@/db/schemas/users";
-import jwt from "jsonwebtoken";
+import type { AccountProfile } from "@/db/userAccount";
+import { findProfile } from "@/db/userAccount";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
-  | {
-      message: string;
-      user: {
-        email: string;
-        fullName: string;
-        userId: string;
-        photoUrl: string | null;
-      };
-    }
-  | {
-      error: string;
-    };
-type AuthenticatedRequest = NextApiRequest & { userId: string };
+  | { message: string; user: AccountProfile }
+  | { error: string };
 
 async function handler(
-  req: AuthenticatedRequest,
+  req: NextApiRequest & { userId: string },
   res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "GET") {
@@ -27,32 +16,18 @@ async function handler(
   }
 
   try {
-    const user = await UserSchema.findById(req.userId, {
-      password: 0,
-      passwordUpdatedAt: 0,
-      userId: 0,
-    });
+    const user = await findProfile(req.userId);
     if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
 
-    return res.status(200).json({
-      message: "User retrieved successfully",
-      user: {
-        email: user.email,
-        fullName: user.fullName,
-        userId: user._id.toString(),
-        photoUrl: user.photoUrl || null,
-      },
-    });
+    return res
+      .status(200)
+      .json({ message: "User retrieved successfully", user });
   } catch (error) {
-    console.error("Error while verifying token:", error);
-
-    if (error instanceof jwt.JsonWebTokenError) {
-      return res.status(401).json({ error: "Invalid token" });
-    }
-
+    console.error("Error while loading the profile:", error);
     return res.status(500).json({ error: "Internal Server Error" });
   }
 }
+
 export default withAuth(handler);

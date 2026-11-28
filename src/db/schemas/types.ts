@@ -18,6 +18,8 @@ export type IUser = {
   password: string;
   fullName: string;
   photoUrl: string | null;
+  passwordUpdatedAt: string;
+  createdAt: string;
 };
 
 export type IOrganization = {
