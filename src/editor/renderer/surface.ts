@@ -37,3 +37,8 @@ export function contextOf(surface: Surface): SurfaceContext | null {
   if (isHtmlCanvas(surface)) return surface.getContext("2d");
   return surface.getContext("2d");
 }
+
+export function releaseSurface(surface: Surface) {
+  surface.width = 0;
+  surface.height = 0;
+}

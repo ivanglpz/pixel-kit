@@ -1,5 +1,5 @@
 import { intersectsBounds, type Bounds } from "./bounds";
-import type { Surface } from "./surface";
+import { releaseSurface, type Surface } from "./surface";
 import { tileKey, tileWorldBounds, type TileCoord } from "./tiles";
 
 export interface Tile {
@@ -16,13 +16,19 @@ export interface TileStore {
   readonly all: () => readonly Tile[];
   readonly invalidate: (boundsList: readonly Bounds[]) => void;
   readonly invalidateAll: () => void;
-  readonly evict: (limit: number) => void;
+  readonly evict: (limitBytes: number) => void;
   readonly clear: () => void;
 }
 
 interface StoreCell {
   tiles: Readonly<Record<string, Tile>>;
   clock: number;
+}
+
+const BYTES_PER_PIXEL = 4;
+
+function tileBytes(tile: Tile): number {
+  return tile.canvas.width * tile.canvas.height * BYTES_PER_PIXEL;
 }
 
 export function createTileStore(): TileStore {
@@ -78,17 +84,32 @@ export function createTileStore(): TileStore {
 
   const invalidateAll = () => markStale(() => true);
 
-  const evict = (limit: number) => {
-    const entries = Object.entries(cell.tiles);
-    if (entries.length <= limit) return;
-    cell.tiles = Object.fromEntries(
-      entries
-        .toSorted(([, left], [, right]) => right.lastUsed - left.lastUsed)
-        .slice(0, limit),
+  const evict = (limitBytes: number) => {
+    const sorted = Object.entries(cell.tiles).toSorted(
+      ([, left], [, right]) => right.lastUsed - left.lastUsed,
     );
+    const { kept, dropped } = sorted.reduce<{
+      readonly kept: readonly (readonly [string, Tile])[];
+      readonly dropped: readonly Tile[];
+      readonly bytes: number;
+    }>(
+      (state, entry) =>
+        state.bytes + tileBytes(entry[1]) > limitBytes
+          ? { ...state, dropped: [...state.dropped, entry[1]] }
+          : {
+              ...state,
+              kept: [...state.kept, entry],
+              bytes: state.bytes + tileBytes(entry[1]),
+            },
+      { kept: [], dropped: [], bytes: 0 },
+    );
+    if (dropped.length === 0) return;
+    cell.tiles = Object.fromEntries(kept);
+    dropped.forEach((tile) => releaseSurface(tile.canvas));
   };
 
   const clear = () => {
+    Object.values(cell.tiles).forEach((tile) => releaseSurface(tile.canvas));
     cell.tiles = {};
   };
 

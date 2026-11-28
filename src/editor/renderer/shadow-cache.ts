@@ -1,5 +1,5 @@
 import type { RenderNode } from "../core/scene";
-import type { Surface } from "./surface";
+import { releaseSurface, type Surface } from "./surface";
 
 export interface ShadowSprite {
   readonly node: RenderNode;
@@ -120,10 +120,17 @@ export function createShadowCache(): ShadowCache {
               },
         { entries: [], bytes: 0 },
       );
+    const keptIds = kept.entries.map(([id]) => id);
+    entries
+      .filter(([id]) => !keptIds.includes(id))
+      .forEach(([, sprite]) => releaseSurface(sprite.canvas));
     cell.sprites = Object.fromEntries(kept.entries);
   };
 
   const clear = () => {
+    Object.values(cell.sprites).forEach((sprite) =>
+      releaseSurface(sprite.canvas),
+    );
     cell.sprites = {};
   };
 
