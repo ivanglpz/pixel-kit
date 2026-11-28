@@ -1,6 +1,7 @@
 export type Topic =
   | "doc"
   | "selection"
+  | "history"
   | "viewport"
   | "tool"
   | `node:${string}`;
