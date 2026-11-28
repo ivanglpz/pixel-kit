@@ -6,7 +6,8 @@ import { getWorldMatrix } from "../tree";
 import type { LineCap, LineJoin } from "../types";
 import { hasSameParent, translateMatrix } from "./drag";
 import { rectFromPoints } from "./rect";
-import type { DragInteraction } from "./types";
+import { resolveCreateRect } from "./create";
+import type { CreateInteraction, DragInteraction } from "./types";
 
 export type OverlayBoxStyle = "selection" | "drop-target" | "ghost" | "draft";
 
@@ -82,9 +83,40 @@ function interactionBoxes(snapshot: EditorSnapshot): readonly OverlayBox[] {
     nodeBox(page, id, "selection", { x: 0, y: 0 }),
   );
   const { interaction } = snapshot;
-  return interaction.kind === "drag"
-    ? [...selection, ...dragBoxes(page, interaction)]
-    : selection;
+  if (interaction.kind === "drag") {
+    return [...selection, ...dragBoxes(page, interaction)];
+  }
+  if (interaction.kind === "create" && interaction.tool !== "DRAW") {
+    return [...selection, ...draftBox(page, interaction)];
+  }
+  return selection;
+}
+
+function draftBox(
+  page: PageState,
+  create: CreateInteraction,
+): readonly OverlayBox[] {
+  const rect = resolveCreateRect(create, page.viewport.scale.x);
+  return [
+    {
+      style: "draft",
+      world: [1, 0, 0, 1, rect.x, rect.y],
+      width: rect.width,
+      height: rect.height,
+    },
+  ];
+}
+
+function draftStroke(snapshot: EditorSnapshot): OverlayStroke | null {
+  const { interaction, drawConfig } = snapshot;
+  if (interaction.kind !== "create" || interaction.tool !== "DRAW") return null;
+  return {
+    points: interaction.points,
+    color: drawConfig.strokeColor,
+    width: drawConfig.strokeWidth,
+    lineCap: drawConfig.lineCap,
+    lineJoin: drawConfig.lineJoin,
+  };
 }
 
 function marqueeRect(snapshot: EditorSnapshot): Rect | null {
@@ -97,6 +129,6 @@ export function buildOverlay(snapshot: EditorSnapshot): OverlayScene {
   return {
     boxes: interactionBoxes(snapshot),
     marquee: marqueeRect(snapshot),
-    stroke: null,
+    stroke: draftStroke(snapshot),
   };
 }
