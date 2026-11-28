@@ -34,6 +34,7 @@ export interface DocumentState {
   readonly pages: readonly PageState[];
   readonly currentPageId: string | null;
   readonly version: number;
+  readonly savedVersion: number;
   readonly dirty: readonly string[];
 }
 
@@ -72,6 +73,7 @@ export function createDocumentState(project: ProjectDocument): DocumentState {
     pages: project.pages.map(toPageState),
     currentPageId: project.currentPageId,
     version: 0,
+    savedVersion: 0,
     dirty: [],
   };
 }
@@ -93,7 +95,8 @@ function mergeIds(
   current: readonly string[],
   incoming: readonly string[],
 ): readonly string[] {
-  return [...current, ...incoming.filter((id) => !current.includes(id))];
+  const known = Object.fromEntries(current.map((id) => [id, true]));
+  return [...current, ...incoming.filter((id) => !Object.hasOwn(known, id))];
 }
 
 export function applyNodeChanges(
@@ -132,6 +135,20 @@ export function applyNodeChanges(
   };
 }
 
-export function clearDirty(doc: DocumentState): DocumentState {
-  return doc.dirty.length === 0 ? doc : { ...doc, dirty: [] };
+export function hasUnsavedChanges(doc: DocumentState): boolean {
+  return doc.version !== doc.savedVersion;
+}
+
+export function markSaved(doc: DocumentState): DocumentState {
+  return hasUnsavedChanges(doc) || doc.dirty.length > 0
+    ? { ...doc, savedVersion: doc.version, dirty: [] }
+    : doc;
+}
+
+export function markUnsaved(doc: DocumentState): DocumentState {
+  return {
+    ...doc,
+    savedVersion: doc.version - 1,
+    dirty: doc.pages.flatMap((page) => Object.keys(page.nodes)),
+  };
 }

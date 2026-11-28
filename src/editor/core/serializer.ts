@@ -5,9 +5,9 @@ import {
   type PageState,
   type StoredNode,
 } from "./document";
+import { PROJECT_MODE } from "./migrations";
 import {
   parseProjectDocument,
-  PROJECT_MODE,
   type DroppedNode,
   type InvalidReason,
 } from "./schema";

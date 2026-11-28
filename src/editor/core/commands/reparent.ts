@@ -7,6 +7,7 @@ import {
 } from "../tree";
 import {
   childrenOf,
+  editNode,
   finishEdit,
   putNode,
   replaceChildren,
@@ -16,7 +17,7 @@ import {
 import { rejected, type CommandResult, type ReparentCommand } from "./types";
 
 function detach(edit: PageEdit, nodeId: string): PageEdit {
-  const node = getNode(edit.page, nodeId);
+  const node = editNode(edit, nodeId);
   if (node === null) return edit;
   return replaceChildren(
     edit,
