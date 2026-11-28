@@ -1,5 +1,5 @@
- 
 import dynamic from "next/dynamic";
+import { ActiveCoreProvider } from "./bridge/ActiveCoreProvider";
 import useBrowser from "./hooks/useBrowser";
 import useStopZoom from "./hooks/useStopZoom";
 import { useTimerAutoSave } from "./hooks/useTimerAutoSave";
@@ -43,7 +43,9 @@ const PixelEditor = () => {
       className="bg-bg h-full w-full overflow-hidden flex flex-col"
     >
       <div className="grid grid-cols-[240px_1fr_240px] bg-black w-full overflow-hidden relative h-full">
-        <SidebarLeft />
+        <ActiveCoreProvider fallback={<div />}>
+          <SidebarLeft />
+        </ActiveCoreProvider>
         <PxStage>
           <AllLayers />
         </PxStage>

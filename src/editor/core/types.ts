@@ -148,3 +148,27 @@ export interface ProjectDocument {
   readonly pages: readonly PageData[];
   readonly currentPageId: string | null;
 }
+
+export const TOOLS = [
+  "MOVE",
+  "FRAME",
+  "IMAGE",
+  "TEXT",
+  "ICON",
+  "DRAW",
+] as const;
+export type Tool = (typeof TOOLS)[number];
+
+export type DrawConfig = Pick<
+  NodeProps,
+  | "strokeColor"
+  | "strokeWidth"
+  | "lineCap"
+  | "lineJoin"
+  | "dash"
+  | "shadowColor"
+  | "shadowBlur"
+  | "shadowOffsetX"
+  | "shadowOffsetY"
+  | "shadowOpacity"
+>;

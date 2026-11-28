@@ -5,26 +5,21 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { Nodes } from "@/editor/sidebar/sidebar-left-nodes";
-import ALL_SHAPES_ATOM, {
-  DELETE_ALL_SHAPES_ATOM,
-} from "@/editor/states/shapes/store";
-import { ALL_SHAPES } from "@/editor/states/shapes/types";
-// import { UPDATE_UNDO_REDO } from "@/editor/states/undo-redo";
 import { Reorder, useDragControls } from "framer-motion";
-import { useAtom, useSetAtom } from "jotai";
 import { Trash } from "lucide-react";
-import { withStableMemo } from "../components/withStableMemo";
-import { START_TIMER_ATOM } from "../states/timer";
-// ✅ Componente wrapper para elementos de nivel superior
-const DraggableRootItem = withStableMemo(({ item }: { item: ALL_SHAPES }) => {
+import { selectCurrentPageId, selectRootIds } from "../bridge/selectors";
+import { useCoreSelector } from "../bridge/useCoreSelector";
+import { useDispatch } from "../bridge/useDispatch";
+import { findMovedItem } from "../utils/reorder";
+
+function RootNodeRow({ nodeId }: { nodeId: string }) {
   const rootDragControls = useDragControls();
 
   return (
     <Reorder.Item
-      key={item.id}
-      value={item}
-      dragListener={false} // ✅ Deshabilitar listener automático
-      dragControls={rootDragControls} // ✅ Usar controles manuales
+      value={nodeId}
+      dragListener={false}
+      dragControls={rootDragControls}
       style={{
         borderRadius: "6px",
         userSelect: "none",
@@ -35,22 +30,32 @@ const DraggableRootItem = withStableMemo(({ item }: { item: ALL_SHAPES }) => {
         zIndex: 1000,
       }}
     >
-      <Nodes shape={item} dragControls={rootDragControls} />
+      <Nodes nodeId={nodeId} dragControls={rootDragControls} />
     </Reorder.Item>
   );
-});
+}
 
-export const SidebarLeftShapes = () => {
-  const [ALL_SHAPES, SET_ALL_SHAPES] = useAtom(ALL_SHAPES_ATOM);
-  // const setUpdateUndoRedo = useSetAtom(UPDATE_UNDO_REDO);
-  const START = useSetAtom(START_TIMER_ATOM);
+export function SidebarLeftShapes() {
+  const dispatch = useDispatch();
 
-  const handleReorder = (newOrder: typeof ALL_SHAPES) => {
-    SET_ALL_SHAPES(newOrder);
-    // setUpdateUndoRedo();
-    START();
+  const pageId = useCoreSelector("doc", selectCurrentPageId);
+  const rootIds = useCoreSelector("doc", selectRootIds);
+
+  const handleReorder = (nextRootIds: string[]) => {
+    const moved = findMovedItem(rootIds, nextRootIds);
+    if (pageId === null || moved === null) return;
+    dispatch({
+      kind: "reorder",
+      pageId,
+      nodeId: moved.id,
+      index: moved.index,
+    });
   };
-  const clearAll = useSetAtom(DELETE_ALL_SHAPES_ATOM);
+
+  const handleDeleteAll = () => {
+    if (pageId === null || rootIds.length === 0) return;
+    dispatch({ kind: "deleteNodes", pageId, nodeIds: rootIds });
+  };
 
   return (
     <section className="flex flex-col overflow-hidden h-full">
@@ -61,13 +66,7 @@ export const SidebarLeftShapes = () => {
           </header>
         </ContextMenuTrigger>
         <ContextMenuContent className="p-2 flex flex-col w-[210px] h-[260px] text-[12px]">
-          <ContextMenuItem
-            className="text-[12px]"
-            onClick={() => {
-              clearAll();
-              START();
-            }}
-          >
+          <ContextMenuItem className="text-[12px]" onClick={handleDeleteAll}>
             <Trash size={14} />
             Delete All
           </ContextMenuItem>
@@ -76,7 +75,7 @@ export const SidebarLeftShapes = () => {
       <div className="overflow-scroll h-full">
         <Reorder.Group
           axis="y"
-          values={ALL_SHAPES}
+          values={rootIds as string[]}
           onReorder={handleReorder}
           style={{
             display: "flex",
@@ -88,14 +87,11 @@ export const SidebarLeftShapes = () => {
             height: "100%",
           }}
         >
-          {ALL_SHAPES.map((item, index) => (
-            <DraggableRootItem
-              key={`pixel-kit-sidebar-left-shape-${item.id}-${index}`}
-              item={item}
-            />
+          {rootIds.map((nodeId) => (
+            <RootNodeRow key={nodeId} nodeId={nodeId} />
           ))}
         </Reorder.Group>
       </div>
     </section>
   );
-};
+}

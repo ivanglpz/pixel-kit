@@ -1,7 +1,6 @@
 import { iconsWithTools } from "@/editor/icons/tool-icons";
 import { cn } from "@/lib/utils";
 import { DragControls, Reorder, useDragControls } from "framer-motion";
-import { PrimitiveAtom, useAtom, useAtomValue, useSetAtom } from "jotai";
 
 import {
   ContextMenu,
@@ -10,176 +9,96 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import * as Lucide from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  hasSelectedDescendant as hasSelectedDescendantIn,
+  isNodeSelected,
+  selectCurrentPageId,
+} from "../bridge/selectors";
+import { useCoreActions } from "../bridge/useCoreActions";
+import { useCoreSelector } from "../bridge/useCoreSelector";
+import { useDeleteSelected } from "../bridge/useDeleteSelected";
+import { useDispatch } from "../bridge/useDispatch";
+import { useNode } from "../bridge/useNode";
+import { useUpdateNode } from "../bridge/useUpdateNodes";
 import { Input } from "../components/input";
 import { withStableMemo } from "../components/withStableMemo";
 import { constants } from "../constants/color";
-import { flexLayoutAtom } from "../shapes/layout-flex";
-import { SELECTED_SHAPES_BY_IDS_ATOM } from "../states/shape";
-import { DELETE_SHAPES_ATOM } from "../states/shapes/store";
-import { ALL_SHAPES } from "../states/shapes/types";
-import { START_TIMER_ATOM } from "../states/timer";
-import TOOL_ATOM, { PAUSE_MODE_ATOM } from "../states/tool";
-import { useStore } from "jotai";
+import { findMovedItem } from "../utils/reorder";
 
-type NodeProps = {
-  shape: ALL_SHAPES;
-  options?: {
-    isLockedByParent?: boolean;
-    isHiddenByParent?: boolean;
-  };
+interface LockInheritance {
+  isLockedByParent?: boolean;
+  isHiddenByParent?: boolean;
+}
+
+interface NodesProps {
+  nodeId: string;
+  options?: LockInheritance;
   dragControls: DragControls;
-};
+}
 
-type DraggableNodeItemProps = {
-  childItem: ALL_SHAPES;
-  childOptions: {
-    isLockedByParent?: boolean;
-    isHiddenByParent?: boolean;
-  };
-};
+interface DraggableNodeItemProps {
+  nodeId: string;
+  childOptions: LockInheritance;
+}
 
-const getSelectionKey = (id: string, parentId: string | null) =>
-  `${id}:${parentId ?? "root"}`;
+function NodeLabelInput({ nodeId }: { nodeId: string }) {
+  const updateNode = useUpdateNode(nodeId);
+  const node = useNode(nodeId);
 
-const hasSelectionInTree = (
-  nodes: ALL_SHAPES[],
-  selectedKeys: Set<string>,
-  store: ReturnType<typeof useStore>,
-): boolean => {
-  return nodes.some((node) => {
-    const state = store.get(node.state);
-    const nodeParentId = store.get(state.parentId);
+  const [isEditing, setIsEditing] = useState(false);
 
-    if (selectedKeys.has(getSelectionKey(node.id, nodeParentId))) {
-      return true;
-    }
-
-    const nestedChildren = store.get(state.children);
-    return nestedChildren.length > 0
-      ? hasSelectionInTree(nestedChildren, selectedKeys, store)
-      : false;
-  });
-};
-
-const NodeInput = ({
-  atomo,
-}: {
-  atomo: PrimitiveAtom<number> | PrimitiveAtom<string>;
-}) => {
-  const [show, setShow] = useState(false);
-  const setPause = useSetAtom(PAUSE_MODE_ATOM);
-  const [value, setValue] = useAtom(atomo);
+  if (node === null) return null;
 
   return (
     <div
-      onDoubleClick={() => {
-        setShow(true);
-      }}
-      onBlur={() => {
-        setPause(false);
-        setShow(false);
-      }}
+      onDoubleClick={() => setIsEditing(true)}
+      onBlur={() => setIsEditing(false)}
     >
-      {show ? (
-        <Input.withPause>
-          <Input.Text
-            value={value?.toString()}
-            onChange={(e) => setValue(e)}
-            style={{
-              width: "auto",
-              border: "none",
-              backgroundColor: "transparent",
-              color: "text",
-              paddingLeft: "0px",
-              padding: "sm",
-              height: "15px",
-              borderRadius: "0px",
-              fontSize: "x-small",
-            }}
-          />
-        </Input.withPause>
+      {isEditing ? (
+        <Input.Text
+          value={node.props.label}
+          onChange={(label) => updateNode({ label })}
+          style={{
+            width: "auto",
+            border: "none",
+            backgroundColor: "transparent",
+            color: "text",
+            paddingLeft: "0px",
+            padding: "sm",
+            height: "15px",
+            borderRadius: "0px",
+            fontSize: "x-small",
+          }}
+        />
       ) : (
-        <p className="text-[length:x-small] line-clamp-1">{value}</p>
+        <p className="text-[length:x-small] line-clamp-1">{node.props.label}</p>
       )}
     </div>
   );
-};
+}
 
-export const NodesDefault = ({
-  shape: item,
-  options = {},
-  dragControls: externalDragControls, // ✅ Recibimos controles externos
-}: NodeProps) => {
-  const store = useStore();
-  const shape = useAtomValue(item.state);
-  const setTool = useSetAtom(TOOL_ATOM);
-  const [isExpanded, setIsExpanded] = useState(true);
+export function Nodes({ nodeId, options = {}, dragControls }: NodesProps) {
+  const dispatch = useDispatch();
+  const { select, toggleSelect, setTool } = useCoreActions();
+  const updateNode = useUpdateNode(nodeId);
+  const deleteSelected = useDeleteSelected();
+
+  const [expandedManual, setExpandedManual] = useState<boolean | null>(null);
   const [isHovered, setIsHovered] = useState(false);
-  const [selectedShapes, setSelectedShapes] = useAtom(
-    SELECTED_SHAPES_BY_IDS_ATOM,
-  );
   const rowRef = useRef<HTMLDivElement>(null);
 
-  // const setUpdateUndoRedo = useSetAtom(UPDATE_UNDO_REDO);
-  const applyLayout = useSetAtom(flexLayoutAtom);
-  const DELETE_SHAPE = useSetAtom(DELETE_SHAPES_ATOM);
-
-  const [isLocked, setIsLocked] = useAtom(shape.isLocked);
-  const [visible, setVisible] = useAtom(shape.visible);
-  const parentId = useAtomValue(shape.parentId);
-  const tool = useAtomValue(shape.tool);
-  const [isComponent, setComponent] = useAtom(shape.isComponent);
-  const [sourceShapeId, setSourceShapeId] = useAtom(shape.sourceShapeId);
-  // ✅ Usar controles externos si están disponibles, sino crear propios
-  const dragControls = externalDragControls;
-
-  // Determinar si este elemento está bloqueado por herencia
-  const isLockedByParent = options.isLockedByParent || false;
-  const isHiddenByParent = options.isHiddenByParent || false;
-
-  // Para los hijos, determinar qué propiedades heredar
-  const childOptions = useMemo(() => {
-    return {
-      isLockedByParent: isLockedByParent || isLocked,
-      isHiddenByParent: isHiddenByParent || !visible,
-      id: shape.id,
-      parentId: parentId,
-    };
-  }, [
-    isLockedByParent,
-    isHiddenByParent,
-    isLocked,
-    visible,
-    parentId,
-    shape.id,
-  ]);
-
-  const [children, setChildren] = useAtom(shape.children);
-  const START = useSetAtom(START_TIMER_ATOM);
-  const selectedKeys = useMemo(
-    () =>
-      new Set(
-        selectedShapes.map((selection) =>
-          getSelectionKey(selection.id, selection.parentId),
-        ),
-      ),
-    [selectedShapes],
+  const node = useNode(nodeId);
+  const pageId = useCoreSelector("doc", selectCurrentPageId);
+  const isSelected = useCoreSelector("selection", (snapshot) =>
+    isNodeSelected(snapshot, nodeId),
   );
-  const isSelected = useMemo(
-    () => selectedKeys.has(getSelectionKey(shape.id, parentId)),
-    [selectedKeys, shape.id, parentId],
-  );
-  const hasSelectedDescendant = useMemo(
-    () => hasSelectionInTree(children, selectedKeys, store),
-    [children, selectedKeys, store],
+  const hasSelectedDescendant = useCoreSelector(
+    ["doc", "selection"],
+    (snapshot) => hasSelectedDescendantIn(snapshot, nodeId),
   );
 
-  useEffect(() => {
-    if (hasSelectedDescendant) {
-      setIsExpanded(true);
-    }
-  }, [hasSelectedDescendant]);
+  const isExpanded = hasSelectedDescendant || (expandedManual ?? true);
 
   useEffect(() => {
     if (!isSelected) return;
@@ -195,37 +114,62 @@ export const NodesDefault = ({
     return () => cancelAnimationFrame(frame);
   }, [isSelected, isExpanded]);
 
-  const handleReorder = (newOrder: typeof children) => {
-    if (!childOptions.id) return;
+  if (node === null) return null;
 
-    applyLayout({ id: childOptions.id });
-    setChildren(newOrder);
-    // setUpdateUndoRedo();
-    START();
+  const { isLocked, visible, isComponent, sourceShapeId } = node.props;
+  const tool = node.kind;
+  const childIds = node.children;
+
+  const isLockedByParent = options.isLockedByParent ?? false;
+  const isHiddenByParent = options.isHiddenByParent ?? false;
+
+  const childOptions: LockInheritance = {
+    isLockedByParent: isLockedByParent || isLocked,
+    isHiddenByParent: isHiddenByParent || !visible,
   };
 
-  // Función para manejar el toggle de isLocked
-  const handleLockToggle = (e: React.MouseEvent) => {
-    e.stopPropagation(); // ✅ Prevenir propagación
-    if (!isLockedByParent) {
-      setIsLocked((e) => !e);
-      START();
+  const handleReorder = (nextChildIds: string[]) => {
+    const moved = findMovedItem(childIds, nextChildIds);
+    if (pageId === null || moved === null) return;
+    dispatch({
+      kind: "reorder",
+      pageId,
+      nodeId: moved.id,
+      index: moved.index,
+    });
+  };
+
+  const handleSelect = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setTool("MOVE");
+    if (event.shiftKey) {
+      toggleSelect(nodeId);
+      return;
     }
+    select([nodeId]);
   };
 
-  // Función para manejar el toggle de visible
-  const handleVisibilityToggle = (e: React.MouseEvent) => {
-    e.stopPropagation(); // ✅ Prevenir propagación
-    if (!isHiddenByParent) {
-      setVisible((e) => !e);
-      START();
-    }
+  const handleLockToggle = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (isLockedByParent) return;
+    updateNode({ isLocked: !isLocked });
   };
 
-  // ✅ Handler mejorado para el drag
-  const handleDragStart = (e: React.PointerEvent) => {
-    e.stopPropagation(); // Prevenir que el evento se propague al padre
-    dragControls.start(e);
+  const handleVisibilityToggle = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (isHiddenByParent) return;
+    updateNode({ visible: !visible });
+  };
+
+  const handleDeleteSelected = () => {
+    setTool("MOVE");
+    deleteSelected();
+  };
+
+  const handleDragStart = (event: React.PointerEvent) => {
+    event.stopPropagation();
+    dragControls.start(event);
   };
 
   return (
@@ -234,7 +178,7 @@ export const NodesDefault = ({
         <ContextMenuTrigger>
           <div
             ref={rowRef}
-            id={shape.id + ` ${tool}`}
+            id={nodeId + ` ${tool}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             className={cn(
@@ -242,15 +186,7 @@ export const NodesDefault = ({
               isSelected ? "dark:bg-gray-600" : "dark:bg-transparent",
               isSelected ? "bg-gray-150" : "bg-transparent",
             )}
-            onClick={(e) => {
-              e.preventDefault(); // puedes dejar esto si quieres
-              e.stopPropagation();
-              setTool("MOVE");
-              setSelectedShapes({
-                id: shape?.id,
-                parentId: parentId,
-              });
-            }}
+            onClick={handleSelect}
           >
             <div
               className="flex justify-center items-center cursor-grab active:cursor-grabbing"
@@ -259,11 +195,11 @@ export const NodesDefault = ({
               <GripVertical size={14} opacity={isHovered ? 1 : 0.3} />
             </div>
 
-            {tool === "FRAME" && children.length > 0 ? (
+            {tool === "FRAME" && childIds.length > 0 ? (
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsExpanded((prev) => !prev);
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setExpandedManual(!isExpanded);
                 }}
                 className="border-none text-white cursor-pointer text-[length:small] rounded-[2px]"
               >
@@ -278,7 +214,7 @@ export const NodesDefault = ({
             )}
 
             {iconsWithTools[tool]}
-            <NodeInput atomo={shape.label} />
+            <NodeLabelInput nodeId={nodeId} />
 
             <div className="grid grid-cols-2 justify-center items-center">
               <div className="flex justify-center items-center">
@@ -349,8 +285,7 @@ export const NodesDefault = ({
             <ContextMenuItem
               className="text-[12px]"
               onClick={() => {
-                setComponent(!isComponent);
-                START();
+                updateNode({ isComponent: !isComponent });
               }}
             >
               <Lucide.Boxes size={14} />
@@ -361,8 +296,7 @@ export const NodesDefault = ({
             <ContextMenuItem
               className="text-[12px]"
               onClick={() => {
-                setSourceShapeId(null);
-                START();
+                updateNode({ sourceShapeId: null });
               }}
             >
               <Lucide.Unlink size={14} />
@@ -374,8 +308,7 @@ export const NodesDefault = ({
             disabled={isLockedByParent}
             onClick={() => {
               if (isLockedByParent) return;
-              setIsLocked((prev) => !prev);
-              START();
+              updateNode({ isLocked: !isLocked });
             }}
           >
             {isLocked ? <Lucide.Unlock size={14} /> : <Lucide.Lock size={14} />}
@@ -385,8 +318,7 @@ export const NodesDefault = ({
             disabled={isHiddenByParent}
             onClick={() => {
               if (isHiddenByParent) return;
-              setVisible((prev) => !prev);
-              START();
+              updateNode({ visible: !visible });
             }}
           >
             {visible ? <Lucide.EyeOff size={14} /> : <Lucide.Eye size={14} />}
@@ -395,11 +327,7 @@ export const NodesDefault = ({
 
           <ContextMenuItem
             className="text-[12px]"
-            onClick={() => {
-              setTool("MOVE");
-              DELETE_SHAPE();
-              START();
-            }}
+            onClick={handleDeleteSelected}
           >
             <Lucide.Trash size={14} />
             Delete
@@ -407,11 +335,10 @@ export const NodesDefault = ({
         </ContextMenuContent>
       </ContextMenu>
 
-      {/* ✅ Sección de children mejorada */}
-      {children?.length > 0 && isExpanded && (
+      {childIds.length > 0 && isExpanded && (
         <Reorder.Group
           axis="y"
-          values={children}
+          values={childIds as string[]}
           onReorder={handleReorder}
           style={{
             display: "flex",
@@ -423,10 +350,10 @@ export const NodesDefault = ({
           }}
           layoutScroll={false}
         >
-          {children.map((childItem, index) => (
+          {childIds.map((childId) => (
             <DraggableNodeItem
-              key={`pixel-kit-node-child-${childItem.id}-${shape.id}-${String(parentId)}-${index}`}
-              childItem={childItem}
+              key={childId}
+              nodeId={childId}
               childOptions={childOptions}
             />
           ))}
@@ -434,19 +361,16 @@ export const NodesDefault = ({
       )}
     </>
   );
-};
-export const DraggableNodeItem = ({
-  childItem,
-  childOptions,
-}: DraggableNodeItemProps) => {
+}
+
+function DraggableNodeItem({ nodeId, childOptions }: DraggableNodeItemProps) {
   const childDragControls = useDragControls();
 
   return (
     <Reorder.Item
-      key={childItem.id}
-      value={childItem}
-      dragListener={false} // Deshabilitamos el listener automático
-      dragControls={childDragControls} // Usamos controles manuales
+      value={nodeId}
+      dragListener={false}
+      dragControls={childDragControls}
       style={{
         borderRadius: "6px",
         userSelect: "none",
@@ -459,13 +383,14 @@ export const DraggableNodeItem = ({
       }}
     >
       <Nodes
-        shape={childItem}
+        nodeId={nodeId}
         options={childOptions}
-        dragControls={childDragControls} // ✅ Pasamos los controles específicos
+        dragControls={childDragControls}
       />
     </Reorder.Item>
   );
-};
+}
+
 const ChevronDown = withStableMemo(Lucide.ChevronDown);
 const ChevronRight = withStableMemo(Lucide.ChevronRight);
 const DotIcon = withStableMemo(Lucide.Circle);
@@ -474,5 +399,3 @@ const EyeClosed = withStableMemo(Lucide.EyeOff);
 const GripVertical = withStableMemo(Lucide.GripVertical);
 const Lock = withStableMemo(Lucide.Lock);
 const Unlock = withStableMemo(Lucide.Unlock);
-
-export const Nodes = withStableMemo(NodesDefault);

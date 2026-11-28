@@ -18,15 +18,32 @@ import {
   type HistoryStep,
   type Patch,
 } from "./history";
+import { DEFAULT_NODE_PROPS } from "./factory";
 import { reduceCommand } from "./reducer";
 import { serializeProject, type SerializedProject } from "./serializer";
 import { createStore, nodeTopic, type Listener, type Topic } from "./store";
+import type { DrawConfig, Tool } from "./types";
 
 export interface EditorSnapshot {
   readonly doc: DocumentState;
   readonly history: HistoryState;
   readonly selectedIds: readonly string[];
+  readonly tool: Tool;
+  readonly drawConfig: DrawConfig;
 }
+
+export const INITIAL_DRAW_CONFIG: DrawConfig = {
+  strokeColor: "#28a0f0",
+  strokeWidth: 2,
+  lineCap: DEFAULT_NODE_PROPS.lineCap,
+  lineJoin: DEFAULT_NODE_PROPS.lineJoin,
+  dash: DEFAULT_NODE_PROPS.dash,
+  shadowColor: DEFAULT_NODE_PROPS.shadowColor,
+  shadowBlur: DEFAULT_NODE_PROPS.shadowBlur,
+  shadowOffsetX: DEFAULT_NODE_PROPS.shadowOffsetX,
+  shadowOffsetY: DEFAULT_NODE_PROPS.shadowOffsetY,
+  shadowOpacity: DEFAULT_NODE_PROPS.shadowOpacity,
+};
 
 export type DispatchResult =
   | { readonly kind: "ok"; readonly changed: readonly string[] }
@@ -40,6 +57,8 @@ export interface EditorCore {
   readonly dispatch: (command: Command) => DispatchResult;
   readonly transaction: (commands: readonly Command[]) => DispatchResult;
   readonly select: (nodeIds: readonly string[]) => void;
+  readonly setTool: (tool: Tool) => void;
+  readonly setDrawConfig: (config: Partial<DrawConfig>) => void;
   readonly undo: () => DispatchResult;
   readonly redo: () => DispatchResult;
   readonly canUndo: () => boolean;
@@ -140,6 +159,8 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     doc: initial,
     history: createHistory(),
     selectedIds: [],
+    tool: "MOVE",
+    drawConfig: INITIAL_DRAW_CONFIG,
   });
 
   const commit = (
@@ -215,11 +236,27 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     store.setState({ ...current, selectedIds }, ["selection"]);
   };
 
+  const setTool = (tool: Tool) => {
+    const current = store.getState();
+    if (current.tool === tool) return;
+    store.setState({ ...current, tool }, ["tool"]);
+  };
+
+  const setDrawConfig = (config: Partial<DrawConfig>) => {
+    const current = store.getState();
+    store.setState(
+      { ...current, drawConfig: { ...current.drawConfig, ...config } },
+      ["tool"],
+    );
+  };
+
   return {
     getSnapshot: store.getState,
     dispatch: (command) => transaction([command]),
     transaction,
     select,
+    setTool,
+    setDrawConfig,
     undo: () => moveInHistory(undo),
     redo: () => moveInHistory(redo),
     canUndo: () => hasHistory(canUndo),

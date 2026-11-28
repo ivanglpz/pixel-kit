@@ -4,6 +4,9 @@ import {
   type AddPageCommand,
   type CommandResult,
   type DeletePageCommand,
+  type RenamePageCommand,
+  type ReorderPageCommand,
+  type SetPageColorCommand,
   type SetPageCommand,
 } from "./types";
 
@@ -61,4 +64,45 @@ export function setPage(
 ): CommandResult {
   if (getPage(doc, command.pageId) === null) return rejected("unknown-page");
   return bumped(doc, { currentPageId: command.pageId });
+}
+
+function replacePage(
+  doc: DocumentState,
+  pageId: string,
+  change: Partial<PageState>,
+): CommandResult {
+  return bumped(doc, {
+    pages: doc.pages.map((page) =>
+      page.id === pageId ? { ...page, ...change } : page,
+    ),
+  });
+}
+
+export function renamePage(
+  doc: DocumentState,
+  command: RenamePageCommand,
+): CommandResult {
+  if (getPage(doc, command.pageId) === null) return rejected("unknown-page");
+  return replacePage(doc, command.pageId, { name: command.name });
+}
+
+export function setPageColor(
+  doc: DocumentState,
+  command: SetPageColorCommand,
+): CommandResult {
+  if (getPage(doc, command.pageId) === null) return rejected("unknown-page");
+  return replacePage(doc, command.pageId, { color: command.color });
+}
+
+export function reorderPage(
+  doc: DocumentState,
+  command: ReorderPageCommand,
+): CommandResult {
+  const page = getPage(doc, command.pageId);
+  if (page === null) return rejected("unknown-page");
+  const others = doc.pages.filter((candidate) => candidate.id !== page.id);
+  const index = Math.min(Math.max(command.index, 0), others.length);
+  return bumped(doc, {
+    pages: [...others.slice(0, index), page, ...others.slice(index)],
+  });
 }
