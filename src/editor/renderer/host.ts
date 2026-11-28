@@ -45,6 +45,9 @@ export function createRendererHost(
       case "viewport":
         renderer.setViewport(message.viewport);
         return;
+      case "overlay":
+        renderer.setOverlay(message.overlay);
+        return;
       case "icon-bitmap":
         renderer.registerIcon(message.source, message.bitmap);
         return;

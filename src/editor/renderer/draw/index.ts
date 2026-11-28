@@ -25,6 +25,7 @@ function drawSelf(env: DrawEnv, node: RenderNode) {
 function drawNode(env: DrawEnv, nodeId: string) {
   if (!Object.hasOwn(env.nodes, nodeId)) return;
   if (env.visible !== null && !Object.hasOwn(env.visible, nodeId)) return;
+  if (env.hidden !== null && Object.hasOwn(env.hidden, nodeId)) return;
   const node = env.nodes[nodeId];
   const { ctx } = env;
   const matrix = multiplyMatrix(env.base, node.world);

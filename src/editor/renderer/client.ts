@@ -1,3 +1,4 @@
+import type { OverlayScene } from "../core/interaction/overlay";
 import type { SceneDiff } from "../core/scene";
 import type { Viewport } from "../core/types";
 import { rasterizeIconWithRetry } from "./icon-bitmap";
@@ -193,6 +194,9 @@ export function createRendererClient(
     cell.frameHandle = requestAnimationFrame(flushViewport);
   };
 
+  const setOverlay = (overlay: OverlayScene) =>
+    post({ kind: "overlay", overlay });
+
   const rasterize = (request: RasterizeRequest) =>
     new Promise<Blob>((resolve, reject) => {
       if (cell.isDisposed) {
@@ -220,6 +224,7 @@ export function createRendererClient(
   return {
     applyDiff,
     setViewport,
+    setOverlay,
     rasterize,
     resize: (next) => post({ kind: "resize", size: next }),
     dispose,

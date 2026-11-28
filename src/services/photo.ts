@@ -1,6 +1,8 @@
 import { IPhoto } from "@/db/schemas/types";
 import { api } from "./axios";
 
+const UPLOAD_TIMEOUT_MS = 60_000;
+
 type PhotoUploadResponse = Pick<IPhoto, "name" | "width" | "height" | "url">;
 
 type UploadPhotoParams = {
@@ -19,6 +21,7 @@ const uploadPhotoBase = async ({
       headers: {
         "Content-Type": "multipart/form-data",
       },
+      timeout: UPLOAD_TIMEOUT_MS,
     },
   );
 
