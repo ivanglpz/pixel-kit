@@ -1,4 +1,5 @@
 import type { IProject } from "@/db/schemas/types";
+import type { Route } from "next";
 import type {
   OrganizationRole,
   OrganizationSummary,
@@ -141,8 +142,8 @@ export function resolveProjectsStatus({
   return "ready";
 }
 
-export function buildProjectHref(projectId: string): string {
-  return `/app/project/${projectId}`;
+export function buildProjectHref(projectId: string): Route {
+  return `/app/project/${projectId}` as Route;
 }
 
 export function buildProjectShareUrl(
