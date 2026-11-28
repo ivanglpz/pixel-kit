@@ -77,12 +77,14 @@ async function readNodesProjectData(
   );
 }
 
-export async function resolveProjectData(
-  project: ProjectDataSource,
-): Promise<string> {
-  return project.storage === "nodes"
-    ? readNodesProjectData(project)
-    : (project.data ?? "");
+export async function withResolvedData<
+  Project extends ProjectDataSource & { readonly rev?: number },
+>(project: Project): Promise<Project & { data: string; rev: number }> {
+  const data =
+    project.storage === "nodes"
+      ? await readNodesProjectData(project)
+      : (project.data ?? "");
+  return { ...project, data, rev: project.rev ?? 0 };
 }
 
 function pageFilter(projectId: unknown, pageId: string) {
