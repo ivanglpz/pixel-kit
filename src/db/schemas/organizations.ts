@@ -32,6 +32,8 @@ const OrganizationSchema: Schema<IOrganization> = new Schema({
   members: { type: [OrganizationMemberSchema], default: [] },
 });
 
+OrganizationSchema.index({ "members.user": 1 });
+
 export const Organization =
   mongoose.models.organizations ||
   mongoose.model<IOrganization>("organizations", OrganizationSchema);

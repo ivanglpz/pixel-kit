@@ -44,7 +44,6 @@ const PSchema = new Schema(
       type: Schema.Types.ObjectId,
       ref: "projects",
       required: true,
-      index: true,
     },
 
     name: {
@@ -75,7 +74,6 @@ const PSchema = new Schema(
     folder: {
       type: String,
       required: true,
-      index: true,
     },
 
     size: {
@@ -104,7 +102,6 @@ const PSchema = new Schema(
       type: String,
       enum: ["PUBLIC", "PREVIEW"],
       default: "PUBLIC",
-      index: true,
     },
 
     createdAt: {
@@ -129,7 +126,6 @@ const PSchema = new Schema(
       type: String,
       enum: ["image", "video", "raw", "auto"],
       required: true,
-      index: true,
     },
 
     cloudinaryVersion: {
@@ -174,6 +170,8 @@ const PSchema = new Schema(
   },
   { versionKey: false },
 );
+
+PSchema.index({ projectId: 1, type: 1 });
 
 export const PhotoSchema =
   mongoose.models.photos || model<PhotoSchema>("photos", PSchema);
