@@ -15,7 +15,16 @@ export interface ImageCache {
   readonly put: (key: string, bitmap: ImageBitmap | null) => void;
   readonly release: (keys: readonly string[]) => void;
   readonly endFrame: () => void;
+  readonly settle: (
+    keys: readonly string[],
+    timeoutMs: number,
+  ) => Promise<void>;
   readonly dispose: () => void;
+}
+
+interface Waiter {
+  readonly keys: readonly string[];
+  readonly resolve: () => void;
 }
 
 interface CacheCell {
@@ -24,6 +33,7 @@ interface CacheCell {
   inflight: Readonly<Record<string, AbortController>>;
   pinned: readonly string[];
   pendingLevels: readonly string[];
+  waiters: readonly Waiter[];
   generation: number;
 }
 
@@ -95,6 +105,7 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
     inflight: {},
     pinned: [],
     pendingLevels: [],
+    waiters: [],
     generation: 0,
   };
 
@@ -103,6 +114,18 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
 
   const setEntry = (key: string, entry: ImageEntry) => {
     cell.entries = { ...cell.entries, [key]: entry };
+  };
+
+  const isPending = (key: string): boolean => {
+    const entry = peek(key);
+    return entry === null || entry.kind === "loading";
+  };
+
+  const wakeWaiters = () => {
+    const ready = cell.waiters.filter((waiter) => !waiter.keys.some(isPending));
+    if (ready.length === 0) return;
+    cell.waiters = cell.waiters.filter((waiter) => !ready.includes(waiter));
+    ready.forEach((waiter) => waiter.resolve());
   };
 
   const store = (key: string, bitmap: ImageBitmap | null) => {
@@ -115,6 +138,7 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
         : { kind: "ready", bitmap, levels: {} },
     );
     onChange(key);
+    wakeWaiters();
   };
 
   const attempt = async (src: string): Promise<ImageBitmap | null> => {
@@ -280,7 +304,29 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
     release(evicted.keys);
   };
 
+  const settle = (keys: readonly string[], timeoutMs: number) =>
+    new Promise<void>((resolve) => {
+      if (!keys.some(isPending)) {
+        resolve();
+        return;
+      }
+      const timer = self.setTimeout(() => {
+        cell.waiters = cell.waiters.filter((waiter) => waiter.keys !== keys);
+        resolve();
+      }, timeoutMs);
+      const waiter: Waiter = {
+        keys,
+        resolve: () => {
+          self.clearTimeout(timer);
+          resolve();
+        },
+      };
+      cell.waiters = [...cell.waiters, waiter];
+    });
+
   const dispose = () => {
+    cell.waiters.forEach((waiter) => waiter.resolve());
+    cell.waiters = [];
     release(Object.keys(cell.entries));
     Object.values(cell.inflight).forEach((controller) => controller.abort());
   };
@@ -293,6 +339,7 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
     put,
     release,
     endFrame,
+    settle,
     dispose,
   };
 }

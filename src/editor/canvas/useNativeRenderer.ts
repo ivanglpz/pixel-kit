@@ -6,6 +6,7 @@ import {
 } from "../renderer/client";
 import { connectCore } from "../renderer/connect-core";
 import type { RendererSize } from "../renderer/protocol";
+import { publishRenderer } from "./activeRenderer";
 import { watchPixelRatio } from "./pixel-ratio";
 
 export type NativeRendererStatus = "ready" | "failed";
@@ -99,6 +100,7 @@ export function useNativeRenderer(
     );
 
     const stopCore = connectCore(core, client, isReadOnly);
+    const unpublishRenderer = publishRenderer(client);
 
     const resizeToContainer = () =>
       client.resize(readSize(container.clientWidth, container.clientHeight));
@@ -111,6 +113,7 @@ export function useNativeRenderer(
       stopWatchingPixelRatio();
       observer.disconnect();
       stopCore();
+      unpublishRenderer();
       client.dispose();
       content.remove();
       overlay.remove();
