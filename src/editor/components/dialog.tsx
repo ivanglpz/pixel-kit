@@ -5,7 +5,6 @@ import React, {
   cloneElement,
   isValidElement,
   MouseEvent,
-  ReactElement,
   ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -17,14 +16,18 @@ type DialogProps = {
   onClose: VoidFunction;
 };
 
+interface ClickableChildProps {
+  onClick?: (event: MouseEvent) => void;
+}
+
 export const ProviderSSR = ({ children, onClose, visible }: DialogProps) => {
   const Container = document.getElementById("pixel-app") || document.body;
 
-  const enhancedChildren = isValidElement(children)
-    ? cloneElement(children as ReactElement, {
+  const enhancedChildren = isValidElement<ClickableChildProps>(children)
+    ? cloneElement(children, {
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
-          const original = (children as ReactElement).props.onClick;
+          const original = children.props.onClick;
           if (original) original(e);
         },
       })
@@ -49,7 +52,7 @@ export const ProviderSSR = ({ children, onClose, visible }: DialogProps) => {
         >
           {enhancedChildren}
         </main>,
-        Container
+        Container,
       )
     : null;
 };
@@ -122,11 +125,9 @@ type ContainerProps = {
 };
 const Area = ({ children }: { children: ReactNode }) => {
   const enhanceChild = (child: ReactNode): ReactNode => {
-    if (!React.isValidElement(child)) return child;
-    return React.cloneElement(child as ReactElement, {
-      ...child.props,
-      onClick: (e: React.MouseEvent<HTMLDivElement, globalThis.MouseEvent>) =>
-        e?.stopPropagation(),
+    if (!React.isValidElement<ClickableChildProps>(child)) return child;
+    return React.cloneElement(child, {
+      onClick: (e: MouseEvent) => e.stopPropagation(),
     });
   };
   return <>{React.Children.map(children, enhanceChild)}</>;

@@ -1,25 +1,30 @@
-/** @type {import('next').NextConfig} */
+import type { NextConfig } from "next";
 
-if (
-  process.env.LD_LIBRARY_PATH == null ||
-  !process.env.LD_LIBRARY_PATH.includes(
-    `${process.env.PWD}/node_modules/canvas/build/Release:`,
-    ///
-  )
-) {
-  process.env.LD_LIBRARY_PATH = `${
-    process.env.PWD
-  }/node_modules/canvas/build/Release:${process.env.LD_LIBRARY_PATH || ""}`;
-}
+const HSTS_MAX_AGE_SECONDS = 63072000;
 
-const nextConfig = {
-  reactStrictMode: true,
-  webpack: (config) => {
-    config.resolve.alias.canvas = false;
-
-    config.externals = [...config.externals, { canvas: "canvas" }]; // required to make Konva & react-konva work
-    return config;
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
   },
+  {
+    key: "Strict-Transport-Security",
+    value: `max-age=${HSTS_MAX_AGE_SECONDS}; includeSubDomains`,
+  },
+];
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  reactCompiler: true,
+  experimental: {
+    turbopackRustReactCompiler: true,
+  },
+  poweredByHeader: false,
+  typedRoutes: true,
+  headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
 };
 
-module.exports = nextConfig;
+export default nextConfig;

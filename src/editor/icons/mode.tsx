@@ -1,5 +1,5 @@
-/* eslint-disable jsx-a11y/alt-text */
 import { LayoutDashboard } from "lucide-react";
+import type { JSX } from "react";
 import { MODE } from "../states/mode";
 
 export const ICON_MODES_TABS: { [key in MODE]: JSX.Element } = {

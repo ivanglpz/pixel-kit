@@ -3,6 +3,7 @@ import { SetStateAction, useAtom, useSetAtom } from "jotai";
 import React, {
   CSSProperties,
   FocusEvent,
+  JSX,
   KeyboardEvent,
   PointerEvent,
   ReactElement,
@@ -29,6 +30,19 @@ type ChangeWrapperProps = {
   isGlobalUpdate?: boolean;
 };
 
+interface FocusableChildProps {
+  onFocus?: (event: FocusEvent<HTMLElement>) => void;
+  onBlur?: (event: FocusEvent<HTMLElement>) => void;
+}
+
+interface EditableChildProps extends FocusableChildProps {
+  onPointerUp?: (event: PointerEvent<HTMLElement>) => void;
+  onMouseUp?: (event: React.MouseEvent<HTMLElement>) => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
+  value?: unknown;
+  onChange?: (value: never) => void;
+}
+
 type SetActionVariants<T> = {
   [K in keyof T]: SetStateAction<T[K]>;
 }[keyof T];
@@ -53,7 +67,7 @@ export const ChangeWrapper = <K extends UpdatableKeys>(
   }, [shapeValue]);
 
   const enhanceChild = (child: ReactNode): ReactNode => {
-    if (!React.isValidElement(child)) return child;
+    if (!React.isValidElement<EditableChildProps>(child)) return child;
 
     const originalOnFocus = child.props.onFocus;
     const originalOnBlur = child.props.onBlur;
@@ -61,8 +75,7 @@ export const ChangeWrapper = <K extends UpdatableKeys>(
     const originalOnMouseUp = child.props.onMouseUp;
     const originalOnKeyDown = child.props.onKeyDown;
 
-    return React.cloneElement(child as ReactElement, {
-      ...child.props,
+    return React.cloneElement(child, {
       onFocus: (event: FocusEvent<HTMLElement>) => {
         setPause(true);
         originalOnFocus?.(event);
@@ -120,13 +133,12 @@ export const PauseWrapper = ({ children }: PauseWrapperProps): ReactElement => {
   };
 
   const enhanceChild = (child: ReactNode): ReactNode => {
-    if (!React.isValidElement(child)) return child;
+    if (!React.isValidElement<FocusableChildProps>(child)) return child;
 
     const originalOnFocus = child.props.onFocus;
     const originalOnBlur = child.props.onBlur;
 
-    return React.cloneElement(child as ReactElement, {
-      ...child.props,
+    return React.cloneElement(child, {
       onFocus: (e: FocusEvent<HTMLElement>) => handleFocus(e, originalOnFocus),
       onBlur: (e: FocusEvent<HTMLElement>) => handleBlur(e, originalOnBlur),
     });

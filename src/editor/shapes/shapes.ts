@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { IShapeTool } from "../states/tool";
 import { ShapeDraw } from "./drawn.shape";
 import { SHAPE_FRAME } from "./frame.shape";

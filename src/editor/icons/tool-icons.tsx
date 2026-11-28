@@ -13,6 +13,7 @@ import {
   Square,
   Type,
 } from "lucide-react";
+import type { JSX } from "react";
 
 const size = 14;
 
