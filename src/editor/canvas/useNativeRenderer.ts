@@ -2,7 +2,10 @@ import { useContext, useEffect, useState, type RefObject } from "react";
 import { CoreContext } from "../bridge/CoreContext";
 import { getCurrentPage } from "../core/document";
 import { applyWheel, panViewport, toPixelDelta } from "../core/viewport";
-import { createRendererClient } from "../renderer/client";
+import {
+  createRendererClient,
+  type RendererCrashReason,
+} from "../renderer/client";
 import { connectCore } from "../renderer/connect-core";
 import type { RendererSize } from "../renderer/protocol";
 import { watchPixelRatio } from "./pixel-ratio";
@@ -17,13 +20,18 @@ interface DragCell {
 
 interface RendererHealth {
   readonly attempt: number;
+  readonly isWorkerAllowed: boolean;
   readonly crashTimes: readonly number[];
 }
 
 const CANVAS_CLASS = "absolute inset-0 block h-full w-full";
 const MAX_CRASHES = 3;
 const CRASH_WINDOW_MS = 60_000;
-const INITIAL_HEALTH: RendererHealth = { attempt: 0, crashTimes: [] };
+const INITIAL_HEALTH: RendererHealth = {
+  attempt: 0,
+  isWorkerAllowed: true,
+  crashTimes: [],
+};
 
 function createLayer(isInteractive: boolean): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
@@ -41,8 +49,16 @@ function readSize(width: number, height: number): RendererSize {
   };
 }
 
-function registerCrash(health: RendererHealth, now: number): RendererHealth {
+function registerCrash(
+  health: RendererHealth,
+  reason: RendererCrashReason,
+  now: number,
+): RendererHealth {
+  if (reason === "worker-unavailable") {
+    return { ...health, attempt: health.attempt + 1, isWorkerAllowed: false };
+  }
   return {
+    ...health,
     attempt: health.attempt + 1,
     crashTimes: [
       ...health.crashTimes.filter((time) => now - time < CRASH_WINDOW_MS),
@@ -68,6 +84,7 @@ export function useNativeRenderer(
 
   const retry = () =>
     setHealth((previous) => ({
+      ...previous,
       attempt: previous.attempt + 1,
       crashTimes: [],
     }));
@@ -84,7 +101,9 @@ export function useNativeRenderer(
       content,
       overlay,
       readSize(container.clientWidth, container.clientHeight),
-      () => setHealth((previous) => registerCrash(previous, Date.now())),
+      health.isWorkerAllowed,
+      (reason) =>
+        setHealth((previous) => registerCrash(previous, reason, Date.now())),
     );
 
     const stopCore = connectCore(core, client);
@@ -169,7 +188,14 @@ export function useNativeRenderer(
       content.remove();
       overlay.remove();
     };
-  }, [containerRef, core, status, health.attempt, isPanDraggable]);
+  }, [
+    containerRef,
+    core,
+    status,
+    health.attempt,
+    health.isWorkerAllowed,
+    isPanDraggable,
+  ]);
 
   return { status, retry };
 }

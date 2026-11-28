@@ -15,6 +15,8 @@ import {
   type RendererTransport,
 } from "./transport";
 
+export type RendererCrashReason = "crash" | "worker-unavailable";
+
 export interface RendererClient extends Renderer {
   readonly resize: (size: RendererSize) => void;
   readonly dispose: () => void;
@@ -27,6 +29,7 @@ interface PendingExport {
 
 interface ClientCell {
   isDisposed: boolean;
+  isReady: boolean;
   viewport: Viewport;
   isViewportScheduled: boolean;
   frameHandle: number;
@@ -45,11 +48,13 @@ export function createRendererClient(
   content: HTMLCanvasElement,
   overlay: HTMLCanvasElement,
   size: RendererSize,
-  onCrash: () => void,
+  isWorkerAllowed: boolean,
+  onCrash: (reason: RendererCrashReason) => void,
 ): RendererClient {
   // Único punto mutable del cliente: el viewport pendiente y los pedidos en vuelo.
   const cell: ClientCell = {
     isDisposed: false,
+    isReady: false,
     viewport: INITIAL_VIEWPORT,
     isViewportScheduled: false,
     frameHandle: 0,
@@ -67,7 +72,11 @@ export function createRendererClient(
   const handleMessage = (message: FromWorkerMessage) => {
     if (message.kind === "fault") {
       console.error("Renderer fault", message.detail);
-      handleCrash();
+      handleCrash("crash");
+      return;
+    }
+    if (message.kind === "ready") {
+      cell.isReady = true;
       return;
     }
     if (message.kind !== "export-done") return;
@@ -92,18 +101,31 @@ export function createRendererClient(
     cell.pendingExports = {};
   };
 
-  const handleCrash = () => {
+  const handleCrash = (reason: RendererCrashReason) => {
     if (cell.isDisposed) return;
     cell.isDisposed = true;
     cancelAnimationFrame(cell.frameHandle);
     rejectPendingExports("The renderer stopped unexpectedly");
     transport.close();
-    onCrash();
+    onCrash(reason);
   };
 
-  const transport: RendererTransport = canRenderInWorker(content)
-    ? createWorkerTransport(handleMessage, handleCrash)
-    : createInlineTransport(handleMessage);
+  const handleWorkerError = () =>
+    handleCrash(cell.isReady ? "crash" : "worker-unavailable");
+
+  const createTransport = (): RendererTransport => {
+    if (!isWorkerAllowed || !canRenderInWorker(content)) {
+      return createInlineTransport(handleMessage);
+    }
+    try {
+      return createWorkerTransport(handleMessage, handleWorkerError);
+    } catch (error) {
+      console.error("Renderer worker could not be created", error);
+      return createInlineTransport(handleMessage);
+    }
+  };
+
+  const transport = createTransport();
   transport.start(content, overlay, size);
 
   const requestIcon = (source: string, width: number, height: number) => {
