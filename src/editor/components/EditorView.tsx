@@ -1,0 +1,70 @@
+import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ActiveCoreProvider } from "../bridge/ActiveCoreProvider";
+import { NativeStage } from "../canvas/NativeStage";
+import useBrowser from "../hooks/useBrowser";
+import { useProjectSession } from "../hooks/useProjectSession";
+import { useRouteProjectId } from "../hooks/useRouteProjectId";
+import useStopZoom from "../hooks/useStopZoom";
+import { RightSidebar } from "../sidebar/right/RightSidebar";
+import { SidebarLeft } from "../sidebar/sidebar.left";
+import { Toolbar } from "../toolbar/Toolbar";
+import { Autosave } from "./Autosave";
+import { ThumbnailSync } from "./ThumbnailSync";
+
+export function EditorView() {
+  useStopZoom();
+  useBrowser();
+
+  const projectId = useRouteProjectId();
+  const project = useProjectSession(projectId);
+
+  if (project.isError) {
+    return (
+      <div
+        id="pixel-app"
+        role="alert"
+        className="flex h-full w-full flex-col items-center justify-center gap-3 bg-bg text-text"
+      >
+        <p className="text-sm">The project couldn&apos;t be loaded</p>
+        <Button variant="outline" size="sm" onClick={() => project.refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      id="pixel-app"
+      className="flex h-full w-full flex-col overflow-hidden bg-bg"
+    >
+      <ActiveCoreProvider
+        projectId={projectId}
+        fallback={
+          <div
+            role="status"
+            aria-label="Loading project"
+            className="flex h-full w-full items-center justify-center"
+          >
+            <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
+          </div>
+        }
+      >
+        <Autosave />
+        <ThumbnailSync key={projectId} />
+        <TooltipProvider>
+          <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
+            <SidebarLeft />
+            <Toolbar />
+            <main className="relative min-w-0 overflow-hidden">
+              <NativeStage isPanDraggable={false} />
+            </main>
+            <RightSidebar />
+          </div>
+        </TooltipProvider>
+      </ActiveCoreProvider>
+    </div>
+  );
+}
