@@ -3,10 +3,6 @@ interface FontSource {
   readonly url: string;
 }
 
-interface FontScope {
-  readonly fonts?: FontFaceSet;
-}
-
 const FONT_SOURCES: readonly FontSource[] = [
   { family: "Roboto", url: "/fonts/Roboto.ttf" },
   { family: "Open Sans", url: "/fonts/OpenSans.ttf" },
@@ -21,8 +17,8 @@ async function loadFont(fonts: FontFaceSet, source: FontSource) {
 }
 
 export async function loadFonts(): Promise<void> {
-  const { fonts = null } = self as unknown as FontScope;
-  if (fonts === null) return;
+  if (!("fonts" in self) || !(self.fonts instanceof FontFaceSet)) return;
+  const { fonts } = self;
   await Promise.allSettled(
     FONT_SOURCES.map((source) => loadFont(fonts, source)),
   );

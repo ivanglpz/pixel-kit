@@ -12,8 +12,8 @@ export function useProjectSession(projectId: string | null) {
   useEffect(() => {
     if (projectId === null || doc === null) return;
     const opened = editorSessions.open(projectId, doc);
-    if (opened.kind === "opened") {
-      if (droppedCount > 0) {
+    if (opened.kind === "created" || opened.kind === "reused") {
+      if (opened.kind === "created" && droppedCount > 0) {
         toast.error(`${droppedCount} elements couldn't be loaded`);
       }
       return;

@@ -41,7 +41,7 @@ function requestFrame(callback: () => void): number {
   if (typeof requestAnimationFrame === "function") {
     return requestAnimationFrame(callback);
   }
-  return setTimeout(callback, 16) as unknown as number;
+  return self.setTimeout(callback, 16);
 }
 
 function cancelFrame(handle: number) {
@@ -49,7 +49,7 @@ function cancelFrame(handle: number) {
     cancelAnimationFrame(handle);
     return;
   }
-  clearTimeout(handle);
+  self.clearTimeout(handle);
 }
 
 function removeNodes(
