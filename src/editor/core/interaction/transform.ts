@@ -284,8 +284,14 @@ function resizeCommand(
   const { width, height } = node.props;
   const relative = multiplyMatrix(boxInverse, getWorldMatrix(page, node.id));
   const [cos, sin] = relative;
-  const nextWidth = width * Math.hypot(scaleX * cos, scaleY * sin);
-  const nextHeight = height * Math.hypot(scaleX * sin, scaleY * cos);
+  const nextWidth = Math.max(
+    MIN_TRANSFORM_SIZE,
+    width * Math.hypot(scaleX * cos, scaleY * sin),
+  );
+  const nextHeight = Math.max(
+    MIN_TRANSFORM_SIZE,
+    height * Math.hypot(scaleX * sin, scaleY * cos),
+  );
   const center = transformPoint(relative, width / 2, height / 2);
   const centerX = rect.x.start + center.x * scaleX;
   const centerY = rect.y.start + center.y * scaleY;
