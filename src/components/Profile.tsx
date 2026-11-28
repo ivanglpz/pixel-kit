@@ -9,6 +9,8 @@ import {
 import { Dialog } from "@/editor/components/dialog";
 
 import { editorSessions } from "@/editor/bridge/registry";
+import { UnsavedChangesDialog } from "@/editor/components/UnsavedChangesDialog";
+import { useUnsavedGuard } from "@/editor/hooks/useUnsavedGuard";
 import { useUser } from "@/hooks/useUser";
 import { useQueryClient } from "@tanstack/react-query";
 import Cookies from "js-cookie";
@@ -24,12 +26,17 @@ export const Profile = () => {
   const user = useUser();
   const [dialogSettings, setDialogSettings] = useState(false);
 
-  const handleLogout = () => {
+  const unsavedGuard = useUnsavedGuard();
+
+  const logout = () => {
     editorSessions.clear();
     queryClient.clear();
     Cookies.remove("accessToken");
     router.replace("/");
   };
+
+  const handleLogout = () =>
+    unsavedGuard.guard(editorSessions.getSnapshot().liveIds, logout);
 
   return (
     <>
@@ -109,6 +116,11 @@ export const Profile = () => {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <UnsavedChangesDialog
+        open={unsavedGuard.isBlocked}
+        onCancel={unsavedGuard.cancel}
+        onDiscard={unsavedGuard.discard}
+      />
     </>
   );
 };
