@@ -54,7 +54,8 @@ interface RendererCell {
 }
 
 const FRAME_BUDGET_MS = 8;
-const MAX_TILES = 256;
+const MAX_TILE_BYTES = 96 * 1024 * 1024;
+const TILE_BYTES = TILE_SIZE * TILE_SIZE * 4;
 const EVICT_MARGIN = 1.5;
 
 const INITIAL_VIEWPORT: Viewport = {
@@ -279,7 +280,12 @@ export function createCanvasRenderer(
     tiles.touch(wanted);
     images.endFrame();
     shadows.endFrame();
-    tiles.evict(Math.max(MAX_TILES, Math.ceil(wanted.length * EVICT_MARGIN)));
+    tiles.evict(
+      Math.max(
+        MAX_TILE_BYTES,
+        Math.ceil(wanted.length * EVICT_MARGIN) * TILE_BYTES,
+      ),
+    );
 
     const overlayContext = contextOf(overlay);
     if (overlayContext !== null) {
