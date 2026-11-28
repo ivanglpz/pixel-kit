@@ -1,6 +1,7 @@
-import type { DocumentState } from "../core/document";
-import { createEditorCore, type EditorCore } from "../core/session";
+import { markUnsaved, type DocumentState } from "../core/document";
+import type { InvalidReason } from "../core/schema";
 import { loadProject, type SerializedProject } from "../core/serializer";
+import { createEditorCore, type EditorCore } from "../core/session";
 
 export const MAX_LIVE_SESSIONS = 5;
 
@@ -11,8 +12,12 @@ export interface SessionsSnapshot {
   readonly liveIds: readonly string[];
 }
 
+export type OpenResult =
+  | { readonly kind: "opened"; readonly core: EditorCore }
+  | { readonly kind: "restore-failed"; readonly reason: InvalidReason };
+
 export interface SessionRegistry {
-  readonly open: (projectId: string, initial: DocumentState) => EditorCore;
+  readonly open: (projectId: string, initial: DocumentState) => OpenResult;
   readonly close: (projectId: string) => void;
   readonly get: (projectId: string) => EditorCore | null;
   readonly getSnapshot: () => SessionsSnapshot;
@@ -24,9 +29,18 @@ interface LiveSession {
   readonly core: EditorCore;
 }
 
+interface SuspendedSession {
+  readonly json: SerializedProject;
+  readonly hasUnsavedChanges: boolean;
+}
+
+type Restoration =
+  | { readonly kind: "restored"; readonly doc: DocumentState }
+  | { readonly kind: "failed"; readonly reason: InvalidReason };
+
 interface RegistryCell {
   live: readonly LiveSession[];
-  suspended: Readonly<Record<string, SerializedProject>>;
+  suspended: Readonly<Record<string, SuspendedSession>>;
   snapshot: SessionsSnapshot;
   listeners: readonly Listener[];
 }
@@ -39,12 +53,18 @@ function toSnapshot(
 }
 
 function restoreDocument(
-  suspended: SerializedProject | null,
+  suspended: SuspendedSession | null,
   initial: DocumentState,
-): DocumentState {
-  if (suspended === null) return initial;
-  const restored = loadProject(suspended);
-  return restored.kind === "ok" ? restored.doc : initial;
+): Restoration {
+  if (suspended === null) return { kind: "restored", doc: initial };
+  const loaded = loadProject(suspended.json);
+  if (loaded.kind === "invalid") {
+    return { kind: "failed", reason: loaded.reason };
+  }
+  return {
+    kind: "restored",
+    doc: suspended.hasUnsavedChanges ? markUnsaved(loaded.doc) : loaded.doc,
+  };
 }
 
 function withoutKey<Value>(
@@ -71,19 +91,25 @@ export function createSessionRegistry(limit: number): SessionRegistry {
     cell.listeners.forEach((listener) => listener());
   };
 
-  const open = (projectId: string, initial: DocumentState): EditorCore => {
+  const open = (projectId: string, initial: DocumentState): OpenResult => {
     const existing =
       cell.live.find((session) => session.projectId === projectId) ?? null;
+    const restoration: Restoration =
+      existing === null
+        ? restoreDocument(
+            Object.hasOwn(cell.suspended, projectId)
+              ? cell.suspended[projectId]
+              : null,
+            initial,
+          )
+        : { kind: "restored", doc: initial };
+    if (restoration.kind === "failed") {
+      return { kind: "restore-failed", reason: restoration.reason };
+    }
+
     const session: LiveSession = existing ?? {
       projectId,
-      core: createEditorCore(
-        restoreDocument(
-          Object.hasOwn(cell.suspended, projectId)
-            ? cell.suspended[projectId]
-            : null,
-          initial,
-        ),
-      ),
+      core: createEditorCore(restoration.doc),
     };
 
     const others = cell.live.filter(
@@ -97,12 +123,15 @@ export function createSessionRegistry(limit: number): SessionRegistry {
       ...Object.fromEntries(
         evicted.map((candidate) => [
           candidate.projectId,
-          candidate.core.serialize(),
+          {
+            json: candidate.core.serialize(),
+            hasUnsavedChanges: candidate.core.hasUnsavedChanges(),
+          },
         ]),
       ),
     };
     publish([...others.slice(overflow), session], projectId);
-    return session.core;
+    return { kind: "opened", core: session.core };
   };
 
   const close = (projectId: string) => {
