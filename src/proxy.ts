@@ -16,21 +16,17 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const isPrivateRoute = pathname.startsWith("/app");
 
-  // Sin token: permite acceso a rutas públicas
   if (!token) {
     return isPrivateRoute ? redirectToHome(request) : NextResponse.next();
   }
 
   try {
-    // Verifica el JWT con jose
     const { payload } = await jwtVerify(token, JWT_SECRET);
 
-    // Si está logueado y va a /login, redirecciona a /app
     if (pathname === "/login" || pathname === "/") {
       return NextResponse.redirect(new URL("/app", request.url));
     }
 
-    // Pasa datos del usuario en los headers
     const headers = new Headers(request.headers);
     headers.set("x-user-id", payload.sub as string);
     if (payload.email) {
@@ -40,8 +36,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({
       request: { headers },
     });
-  } catch (error) {
-    // Token inválido o expirado
+  } catch {
     return redirectToHome(request);
   }
 }

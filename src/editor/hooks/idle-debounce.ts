@@ -25,7 +25,6 @@ export function createIdleDebounce(
   task: () => void,
   delayMs: number,
 ): IdleDebounce {
-  // Único punto mutable: el temporizador de la espera y la cancelación del idle pendiente.
   const cell: IdleDebounceCell = { timer: null, cancelIdle: NO_CANCEL };
 
   const cancel = () => {

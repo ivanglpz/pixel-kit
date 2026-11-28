@@ -2,6 +2,7 @@ import { useRef, useSyncExternalStore } from "react";
 import type { EditorSnapshot } from "../core/session";
 import type { Topic } from "../core/store";
 import { useCore } from "./CoreContext";
+import { reportError } from "@/utils/report-error";
 
 interface SelectionCache<Selected> {
   readonly snapshot: EditorSnapshot;
@@ -16,7 +17,7 @@ function warnIfUnstable<Selected>(
 ) {
   if (process.env.NODE_ENV === "production") return;
   if (Object.is(select(snapshot), selected)) return;
-  console.error(
+  reportError(
     "useCoreSelector: the selector returned a new reference for the same snapshot. Return primitives or references taken from the snapshot.",
   );
 }

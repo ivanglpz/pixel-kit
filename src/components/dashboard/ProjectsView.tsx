@@ -61,8 +61,8 @@ export function ProjectsView() {
       { shallow: true },
     );
   const handleRetry = () => {
-    if (organizations.isError) organizations.refetch();
-    if (projects.isError) projects.refetch();
+    if (organizations.isError) void organizations.refetch();
+    if (projects.isError) void projects.refetch();
   };
   const handleOpenCreate = () => setIsCreateOpen(true);
   const handleClearSearch = () => setQuery("");
@@ -120,27 +120,29 @@ export function ProjectsView() {
               ))}
             </div>
           )}
-          {status === "ready" && view === "list" && (
-            <div className="flex flex-col">
-              <div
-                className={`${PROJECT_ROW_GRID_CLASS} h-8 border-b border-edge bg-bg pr-12 pl-3 text-2xs text-subtle md:pr-3`}
-              >
-                <span>Name</span>
-                <span className="hidden md:block">Organization</span>
-                <span>Edited</span>
+          {status === "ready" &&
+            view === "list" &&
+            activeOrganization !== null && (
+              <div className="flex flex-col">
+                <div
+                  className={`${PROJECT_ROW_GRID_CLASS} h-8 border-b border-edge bg-bg pr-12 pl-3 text-2xs text-subtle md:pr-3`}
+                >
+                  <span>Name</span>
+                  <span className="hidden md:block">Organization</span>
+                  <span>Edited</span>
+                </div>
+                {visibleProjects.map((project) => (
+                  <ProjectRow
+                    key={project._id}
+                    project={project}
+                    role={role}
+                    organizationName={activeOrganization.name}
+                    now={now}
+                    onDelete={setProjectToDelete}
+                  />
+                ))}
               </div>
-              {visibleProjects.map((project) => (
-                <ProjectRow
-                  key={project._id}
-                  project={project}
-                  role={role}
-                  organizationName={activeOrganization?.name ?? ""}
-                  now={now}
-                  onDelete={setProjectToDelete}
-                />
-              ))}
-            </div>
-          )}
+            )}
         </div>
       </div>
       <CreateProjectDialog

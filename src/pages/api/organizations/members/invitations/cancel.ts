@@ -2,10 +2,10 @@ import { withAuth } from "@/db/middleware/auth";
 import { OrganizationInvitation } from "@/db/schemas/invitations";
 import { UserNotification } from "@/db/schemas/notifications";
 import { Organization } from "@/db/schemas/organizations";
-import { IMembers, Role } from "@/db/schemas/types";
+import type { IMembers, Role } from "@/db/schemas/types";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-type ResponseData = { message: string; data: any } | { error: string };
+type ResponseData = { message: string; data: unknown } | { error: string };
 
 async function handler(
   req: NextApiRequest & { userId: string },
@@ -40,11 +40,9 @@ async function handler(
         .json({ error: "Not authorized to cancel invitation" });
     }
 
-    // Cancelar invitación
     invitation.status = "cancelled";
     await invitation.save();
 
-    // Eliminar notificaciones relacionadas
     await UserNotification.deleteMany({ referenceId: invitation._id });
 
     return res.status(200).json({

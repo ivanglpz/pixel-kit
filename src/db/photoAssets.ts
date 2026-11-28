@@ -7,9 +7,12 @@ export async function findUnsharedPublicIds(
   }[],
 ): Promise<string[]> {
   const ownIds = photos.map((photo) => photo._id);
-  const publicIds = photos
-    .map((photo) => photo.cloudinaryPublicId ?? "")
-    .filter((publicId) => publicId !== "");
+  const publicIds = photos.flatMap((photo) =>
+    typeof photo.cloudinaryPublicId === "string" &&
+    photo.cloudinaryPublicId !== ""
+      ? [photo.cloudinaryPublicId]
+      : [],
+  );
   if (publicIds.length === 0) return [];
 
   const sharedPublicIds: string[] = await PhotoSchema.distinct(

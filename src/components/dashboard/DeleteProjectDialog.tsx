@@ -40,7 +40,7 @@ export function DeleteProjectDialog({
       <AlertDialogContent className="border-edge bg-panel text-text">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-base">
-            Delete &quot;{project?.name ?? ""}&quot;?
+            Delete &quot;{project?.name}&quot;?
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs">
             This permanently deletes the project, its pages and its files. This

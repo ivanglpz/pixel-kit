@@ -1,6 +1,6 @@
 import type { DrawRenderNode } from "../../core/scene";
 import type { DrawEnv } from "./env";
-import { strokeCurrentPath } from "./paint";
+import { strokeCurrentPath } from "./paint.hot";
 
 const MIN_POINTS = 4;
 

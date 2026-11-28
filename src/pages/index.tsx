@@ -3,8 +3,8 @@ import { Customization } from "@/components/home-customization";
 import { Features } from "@/components/home-features";
 import { Footer } from "@/components/home-footer";
 import { Hero } from "@/components/home-hero";
-import SeoComponent from "@/components/seo";
-import { NextPageWithLayout } from "@/pages/_app";
+import { SeoComponent } from "@/components/seo";
+import type { NextPageWithLayout } from "@/pages/_app";
 
 const PageEditor: NextPageWithLayout = () => {
   return (

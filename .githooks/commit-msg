@@ -1,0 +1,13 @@
+#!/bin/sh
+subject=$(head -n 1 "$1")
+
+case "$subject" in
+  Merge\ * | Revert\ * | fixup!\ * | squash!\ *) exit 0 ;;
+esac
+
+pattern='^(feat|fix|refactor|chore|docs|style|test|perf|ci|build|revert)(\([a-z0-9-]+\))?!?: .+'
+if ! printf '%s' "$subject" | grep -Eq "$pattern"; then
+  echo "commit-msg: the subject must follow Conventional Commits: <type>(<scope>): <description>" >&2
+  echo "types: feat fix refactor chore docs style test perf ci build revert (see .claude/docs/git-conventions.md)" >&2
+  exit 1
+fi

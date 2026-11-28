@@ -12,7 +12,6 @@ interface ActiveRendererCell {
   active: ActiveRenderer | null;
 }
 
-// Único punto mutable del módulo: el renderer del canvas montado y el core que dibuja.
 const cell: ActiveRendererCell = { active: null };
 
 export function publishRenderer(

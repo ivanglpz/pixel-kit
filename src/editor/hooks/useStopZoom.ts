@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-const useStopZoom = () => {
+export const useStopZoom = () => {
   useEffect(() => {
     const handleWheel = (event: WheelEvent) => {
       if (event.ctrlKey) {
@@ -25,5 +25,3 @@ const useStopZoom = () => {
     };
   }, []);
 };
-
-export default useStopZoom;

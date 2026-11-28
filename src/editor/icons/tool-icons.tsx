@@ -1,10 +1,9 @@
-/* eslint-disable jsx-a11y/alt-text */
 import type { NodeKind } from "../core/types";
 import {
   Circle,
   Frame,
   Group,
-  Image,
+  Image as ImageIcon,
   MousePointer2,
   Pencil,
   Slash,
@@ -52,7 +51,7 @@ export const icons = {
   ),
   circle: <Circle size={size} />,
   line: <Slash size={size} />,
-  image: <Image size={size} />,
+  image: <ImageIcon size={size} />,
   text: <Type size={size} />,
   peentool: <Pencil size={size} />,
   check: (
@@ -152,13 +151,8 @@ export const icons = {
 
 export const iconsWithTools: { [key in NodeKind]: JSX.Element } = {
   FRAME: icons.box,
-  // CIRCLE: icons.circle,
   DRAW: icons.peentool,
-  // GROUP: icons.group,
   IMAGE: icons.image,
   TEXT: icons.text,
   ICON: icons.icon,
-
-  // LINE: icons.line,
-  // CLIP: icons.clip,
 };

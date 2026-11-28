@@ -2,7 +2,7 @@ import { withAuth } from "@/db/middleware/auth";
 import { deleteProjectDocuments } from "@/db/projectDocument";
 import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
-import { IOrganization } from "@/db/schemas/types";
+import type { IOrganization } from "@/db/schemas/types";
 import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -25,7 +25,6 @@ async function handler(
   }
 
   try {
-    // Verificar que el usuario sea owner
     const org = await Organization.findOne({
       _id: id,
       members: { $elemMatch: { user: req.userId, role: "owner" } },
@@ -37,7 +36,6 @@ async function handler(
         .json({ error: "Organization not found or not authorized" });
     }
 
-    // Eliminar todos los proyectos de la organización
     const projectIds = await Project.find({ organization: org._id }).distinct(
       "_id",
     );
@@ -46,7 +44,6 @@ async function handler(
         await deleteProjectDocuments(projectIds, session);
         await Project.deleteMany({ organization: org._id }, { session });
 
-        // Eliminar la organización
         return Organization.findByIdAndDelete(id, { session });
       },
     );

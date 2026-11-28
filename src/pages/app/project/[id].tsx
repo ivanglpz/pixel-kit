@@ -1,11 +1,11 @@
 import { AuthProjects } from "@/components/AuthProjects";
-import PixelEditor from "@/editor";
-import { NextPageWithLayout } from "@/pages/_app";
+import { PixelEditorApp } from "@/editor";
+import type { NextPageWithLayout } from "@/pages/_app";
 
 export const ProjectById: NextPageWithLayout = () => {
   return (
     <AuthProjects>
-      <PixelEditor />
+      <PixelEditorApp />
     </AuthProjects>
   );
 };

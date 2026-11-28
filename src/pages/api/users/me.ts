@@ -1,5 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
-import { type AccountProfile, findProfile } from "@/db/userAccount";
+import type { AccountProfile } from "@/db/userAccount";
+import { findProfile } from "@/db/userAccount";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =

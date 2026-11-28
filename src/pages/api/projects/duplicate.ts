@@ -1,6 +1,7 @@
 import { withAuth } from "@/db/middleware/auth";
 import { duplicateProject } from "@/db/projectCopy";
-import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import type { IOrganizationMember } from "@/db/schemas/organizations";
+import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
 import { sanitizeInput } from "@/utils/sanitize";
 import { isValidObjectId } from "mongoose";

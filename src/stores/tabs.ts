@@ -1,5 +1,6 @@
 import type { IProject } from "@/db/schemas/types";
-import { isRecord } from "@/editor/core/schema";
+import { isRecord } from "@/editor/document";
+import { reportError } from "@/utils/report-error";
 
 const TABS_STORAGE_KEY = "tabs_app";
 
@@ -66,7 +67,6 @@ function toTab(project: IProject, userId: string): ProjectTab {
   };
 }
 
-// Único punto mutable del módulo: el último JSON leído, sus pestañas y los oyentes.
 const cell: TabsCell = { raw: null, tabs: NO_TABS, listeners: [] };
 
 function notify() {
@@ -89,7 +89,7 @@ function write(tabs: readonly ProjectTab[]) {
   try {
     window.localStorage.setItem(TABS_STORAGE_KEY, JSON.stringify(tabs));
   } catch (error) {
-    console.error("The open tabs couldn't be saved", error);
+    reportError("The open tabs couldn't be saved", error);
     return;
   }
   notify();

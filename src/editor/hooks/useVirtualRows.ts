@@ -1,4 +1,5 @@
-import { RefObject, UIEvent, useEffect, useState } from "react";
+import type { RefObject, UIEvent } from "react";
+import { useEffect, useState } from "react";
 
 interface VirtualRows {
   start: number;

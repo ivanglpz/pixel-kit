@@ -1,4 +1,4 @@
-import { IPhoto } from "@/db/schemas/types";
+import type { IPhoto } from "@/db/schemas/types";
 import { api } from "./axios";
 
 const UPLOAD_TIMEOUT_MS = 60_000;

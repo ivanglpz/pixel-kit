@@ -1,4 +1,4 @@
-import { PROJECTS_ORGS_QUERY_KEY } from "@/editor/hooks/useProject";
+import { PROJECTS_ORGS_QUERY_KEY } from "@/editor/projects";
 import { fetchListProjects } from "@/services/projects";
 import { skipToken, useQuery } from "@tanstack/react-query";
 

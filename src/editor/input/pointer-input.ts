@@ -25,7 +25,6 @@ export function attachPointerInput(
   controller: InputController,
   isPanDraggable: boolean,
 ): () => void {
-  // Puntos mutables del puntero: quién lo tiene capturado y la última posición del paneo.
   const pan: PanCell = { pointerId: null, x: 0, y: 0 };
   const edit: EditCell = { pointerId: null };
 

@@ -1,5 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
-import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import type { IOrganizationMember } from "@/db/schemas/organizations";
+import { Organization } from "@/db/schemas/organizations";
 import { findUnsharedPublicIds } from "@/db/photoAssets";
 import { PhotoSchema } from "@/db/schemas/photos";
 import { Project } from "@/db/schemas/projects";
@@ -89,7 +90,7 @@ async function handler(
 
     return res.status(200).json({
       message: "Photos deleted successfully",
-      deletedCount: deleteResult.deletedCount ?? 0,
+      deletedCount: deleteResult.deletedCount,
     });
   } catch (error) {
     console.error("Delete photos error:", error);

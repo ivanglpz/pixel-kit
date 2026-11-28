@@ -3,7 +3,7 @@ import { applyProjectChanges } from "@/db/projectDocument";
 import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
 import type { IProjectSaved } from "@/db/schemas/types";
-import { parseProjectChanges } from "@/editor/core/ops";
+import { parseProjectChanges } from "@/editor/document";
 import { isValidObjectId, type Types } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 

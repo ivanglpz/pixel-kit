@@ -98,7 +98,6 @@ async function fetchBitmap(
 }
 
 export function createImageCache(onChange: (key: string) => void): ImageCache {
-  // Único punto mutable de la caché: entradas, uso por generación y cargas en vuelo.
   const cell: CacheCell = {
     entries: {},
     usage: {},
@@ -167,7 +166,7 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
 
   const startLoading = (src: string) => {
     setEntry(src, { kind: "loading" });
-    load(src).then((bitmap) => {
+    void load(src).then((bitmap) => {
       if (!isLoading(src)) {
         bitmap?.close();
         return;

@@ -2,8 +2,18 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useCore } from "../bridge/CoreContext";
 import { rasterizeActive } from "../canvas/activeRenderer";
-import { downloadBlob } from "../utils/downloadBlob";
 import { planExport, type ExportFormat } from "../utils/exportPlan";
+
+export function downloadBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.download = fileName;
+  link.href = url;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
 
 export function useExportSelection() {
   const core = useCore();

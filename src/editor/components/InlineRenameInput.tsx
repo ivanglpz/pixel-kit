@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useFocusAndSelectOnMount } from "../hooks/useFocusAndSelectOnMount";
 
 type InlineRenameVariant = "boxed" | "underline";
 
@@ -25,10 +26,7 @@ export function InlineRenameInput({
 }: InlineRenameInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
+  useFocusAndSelectOnMount(inputRef);
 
   const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     const nextLabel = event.currentTarget.value.trim();

@@ -1,3 +1,23 @@
+const MIN_QUALITY = 0.35;
+const QUALITY_STEP = 0.1;
+const SCALE_STEP = 0.85;
+const MIN_SIDE_PX = 320;
+
+interface RenderStep {
+  readonly scale: number;
+  readonly quality: number;
+}
+
+function shrinkStep(step: RenderStep): RenderStep {
+  if (step.quality > MIN_QUALITY) {
+    return {
+      ...step,
+      quality: Math.max(MIN_QUALITY, step.quality - QUALITY_STEP),
+    };
+  }
+  return { ...step, scale: step.scale * SCALE_STEP };
+}
+
 type OptimizeImageParams = {
   file: File;
   quality: number;
@@ -32,10 +52,8 @@ export async function optimizeImageFile(
 
   const targetMimeType = "image/jpeg";
   const normalizedQuality = Math.min(Math.max(quality, 1), 100) / 100;
-  let scale = 1;
-  let currentQuality = normalizedQuality;
 
-  const renderBlob = async () => {
+  const renderBlob = async ({ scale, quality: currentQuality }: RenderStep) => {
     canvas.width = Math.max(1, Math.round(image.width * scale));
     canvas.height = Math.max(1, Math.round(image.height * scale));
 
@@ -53,21 +71,22 @@ export async function optimizeImageFile(
     });
   };
 
-  let blob = await renderBlob();
+  const renderUntilSmallEnough = async (step: RenderStep): Promise<Blob> => {
+    const blob = await renderBlob(step);
+    if (!maxSizeBytes || blob.size <= maxSizeBytes) return blob;
 
-  while (maxSizeBytes && blob.size > maxSizeBytes) {
-    if (currentQuality > 0.35) {
-      currentQuality = Math.max(0.35, currentQuality - 0.1);
-    } else {
-      scale *= 0.85;
-    }
-
-    if (canvas.width <= 320 || canvas.height <= 320) {
+    const nextRenderStep = shrinkStep(step);
+    if (canvas.width <= MIN_SIDE_PX || canvas.height <= MIN_SIDE_PX) {
       throw new Error("Image could not be optimized below 1MB");
     }
 
-    blob = await renderBlob();
-  }
+    return renderUntilSmallEnough(nextRenderStep);
+  };
+
+  const blob = await renderUntilSmallEnough({
+    scale: 1,
+    quality: normalizedQuality,
+  });
 
   return new File([blob], file.name.replace(/\.\w+$/, ".jpg"), {
     type: targetMimeType,

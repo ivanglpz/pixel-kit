@@ -112,7 +112,8 @@ export function applyNodeChanges(
   );
   const upserted = changes.upserts.map((record): [string, StoredNode] => {
     const previous = getNode(page, record.id);
-    return [record.id, { ...record, version: (previous?.version ?? 0) + 1 }];
+    const version = previous === null ? 1 : previous.version + 1;
+    return [record.id, { ...record, version }];
   });
   const upsertedIds = changes.upserts.map((record) => record.id);
 

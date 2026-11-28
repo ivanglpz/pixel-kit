@@ -1,4 +1,4 @@
-import { isRecord } from "@/editor/core/schema";
+import { isRecord } from "@/editor/document";
 import { api } from "./axios";
 
 export type OrganizationRole = "owner" | "admin" | "member";

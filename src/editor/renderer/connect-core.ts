@@ -18,7 +18,6 @@ export function connectCore(
   renderer: Renderer,
   isReadOnly: boolean,
 ): () => void {
-  // Único punto mutable de la conexión: lo último enviado y el frame pendiente.
   const cell: ConnectionCell = {
     doc: null,
     scene: null,
