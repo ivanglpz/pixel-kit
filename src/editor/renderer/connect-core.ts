@@ -1,4 +1,5 @@
 import { getCurrentPage, type DocumentState } from "../core/document";
+import { buildOverlay } from "../core/interaction/overlay";
 import { buildScene, diffScene, isEmptyDiff, type Scene } from "../core/scene";
 import type { EditorCore } from "../core/session";
 import type { Renderer } from "./protocol";
@@ -8,6 +9,8 @@ interface ConnectionCell {
   scene: Scene | null;
   isFlushScheduled: boolean;
   frameHandle: number;
+  isOverlayScheduled: boolean;
+  overlayHandle: number;
 }
 
 export function connectCore(core: EditorCore, renderer: Renderer): () => void {
@@ -17,6 +20,8 @@ export function connectCore(core: EditorCore, renderer: Renderer): () => void {
     scene: null,
     isFlushScheduled: false,
     frameHandle: 0,
+    isOverlayScheduled: false,
+    overlayHandle: 0,
   };
 
   const flush = () => {
@@ -41,6 +46,17 @@ export function connectCore(core: EditorCore, renderer: Renderer): () => void {
     cell.frameHandle = requestAnimationFrame(flush);
   };
 
+  const flushOverlay = () => {
+    cell.isOverlayScheduled = false;
+    renderer.setOverlay(buildOverlay(core.getSnapshot()));
+  };
+
+  const scheduleOverlay = () => {
+    if (cell.isOverlayScheduled) return;
+    cell.isOverlayScheduled = true;
+    cell.overlayHandle = requestAnimationFrame(flushOverlay);
+  };
+
   const syncViewport = () => {
     const page = getCurrentPage(core.getSnapshot().doc);
     if (page !== null) renderer.setViewport(page.viewport);
@@ -48,11 +64,19 @@ export function connectCore(core: EditorCore, renderer: Renderer): () => void {
 
   const unsubscribeDoc = core.subscribe("doc", schedule);
   const unsubscribeViewport = core.subscribe("viewport", syncViewport);
+  const unsubscribeSelection = core.subscribe("selection", scheduleOverlay);
+  const unsubscribeInteraction = core.subscribe("interaction", scheduleOverlay);
+  const unsubscribeOverlayDoc = core.subscribe("doc", scheduleOverlay);
   schedule();
+  scheduleOverlay();
 
   return () => {
     unsubscribeDoc();
     unsubscribeViewport();
+    unsubscribeSelection();
+    unsubscribeInteraction();
+    unsubscribeOverlayDoc();
     cancelAnimationFrame(cell.frameHandle);
+    cancelAnimationFrame(cell.overlayHandle);
   };
 }

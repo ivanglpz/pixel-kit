@@ -1,7 +1,11 @@
 import { getNode, type NodeRecord, type PageState } from "./document";
-import type { NodeTree, Point } from "./types";
-
-const ORIGIN: Point = { x: 0, y: 0 };
+import {
+  IDENTITY_MATRIX,
+  localMatrix,
+  multiplyMatrix,
+  type Matrix,
+} from "./matrix";
+import type { NodeTree } from "./types";
 
 export function getSiblingIds(
   page: PageState,
@@ -34,18 +38,20 @@ export function isSameOrDescendant(
   return isSameOrDescendant(page, node.parentId, ancestorId);
 }
 
-export function getAbsoluteOffset(
-  page: PageState,
-  nodeId: string | null,
-): Point {
-  if (nodeId === null) return ORIGIN;
+export function effectiveRotation(page: PageState, node: NodeRecord): number {
+  const sourceId = node.props.sourceShapeId;
+  const source = sourceId === null ? null : getNode(page, sourceId);
+  return (source ?? node).props.rotation;
+}
+
+export function getWorldMatrix(page: PageState, nodeId: string | null): Matrix {
+  if (nodeId === null) return IDENTITY_MATRIX;
   const node = getNode(page, nodeId);
-  if (node === null) return ORIGIN;
-  const parentOffset = getAbsoluteOffset(page, node.parentId);
-  return {
-    x: parentOffset.x + node.props.x,
-    y: parentOffset.y + node.props.y,
-  };
+  if (node === null) return IDENTITY_MATRIX;
+  return multiplyMatrix(
+    getWorldMatrix(page, node.parentId),
+    localMatrix(node.props.x, node.props.y, effectiveRotation(page, node)),
+  );
 }
 
 export function topLevelIds(
@@ -67,6 +73,21 @@ export function insertAllAt<T>(
   if (index === null) return [...items, ...inserted];
   const at = Math.min(Math.max(index, 0), items.length);
   return [...items.slice(0, at), ...inserted, ...items.slice(at)];
+}
+
+export function nodeToTree(page: PageState, nodeId: string): NodeTree | null {
+  const node = getNode(page, nodeId);
+  if (node === null) return null;
+  return {
+    id: node.id,
+    kind: node.kind,
+    parentId: node.parentId,
+    props: node.props,
+    children: node.children.flatMap((childId) => {
+      const child = nodeToTree(page, childId);
+      return child === null ? [] : [child];
+    }),
+  };
 }
 
 export function treeToRecords(

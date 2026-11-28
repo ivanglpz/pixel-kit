@@ -1,6 +1,7 @@
 import {
   useSelectedCount,
-  useSelectedProps,
+  useSelectedX,
+  useSelectedY,
 } from "../../bridge/useSelectedProps";
 import { useUpdateSelected } from "../../bridge/useUpdateNodes";
 import { AxisLabel } from "./AxisLabel";
@@ -10,7 +11,8 @@ import { commonStyles } from "./styles";
 export function PositionSection() {
   const updateSelected = useUpdateSelected();
 
-  const { x, y } = useSelectedProps();
+  const x = useSelectedX();
+  const y = useSelectedY();
   const count = useSelectedCount();
 
   return (

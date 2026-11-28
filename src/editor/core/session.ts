@@ -22,6 +22,7 @@ import {
   type Patch,
 } from "./history";
 import { DEFAULT_NODE_PROPS } from "./factory";
+import { IDLE_INTERACTION, type Interaction } from "./interaction/types";
 import { reduceCommand } from "./reducer";
 import { serializeProject, type SerializedProject } from "./serializer";
 import { createStore, nodeTopic, type Listener, type Topic } from "./store";
@@ -33,6 +34,7 @@ export interface EditorSnapshot {
   readonly selectedIds: readonly string[];
   readonly tool: Tool;
   readonly drawConfig: DrawConfig;
+  readonly interaction: Interaction;
 }
 
 export const INITIAL_DRAW_CONFIG: DrawConfig = {
@@ -62,6 +64,7 @@ export interface EditorCore {
   readonly select: (nodeIds: readonly string[]) => void;
   readonly setTool: (tool: Tool) => void;
   readonly setDrawConfig: (config: Partial<DrawConfig>) => void;
+  readonly setInteraction: (interaction: Interaction) => void;
   readonly setViewport: (viewport: Viewport) => void;
   readonly undo: () => DispatchResult;
   readonly redo: () => DispatchResult;
@@ -165,6 +168,7 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     selectedIds: [],
     tool: "MOVE",
     drawConfig: INITIAL_DRAW_CONFIG,
+    interaction: IDLE_INTERACTION,
   });
 
   const commit = (
@@ -258,6 +262,12 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     );
   };
 
+  const setInteraction = (interaction: Interaction) => {
+    const current = store.getState();
+    if (current.interaction === interaction) return;
+    store.setState({ ...current, interaction }, ["interaction"]);
+  };
+
   const setViewport = (viewport: Viewport) => {
     const current = store.getState();
     const { currentPageId } = current.doc;
@@ -285,6 +295,7 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     select,
     setTool,
     setDrawConfig,
+    setInteraction,
     setViewport,
     undo: () => moveInHistory(undo),
     redo: () => moveInHistory(redo),
