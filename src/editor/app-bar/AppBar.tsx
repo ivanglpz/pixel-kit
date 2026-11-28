@@ -1,0 +1,77 @@
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useTabs } from "@/hooks/useTabs";
+import { useQueryClient } from "@tanstack/react-query";
+import Cookies from "js-cookie";
+import { Home, Plus } from "lucide-react";
+import { useRouter } from "next/router";
+import { useState } from "react";
+import { editorSessions } from "../bridge/registry";
+import { useRouteProjectId } from "../hooks/useRouteProjectId";
+import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
+import { AppBarLink } from "./AppBarLink";
+import { ProfileMenu } from "./ProfileMenu";
+import { ProjectTabs } from "./ProjectTabs";
+import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
+
+export function AppBar() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const selectedId = useRouteProjectId();
+
+  const [closingTabId, setClosingTabId] = useState<string | null>(null);
+
+  const { userTabs, removeTab } = useTabs();
+  const unsavedGuard = useUnsavedGuard();
+
+  const savingTabId = unsavedGuard.isSaving ? closingTabId : null;
+
+  const closeTab = (projectId: string) => {
+    const remainingTabs = userTabs.filter((tab) => tab._id !== projectId);
+    removeTab(projectId);
+    editorSessions.close(projectId);
+    if (selectedId !== projectId) return;
+    router.push(
+      remainingTabs.length > 0
+        ? `/app/project/${remainingTabs[0]._id}`
+        : "/app",
+    );
+  };
+
+  const logout = () => {
+    editorSessions.clear();
+    queryClient.clear();
+    Cookies.remove("accessToken");
+    router.replace("/");
+  };
+
+  const handleCloseTab = async (projectId: string) => {
+    setClosingTabId(projectId);
+    await unsavedGuard.guard([projectId], () => closeTab(projectId));
+    setClosingTabId(null);
+  };
+
+  const handleLogout = () =>
+    unsavedGuard.guard(editorSessions.getSnapshot().liveIds, logout);
+
+  return (
+    <TooltipProvider>
+      <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge bg-panel px-2">
+        <AppBarLink href="/app" label="Projects">
+          <Home />
+        </AppBarLink>
+        <ProjectTabs savingTabId={savingTabId} onCloseTab={handleCloseTab} />
+        <AppBarLink href="/app/project/create" label="New project">
+          <Plus />
+        </AppBarLink>
+        <div className="ml-auto flex items-center">
+          <ProfileMenu onLogout={handleLogout} />
+        </div>
+        <UnsavedChangesDialog
+          open={unsavedGuard.isBlocked}
+          onCancel={unsavedGuard.cancel}
+          onDiscard={unsavedGuard.discard}
+        />
+      </header>
+    </TooltipProvider>
+  );
+}

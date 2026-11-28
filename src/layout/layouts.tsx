@@ -1,4 +1,4 @@
-import { TabsProjects } from "@/components/tabs";
+import { AppBar } from "@/editor/app-bar/AppBar";
 
 import { User } from "lucide-react";
 import { Plus_Jakarta_Sans } from "next/font/google";
@@ -19,26 +19,26 @@ const App: React.FC<LayoutProps> = ({ children }) => (
   <main
     className={`${jkrt.className} bg-bg h-dvh w-full overflow-hidden flex flex-col`}
   >
-    <TabsProjects />
+    <AppBar />
     <div className="grid grid-cols-1 h-full overflow-hidden">{children}</div>
   </main>
 );
 const Editor: React.FC<LayoutProps> = ({ children }) => (
-  <header
+  <div
     className={`${jkrt.className} bg-bg h-dvh w-full overflow-hidden flex flex-col`}
   >
-    <TabsProjects />
+    <AppBar />
 
     {children}
-  </header>
+  </div>
 );
 const Settings: React.FC<LayoutProps> = ({ children }) => {
   const router = useRouter();
   return (
-    <header
+    <div
       className={`${jkrt.className} bg-bg h-dvh w-full overflow-hidden flex flex-col`}
     >
-      <TabsProjects />
+      <AppBar />
       <section className="p-3 gap-4.5 flex flex-col overflow-hidden h-full">
         <div className="grid grid-cols-[220px_1fr] h-full overflow-hidden">
           <aside className="h-full w-full border-r flex flex-col items-start p-2">
@@ -59,7 +59,7 @@ const Settings: React.FC<LayoutProps> = ({ children }) => {
           {children}
         </div>
       </section>
-    </header>
+    </div>
   );
 };
 

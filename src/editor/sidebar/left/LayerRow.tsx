@@ -7,16 +7,17 @@ import {
 import { iconsWithTools } from "@/editor/icons/tool-icons";
 import { cn } from "@/lib/utils";
 import * as Lucide from "lucide-react";
-import { ReactNode, useEffect, useRef, useState } from "react";
-import { isNodeSelected } from "../bridge/selectors";
-import { useCoreActions } from "../bridge/useCoreActions";
-import { useCoreSelector } from "../bridge/useCoreSelector";
-import { useDeleteSelected } from "../bridge/useDeleteSelected";
-import { useNode } from "../bridge/useNode";
-import { useUpdateNode } from "../bridge/useUpdateNodes";
-import { withStableMemo } from "../components/withStableMemo";
-import { displayLabel } from "../core/labels";
-import { LAYER_INDENT_PX } from "../utils/layer-tree";
+import { ReactNode, useState } from "react";
+import { isNodeSelected } from "../../bridge/selectors";
+import { useCoreActions } from "../../bridge/useCoreActions";
+import { useCoreSelector } from "../../bridge/useCoreSelector";
+import { useDeleteSelected } from "../../bridge/useDeleteSelected";
+import { useNode } from "../../bridge/useNode";
+import { useUpdateNode } from "../../bridge/useUpdateNodes";
+import { withStableMemo } from "../../components/withStableMemo";
+import { displayLabel } from "../../core/labels";
+import { LAYER_INDENT_PX } from "../../utils/layer-tree";
+import { InlineRenameInput } from "../../components/InlineRenameInput";
 
 interface LayerRowProps {
   nodeId: string;
@@ -37,12 +38,6 @@ interface LayerToggleProps {
   activeIcon: ReactNode;
   idleIcon: ReactNode;
   onToggle: () => void;
-}
-
-interface LayerNameInputProps {
-  label: string;
-  onCommit: (label: string) => void;
-  onClose: () => void;
 }
 
 export function LayerRow({
@@ -125,10 +120,8 @@ export function LayerRow({
           onDoubleClick={() => setIsRenaming(true)}
           style={{ paddingLeft: depth * LAYER_INDENT_PX }}
           className={cn(
-            "group flex h-7 w-full min-w-0 items-center overflow-hidden rounded-[4px] pr-1 text-[11px] text-text select-none",
-            isSelected
-              ? "bg-gray-150 dark:bg-gray-600"
-              : "hover:bg-gray-100 dark:hover:bg-gray-800",
+            "group flex h-7 w-full min-w-0 items-center overflow-hidden rounded-md pr-1 text-xs text-text select-none",
+            isSelected ? "bg-selected" : "hover:bg-field-hover",
             isDragging && "opacity-50",
           )}
         >
@@ -147,7 +140,7 @@ export function LayerRow({
                 aria-expanded={isExpanded}
                 onClick={handleExpandToggle}
                 onDoubleClick={(event) => event.stopPropagation()}
-                className="flex size-4 items-center justify-center rounded-[2px] opacity-60 hover:opacity-100"
+                className="flex size-4 items-center justify-center rounded-sm opacity-60 hover:opacity-100"
               >
                 {isExpanded ? (
                   <ChevronDown size={12} />
@@ -168,8 +161,9 @@ export function LayerRow({
           </span>
 
           {isRenaming ? (
-            <LayerNameInput
+            <InlineRenameInput
               label={displayLabel(label)}
+              ariaLabel="Layer name"
               onCommit={handleRename}
               onClose={() => setIsRenaming(false)}
             />
@@ -207,11 +201,11 @@ export function LayerRow({
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent
-        className="p-2 flex flex-col w-[210px] text-[12px]"
+        className="w-44"
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <ContextMenuItem
-          className="text-[12px]"
+          className="text-xs"
           onClick={() => setIsRenaming(true)}
         >
           <Lucide.Pencil size={14} />
@@ -219,7 +213,7 @@ export function LayerRow({
         </ContextMenuItem>
         {!sourceShapeId ? (
           <ContextMenuItem
-            className="text-[12px]"
+            className="text-xs"
             onClick={() => {
               updateNode({ isComponent: !isComponent });
             }}
@@ -230,7 +224,7 @@ export function LayerRow({
         ) : null}
         {sourceShapeId ? (
           <ContextMenuItem
-            className="text-[12px]"
+            className="text-xs"
             onClick={() => {
               updateNode({ sourceShapeId: null });
             }}
@@ -241,7 +235,7 @@ export function LayerRow({
         ) : null}
 
         <ContextMenuItem
-          className="text-[12px]"
+          className="text-xs"
           disabled={isLockedByParent}
           onClick={handleLockToggle}
         >
@@ -249,7 +243,7 @@ export function LayerRow({
           {isLocked ? "Unlock" : "Lock"}
         </ContextMenuItem>
         <ContextMenuItem
-          className="text-[12px]"
+          className="text-xs"
           disabled={isHiddenByParent}
           onClick={handleVisibilityToggle}
         >
@@ -257,7 +251,11 @@ export function LayerRow({
           {visible ? "Hide" : "Show"}
         </ContextMenuItem>
 
-        <ContextMenuItem className="text-[12px]" onClick={handleDeleteSelected}>
+        <ContextMenuItem
+          className="text-xs"
+          variant="destructive"
+          onClick={handleDeleteSelected}
+        >
           <Lucide.Trash size={14} />
           Delete
         </ContextMenuItem>
@@ -296,48 +294,12 @@ function LayerToggle({
       onClick={handleClick}
       onDoubleClick={(event) => event.stopPropagation()}
       className={cn(
-        "flex size-5 items-center justify-center rounded-[3px] hover:bg-gray-150 focus-visible:opacity-100 dark:hover:bg-gray-700",
+        "flex size-5 items-center justify-center rounded-sm hover:bg-field-hover focus-visible:opacity-100",
         isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100",
       )}
     >
       {isActive ? activeIcon : idleIcon}
     </button>
-  );
-}
-
-function LayerNameInput({ label, onCommit, onClose }: LayerNameInputProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
-
-  const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
-    const nextLabel = event.currentTarget.value.trim();
-    if (nextLabel !== "" && nextLabel !== label) onCommit(nextLabel);
-    onClose();
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape") event.currentTarget.value = label;
-    if (event.key === "Enter" || event.key === "Escape") {
-      event.currentTarget.blur();
-    }
-  };
-
-  return (
-    <input
-      ref={inputRef}
-      type="text"
-      aria-label="Layer name"
-      defaultValue={label}
-      onBlur={handleBlur}
-      onKeyDown={handleKeyDown}
-      onClick={(event) => event.stopPropagation()}
-      onDoubleClick={(event) => event.stopPropagation()}
-      className="h-5 min-w-0 flex-1 rounded-[3px] border border-brand bg-bg px-1 text-[11px] text-text outline-none"
-    />
   );
 }
 
