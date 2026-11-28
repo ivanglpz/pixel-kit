@@ -105,7 +105,7 @@ export function updateRenderIndex(
       ? index.boundsById
       : Object.fromEntries(
           Object.entries(index.boundsById).filter(
-            ([id]) => !removes.includes(id),
+            ([id]) => !Object.hasOwn(touched, id),
           ),
         );
   return {
