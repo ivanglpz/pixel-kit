@@ -117,6 +117,7 @@ export type RejectReason =
   | "unknown-node"
   | "unknown-parent"
   | "parent-not-frame"
+  | "parent-is-mirror"
   | "duplicate-id"
   | "cycle"
   | "empty-selection"

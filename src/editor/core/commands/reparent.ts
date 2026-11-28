@@ -47,6 +47,8 @@ export function reparent(
     const parent = getNode(page, command.parentId);
     if (parent === null) return rejected("unknown-parent");
     if (parent.kind !== "FRAME") return rejected("parent-not-frame");
+    if (parent.props.sourceShapeId !== null)
+      return rejected("parent-is-mirror");
     const parentId = command.parentId;
     if (command.nodeIds.some((id) => isSameOrDescendant(page, parentId, id))) {
       return rejected("cycle");
