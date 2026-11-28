@@ -4,7 +4,9 @@ import {
   type PageState,
   type StoredNode,
 } from "../core/document";
+import { DEFAULT_NODE_PROPS } from "../core/factory";
 import type { EditorSnapshot } from "../core/session";
+import type { NodeKind, NodeProps } from "../core/types";
 
 const NO_IDS: readonly string[] = [];
 
@@ -85,4 +87,21 @@ export function selectDrawConfig(
   snapshot: EditorSnapshot,
 ): EditorSnapshot["drawConfig"] {
   return snapshot.drawConfig;
+}
+
+function selectFirstSelectedNode(snapshot: EditorSnapshot): StoredNode | null {
+  const firstId = snapshot.selectedIds[0] ?? null;
+  return firstId === null ? null : selectNodeById(snapshot, firstId);
+}
+
+export function selectSelectedProps(snapshot: EditorSnapshot): NodeProps {
+  return selectFirstSelectedNode(snapshot)?.props ?? DEFAULT_NODE_PROPS;
+}
+
+export function selectSelectedKind(snapshot: EditorSnapshot): NodeKind | null {
+  return selectFirstSelectedNode(snapshot)?.kind ?? null;
+}
+
+export function selectSelectedCount(snapshot: EditorSnapshot): number {
+  return snapshot.selectedIds.length;
 }

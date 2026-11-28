@@ -3,9 +3,10 @@ import { ActiveCoreProvider } from "./bridge/ActiveCoreProvider";
 import useBrowser from "./hooks/useBrowser";
 import useStopZoom from "./hooks/useStopZoom";
 import { NativeStage } from "./canvas/NativeStage";
+import { Loading } from "./components/loading";
 import { PixelKitStagePublic } from "./public/stage";
 import { SidebarLeft } from "./sidebar/sidebar.left";
-import SidebarRight from "./sidebar/sidebar.right";
+import { SidebarRight } from "./sidebar/sidebar.right";
 import { Tools } from "./sidebar/Tools";
 
 const PixelKitPublic = () => {
@@ -37,18 +38,24 @@ const PixelEditor = () => {
       id="pixel-app"
       className="bg-bg h-full w-full overflow-hidden flex flex-col"
     >
-      <div className="grid grid-cols-[240px_1fr_240px] bg-black w-full overflow-hidden relative h-full">
-        <ActiveCoreProvider fallback={<div />}>
-          <SidebarLeft />
-        </ActiveCoreProvider>
-        <section className="grid grid-cols-[auto_1fr] relative overflow-hidden">
-          <div>
-            <Tools />
+      <ActiveCoreProvider
+        fallback={
+          <div className="flex w-full h-full items-center justify-center">
+            <Loading />
           </div>
-          <NativeStage />
-        </section>
-        <SidebarRight />
-      </div>
+        }
+      >
+        <div className="grid grid-cols-[240px_1fr_240px] bg-black w-full overflow-hidden relative h-full">
+          <SidebarLeft />
+          <section className="grid grid-cols-[auto_1fr] relative overflow-hidden">
+            <div>
+              <Tools />
+            </div>
+            <NativeStage />
+          </section>
+          <SidebarRight />
+        </div>
+      </ActiveCoreProvider>
     </div>
   );
 };

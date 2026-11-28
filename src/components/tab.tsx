@@ -53,26 +53,24 @@ export const Tab = ({ project, onClick, onDelete, isSelected }: TabProps) => {
             {ICON_MODES_TABS[mode]}
           </div>
           {show ? (
-            <Input.withPause>
-              <Input.Text
-                value={text}
-                onChange={(e) => {
-                  setText(e);
-                  START();
-                }}
-                style={{
-                  width: "auto",
-                  border: "none",
-                  backgroundColor: "transparent",
-                  color: "text",
-                  paddingLeft: "0px",
-                  padding: "sm",
-                  height: "15px",
-                  borderRadius: "0px",
-                  fontSize: "x-small",
-                }}
-              />
-            </Input.withPause>
+            <Input.Text
+              value={text}
+              onChange={(e) => {
+                setText(e);
+                START();
+              }}
+              style={{
+                width: "auto",
+                border: "none",
+                backgroundColor: "transparent",
+                color: "text",
+                paddingLeft: "0px",
+                padding: "sm",
+                height: "15px",
+                borderRadius: "0px",
+                fontSize: "x-small",
+              }}
+            />
           ) : (
             <span className="text-[length:x-small] text-left line-clamp-1 break-all">
               {text}
@@ -95,15 +93,13 @@ export const Tab = ({ project, onClick, onDelete, isSelected }: TabProps) => {
       <ContextMenuContent className="p-3 flex flex-col w-[260px] h-auto text-[12px] gap-4">
         <div className="flex flex-col gap-1">
           <p className="text-[length:small] font-semibold">Name</p>
-          <Input.withPause>
-            <InputShadcn
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                START();
-              }}
-            />
-          </Input.withPause>
+          <InputShadcn
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              START();
+            }}
+          />
         </div>
         <div className="flex flex-row justify-between items-center">
           <p className="text-[length:small] font-semibold">Public</p>
@@ -119,11 +115,9 @@ export const Tab = ({ project, onClick, onDelete, isSelected }: TabProps) => {
           <div className="flex flex-col gap-1">
             <p className="text-[length:small] font-semibold">URL</p>
             <div className="flex flex-row gap-2">
-              <Input.withPause>
-                <InputShadcn
-                  value={`${window.location.host}/project/${project?.ID}`}
-                />
-              </Input.withPause>
+              <InputShadcn
+                value={`${window.location.host}/project/${project?.ID}`}
+              />
               <Button
                 variant={"default"}
                 className="w-10 flex items-center justify-center cursor-pointer"

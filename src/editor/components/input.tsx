@@ -1,150 +1,4 @@
-import { SetStateAction, useAtom, useSetAtom } from "jotai";
-import React, {
-  CSSProperties,
-  FocusEvent,
-  JSX,
-  KeyboardEvent,
-  PointerEvent,
-  ReactElement,
-  ReactNode,
-  useEffect,
-  useState,
-} from "react";
-import { ShapeBase } from "../shapes/types/shape.base";
-import { ShapeState } from "../shapes/types/shape.state";
-import { useShapeUpdateScheduler } from "../sidebar/sidebar-right-shape";
-import type { UpdatableKeys } from "../states/shape";
-import { PAUSE_MODE_ATOM } from "../states/tool";
-
-// HOC para inyectar pausa
-
-type PauseWrapperProps = {
-  children: JSX.Element;
-};
-
-type ChangeWrapperProps = {
-  children: JSX.Element;
-  shape: Omit<ShapeState, "children">;
-  type: UpdatableKeys;
-  isGlobalUpdate?: boolean;
-};
-
-interface FocusableChildProps {
-  onFocus?: (event: FocusEvent<HTMLElement>) => void;
-  onBlur?: (event: FocusEvent<HTMLElement>) => void;
-}
-
-interface EditableChildProps extends FocusableChildProps {
-  onPointerUp?: (event: PointerEvent<HTMLElement>) => void;
-  onMouseUp?: (event: React.MouseEvent<HTMLElement>) => void;
-  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
-  value?: unknown;
-  onChange?: (value: never) => void;
-}
-
-type SetActionVariants<T> = {
-  [K in keyof T]: SetStateAction<T[K]>;
-}[keyof T];
-
-export const ChangeWrapper = <K extends UpdatableKeys>(
-  props: ChangeWrapperProps,
-): ReactElement => {
-  const { children, shape, type, isGlobalUpdate = true } = props;
-  if (!shape[type]) return children;
-  const atom = shape[type];
-
-  if (!atom) return children;
-  const setPause = useSetAtom(PAUSE_MODE_ATOM);
-
-  const [shapeValue, setShapeValue] = useAtom(atom);
-
-  const scheduler = useShapeUpdateScheduler();
-  const [draftValue, setDraftValue] = useState(shapeValue);
-
-  useEffect(() => {
-    setDraftValue(shapeValue);
-  }, [shapeValue]);
-
-  const enhanceChild = (child: ReactNode): ReactNode => {
-    if (!React.isValidElement<EditableChildProps>(child)) return child;
-
-    const originalOnFocus = child.props.onFocus;
-    const originalOnBlur = child.props.onBlur;
-    const originalOnPointerUp = child.props.onPointerUp;
-    const originalOnMouseUp = child.props.onMouseUp;
-    const originalOnKeyDown = child.props.onKeyDown;
-
-    return React.cloneElement(child, {
-      onFocus: (event: FocusEvent<HTMLElement>) => {
-        setPause(true);
-        originalOnFocus?.(event);
-      },
-      onBlur: (event: FocusEvent<HTMLElement>) => {
-        scheduler.flush();
-        setPause(false);
-        originalOnBlur?.(event);
-      },
-      onPointerUp: (event: PointerEvent<HTMLElement>) => {
-        scheduler.flush();
-        originalOnPointerUp?.(event);
-      },
-      onMouseUp: (event: React.MouseEvent<HTMLElement>) => {
-        scheduler.flush();
-        originalOnMouseUp?.(event);
-      },
-      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-        if (event.key === "Enter") {
-          scheduler.flush();
-        }
-        originalOnKeyDown?.(event);
-      },
-      value: isGlobalUpdate ? draftValue : shapeValue,
-      onChange: (value: ShapeBase[K]) => {
-        if (isGlobalUpdate) {
-          setDraftValue(value as SetStateAction<typeof shapeValue>);
-          scheduler.schedule({ type, value });
-          return;
-        }
-        setShapeValue(value as SetActionVariants<typeof shapeValue>);
-      },
-    });
-  };
-
-  return <>{React.Children.map(children, enhanceChild)}</>;
-};
-export const PauseWrapper = ({ children }: PauseWrapperProps): ReactElement => {
-  const setPause = useSetAtom(PAUSE_MODE_ATOM);
-
-  const handleFocus = (
-    event: FocusEvent<HTMLElement>,
-    original?: (e: FocusEvent<HTMLElement>) => void,
-  ) => {
-    setPause(true);
-    original?.(event);
-  };
-
-  const handleBlur = (
-    event: FocusEvent<HTMLElement>,
-    original?: (e: FocusEvent<HTMLElement>) => void,
-  ) => {
-    setPause(false);
-    original?.(event);
-  };
-
-  const enhanceChild = (child: ReactNode): ReactNode => {
-    if (!React.isValidElement<FocusableChildProps>(child)) return child;
-
-    const originalOnFocus = child.props.onFocus;
-    const originalOnBlur = child.props.onBlur;
-
-    return React.cloneElement(child, {
-      onFocus: (e: FocusEvent<HTMLElement>) => handleFocus(e, originalOnFocus),
-      onBlur: (e: FocusEvent<HTMLElement>) => handleBlur(e, originalOnBlur),
-    });
-  };
-
-  return <>{React.Children.map(children, enhanceChild)}</>;
-};
+import React, { CSSProperties, ReactNode } from "react";
 
 const Label = ({ text }: { text: string }) => {
   return (
@@ -199,7 +53,6 @@ const NumberComponent = ({
   step,
   ...rest
 }: InputNumberProps) => {
-  // const setPause = useSetAtom(PAUSE_MODE_ATOM);
   const handleNumberChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = Number(event.target.value);
     if (!isNaN(newValue)) {
@@ -248,15 +101,11 @@ export const TextArea = ({
   placeholder,
   ...rest
 }: InputTextProps) => {
-  // const setPause = useSetAtom(PAUSE_MODE_ATOM);
-
   return (
     <textarea
       {...rest}
       value={value}
       onChange={(event) => onChange?.(event.target.value)}
-      // onFocus={() => setPause(true)} // Inicia pausa al entrar en el input
-      // onBlur={() => setPause(false)} // Quita pausa al salir del input
       placeholder={placeholder}
       className="w-full h-full bg-transparent text-text p-1 rounded-[6px] text-[length:small] resize-y"
       style={style}
@@ -327,6 +176,4 @@ export const Input = {
   IconContainer,
   TextArea,
   Select,
-  withPause: PauseWrapper, // <- aquí
-  withChange: ChangeWrapper,
 };
