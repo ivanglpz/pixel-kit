@@ -4,7 +4,12 @@ import mongoose, {
 } from "mongoose";
 import { createDocumentState } from "../editor/core/document";
 import { CURRENT_SCHEMA_VERSION } from "../editor/core/migrations";
-import { chunk, type ProjectChanges, type ProjectOp } from "../editor/core/ops";
+import {
+  applyOpsToRows,
+  chunk,
+  type ProjectChanges,
+  type ProjectOp,
+} from "../editor/core/ops";
 import {
   documentToRows,
   parseNodeRow,
@@ -20,6 +25,7 @@ import {
 } from "../editor/core/serializer";
 import { Node } from "./schemas/nodes";
 import { Page } from "./schemas/pages";
+import { readProjectStorage } from "./projectStorage";
 import { Project, type ProjectStorage } from "./schemas/projects";
 import type { IProjectSaved } from "./schemas/types";
 
@@ -52,6 +58,29 @@ function keepParsed<Row>(
   });
 }
 
+interface ResolvedDocument {
+  readonly data: string;
+  readonly currentPageId: string | null;
+}
+
+function rowsToDocument(
+  rows: ProjectRows,
+  selectedId: string | null,
+): ResolvedDocument {
+  const pages = rowsToPages(rows);
+  const currentPageId = pages.some((page) => page.id === selectedId)
+    ? selectedId
+    : (pages[0]?.id ?? null);
+  const data = serializeProjectJson(
+    createDocumentState({
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      pages,
+      currentPageId,
+    }),
+  );
+  return { data, currentPageId };
+}
+
 async function readNodesProjectData(
   project: ProjectDataSource,
 ): Promise<string> {
@@ -59,22 +88,11 @@ async function readNodesProjectData(
     Page.find({ projectId: project._id }).lean(),
     Node.find({ projectId: project._id }).lean(),
   ]);
-  const pages = rowsToPages({
+  const rows = {
     pages: keepParsed(rawPages, parsePageRow),
     nodes: keepParsed(rawNodes, parseNodeRow),
-  });
-  const selectedId = project.currentPageId ?? null;
-  const currentPageId = pages.some((page) => page.id === selectedId)
-    ? selectedId
-    : (pages[0]?.id ?? null);
-
-  return serializeProjectJson(
-    createDocumentState({
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-      pages,
-      currentPageId,
-    }),
-  );
+  };
+  return rowsToDocument(rows, project.currentPageId ?? null).data;
 }
 
 export async function withResolvedData<
@@ -214,6 +232,73 @@ function revFilter(projectId: string, baseRev: number) {
     : { _id: projectId, rev: baseRev };
 }
 
+async function commitRev(
+  projectId: string,
+  changes: ProjectChanges,
+  fields: Readonly<Record<string, unknown>>,
+  session: ClientSession,
+): Promise<ApplyResult> {
+  const saved = await Project.findOneAndUpdate(
+    revFilter(projectId, changes.baseRev),
+    { $inc: { rev: 1 }, $set: fields },
+    { new: true, session, projection: { updatedAt: 1, rev: 1 } },
+  ).lean<IProjectSaved>();
+  if (saved !== null) return { kind: "applied", saved };
+
+  const current = await Project.findById(projectId)
+    .session(session)
+    .select("rev")
+    .lean<{ rev?: number }>();
+  return { kind: "conflict", rev: current?.rev ?? 0 };
+}
+
+async function applyNodesChanges(
+  source: ProjectDataSource,
+  changes: ProjectChanges,
+  session: ClientSession,
+): Promise<ApplyResult> {
+  if (source.storage !== "nodes") {
+    const migration = await migrateLegacyProject(source, session);
+    if (migration.kind === "unreadable") return migration;
+  }
+
+  const result = await commitRev(
+    String(source._id),
+    changes,
+    { currentPageId: changes.currentPageId },
+    session,
+  );
+  if (result.kind === "applied") {
+    await writeOps(source._id, changes.ops, session);
+  }
+  return result;
+}
+
+async function applyLegacyChanges(
+  source: ProjectDataSource,
+  changes: ProjectChanges,
+  session: ClientSession,
+): Promise<ApplyResult> {
+  const loaded = loadProjectJson(source.data ?? "");
+  if (loaded.kind === "invalid") {
+    return { kind: "unreadable", reason: loaded.reason };
+  }
+  if (loaded.dropped.length > 0) {
+    return { kind: "unreadable", reason: "dropped-nodes" };
+  }
+
+  const { data, currentPageId } = rowsToDocument(
+    applyOpsToRows(documentToRows(loaded.doc), changes.ops),
+    changes.currentPageId,
+  );
+  return commitRev(
+    String(source._id),
+    changes,
+    { data, currentPageId, schemaVersion: CURRENT_SCHEMA_VERSION },
+    session,
+  );
+}
+
 export async function applyProjectChanges(
   projectId: string,
   changes: ProjectChanges,
@@ -226,30 +311,11 @@ export async function applyProjectChanges(
         .lean<ProjectDataSource>();
       if (source === null) return { kind: "not-found" };
 
-      if (source.storage !== "nodes") {
-        const migration = await migrateLegacyProject(source, session);
-        if (migration.kind === "unreadable") return migration;
-      }
-
-      const saved = await Project.findOneAndUpdate(
-        revFilter(projectId, changes.baseRev),
-        {
-          $inc: { rev: 1 },
-          $set: { currentPageId: changes.currentPageId },
-        },
-        { new: true, session, projection: { updatedAt: 1, rev: 1 } },
-      ).lean<IProjectSaved>();
-
-      if (saved === null) {
-        const current = await Project.findById(projectId)
-          .session(session)
-          .select("rev")
-          .lean<{ rev?: number }>();
-        return { kind: "conflict", rev: current?.rev ?? 0 };
-      }
-
-      await writeOps(projectId, changes.ops, session);
-      return { kind: "applied", saved };
+      const writesNodes =
+        source.storage === "nodes" || readProjectStorage() === "nodes";
+      return writesNodes
+        ? applyNodesChanges(source, changes, session)
+        : applyLegacyChanges(source, changes, session);
     },
   );
 }

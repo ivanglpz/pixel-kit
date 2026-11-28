@@ -1,5 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
 import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import { readProjectStorage } from "@/db/projectStorage";
 import { Page } from "@/db/schemas/pages";
 import { Project } from "@/db/schemas/projects";
 import { DEFAULT_PAGE_COLOR } from "@/editor/core/factory";
@@ -54,6 +55,7 @@ async function handler(
     }
 
     const pageId = uuidv4();
+    const storage = readProjectStorage();
     const createdProject = await mongoose.connection.transaction(
       async (session) => {
         const [project] = await Project.create(
@@ -77,8 +79,7 @@ async function handler(
                   ],
                 },
               }),
-              storage: "nodes",
-              currentPageId: pageId,
+              ...(storage === "nodes" ? { storage, currentPageId: pageId } : {}),
               previewUrl: "./default_bg.png",
               version: 1,
               mode: "DESIGN_MODE",
@@ -87,6 +88,8 @@ async function handler(
           ],
           { session },
         );
+        if (storage === "legacy") return project.toObject();
+
         await Page.create(
           [
             {
