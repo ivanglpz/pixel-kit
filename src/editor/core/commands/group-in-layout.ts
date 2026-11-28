@@ -5,6 +5,7 @@ import {
   type NodeRecord,
 } from "../document";
 import { DEFAULT_NODE_PROPS } from "../factory";
+import { LAYOUT_LABEL } from "../labels";
 import { topLevelIds } from "../tree";
 import {
   childrenOf,
@@ -19,7 +20,6 @@ import {
   type GroupInLayoutCommand,
 } from "./types";
 
-const GROUP_LABEL = "LAYOUT";
 const TRANSPARENT = "transparent";
 
 export function groupInLayout(
@@ -60,7 +60,7 @@ export function groupInLayout(
     parentId,
     props: {
       ...DEFAULT_NODE_PROPS,
-      label: GROUP_LABEL,
+      label: LAYOUT_LABEL,
       x: minX,
       y: minY,
       width: maxX - minX,

@@ -1,4 +1,5 @@
 import { DEFAULT_NODE_PROPS } from "../factory";
+import { KIND_LABELS } from "../labels";
 import type { ImageRef, NodeKind, NodeProps, NodeTree, Point } from "../types";
 
 const PASTED_TEXT_WIDTH = 300;
@@ -23,7 +24,7 @@ function buildNode(
 
 export function buildPastedText(id: string, text: string, at: Point): NodeTree {
   return buildNode(id, "TEXT", {
-    label: "TEXT",
+    label: KIND_LABELS.TEXT,
     text,
     x: at.x,
     y: at.y,
@@ -38,7 +39,7 @@ export function buildUploadedImage(
   at: Point,
 ): NodeTree {
   return buildNode(id, "IMAGE", {
-    label: "IMAGE",
+    label: KIND_LABELS.IMAGE,
     image,
     x: at.x,
     y: at.y,
