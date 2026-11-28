@@ -1,5 +1,9 @@
 import { MoveHorizontal, MoveVertical } from "lucide-react";
-import { useSelectedProps } from "../../bridge/useSelectedProps";
+import {
+  useSelectedHeight,
+  useSelectedProps,
+  useSelectedWidth,
+} from "../../bridge/useSelectedProps";
 import { useUpdateSelected } from "../../bridge/useUpdateNodes";
 import { AxisLabel } from "./AxisLabel";
 import { IconToggleButton } from "./IconToggleButton";
@@ -9,8 +13,9 @@ import { commonStyles } from "./styles";
 export function DimensionsSection() {
   const updateSelected = useUpdateSelected();
 
-  const { width, height, fillContainerWidth, fillContainerHeight } =
-    useSelectedProps();
+  const { fillContainerWidth, fillContainerHeight } = useSelectedProps();
+  const width = useSelectedWidth();
+  const height = useSelectedHeight();
 
   return (
     <section className={commonStyles.container}>

@@ -1,4 +1,7 @@
-import { EMPTY_OVERLAY, type OverlayScene } from "../core/interaction/overlay";
+import {
+  EMPTY_OVERLAY,
+  type OverlayScene,
+} from "../core/interaction/overlay-scene";
 import { multiplyMatrix, type Matrix } from "../core/matrix";
 import type { RenderNode, SceneDiff, TextRenderNode } from "../core/scene";
 import type { Viewport } from "../core/types";
@@ -21,6 +24,7 @@ import { createShadowCache, type ShadowCache } from "./shadow-cache";
 import {
   contextOf,
   createSurface,
+  releaseSurface,
   surfaceToBlob,
   type Surface,
   type SurfaceContext,
@@ -49,6 +53,7 @@ interface RendererCell {
   viewport: Viewport;
   overlay: OverlayScene;
   hidden: VisibleIds | null;
+  previewNodes: Readonly<Record<string, RenderNode>>;
   background: string;
   rootIds: readonly string[];
   nodes: Readonly<Record<string, RenderNode>>;
@@ -58,10 +63,11 @@ interface RendererCell {
   frameHandle: number;
   isOverlayScheduled: boolean;
   overlayHandle: number;
+  isFontsRequested: boolean;
+  isDisposed: boolean;
 }
 
 const FRAME_BUDGET_MS = 8;
-const MAX_TILE_BYTES = 96 * 1024 * 1024;
 const TILE_BYTES = TILE_SIZE * TILE_SIZE * 4;
 const EVICT_MARGIN = 1.5;
 
@@ -108,6 +114,10 @@ function mergeNodes(
   };
 }
 
+function isTextNode(node: RenderNode): boolean {
+  return node.kind === "TEXT";
+}
+
 function isOutdated(tile: Tile | null): boolean {
   return tile === null || tile.isStale;
 }
@@ -149,6 +159,7 @@ export function createCanvasRenderer(
     viewport: INITIAL_VIEWPORT,
     overlay: EMPTY_OVERLAY,
     hidden: null,
+    previewNodes: {},
     background: "#ffffff",
     rootIds: [],
     nodes: {},
@@ -158,6 +169,8 @@ export function createCanvasRenderer(
     frameHandle: 0,
     isOverlayScheduled: false,
     overlayHandle: 0,
+    isFontsRequested: false,
+    isDisposed: false,
   };
 
   const tiles = createTileStore();
@@ -219,15 +232,20 @@ export function createCanvasRenderer(
     });
 
   const rasterizeTile = (coord: TileCoord) => {
-    const canvas =
-      tiles.get(coord)?.canvas ?? createSurface(TILE_SIZE, TILE_SIZE);
+    const current = tiles.get(coord)?.canvas ?? null;
+    const visible = queryRenderIndex(getIndex(), tileWorldBounds(coord));
+    if (Object.keys(visible).length === 0) {
+      if (current !== null) releaseSurface(current);
+      tiles.put(coord, null);
+      return;
+    }
+    const canvas = current ?? createSurface(TILE_SIZE, TILE_SIZE);
     const context = contextOf(canvas);
     if (context === null) return;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.globalAlpha = 1;
     context.fillStyle = cell.background;
     context.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
-    const visible = queryRenderIndex(getIndex(), tileWorldBounds(coord));
     images.touch(imageKeysOf(visible));
     shadows.touch(Object.keys(visible));
     drawScene(
@@ -238,6 +256,7 @@ export function createCanvasRenderer(
   };
 
   const drawTile = (context: SurfaceContext, tile: Tile) => {
+    if (tile.canvas === null) return;
     const rect = tileDeviceRect(tile.coord, cell.viewport, cell.size.dpr);
     const isOutside =
       rect.x >= content.width ||
@@ -290,12 +309,32 @@ export function createCanvasRenderer(
     drawScene(createEnv(context, base, null, null, null), dragged.ids);
   };
 
+  const paintPreview = (context: SurfaceContext) => {
+    const { preview } = cell.overlay;
+    if (preview === null) return;
+    context.globalAlpha = 1;
+    drawScene(
+      {
+        ...createEnv(
+          context,
+          viewMatrix(cell.viewport, cell.size.dpr),
+          null,
+          null,
+          null,
+        ),
+        nodes: cell.previewNodes,
+      },
+      preview.ids,
+    );
+  };
+
   const paintOverlay = () => {
     const context = contextOf(overlay);
     if (context === null) return;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, overlay.width, overlay.height);
     paintDragged(context);
+    paintPreview(context);
     drawOverlay(context, cell.overlay, cell.viewport, cell.size.dpr);
   };
 
@@ -317,12 +356,8 @@ export function createCanvasRenderer(
     tiles.touch(wanted);
     images.endFrame();
     shadows.endFrame();
-    tiles.evict(
-      Math.max(
-        MAX_TILE_BYTES,
-        Math.ceil(wanted.length * EVICT_MARGIN) * TILE_BYTES,
-      ),
-    );
+    if (!hasGaps && remaining.length === 0) tiles.retainTier(tier);
+    tiles.evict(Math.ceil(wanted.length * EVICT_MARGIN) * TILE_BYTES);
 
     paintOverlay();
     if (remaining.length > 0) scheduleFrame();
@@ -357,14 +392,19 @@ export function createCanvasRenderer(
     cell.overlayHandle = requestFrame(runOverlay);
   };
 
+  const requestFonts = () => {
+    cell.isFontsRequested = true;
+    loadFonts().then(() => {
+      if (cell.isDisposed) return;
+      cell.layouts = new WeakMap();
+      shadows.clear();
+      tiles.invalidateAll();
+      scheduleFrame();
+    });
+  };
+
   resizeCanvases();
   scheduleFrame();
-  loadFonts().then(() => {
-    cell.layouts = new WeakMap();
-    shadows.clear();
-    tiles.invalidateAll();
-    scheduleFrame();
-  });
 
   const applyDiff = (diff: SceneDiff) => {
     const previous = cell.nodes;
@@ -376,6 +416,7 @@ export function createCanvasRenderer(
         : updateRenderIndex(cell.index, diff.upserts, diff.removes);
     cell.rootIds = diff.rootIds ?? cell.rootIds;
     cell.background = diff.background ?? cell.background;
+    if (!cell.isFontsRequested && diff.upserts.some(isTextNode)) requestFonts();
 
     if (diff.kind === "reset") {
       tiles.clear();
@@ -395,7 +436,16 @@ export function createCanvasRenderer(
 
   const setOverlay = (next: OverlayScene) => {
     cell.overlay = next;
-    const hidden = hiddenIdsOf(cell.nodes, next.dragged);
+    cell.previewNodes =
+      next.preview === null
+        ? {}
+        : {
+            ...cell.nodes,
+            ...Object.fromEntries(
+              next.preview.nodes.map((node) => [node.id, node]),
+            ),
+          };
+    const hidden = hiddenIdsOf(cell.nodes, next);
     if (!hasSameIds(cell.hidden, hidden)) {
       const changedIds = [
         ...Object.keys(cell.hidden ?? {}),
@@ -445,6 +495,7 @@ export function createCanvasRenderer(
   };
 
   const dispose = () => {
+    cell.isDisposed = true;
     cancelFrame(cell.frameHandle);
     cancelFrame(cell.overlayHandle);
     cell.isFrameScheduled = false;

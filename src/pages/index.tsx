@@ -4,9 +4,9 @@ import { Features } from "@/components/home-features";
 import { Footer } from "@/components/home-footer";
 import { Hero } from "@/components/home-hero";
 import SeoComponent from "@/components/seo";
-import { NextOnlyPage } from "next";
+import { NextPageWithLayout } from "@/pages/_app";
 
-const PageEditor: NextOnlyPage = () => {
+const PageEditor: NextPageWithLayout = () => {
   return (
     <>
       <SeoComponent

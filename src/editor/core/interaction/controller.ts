@@ -7,7 +7,7 @@ import {
   resolveDropTarget,
   type SpatialIndex,
 } from "../spatial-index";
-import type { EditorCore } from "../session";
+import type { DispatchResult, EditorCore } from "../session";
 import type { NodeTree } from "../types";
 import {
   captureClipboard,
@@ -35,12 +35,22 @@ import {
   resolveClickSelection,
   resolveMarqueeSelection,
 } from "./selection";
+import { beginTextEdit } from "./text-edit";
+import {
+  canRotateNodes,
+  hasTransformMoved,
+  hitTransformHandle,
+  pickTransformableIds,
+  planTransform,
+  resolveTransformBox,
+} from "./transform";
 import {
   IDLE_INTERACTION,
   type CreateInteraction,
   type CreateTool,
   type DragInteraction,
   type MarqueeInteraction,
+  type TransformInteraction,
 } from "./types";
 
 const MIN_MARQUEE_PIXELS = 3;
@@ -56,8 +66,10 @@ export interface InputController {
   readonly pointerDown: (input: PointerInput) => boolean;
   readonly pointerMove: (input: PointerInput) => void;
   readonly pointerUp: (input: PointerInput) => void;
+  readonly doubleClick: (input: PointerInput) => void;
   readonly cancel: () => void;
   readonly keyDown: (input: KeyInput, size: ViewSize) => boolean;
+  readonly setModifiers: (shiftKey: boolean, altKey: boolean) => void;
   readonly copy: () => string | null;
   readonly cut: () => string | null;
   readonly paste: (token: string) => boolean;
@@ -112,6 +124,31 @@ export function createInputController(
     });
   };
 
+  const startTransform = (page: PageState, input: PointerInput): boolean => {
+    if (options.isReadOnly) return false;
+    const nodeIds = pickTransformableIds(page, core.getSnapshot().selectedIds);
+    const box = resolveTransformBox(page, nodeIds);
+    if (box === null) return false;
+    const handle = hitTransformHandle(
+      box,
+      canRotateNodes(page, nodeIds),
+      input.point,
+      page.viewport.scale.x,
+    );
+    if (handle === null) return false;
+    core.setInteraction({
+      kind: "transform",
+      handle,
+      origin: input.point,
+      current: input.point,
+      nodeIds,
+      shiftKey: input.shiftKey,
+      altKey: input.altKey,
+      hasMoved: false,
+    });
+    return true;
+  };
+
   const pointerDown = (input: PointerInput): boolean => {
     const { doc, selectedIds, tool } = core.getSnapshot();
     const page = getCurrentPage(doc);
@@ -120,6 +157,7 @@ export function createInputController(
       startCreate(tool, input);
       return true;
     }
+    if (startTransform(page, input)) return true;
 
     const hitId = hitTest(indexFor(page), input.point);
     core.select(resolveClickSelection(selectedIds, hitId, input.shiftKey));
@@ -164,6 +202,29 @@ export function createInputController(
     );
   };
 
+  const advanceTransform = (
+    transform: TransformInteraction,
+    input: PointerInput,
+    scale: number,
+  ): TransformInteraction => ({
+    ...transform,
+    current: input.point,
+    shiftKey: input.shiftKey,
+    altKey: input.altKey,
+    hasMoved: hasTransformMoved(transform, input.point, scale),
+  });
+
+  const moveTransform = (
+    transform: TransformInteraction,
+    input: PointerInput,
+  ) => {
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (page === null) return;
+    core.setInteraction(
+      advanceTransform(transform, input, page.viewport.scale.x),
+    );
+  };
+
   const pointerMove = (input: PointerInput) => {
     const { interaction } = core.getSnapshot();
     if (interaction.kind === "create") moveCreate(interaction, input);
@@ -171,6 +232,7 @@ export function createInputController(
       core.setInteraction({ ...interaction, current: input.point });
     }
     if (interaction.kind === "drag") moveDrag(interaction, input);
+    if (interaction.kind === "transform") moveTransform(interaction, input);
   };
 
   const finishMarquee = (marquee: MarqueeInteraction, input: PointerInput) => {
@@ -214,6 +276,18 @@ export function createInputController(
     if (result.kind === "ok") core.select(plan.resultIds);
   };
 
+  const finishTransform = (
+    transform: TransformInteraction,
+    input: PointerInput,
+  ) => {
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (page === null) return;
+    const finished = advanceTransform(transform, input, page.viewport.scale.x);
+    if (!finished.hasMoved) return;
+    const commands = planTransform(page, finished);
+    if (commands.length > 0) core.transaction(commands);
+  };
+
   const finishCreate = (create: CreateInteraction, input: PointerInput) => {
     const { doc, drawConfig } = core.getSnapshot();
     const page = getCurrentPage(doc);
@@ -241,7 +315,15 @@ export function createInputController(
     if (interaction.kind === "create") finishCreate(interaction, input);
     if (interaction.kind === "marquee") finishMarquee(interaction, input);
     if (interaction.kind === "drag") finishDrag(interaction, input);
+    if (interaction.kind === "transform") finishTransform(interaction, input);
     core.setInteraction(IDLE_INTERACTION);
+  };
+
+  const doubleClick = (input: PointerInput) => {
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (options.isReadOnly || page === null) return;
+    const hitId = hitTest(indexFor(page), input.point);
+    if (hitId !== null) beginTextEdit(core, hitId);
   };
 
   const cancel = () => core.setInteraction(IDLE_INTERACTION);
@@ -287,6 +369,10 @@ export function createInputController(
     core.select([]);
   };
 
+  const stepHistory = (step: () => DispatchResult) => {
+    if (core.getSnapshot().interaction.kind === "idle") step();
+  };
+
   const runShortcut = (action: ShortcutAction, size: ViewSize) => {
     switch (action.kind) {
       case "setTool":
@@ -304,6 +390,12 @@ export function createInputController(
       case "escape":
         escape();
         return;
+      case "undo":
+        stepHistory(core.undo);
+        return;
+      case "redo":
+        stepHistory(core.redo);
+        return;
     }
   };
 
@@ -315,6 +407,15 @@ export function createInputController(
     if (action === null) return false;
     runShortcut(action, size);
     return true;
+  };
+
+  const setModifiers = (shiftKey: boolean, altKey: boolean) => {
+    const { interaction } = core.getSnapshot();
+    if (interaction.kind !== "transform") return;
+    if (interaction.shiftKey === shiftKey && interaction.altKey === altKey) {
+      return;
+    }
+    core.setInteraction({ ...interaction, shiftKey, altKey });
   };
 
   const capture = (mode: ClipboardMode): string | null => {
@@ -374,8 +475,10 @@ export function createInputController(
     pointerDown,
     pointerMove,
     pointerUp,
+    doubleClick,
     cancel,
     keyDown,
+    setModifiers,
     copy,
     cut,
     paste,

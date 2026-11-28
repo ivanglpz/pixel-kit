@@ -80,6 +80,9 @@ export function createShadowCache(): ShadowCache {
       canvas,
       lastUsed: cell.generation,
     };
+    if (Object.hasOwn(cell.sprites, node.id)) {
+      releaseSurface(cell.sprites[node.id].canvas);
+    }
     cell.sprites = { ...cell.sprites, [node.id]: sprite };
     return sprite;
   };

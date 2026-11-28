@@ -1,8 +1,10 @@
 import type { NodeKind, NodeProps } from "../core/types";
 import {
   selectSelectedCount,
+  selectSelectedHeight,
   selectSelectedKind,
   selectSelectedProps,
+  selectSelectedWidth,
   selectSelectedX,
   selectSelectedY,
 } from "./selectors";
@@ -29,4 +31,12 @@ export function useSelectedX(): number {
 
 export function useSelectedY(): number {
   return useCoreSelector(LIVE_POSITION_TOPICS, selectSelectedY);
+}
+
+export function useSelectedWidth(): number {
+  return useCoreSelector(LIVE_POSITION_TOPICS, selectSelectedWidth);
+}
+
+export function useSelectedHeight(): number {
+  return useCoreSelector(LIVE_POSITION_TOPICS, selectSelectedHeight);
 }
