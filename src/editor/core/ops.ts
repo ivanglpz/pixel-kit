@@ -11,6 +11,7 @@ import {
   toPageRow,
   type NodeRow,
   type PageRow,
+  type ProjectRows,
 } from "./records";
 import { isRecord, readNullableString } from "./schema";
 
@@ -117,6 +118,45 @@ export function chunk<Item>(
   return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
     items.slice(index * size, (index + 1) * size),
   );
+}
+
+function toNodeKey(pageId: string, nodeId: string): string {
+  return `${pageId}\u0000${nodeId}`;
+}
+
+export function applyOpsToRows(
+  rows: ProjectRows,
+  ops: readonly ProjectOp[],
+): ProjectRows {
+  const upsertedPages = ops.flatMap((op): [string, PageRow][] =>
+    op.kind === "upsertPage" ? [[op.page.pageId, op.page]] : [],
+  );
+  const deletedPageIds = ops.flatMap((op): string[] =>
+    op.kind === "deletePage" ? [op.pageId] : [],
+  );
+  const upsertedNodes = ops.flatMap((op): [string, NodeRow][] =>
+    op.kind === "upsertNode" ? [[op.node.nodeId, op.node]] : [],
+  );
+  const deletedNodeKeys = Object.fromEntries(
+    ops.flatMap((op): [string, true][] =>
+      op.kind === "deleteNode" ? [[toNodeKey(op.pageId, op.nodeId), true]] : [],
+    ),
+  );
+
+  const pages = Object.values({
+    ...Object.fromEntries(rows.pages.map((page) => [page.pageId, page])),
+    ...Object.fromEntries(upsertedPages),
+  }).filter((page) => !deletedPageIds.includes(page.pageId));
+  const nodes = Object.values({
+    ...Object.fromEntries(rows.nodes.map((node) => [node.nodeId, node])),
+    ...Object.fromEntries(upsertedNodes),
+  }).filter(
+    (node) =>
+      !deletedPageIds.includes(node.pageId) &&
+      !Object.hasOwn(deletedNodeKeys, toNodeKey(node.pageId, node.nodeId)),
+  );
+
+  return { pages, nodes };
 }
 
 function parseOp(raw: unknown): ProjectOp | null {
