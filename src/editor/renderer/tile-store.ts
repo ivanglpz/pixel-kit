@@ -4,19 +4,20 @@ import { tileKey, tileWorldBounds, type TileCoord } from "./tiles";
 
 export interface Tile {
   readonly coord: TileCoord;
-  readonly canvas: Surface;
+  readonly canvas: Surface | null;
   readonly isStale: boolean;
   readonly lastUsed: number;
 }
 
 export interface TileStore {
   readonly get: (coord: TileCoord) => Tile | null;
-  readonly put: (coord: TileCoord, canvas: Surface) => void;
+  readonly put: (coord: TileCoord, canvas: Surface | null) => void;
   readonly touch: (coords: readonly TileCoord[]) => void;
   readonly all: () => readonly Tile[];
   readonly invalidate: (boundsList: readonly Bounds[]) => void;
   readonly invalidateAll: () => void;
   readonly evict: (limitBytes: number) => void;
+  readonly retainTier: (tier: number) => void;
   readonly clear: () => void;
 }
 
@@ -27,7 +28,12 @@ interface StoreCell {
 
 const BYTES_PER_PIXEL = 4;
 
+function releaseTile(tile: Tile) {
+  if (tile.canvas !== null) releaseSurface(tile.canvas);
+}
+
 function tileBytes(tile: Tile): number {
+  if (tile.canvas === null) return 0;
   return tile.canvas.width * tile.canvas.height * BYTES_PER_PIXEL;
 }
 
@@ -45,7 +51,7 @@ export function createTileStore(): TileStore {
     return Object.hasOwn(cell.tiles, key) ? cell.tiles[key] : null;
   };
 
-  const put = (coord: TileCoord, canvas: Surface) => {
+  const put = (coord: TileCoord, canvas: Surface | null) => {
     cell.tiles = {
       ...cell.tiles,
       [tileKey(coord)]: { coord, canvas, isStale: false, lastUsed: tick() },
@@ -105,11 +111,21 @@ export function createTileStore(): TileStore {
     );
     if (dropped.length === 0) return;
     cell.tiles = Object.fromEntries(kept);
-    dropped.forEach((tile) => releaseSurface(tile.canvas));
+    dropped.forEach(releaseTile);
+  };
+
+  const retainTier = (tier: number) => {
+    const entries = Object.entries(cell.tiles);
+    const others = entries.filter(([, tile]) => tile.coord.tier !== tier);
+    if (others.length === 0) return;
+    cell.tiles = Object.fromEntries(
+      entries.filter(([, tile]) => tile.coord.tier === tier),
+    );
+    others.forEach(([, tile]) => releaseTile(tile));
   };
 
   const clear = () => {
-    Object.values(cell.tiles).forEach((tile) => releaseSurface(tile.canvas));
+    Object.values(cell.tiles).forEach(releaseTile);
     cell.tiles = {};
   };
 
@@ -121,6 +137,7 @@ export function createTileStore(): TileStore {
     invalidate,
     invalidateAll,
     evict,
+    retainTier,
     clear,
   };
 }

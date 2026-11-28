@@ -24,6 +24,7 @@ import { createShadowCache, type ShadowCache } from "./shadow-cache";
 import {
   contextOf,
   createSurface,
+  releaseSurface,
   surfaceToBlob,
   type Surface,
   type SurfaceContext,
@@ -65,7 +66,6 @@ interface RendererCell {
 }
 
 const FRAME_BUDGET_MS = 8;
-const MAX_TILE_BYTES = 96 * 1024 * 1024;
 const TILE_BYTES = TILE_SIZE * TILE_SIZE * 4;
 const EVICT_MARGIN = 1.5;
 
@@ -224,15 +224,20 @@ export function createCanvasRenderer(
     });
 
   const rasterizeTile = (coord: TileCoord) => {
-    const canvas =
-      tiles.get(coord)?.canvas ?? createSurface(TILE_SIZE, TILE_SIZE);
+    const current = tiles.get(coord)?.canvas ?? null;
+    const visible = queryRenderIndex(getIndex(), tileWorldBounds(coord));
+    if (Object.keys(visible).length === 0) {
+      if (current !== null) releaseSurface(current);
+      tiles.put(coord, null);
+      return;
+    }
+    const canvas = current ?? createSurface(TILE_SIZE, TILE_SIZE);
     const context = contextOf(canvas);
     if (context === null) return;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.globalAlpha = 1;
     context.fillStyle = cell.background;
     context.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
-    const visible = queryRenderIndex(getIndex(), tileWorldBounds(coord));
     images.touch(imageKeysOf(visible));
     shadows.touch(Object.keys(visible));
     drawScene(
@@ -243,6 +248,7 @@ export function createCanvasRenderer(
   };
 
   const drawTile = (context: SurfaceContext, tile: Tile) => {
+    if (tile.canvas === null) return;
     const rect = tileDeviceRect(tile.coord, cell.viewport, cell.size.dpr);
     const isOutside =
       rect.x >= content.width ||
@@ -342,12 +348,8 @@ export function createCanvasRenderer(
     tiles.touch(wanted);
     images.endFrame();
     shadows.endFrame();
-    tiles.evict(
-      Math.max(
-        MAX_TILE_BYTES,
-        Math.ceil(wanted.length * EVICT_MARGIN) * TILE_BYTES,
-      ),
-    );
+    if (!hasGaps && remaining.length === 0) tiles.retainTier(tier);
+    tiles.evict(Math.ceil(wanted.length * EVICT_MARGIN) * TILE_BYTES);
 
     paintOverlay();
     if (remaining.length > 0) scheduleFrame();
