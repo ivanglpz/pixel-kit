@@ -2,14 +2,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { copyToClipboard } from "@/utils/clipboard";
 import { Clipboard } from "lucide-react";
-import { useRouter } from "next/router";
+import { Loading } from "../components/loading";
 import { usePublicProject } from "../hooks/usePublicProject";
+import { useRouteProjectId } from "../hooks/useRouteProjectId";
+import { PublicCanvas } from "./PublicCanvas";
 
 export const PixelKitStagePublic = () => {
-  const router = useRouter();
-  const ID = typeof router.query.id === "string" ? router.query.id : null;
+  const ID = useRouteProjectId();
 
   const project = usePublicProject(ID);
+
+  const summary = project.data?.summary ?? null;
 
   return (
     <section className="grid grid-cols-[1fr] relative overflow-hidden">
@@ -56,16 +59,14 @@ export const PixelKitStagePublic = () => {
           <p className="font-bold">Pixel kit</p>
         </header>
         <p className="font-bold text-sm">Project</p>
-        <p className="text-sm">{project?.data?.name ?? "mockup-project"}</p>
+        <p className="text-sm">{summary?.name ?? ""}</p>
         <p className="font-bold text-sm">Created by</p>
         <div className="flex flex-row items-center gap-2">
           <img
-            src={project?.data?.createdBy?.photoUrl ?? ""}
+            src={summary?.createdBy.photoUrl ?? ""}
             className="h-8 w-8 rounded-full"
           />
-          <p className="text-sm">
-            {project?.data?.createdBy?.fullName ?? "user-001"}
-          </p>
+          <p className="text-sm">{summary?.createdBy.fullName ?? ""}</p>
         </div>
         <div className="flex flex-col gap-1">
           <p className="text-[length:small] font-semibold">URL</p>
@@ -85,10 +86,21 @@ export const PixelKitStagePublic = () => {
           </div>
         </div>
       </section>
-      <div className="flex flex-col items-center justify-center relative">
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
-          The public viewer is being rebuilt and will be back soon.
-        </p>
+      <div className="relative h-full w-full">
+        {project.isPending && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <Loading />
+          </div>
+        )}
+        {project.isError && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm">
+            <p>The project couldn&apos;t be loaded</p>
+            <Button onClick={() => project.refetch()}>Retry</Button>
+          </div>
+        )}
+        {project.data !== undefined && (
+          <PublicCanvas key={project.data.summary._id} doc={project.data.doc} />
+        )}
       </div>
     </section>
   );

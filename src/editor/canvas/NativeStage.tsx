@@ -2,10 +2,14 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useNativeRenderer } from "./useNativeRenderer";
 
-export function NativeStage() {
+interface NativeStageProps {
+  isPanDraggable?: boolean;
+}
+
+export function NativeStage({ isPanDraggable = false }: NativeStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { status, retry } = useNativeRenderer(containerRef);
+  const { status, retry } = useNativeRenderer(containerRef, isPanDraggable);
 
   return (
     <div className="relative h-full w-full overflow-hidden">
