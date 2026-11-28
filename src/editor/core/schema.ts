@@ -1,0 +1,409 @@
+import { DEFAULT_NODE_PROPS } from "./factory";
+import {
+  ALIGN_ITEMS,
+  FLEX_DIRECTIONS,
+  FLEX_WRAPS,
+  FONT_WEIGHTS,
+  JUSTIFY_CONTENTS,
+  LINE_CAPS,
+  LINE_JOINS,
+  NODE_KINDS,
+  TEXT_ALIGNS,
+  VERTICAL_ALIGNS,
+  type ImageRef,
+  type NodeKind,
+  type NodeProps,
+  type NodeTree,
+  type PageData,
+  type Point,
+  type ProjectDocument,
+  type Viewport,
+} from "./types";
+
+export const CURRENT_SCHEMA_VERSION = 1;
+export const PROJECT_MODE = "DESIGN_MODE";
+
+const SVG_DATA_URL_PREFIX = "data:image/svg+xml;charset=utf-8,";
+
+type JsonRecord = Readonly<Record<string, unknown>>;
+
+export type DroppedReason =
+  | "not-an-object"
+  | "missing-state"
+  | "missing-id"
+  | "unknown-tool";
+
+export type DroppedNode = {
+  readonly path: string;
+  readonly id: string | null;
+  readonly reason: DroppedReason;
+};
+
+export type InvalidReason =
+  | "malformed-json"
+  | "not-an-object"
+  | "unsupported-version";
+
+export type ParseResult =
+  | {
+      readonly kind: "ok";
+      readonly document: ProjectDocument;
+      readonly dropped: readonly DroppedNode[];
+    }
+  | { readonly kind: "invalid"; readonly reason: InvalidReason };
+
+type ParsedNode = {
+  readonly node: NodeTree | null;
+  readonly dropped: readonly DroppedNode[];
+};
+
+type ParsedPage = {
+  readonly page: PageData | null;
+  readonly dropped: readonly DroppedNode[];
+};
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function readString(value: unknown, fallback: string): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function readNullableString(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+function readBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function readOneOf<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  return allowed.find((option) => option === value) ?? fallback;
+}
+
+function readPoints(value: unknown): readonly number[] {
+  if (!Array.isArray(value)) return DEFAULT_NODE_PROPS.points;
+  return value.filter(
+    (item): item is number => typeof item === "number" && Number.isFinite(item),
+  );
+}
+
+function readImage(value: unknown): ImageRef {
+  const fallback = DEFAULT_NODE_PROPS.image;
+  if (!isRecord(value)) return fallback;
+  return {
+    src: readString(value.src, fallback.src),
+    width: readNumber(value.width, fallback.width),
+    height: readNumber(value.height, fallback.height),
+    name: readString(value.name, fallback.name),
+  };
+}
+
+function readPoint(value: unknown, fallback: Point): Point {
+  if (!isRecord(value)) return fallback;
+  return {
+    x: readNumber(value.x, fallback.x),
+    y: readNumber(value.y, fallback.y),
+  };
+}
+
+function readViewport(value: unknown): Viewport {
+  const record = isRecord(value) ? value : {};
+  return {
+    scale: readPoint(record.SCALE, { x: 1, y: 1 }),
+    position: readPoint(record.POSITION, { x: 0, y: 0 }),
+  };
+}
+
+function readKind(value: unknown): NodeKind | null {
+  return NODE_KINDS.find((kind) => kind === value) ?? null;
+}
+
+function parseProps(state: JsonRecord): NodeProps {
+  const d = DEFAULT_NODE_PROPS;
+  return {
+    label: readString(state.label, d.label),
+    isComponent: readBoolean(state.isComponent, d.isComponent),
+    sourceShapeId: readNullableString(state.sourceShapeId),
+    x: readNumber(state.x, d.x),
+    y: readNumber(state.y, d.y),
+    copyX: readNumber(state.copyX, d.copyX),
+    copyY: readNumber(state.copyY, d.copyY),
+    offsetX: readNumber(state.offsetX, d.offsetX),
+    offsetY: readNumber(state.offsetY, d.offsetY),
+    offsetCopyX: readNumber(state.offsetCopyX, d.offsetCopyX),
+    offsetCopyY: readNumber(state.offsetCopyY, d.offsetCopyY),
+    rotation: readNumber(state.rotation, d.rotation),
+    width: readNumber(state.width, d.width),
+    height: readNumber(state.height, d.height),
+    points: readPoints(state.points),
+    image: readImage(state.image),
+    visible: readBoolean(state.visible, d.visible),
+    isLocked: readBoolean(state.isLocked, d.isLocked),
+    opacity: readNumber(state.opacity, d.opacity),
+    fillColor: readString(state.fillColor, d.fillColor),
+    strokeColor: readString(state.strokeColor, d.strokeColor),
+    strokeWidth: readNumber(state.strokeWidth, d.strokeWidth),
+    lineCap: readOneOf(state.lineCap, LINE_CAPS, d.lineCap),
+    lineJoin: readOneOf(state.lineJoin, LINE_JOINS, d.lineJoin),
+    dash: readNumber(state.dash, d.dash),
+    shadowColor: readString(state.shadowColor, d.shadowColor),
+    shadowBlur: readNumber(state.shadowBlur, d.shadowBlur),
+    shadowOffsetX: readNumber(state.shadowOffsetX, d.shadowOffsetX),
+    shadowOffsetY: readNumber(state.shadowOffsetY, d.shadowOffsetY),
+    shadowOpacity: readNumber(state.shadowOpacity, d.shadowOpacity),
+    text: readString(state.text, d.text),
+    fontFamily: readString(state.fontFamily, d.fontFamily),
+    fontSize: readNumber(state.fontSize, d.fontSize),
+    fontStyle: readString(state.fontStyle, d.fontStyle),
+    fontWeight: readOneOf(state.fontWeight, FONT_WEIGHTS, d.fontWeight),
+    textDecoration: readString(state.textDecoration, d.textDecoration),
+    align: readOneOf(state.align, TEXT_ALIGNS, d.align),
+    verticalAlign: readOneOf(
+      state.verticalAlign,
+      VERTICAL_ALIGNS,
+      d.verticalAlign,
+    ),
+    isLayout: readBoolean(state.isLayout, d.isLayout),
+    flexDirection: readOneOf(
+      state.flexDirection,
+      FLEX_DIRECTIONS,
+      d.flexDirection,
+    ),
+    justifyContent: readOneOf(
+      state.justifyContent,
+      JUSTIFY_CONTENTS,
+      d.justifyContent,
+    ),
+    alignItems: readOneOf(state.alignItems, ALIGN_ITEMS, d.alignItems),
+    flexWrap: readOneOf(state.flexWrap, FLEX_WRAPS, d.flexWrap),
+    gap: readNumber(state.gap, d.gap),
+    fillContainerWidth: readBoolean(
+      state.fillContainerWidth,
+      d.fillContainerWidth,
+    ),
+    fillContainerHeight: readBoolean(
+      state.fillContainerHeight,
+      d.fillContainerHeight,
+    ),
+    borderRadius: readNumber(state.borderRadius, d.borderRadius),
+    isAllBorderRadius: readBoolean(
+      state.isAllBorderRadius,
+      d.isAllBorderRadius,
+    ),
+    borderTopLeftRadius: readNumber(
+      state.borderTopLeftRadius,
+      d.borderTopLeftRadius,
+    ),
+    borderTopRightRadius: readNumber(
+      state.borderTopRightRadius,
+      d.borderTopRightRadius,
+    ),
+    borderBottomRightRadius: readNumber(
+      state.borderBottomRightRadius,
+      d.borderBottomRightRadius,
+    ),
+    borderBottomLeftRadius: readNumber(
+      state.borderBottomLeftRadius,
+      d.borderBottomLeftRadius,
+    ),
+    minWidth: readNumber(state.minWidth, d.minWidth),
+    minHeight: readNumber(state.minHeight, d.minHeight),
+    maxWidth: readNumber(state.maxWidth, d.maxWidth),
+    maxHeight: readNumber(state.maxHeight, d.maxHeight),
+    isAllPadding: readBoolean(state.isAllPadding, d.isAllPadding),
+    paddingTop: readNumber(state.paddingTop, d.paddingTop),
+    paddingRight: readNumber(state.paddingRight, d.paddingRight),
+    paddingBottom: readNumber(state.paddingBottom, d.paddingBottom),
+    paddingLeft: readNumber(state.paddingLeft, d.paddingLeft),
+    padding: readNumber(state.padding, d.padding),
+  };
+}
+
+function readLegacyList(value: unknown): readonly JsonRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).filter((item) => item.visible === true);
+}
+
+function applyLegacyStyles(
+  state: JsonRecord,
+  props: NodeProps,
+  kind: NodeKind,
+): { readonly props: NodeProps; readonly kind: NodeKind } {
+  const fill = readLegacyList(state.fills).find((item) => item.type === "fill");
+  const imageFill = readLegacyList(state.fills).find(
+    (item) => item.type === "image",
+  );
+  const stroke = readLegacyList(state.strokes)[0] ?? null;
+  const shadow =
+    readLegacyList(state.effects).find((item) => item.type === "shadow") ??
+    null;
+
+  const image =
+    imageFill === undefined ? props.image : readImage(imageFill.image);
+  const isSvgImage =
+    imageFill !== undefined && image.src.startsWith(SVG_DATA_URL_PREFIX);
+
+  return {
+    kind: isSvgImage ? "ICON" : kind,
+    props: {
+      ...props,
+      fillColor:
+        fill === undefined
+          ? props.fillColor
+          : readString(fill.color, props.fillColor),
+      strokeColor:
+        stroke === null
+          ? props.strokeColor
+          : readString(stroke.color, props.strokeColor),
+      shadowColor:
+        shadow === null
+          ? props.shadowColor
+          : readString(shadow.color, props.shadowColor),
+      image,
+    },
+  };
+}
+
+function parseNode(
+  raw: unknown,
+  parentId: string | null,
+  path: string,
+): ParsedNode {
+  if (!isRecord(raw)) {
+    return {
+      node: null,
+      dropped: [{ path, id: null, reason: "not-an-object" }],
+    };
+  }
+  const state = raw.state;
+  if (!isRecord(state)) {
+    return {
+      node: null,
+      dropped: [
+        { path, id: readNullableString(raw.id), reason: "missing-state" },
+      ],
+    };
+  }
+  const id = readNullableString(state.id) ?? readNullableString(raw.id);
+  if (id === null) {
+    return { node: null, dropped: [{ path, id: null, reason: "missing-id" }] };
+  }
+  const kind = readKind(state.tool);
+  if (kind === null) {
+    return { node: null, dropped: [{ path, id, reason: "unknown-tool" }] };
+  }
+
+  const rawChildren = Array.isArray(state.children) ? state.children : [];
+  const parsedChildren = rawChildren.map((child, index) =>
+    parseNode(child, id, `${path}.children[${index}]`),
+  );
+  const styled = applyLegacyStyles(state, parseProps(state), kind);
+
+  return {
+    node: {
+      id,
+      kind: styled.kind,
+      parentId,
+      props: styled.props,
+      children: parsedChildren.flatMap((child) =>
+        child.node === null ? [] : [child.node],
+      ),
+    },
+    dropped: parsedChildren.flatMap((child) => child.dropped),
+  };
+}
+
+function parsePage(raw: unknown, index: number): ParsedPage {
+  const path = `pages[${index}]`;
+  if (!isRecord(raw)) {
+    return {
+      page: null,
+      dropped: [{ path, id: null, reason: "not-an-object" }],
+    };
+  }
+  const id = readNullableString(raw.id);
+  if (id === null) {
+    return { page: null, dropped: [{ path, id: null, reason: "missing-id" }] };
+  }
+
+  const shapes = isRecord(raw.SHAPES) ? raw.SHAPES : {};
+  const rawRoots = Array.isArray(shapes.LIST) ? shapes.LIST : [];
+  const parsedRoots = rawRoots.map((root, rootIndex) =>
+    parseNode(root, null, `${path}.roots[${rootIndex}]`),
+  );
+
+  return {
+    page: {
+      id,
+      name: readString(raw.name, "Page"),
+      color: readString(raw.color, "#ffffff"),
+      isVisible: readBoolean(raw.isVisible, true),
+      viewport: readViewport(raw.VIEWPORT),
+      roots: parsedRoots.flatMap((root) =>
+        root.node === null ? [] : [root.node],
+      ),
+    },
+    dropped: parsedRoots.flatMap((root) => root.dropped),
+  };
+}
+
+function readSchemaVersion(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1
+    ? value
+    : 1;
+}
+
+export function parseProjectDocument(raw: unknown): ParseResult {
+  if (!isRecord(raw)) return { kind: "invalid", reason: "not-an-object" };
+
+  const schemaVersion = readSchemaVersion(raw.schemaVersion);
+  if (schemaVersion > CURRENT_SCHEMA_VERSION) {
+    return { kind: "invalid", reason: "unsupported-version" };
+  }
+
+  const modeData = isRecord(raw[PROJECT_MODE]) ? raw[PROJECT_MODE] : {};
+  const rawPages = Array.isArray(modeData.LIST) ? modeData.LIST : [];
+  const parsedPages = rawPages.map(parsePage);
+  const pages = parsedPages.flatMap((parsed) =>
+    parsed.page === null ? [] : [parsed.page],
+  );
+
+  const selectedId = readNullableString(modeData.ID);
+  const hasSelected = pages.some((page) => page.id === selectedId);
+
+  return {
+    kind: "ok",
+    document: {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      pages,
+      currentPageId: hasSelected ? selectedId : (pages[0]?.id ?? null),
+    },
+    dropped: parsedPages.flatMap((parsed) => parsed.dropped),
+  };
+}
+
+function parseJson(
+  text: string,
+): { readonly ok: true; readonly value: unknown } | { readonly ok: false } {
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export function parseProjectJson(text: string): ParseResult {
+  const parsed = parseJson(text);
+  if (!parsed.ok) return { kind: "invalid", reason: "malformed-json" };
+  return parseProjectDocument(parsed.value);
+}
