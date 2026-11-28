@@ -1,3 +1,4 @@
+import { editorSessions } from "@/editor/bridge/registry";
 import { constants } from "@/editor/constants/color";
 import { GET_TABS_BY_USER, REMOVE_TAB_ATOM } from "@/jotai/tabs";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -18,6 +19,7 @@ export const TabsProjects = () => {
   const handleCloseTab = (projectId: string) => {
     const remainingTabs = tabs.filter((tab) => tab._id !== projectId);
     removeTab(projectId);
+    editorSessions.close(projectId);
     if (selectedId !== projectId) return;
     router.push(
       remainingTabs.length > 0

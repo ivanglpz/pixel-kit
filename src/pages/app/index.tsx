@@ -11,6 +11,11 @@ import { Dialog } from "@/editor/components/dialog";
 import { Input } from "@/editor/components/input";
 import { Loading } from "@/editor/components/loading";
 import { constants } from "@/editor/constants/color";
+import {
+  PROJECT_QUERY_KEY,
+  PROJECTS_ORGS_QUERY_KEY,
+} from "@/editor/hooks/useProject";
+import { editorSessions } from "@/editor/bridge/registry";
 import { ADD_TAB_ATOM, REMOVE_TAB_ATOM } from "@/jotai/tabs";
 import { fetchListOrgs } from "@/services/organizations";
 import {
@@ -19,7 +24,7 @@ import {
   fetchListProjects,
 } from "@/services/projects";
 import { getTimeAgoString } from "@/utils/edited";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSetAtom } from "jotai";
 import { BookOpenIcon, LayoutDashboard, Plus, Trash } from "lucide-react";
 import { useRouter } from "next/router";
@@ -30,6 +35,7 @@ import { NextPageWithLayout } from "../_app";
 const App: NextPageWithLayout = () => {
   const [orgId, setOrgId] = useState<string | null>(null);
   const router = useRouter();
+  const queryClient = useQueryClient();
   const setTabs = useSetAtom(ADD_TAB_ATOM);
   const handleDeleteProject = useSetAtom(REMOVE_TAB_ATOM);
   const [deleteDialog, setDeleteDialog] = useState<string | null>(null);
@@ -42,7 +48,7 @@ const App: NextPageWithLayout = () => {
   });
 
   const QueryProjects = useQuery({
-    queryKey: ["projects_orgs", orgId],
+    queryKey: [PROJECTS_ORGS_QUERY_KEY, orgId],
     queryFn: async () => {
       if (!orgId) {
         throw new Error("Org Id is require");
@@ -86,6 +92,8 @@ const App: NextPageWithLayout = () => {
     },
     onSuccess: (data) => {
       handleDeleteProject(data);
+      editorSessions.close(data);
+      queryClient.removeQueries({ queryKey: [PROJECT_QUERY_KEY, data] });
       QueryProjects.refetch();
       toast.success("Project deleted successfully");
       setDeleteDialog(null);

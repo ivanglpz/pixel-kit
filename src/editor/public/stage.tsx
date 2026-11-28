@@ -8,9 +8,9 @@ import { usePublicProject } from "../hooks/usePublicProject";
 
 export const PixelKitStagePublic = () => {
   const router = useRouter();
-  const ID = router.query.id as string | undefined | null;
+  const ID = typeof router.query.id === "string" ? router.query.id : null;
 
-  const project = usePublicProject(ID ?? null);
+  const project = usePublicProject(ID);
 
   return (
     <section className="grid grid-cols-[1fr] relative overflow-hidden">

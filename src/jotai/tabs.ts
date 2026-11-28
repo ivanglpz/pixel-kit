@@ -1,5 +1,4 @@
 import { IProject } from "@/db/schemas/types";
-import { editorSessions } from "@/editor/bridge/registry";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { userAtom } from "./user";
@@ -33,5 +32,4 @@ export const REMOVE_TAB_ATOM = atom(null, (get, set, projectId: string) => {
     TABS_PERSIST_ATOM,
     get(TABS_PERSIST_ATOM).filter((tab) => tab._id !== projectId),
   );
-  editorSessions.close(projectId);
 });

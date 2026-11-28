@@ -27,13 +27,18 @@ import { constants } from "../constants/color";
 import { useReorderDraft } from "../hooks/useReorderDraft";
 
 interface LockInheritance {
-  isLockedByParent?: boolean;
-  isHiddenByParent?: boolean;
+  isLockedByParent: boolean;
+  isHiddenByParent: boolean;
 }
+
+export const ROOT_LOCK_INHERITANCE: LockInheritance = {
+  isLockedByParent: false,
+  isHiddenByParent: false,
+};
 
 interface NodesProps {
   nodeId: string;
-  options?: LockInheritance;
+  options: LockInheritance;
   dragControls: DragControls;
 }
 
@@ -81,7 +86,7 @@ function NodeLabelInput({ nodeId }: { nodeId: string }) {
   );
 }
 
-export function Nodes({ nodeId, options = {}, dragControls }: NodesProps) {
+export function Nodes({ nodeId, options, dragControls }: NodesProps) {
   const dispatch = useDispatch();
   const { select, toggleSelect, setTool } = useCoreActions();
   const updateNode = useUpdateNode(nodeId);
@@ -132,8 +137,7 @@ export function Nodes({ nodeId, options = {}, dragControls }: NodesProps) {
   const tool = node.kind;
   const childIds = node.children;
 
-  const isLockedByParent = options.isLockedByParent ?? false;
-  const isHiddenByParent = options.isHiddenByParent ?? false;
+  const { isLockedByParent, isHiddenByParent } = options;
 
   const childOptions: LockInheritance = {
     isLockedByParent: isLockedByParent || isLocked,
