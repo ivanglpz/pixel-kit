@@ -1,4 +1,3 @@
-import { useAtom } from "jotai";
 import { File } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -7,10 +6,9 @@ import { Dialog } from "../components/dialog";
 import { Input } from "../components/input";
 import { constants } from "../constants/color";
 import { formats } from "../constants/formats";
-import { TYPE_EXPORT_ATOM } from "../states/export";
 
 export const ExportShape = () => {
-  const [format, setFormat] = useAtom(TYPE_EXPORT_ATOM);
+  const [format, setFormat] = useState("HIGH");
   const [showExportDialog, setShowExportDialog] = useState(false);
   const handleExport = () => {
     toast.info("Export is unavailable until the native renderer lands");

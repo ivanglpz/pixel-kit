@@ -14,13 +14,11 @@ export const ListIcons = ({ onCreate }: ListIconsProps) => {
   return (
     <section className="flex flex-col overflow-hidden gap-3">
       <div className="flex flex-col">
-        <Input.withPause>
-          <Input.Text
-            value={query}
-            placeholder="Search a icon..."
-            onChange={(e) => setQuery(e)}
-          />
-        </Input.withPause>
+        <Input.Text
+          value={query}
+          placeholder="Search a icon..."
+          onChange={(e) => setQuery(e)}
+        />
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,_minmax(40px,_1fr))] gap-3 auto-rows-[40px] overflow-y-scroll w-full">
         {iconObjects

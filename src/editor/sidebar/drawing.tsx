@@ -1,170 +1,30 @@
-import { useAtomValue } from "jotai";
-import { Blend, Square, SquareDashed } from "lucide-react";
-import { Input } from "../components/input";
-import { constants } from "../constants/color";
-import { DRAW_START_CONFIG_ATOM } from "../states/drawing";
-import TOOL_ATOM from "../states/tool";
-import {
-  commonStyles,
-  SectionHeader,
-  ShapeAtomButtonStroke,
-  ShapeInputColor,
-} from "./sidebar-right-shape";
+import { selectDrawConfig, selectTool } from "../bridge/selectors";
+import { useCoreActions } from "../bridge/useCoreActions";
+import { useCoreSelector } from "../bridge/useCoreSelector";
+import { SectionHeader } from "./shape-panel/SectionHeader";
+import { ShadowFields } from "./shape-panel/ShadowFields";
+import { StrokeFields } from "./shape-panel/StrokeFields";
 
-export const Drawing = () => {
-  const user_tool = useAtomValue(TOOL_ATOM);
+export function Drawing() {
+  const { setDrawConfig } = useCoreActions();
 
-  const shape = useAtomValue(DRAW_START_CONFIG_ATOM);
-  const tool = useAtomValue(shape.tool);
+  const tool = useCoreSelector("tool", selectTool);
+  const drawConfig = useCoreSelector("tool", selectDrawConfig);
 
-  if (!["DRAW", "LINE"].includes(user_tool)) return null;
+  if (tool !== "DRAW") return null;
 
   return (
     <div className="flex flex-col gap-3">
-      <SectionHeader title="Stroke"></SectionHeader>
+      <SectionHeader title="Stroke" />
+      <StrokeFields
+        values={drawConfig}
+        onChange={setDrawConfig}
+        widthStep={1}
+        hasDash
+      />
 
-      <section className={commonStyles.container}>
-        <ShapeInputColor
-          shape={shape}
-          type="strokeColor"
-          isGlobalUpdate={false}
-        />
-        <div className={commonStyles.twoColumnGrid}>
-          <Input.Container>
-            <Input.Grid>
-              <Input.IconContainer>
-                <p className="font-semibold text-[length:x-small]">W</p>
-              </Input.IconContainer>
-              <Input.withPause>
-                <Input.withChange
-                  shape={shape}
-                  type="strokeWidth"
-                  isGlobalUpdate={false}
-                >
-                  <Input.Number
-                    min={0}
-                    max={9999}
-                    step={["DRAW", "ICON"].includes(tool) ? 0.1 : 1}
-                  />
-                </Input.withChange>
-              </Input.withPause>
-            </Input.Grid>
-          </Input.Container>
-          <div className="items-end grid grid-cols-3">
-            <ShapeAtomButtonStroke
-              values={["round", "round"]}
-              shape={shape}
-              type="brush"
-            />
-            <ShapeAtomButtonStroke
-              values={["miter", "round"]}
-              shape={shape}
-              type="penTool"
-            />
-            <ShapeAtomButtonStroke
-              values={["miter", "butt"]}
-              shape={shape}
-              type="ruler"
-            />
-          </div>
-        </div>
-        {["FRAME", "IMAGE", "DRAW"].includes(tool) ? (
-          <Input.Container>
-            <Input.Grid>
-              <Input.IconContainer>
-                <SquareDashed size={constants.icon.size} />
-              </Input.IconContainer>
-              <Input.withPause>
-                <Input.withChange
-                  shape={shape}
-                  type="dash"
-                  isGlobalUpdate={false}
-                >
-                  <Input.Number min={0} step={1} />
-                </Input.withChange>
-              </Input.withPause>
-            </Input.Grid>
-          </Input.Container>
-        ) : null}
-      </section>
-
-      <SectionHeader title="Shadow"></SectionHeader>
-
-      <section className={commonStyles.container}>
-        <ShapeInputColor shape={shape} type="shadowColor" />
-        <div className="grid flex-col gap-1.5 grid-cols-2">
-          <Input.Container>
-            <Input.Grid>
-              <Input.IconContainer>
-                <p className="font-semibold text-[length:x-small]">X</p>
-              </Input.IconContainer>
-              <Input.withPause>
-                <Input.withChange
-                  shape={shape}
-                  type="shadowOffsetX"
-                  isGlobalUpdate={false}
-                >
-                  <Input.Number step={1} />
-                </Input.withChange>
-              </Input.withPause>
-            </Input.Grid>
-          </Input.Container>
-          <Input.Container>
-            <Input.Grid>
-              <Input.IconContainer>
-                <p className="font-semibold text-[length:x-small]">Y</p>
-              </Input.IconContainer>
-              <Input.withPause key={"test"}>
-                <Input.withChange
-                  shape={shape}
-                  type="shadowOffsetY"
-                  isGlobalUpdate={false}
-                >
-                  <Input.Number step={1} />
-                </Input.withChange>
-              </Input.withPause>
-            </Input.Grid>
-          </Input.Container>
-          <Input.Container>
-            <Input.Grid>
-              <Input.IconContainer>
-                <Square
-                  size={constants.icon.size}
-                  strokeWidth={constants.icon.strokeWidth}
-                />
-              </Input.IconContainer>
-              <Input.withPause>
-                <Input.withChange
-                  shape={shape}
-                  type="shadowBlur"
-                  isGlobalUpdate={false}
-                >
-                  <Input.Number min={0} step={1} />
-                </Input.withChange>
-              </Input.withPause>
-            </Input.Grid>
-          </Input.Container>
-          <Input.Container>
-            <Input.Grid>
-              <Input.IconContainer>
-                <Blend
-                  size={constants.icon.size}
-                  strokeWidth={constants.icon.strokeWidth}
-                />
-              </Input.IconContainer>
-              <Input.withPause>
-                <Input.withChange
-                  shape={shape}
-                  type="shadowOpacity"
-                  isGlobalUpdate={false}
-                >
-                  <Input.Number min={0} max={1} step={0.1} />
-                </Input.withChange>
-              </Input.withPause>
-            </Input.Grid>
-          </Input.Container>
-        </div>
-      </section>
+      <SectionHeader title="Shadow" />
+      <ShadowFields values={drawConfig} onChange={setDrawConfig} />
     </div>
   );
-};
+}

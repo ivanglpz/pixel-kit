@@ -1,6 +1,7 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { CoreProvider } from "./CoreProvider";
 import { editorSessions } from "./registry";
+import { useActiveProjectId } from "./useActiveProjectId";
 
 interface ActiveCoreProviderProps {
   fallback: ReactNode;
@@ -11,11 +12,7 @@ export function ActiveCoreProvider({
   fallback,
   children,
 }: ActiveCoreProviderProps) {
-  const { activeId } = useSyncExternalStore(
-    editorSessions.subscribe,
-    editorSessions.getSnapshot,
-    editorSessions.getSnapshot,
-  );
+  const activeId = useActiveProjectId();
 
   const core = activeId === null ? null : editorSessions.get(activeId);
 
