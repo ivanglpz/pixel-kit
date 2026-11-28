@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useUser } from "@/hooks/useUser";
 import { useState } from "react";
 
@@ -14,19 +15,34 @@ function getInitials(fullName: string | null): string {
   return initials === "" ? NO_NAME_INITIAL : initials;
 }
 
-export function ProfileAvatar() {
+const AVATAR_SIZE_CLASS = {
+  sm: "size-7 text-xs",
+  md: "size-8 text-xs",
+  xl: "size-18 text-xl",
+} as const;
+
+interface ProfileAvatarProps {
+  readonly size: keyof typeof AVATAR_SIZE_CLASS;
+  readonly previewUrl: string | null;
+}
+
+export function ProfileAvatar({ size, previewUrl }: ProfileAvatarProps) {
   const user = useUser();
 
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
 
-  const profile = user.data?.user ?? null;
-  const photoUrl = profile?.photoUrl ?? null;
+  const profile = user.data ?? null;
+  const photoUrl = previewUrl ?? profile?.photoUrl ?? null;
+  const sizeClass = AVATAR_SIZE_CLASS[size];
 
   if (user.isPending) {
     return (
       <span
         aria-hidden="true"
-        className="block size-7 shrink-0 animate-pulse rounded-full bg-field motion-reduce:animate-none"
+        className={cn(
+          "block shrink-0 animate-pulse rounded-full bg-field motion-reduce:animate-none",
+          sizeClass,
+        )}
       />
     );
   }
@@ -38,7 +54,7 @@ export function ProfileAvatar() {
         src={photoUrl}
         alt=""
         onError={() => setFailedPhotoUrl(photoUrl)}
-        className="size-7 shrink-0 rounded-full object-cover"
+        className={cn("shrink-0 rounded-full object-cover", sizeClass)}
       />
     );
   }
@@ -46,7 +62,10 @@ export function ProfileAvatar() {
   return (
     <span
       aria-hidden="true"
-      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-selected text-xs font-medium text-text"
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full bg-selected font-medium text-text",
+        sizeClass,
+      )}
     >
       {getInitials(profile?.fullName ?? null)}
     </span>

@@ -1,10 +1,19 @@
+import { cn } from "@/lib/utils";
 import { useEffect, useRef } from "react";
+
+type InlineRenameVariant = "boxed" | "underline";
+
+const VARIANT_CLASS: Record<InlineRenameVariant, string> = {
+  boxed: "rounded-sm border border-brand bg-field px-1",
+  underline: "rounded-none border-0 border-b border-brand bg-transparent px-0",
+};
 
 interface InlineRenameInputProps {
   label: string;
   ariaLabel: string;
   onCommit: (label: string) => void;
   onClose: () => void;
+  variant?: InlineRenameVariant;
 }
 
 export function InlineRenameInput({
@@ -12,6 +21,7 @@ export function InlineRenameInput({
   ariaLabel,
   onCommit,
   onClose,
+  variant = "boxed",
 }: InlineRenameInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -43,7 +53,10 @@ export function InlineRenameInput({
       onKeyDown={handleKeyDown}
       onClick={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
-      className="h-5 min-w-0 flex-1 rounded-sm border border-brand bg-field px-1 text-xs text-text outline-none"
+      className={cn(
+        "h-5 min-w-0 flex-1 text-xs text-text outline-none",
+        VARIANT_CLASS[variant],
+      )}
     />
   );
 }

@@ -12,7 +12,7 @@ export function useTabs() {
     tabsStore.getServerSnapshot,
   );
 
-  const userId = user.data?.user?.userId ?? null;
+  const userId = user.data?.userId ?? null;
   const userTabs = tabs.filter((tab) => tab.userId === userId);
 
   const addTab = (project: IProject) => tabsStore.add(project, userId ?? "");
