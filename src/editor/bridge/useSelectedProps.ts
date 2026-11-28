@@ -3,10 +3,13 @@ import {
   selectSelectedCount,
   selectSelectedKind,
   selectSelectedProps,
+  selectSelectedX,
+  selectSelectedY,
 } from "./selectors";
 import { useCoreSelector } from "./useCoreSelector";
 
 const SELECTED_NODE_TOPICS = ["doc", "selection"] as const;
+const LIVE_POSITION_TOPICS = ["doc", "selection", "interaction"] as const;
 
 export function useSelectedProps(): NodeProps {
   return useCoreSelector(SELECTED_NODE_TOPICS, selectSelectedProps);
@@ -18,4 +21,12 @@ export function useSelectedKind(): NodeKind | null {
 
 export function useSelectedCount(): number {
   return useCoreSelector("selection", selectSelectedCount);
+}
+
+export function useSelectedX(): number {
+  return useCoreSelector(LIVE_POSITION_TOPICS, selectSelectedX);
+}
+
+export function useSelectedY(): number {
+  return useCoreSelector(LIVE_POSITION_TOPICS, selectSelectedY);
 }

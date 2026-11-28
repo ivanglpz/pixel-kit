@@ -3,13 +3,15 @@ import type { Matrix } from "../matrix";
 import type { EditorSnapshot } from "../session";
 import type { Rect } from "../spatial-index";
 import { getWorldMatrix } from "../tree";
-import type { LineCap, LineJoin } from "../types";
-import { hasSameParent, translateMatrix } from "./drag";
+import type { LineCap, LineJoin, Point } from "../types";
+import { dragDelta, hasSameParent, translateMatrix } from "./drag";
 import { rectFromPoints } from "./rect";
 import { resolveCreateRect } from "./create";
 import type { CreateInteraction, DragInteraction } from "./types";
 
-export type OverlayBoxStyle = "selection" | "drop-target" | "ghost" | "draft";
+const NO_OFFSET: Point = { x: 0, y: 0 };
+
+export type OverlayBoxStyle = "selection" | "drop-target" | "draft";
 
 export interface OverlayBox {
   readonly style: OverlayBoxStyle;
@@ -26,14 +28,23 @@ export interface OverlayStroke {
   readonly lineJoin: LineJoin;
 }
 
+export interface OverlayDrag {
+  readonly ids: readonly string[];
+  readonly dx: number;
+  readonly dy: number;
+  readonly hidesSource: boolean;
+}
+
 export interface OverlayScene {
   readonly boxes: readonly OverlayBox[];
+  readonly dragged: OverlayDrag | null;
   readonly marquee: Rect | null;
   readonly stroke: OverlayStroke | null;
 }
 
 export const EMPTY_OVERLAY: OverlayScene = {
   boxes: [],
+  dragged: null,
   marquee: null,
   stroke: null,
 };
@@ -42,7 +53,7 @@ function nodeBox(
   page: PageState,
   nodeId: string,
   style: OverlayBoxStyle,
-  offset: { readonly x: number; readonly y: number },
+  offset: Point,
 ): readonly OverlayBox[] {
   const node = getNode(page, nodeId);
   if (node === null) return [];
@@ -56,36 +67,41 @@ function nodeBox(
   ];
 }
 
-function dragBoxes(
+function dropTargetBox(
   page: PageState,
   drag: DragInteraction,
 ): readonly OverlayBox[] {
-  if (!drag.hasMoved) return [];
-  const offset = {
-    x: drag.current.x - drag.origin.x,
-    y: drag.current.y - drag.origin.y,
-  };
   const isNewParent =
+    drag.hasMoved &&
     drag.dropTargetId !== null &&
     !hasSameParent(page, drag.nodeIds, drag.dropTargetId);
-  return [
-    ...(isNewParent && drag.dropTargetId !== null
-      ? nodeBox(page, drag.dropTargetId, "drop-target", { x: 0, y: 0 })
-      : []),
-    ...drag.nodeIds.flatMap((id) => nodeBox(page, id, "ghost", offset)),
-  ];
+  if (!isNewParent || drag.dropTargetId === null) return [];
+  return nodeBox(page, drag.dropTargetId, "drop-target", NO_OFFSET);
+}
+
+function selectionBoxes(
+  page: PageState,
+  snapshot: EditorSnapshot,
+  drag: DragInteraction | null,
+): readonly OverlayBox[] {
+  return snapshot.selectedIds.flatMap((id) => {
+    const offset =
+      drag !== null && drag.nodeIds.includes(id) ? dragDelta(drag) : NO_OFFSET;
+    return nodeBox(page, id, "selection", offset);
+  });
 }
 
 function interactionBoxes(snapshot: EditorSnapshot): readonly OverlayBox[] {
   const page = getCurrentPage(snapshot.doc);
   if (page === null) return [];
-  const selection = snapshot.selectedIds.flatMap((id) =>
-    nodeBox(page, id, "selection", { x: 0, y: 0 }),
-  );
   const { interaction } = snapshot;
   if (interaction.kind === "drag") {
-    return [...selection, ...dragBoxes(page, interaction)];
+    return [
+      ...selectionBoxes(page, snapshot, interaction),
+      ...dropTargetBox(page, interaction),
+    ];
   }
+  const selection = selectionBoxes(page, snapshot, null);
   if (interaction.kind === "create" && interaction.tool !== "DRAW") {
     return [...selection, ...draftBox(page, interaction)];
   }
@@ -125,9 +141,22 @@ function marqueeRect(snapshot: EditorSnapshot): Rect | null {
   return rectFromPoints(interaction.origin, interaction.current);
 }
 
+function draggedContent(snapshot: EditorSnapshot): OverlayDrag | null {
+  const { interaction } = snapshot;
+  if (interaction.kind !== "drag" || !interaction.hasMoved) return null;
+  const offset = dragDelta(interaction);
+  return {
+    ids: interaction.nodeIds,
+    dx: offset.x,
+    dy: offset.y,
+    hidesSource: !interaction.isCopy,
+  };
+}
+
 export function buildOverlay(snapshot: EditorSnapshot): OverlayScene {
   return {
     boxes: interactionBoxes(snapshot),
+    dragged: draggedContent(snapshot),
     marquee: marqueeRect(snapshot),
     stroke: draftStroke(snapshot),
   };

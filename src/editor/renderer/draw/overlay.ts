@@ -28,16 +28,10 @@ const BOX_PAINTS: Readonly<Record<OverlayBoxStyle, BoxPaint>> = {
     width: 2,
     dash: [],
   },
-  ghost: {
-    stroke: "rgba(81, 162, 255, 0.7)",
-    fill: MARQUEE_FILL,
-    width: LINE_WIDTH,
-    dash: [],
-  },
   draft: { stroke: PRIMARY, fill: null, width: LINE_WIDTH, dash: [6, 4] },
 };
 
-function viewMatrix(viewport: Viewport, dpr: number): Matrix {
+export function viewMatrix(viewport: Viewport, dpr: number): Matrix {
   return [
     viewport.scale.x * dpr,
     0,

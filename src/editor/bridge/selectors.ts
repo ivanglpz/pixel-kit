@@ -5,8 +5,9 @@ import {
   type StoredNode,
 } from "../core/document";
 import { DEFAULT_NODE_PROPS } from "../core/factory";
+import { dragDelta, toLocalDelta } from "../core/interaction/drag";
 import type { EditorSnapshot } from "../core/session";
-import type { NodeKind, NodeProps } from "../core/types";
+import type { NodeKind, NodeProps, Point } from "../core/types";
 
 const NO_IDS: readonly string[] = [];
 
@@ -104,4 +105,31 @@ export function selectSelectedKind(snapshot: EditorSnapshot): NodeKind | null {
 
 export function selectSelectedCount(snapshot: EditorSnapshot): number {
   return snapshot.selectedIds.length;
+}
+
+function livePosition(snapshot: EditorSnapshot): Point {
+  const { interaction } = snapshot;
+  const node = selectFirstSelectedNode(snapshot);
+  const page = getCurrentPage(snapshot.doc);
+  const base = selectSelectedProps(snapshot);
+  const isDragging =
+    interaction.kind === "drag" &&
+    interaction.hasMoved &&
+    !interaction.isCopy &&
+    node !== null &&
+    page !== null &&
+    interaction.nodeIds.includes(node.id);
+  if (!isDragging || node === null || page === null) {
+    return { x: base.x, y: base.y };
+  }
+  const local = toLocalDelta(page, node.parentId, dragDelta(interaction));
+  return { x: base.x + local.x, y: base.y + local.y };
+}
+
+export function selectSelectedX(snapshot: EditorSnapshot): number {
+  return Math.round(livePosition(snapshot).x * 100) / 100;
+}
+
+export function selectSelectedY(snapshot: EditorSnapshot): number {
+  return Math.round(livePosition(snapshot).y * 100) / 100;
 }
