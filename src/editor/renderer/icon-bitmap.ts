@@ -26,7 +26,10 @@ export async function rasterizeIcon(
     const context = canvas.getContext("2d");
     if (context === null) return null;
     context.drawImage(image, 0, 0, size.width, size.height);
-    return await createImageBitmap(canvas);
+    const bitmap = await createImageBitmap(canvas);
+    canvas.width = 0;
+    canvas.height = 0;
+    return bitmap;
   } catch {
     return null;
   }
