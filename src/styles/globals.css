@@ -35,6 +35,17 @@
   --color-text: var(--app-text);
   --color-line: var(--app-line);
   --color-line-muted: var(--app-line-muted);
+  --color-panel: var(--app-panel);
+  --color-field: var(--app-field);
+  --color-field-hover: var(--app-field-hover);
+  --color-selected: var(--app-selected);
+  --color-edge: var(--app-edge);
+  --color-subtle: var(--app-subtle);
+  --color-faint: var(--app-faint);
+  --color-brand-soft: var(--app-brand-soft);
+  --color-on-brand: var(--app-on-brand);
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
 }
 
 :root {
@@ -42,6 +53,15 @@
   --app-text: var(--color-black);
   --app-line: var(--color-gray-100);
   --app-line-muted: var(--color-gray-200);
+  --app-panel: var(--color-gray-50);
+  --app-field: var(--color-gray-100);
+  --app-field-hover: var(--color-gray-150);
+  --app-selected: var(--color-gray-150);
+  --app-edge: var(--color-gray-150);
+  --app-subtle: var(--color-gray-350);
+  --app-faint: var(--color-gray-300);
+  --app-brand-soft: color-mix(in srgb, var(--color-brand) 12%, transparent);
+  --app-on-brand: var(--color-white);
 }
 
 .dark {
@@ -49,6 +69,15 @@
   --app-text: var(--color-white);
   --app-line: var(--color-gray-700);
   --app-line-muted: var(--color-gray-600);
+  --app-panel: var(--color-gray-850);
+  --app-field: var(--color-gray-750);
+  --app-field-hover: var(--color-gray-700);
+  --app-selected: var(--color-gray-650);
+  --app-edge: var(--color-gray-700);
+  --app-subtle: var(--color-gray-250);
+  --app-faint: var(--color-gray-300);
+  --app-brand-soft: color-mix(in srgb, var(--color-brand) 18%, transparent);
+  --app-on-brand: var(--color-gray-950);
 }
 
 #__next {

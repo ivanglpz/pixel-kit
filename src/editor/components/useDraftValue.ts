@@ -4,6 +4,7 @@ interface DraftValue {
   displayed: string;
   change: (next: string) => void;
   commit: () => void;
+  discard: () => void;
 }
 
 export function useDraftValue(
@@ -18,5 +19,7 @@ export function useDraftValue(
     if (draft !== value) onCommit(draft);
   };
 
-  return { displayed: draft ?? value, change: setDraft, commit };
+  const discard = () => setDraft(null);
+
+  return { displayed: draft ?? value, change: setDraft, commit, discard };
 }
