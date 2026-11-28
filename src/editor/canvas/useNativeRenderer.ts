@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from "react";
 import { CoreContext } from "../bridge/CoreContext";
+import { getCurrentPage } from "../core/document";
 import { applyWheel, toPixelDelta } from "../core/viewport";
 import { createRendererClient } from "../renderer/client";
 import { connectCore } from "../renderer/connect-core";
@@ -105,14 +106,14 @@ export function useNativeRenderer(
       () => setHealth((previous) => registerCrash(previous, Date.now())),
     );
 
-    const stopCore = connectCore(core, client, (page) =>
-      client.setViewport(page.viewport),
-    );
+    const stopCore = connectCore(core, client);
 
     const handleWheel = (event: WheelEvent) => {
       event.preventDefault();
-      client.setViewport(
-        applyWheel(client.getViewport(), {
+      const page = getCurrentPage(core.getSnapshot().doc);
+      if (page === null) return;
+      core.setViewport(
+        applyWheel(page.viewport, {
           deltaX: toPixelDelta(
             event.deltaX,
             event.deltaMode,

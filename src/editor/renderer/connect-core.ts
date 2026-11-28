@@ -1,8 +1,4 @@
-import {
-  getCurrentPage,
-  type DocumentState,
-  type PageState,
-} from "../core/document";
+import { getCurrentPage, type DocumentState } from "../core/document";
 import { buildScene, diffScene, isEmptyDiff, type Scene } from "../core/scene";
 import type { EditorCore } from "../core/session";
 import type { Renderer } from "./protocol";
@@ -14,11 +10,7 @@ interface ConnectionCell {
   frameHandle: number;
 }
 
-export function connectCore(
-  core: EditorCore,
-  renderer: Renderer,
-  onPageChange: (page: PageState) => void,
-): () => void {
+export function connectCore(core: EditorCore, renderer: Renderer): () => void {
   // Único punto mutable de la conexión: lo último enviado y el frame pendiente.
   const cell: ConnectionCell = {
     doc: null,
@@ -39,7 +31,7 @@ export function connectCore(
     const diff = diffScene(cell.scene, scene);
     const isNewPage = cell.scene === null || cell.scene.pageId !== scene.pageId;
     cell.scene = scene;
-    if (isNewPage) onPageChange(page);
+    if (isNewPage) renderer.setViewport(page.viewport);
     if (!isEmptyDiff(diff)) renderer.applyDiff(diff);
   };
 
@@ -49,11 +41,18 @@ export function connectCore(
     cell.frameHandle = requestAnimationFrame(flush);
   };
 
-  const unsubscribe = core.subscribe("doc", schedule);
+  const syncViewport = () => {
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (page !== null) renderer.setViewport(page.viewport);
+  };
+
+  const unsubscribeDoc = core.subscribe("doc", schedule);
+  const unsubscribeViewport = core.subscribe("viewport", syncViewport);
   schedule();
 
   return () => {
-    unsubscribe();
+    unsubscribeDoc();
+    unsubscribeViewport();
     cancelAnimationFrame(cell.frameHandle);
   };
 }

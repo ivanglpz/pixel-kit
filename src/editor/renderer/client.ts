@@ -10,7 +10,6 @@ import type {
 } from "./protocol";
 
 export interface RendererClient extends Renderer {
-  readonly getViewport: () => Viewport;
   readonly resize: (size: RendererSize) => void;
   readonly dispose: () => void;
 }
@@ -174,7 +173,6 @@ export function createRendererClient(
     applyDiff,
     setViewport,
     rasterize,
-    getViewport: () => cell.viewport,
     resize: (next) => post({ kind: "resize", size: next }),
     dispose,
   };
