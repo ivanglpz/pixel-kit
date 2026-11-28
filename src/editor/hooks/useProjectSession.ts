@@ -7,18 +7,24 @@ export function useProjectSession(projectId: string | null) {
   const project = useProject(projectId);
 
   const doc = project.data?.doc ?? null;
+  const droppedCount = project.data?.droppedCount ?? 0;
 
   useEffect(() => {
     if (projectId === null || doc === null) return;
     const opened = editorSessions.open(projectId, doc);
-    if (opened.kind === "opened") return;
+    if (opened.kind === "opened") {
+      if (droppedCount > 0) {
+        toast.error(`${droppedCount} elements couldn't be loaded`);
+      }
+      return;
+    }
 
     toast.error(
       "Your unsaved changes couldn't be restored. The saved version was opened.",
     );
     editorSessions.close(projectId);
     editorSessions.open(projectId, doc);
-  }, [projectId, doc]);
+  }, [projectId, doc, droppedCount]);
 
   return project;
 }

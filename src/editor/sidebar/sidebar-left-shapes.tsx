@@ -4,7 +4,10 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { Nodes } from "@/editor/sidebar/sidebar-left-nodes";
+import {
+  Nodes,
+  ROOT_LOCK_INHERITANCE,
+} from "@/editor/sidebar/sidebar-left-nodes";
 import { Reorder, useDragControls } from "framer-motion";
 import { Trash } from "lucide-react";
 import { selectCurrentPageId, selectRootIds } from "../bridge/selectors";
@@ -36,7 +39,11 @@ function RootNodeRow({ nodeId, onDragEnd }: RootNodeRowProps) {
         zIndex: 1000,
       }}
     >
-      <Nodes nodeId={nodeId} dragControls={rootDragControls} />
+      <Nodes
+        nodeId={nodeId}
+        options={ROOT_LOCK_INHERITANCE}
+        dragControls={rootDragControls}
+      />
     </Reorder.Item>
   );
 }
