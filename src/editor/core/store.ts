@@ -4,6 +4,7 @@ export type Topic =
   | "history"
   | "viewport"
   | "tool"
+  | "interaction"
   | `node:${string}`;
 
 export type Listener = () => void;
