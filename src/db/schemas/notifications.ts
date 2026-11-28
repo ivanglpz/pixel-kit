@@ -35,9 +35,12 @@ const UserNotificationSchema = new Schema<IUserNotification>({
   createdAt: { type: Date, default: Date.now },
 });
 
+UserNotificationSchema.index({ user: 1, read: 1, createdAt: -1 });
+UserNotificationSchema.index({ referenceId: 1 });
+
 export const UserNotification =
   mongoose.models.usernotifications ||
   mongoose.model<IUserNotification>(
     "usernotifications",
-    UserNotificationSchema
+    UserNotificationSchema,
   );

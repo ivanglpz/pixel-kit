@@ -47,6 +47,8 @@ const ProjectSchema = new Schema(
   { timestamps: true },
 );
 
+ProjectSchema.index({ organization: 1, updatedAt: -1 });
+
 export const Project =
   mongoose.models.projects ||
   mongoose.model<ProjectSchema>("projects", ProjectSchema);
