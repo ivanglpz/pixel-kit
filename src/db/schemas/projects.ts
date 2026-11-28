@@ -1,3 +1,4 @@
+import { CURRENT_SCHEMA_VERSION } from "../../editor/core/migrations";
 import type { MODE } from "./types";
 import mongoose, { Schema, Types } from "mongoose";
 
@@ -7,6 +8,8 @@ export interface IProjectMember {
   user: Types.ObjectId;
   role: ProjectRole;
 }
+
+export type ProjectStorage = "legacy" | "nodes";
 
 type ProjectSchema = {
   _id: string;
@@ -18,6 +21,11 @@ type ProjectSchema = {
   createdAt: Date;
   updatedAt: Date;
   version: number;
+  rev: number;
+  lastChangeId: string | null;
+  storage: ProjectStorage;
+  schemaVersion: number;
+  currentPageId: string | null;
   mode: MODE;
   isPublic: boolean;
 };
@@ -42,10 +50,17 @@ const ProjectSchema = new Schema(
     },
     previewUrl: { type: String, default: "./default_bg.png" },
     version: { type: Number, default: 1 },
+    rev: { type: Number, default: 0 },
+    lastChangeId: { type: String, default: null },
+    storage: { type: String, enum: ["legacy", "nodes"], default: "legacy" },
+    schemaVersion: { type: Number, default: CURRENT_SCHEMA_VERSION },
+    currentPageId: { type: String, default: null },
     mode: { type: String, default: "DESIGN_MODE" },
   },
   { timestamps: true },
 );
+
+ProjectSchema.index({ organization: 1, updatedAt: -1 });
 
 export const Project =
   mongoose.models.projects ||

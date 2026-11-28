@@ -25,7 +25,7 @@ import {
   type Viewport,
 } from "./types";
 
-type JsonRecord = Readonly<Record<string, unknown>>;
+export type JsonRecord = Readonly<Record<string, unknown>>;
 
 export type DroppedReason =
   | "not-an-object"
@@ -62,23 +62,23 @@ interface ParsedPage {
   readonly dropped: readonly DroppedNode[];
 }
 
-function isRecord(value: unknown): value is JsonRecord {
+export function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function readNumber(value: unknown, fallback: number): number {
+export function readNumber(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-function readString(value: unknown, fallback: string): string {
+export function readString(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
 }
 
-function readNullableString(value: unknown): string | null {
+export function readNullableString(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-function readBoolean(value: unknown, fallback: boolean): boolean {
+export function readBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
@@ -108,7 +108,7 @@ function readImage(value: unknown): ImageRef {
   };
 }
 
-function readPoint(value: unknown, fallback: Point): Point {
+export function readPoint(value: unknown, fallback: Point): Point {
   if (!isRecord(value)) return fallback;
   return {
     x: readNumber(value.x, fallback.x),
@@ -128,7 +128,7 @@ function readKind(value: unknown): NodeKind | null {
   return NODE_KINDS.find((kind) => kind === value) ?? null;
 }
 
-function parseProps(state: JsonRecord): NodeProps {
+export function parseNodeProps(state: JsonRecord): NodeProps {
   const d = DEFAULT_NODE_PROPS;
   return {
     label: readString(state.label, d.label),
@@ -268,7 +268,7 @@ function parseNode(
       id,
       kind,
       parentId,
-      props: parseProps(state),
+      props: parseNodeProps(state),
       children: parsedChildren.flatMap((child) =>
         child.node === null ? [] : [child.node],
       ),

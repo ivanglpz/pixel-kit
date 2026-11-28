@@ -37,11 +37,14 @@ export type IProject = {
     "password" | "passwordUpdatedAt" | "createdAt" | "updatedAt"
   >;
   data: string;
+  rev: number;
   version: number;
   mode: MODE;
   createdAt: string;
   updatedAt: string;
 };
+export type IProjectSaved = Pick<IProject, "_id" | "updatedAt" | "rev">;
+
 export type IPhoto = {
   _id: string;
   projectId: string;

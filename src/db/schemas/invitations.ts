@@ -35,9 +35,12 @@ const OrganizationInvitationSchema = new Schema<IOrganizationInvitation>({
   expiresAt: { type: Date, required: true },
 });
 
+OrganizationInvitationSchema.index({ email: 1, status: 1 });
+OrganizationInvitationSchema.index({ organization: 1 });
+
 export const OrganizationInvitation =
   mongoose.models.organizationinvitations ||
   mongoose.model<IOrganizationInvitation>(
     "organizationinvitations",
-    OrganizationInvitationSchema
+    OrganizationInvitationSchema,
   );
