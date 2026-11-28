@@ -85,7 +85,7 @@ export function createInputController(
     input: PointerInput,
   ) => {
     const { selectedIds } = core.getSnapshot();
-    const nodeIds = pickDraggableIds(page, selectedIds);
+    const nodeIds = pickDraggableIds(page, indexFor(page), selectedIds);
     if (!selectedIds.includes(hitId) || nodeIds.length === 0) return;
     core.setInteraction({
       kind: "drag",

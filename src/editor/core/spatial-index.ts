@@ -204,12 +204,13 @@ function getCandidates(
   const ids = toCellKeys(rect).flatMap((key) =>
     Object.hasOwn(index.cells, key) ? index.cells[key] : [],
   );
-  return ids
-    .filter((id, position) => ids.indexOf(id) === position)
-    .flatMap((id) => {
-      const entry = getEntry(index, id);
-      return entry === null ? [] : [entry];
-    });
+  const unique: Readonly<Record<string, true>> = Object.fromEntries(
+    ids.map((id): [string, true] => [id, true]),
+  );
+  return Object.keys(unique).flatMap((id) => {
+    const entry = getEntry(index, id);
+    return entry === null ? [] : [entry];
+  });
 }
 
 function intersects(left: Rect, right: Rect): boolean {
