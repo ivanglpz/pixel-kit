@@ -2,6 +2,7 @@ import { withAuth } from "@/db/middleware/auth";
 import type { IOrganizationMember } from "@/db/schemas/organizations";
 import { Organization } from "@/db/schemas/organizations";
 import { deleteProjectDocuments } from "@/db/projectDocument";
+import { findUnsharedPublicIds } from "@/db/photoAssets";
 import { PhotoSchema } from "@/db/schemas/photos";
 import { Project } from "@/db/schemas/projects";
 import { sanitizeInput } from "@/utils/sanitize";
@@ -25,7 +26,7 @@ const deleteProjectPhotos = async (projectId: string): Promise<void> => {
     { cloudinaryPublicId: 1 },
   );
 
-  const publicIds = photos.map((p) => p.cloudinaryPublicId).filter(Boolean);
+  const publicIds = await findUnsharedPublicIds(photos);
 
   if (publicIds.length > 0) {
     try {

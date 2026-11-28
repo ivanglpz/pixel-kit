@@ -111,7 +111,7 @@ export function ProjectTab({
         role="presentation"
         onKeyDown={handleKeyDown}
         className={cn(
-          "group flex h-8 w-44 shrink-0 items-center gap-1.5 rounded-md pr-1 pl-2 text-xs transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/60 motion-reduce:transition-none",
+          "group flex h-8 w-44 shrink-0 items-center gap-1.5 rounded-md pr-1 pl-2 text-xs transition-colors has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand/60 motion-reduce:transition-none",
           isSelected
             ? "bg-selected font-medium text-text"
             : "text-subtle hover:bg-field-hover hover:text-text",
@@ -129,6 +129,7 @@ export function ProjectTab({
               ariaLabel="Project name"
               onCommit={handleRename}
               onClose={handleEndRename}
+              variant="underline"
             />
           </div>
         ) : (

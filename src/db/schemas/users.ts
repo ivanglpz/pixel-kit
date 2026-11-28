@@ -5,7 +5,7 @@ type UserSchema = {
   email: string;
   password: string;
   fullName: string;
-  photoUrl?: string;
+  photoUrl?: string | null;
   passwordUpdatedAt: string;
   createdAt: string;
   updatedAt: string;

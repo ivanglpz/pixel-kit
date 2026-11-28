@@ -1,101 +1,51 @@
-import { DB_CONNECT } from "@/db/mongodb";
-import { UserSchema } from "@/db/schemas/users";
+import { withAuth } from "@/db/middleware/auth";
+import { changePassword } from "@/db/userAccount";
+import { validateNewPassword } from "@/utils/account";
 import { sanitizeInput } from "@/utils/sanitize";
-import bcrypt from "bcrypt";
-import jwt, { JsonWebTokenError } from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-type ResponseData =
-  | {
-      message: string;
-    }
-  | {
-      error: string;
-    }
-  | {
-      token: string;
-      message: string;
-    };
+type ResponseData = { message: string; token: string } | { error: string };
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse<ResponseData>
+async function handler(
+  req: NextApiRequest & { userId: string },
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "PUT") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { oldPassword, newPassword } = sanitizeInput(req.body);
-
-  const token = req.headers.authorization;
-
+  const { oldPassword, newPassword } = sanitizeInput(req.body ?? {});
   if (
-    typeof token !== "string" ||
     typeof oldPassword !== "string" ||
     typeof newPassword !== "string" ||
-    !token ||
-    !oldPassword ||
-    !newPassword
+    oldPassword === ""
   ) {
     return res
       .status(400)
-      .json({ error: "Token, oldPassword, and newPassword are required" });
+      .json({ error: "oldPassword and newPassword are required" });
   }
 
-  if (newPassword.length < 8) {
-    return res
-      .status(400)
-      .json({ error: "Password must be at least 8 characters long" });
+  const passwordError = validateNewPassword(newPassword);
+  if (passwordError !== null) {
+    return res.status(400).json({ error: passwordError });
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as {
-      userId: string;
-      email: string;
-    };
-
-    await DB_CONNECT();
-
-    const user = await UserSchema.findById(decoded.userId);
-    if (!user) {
+    const result = await changePassword(req.userId, oldPassword, newPassword);
+    if (result.kind === "not-found") {
       return res.status(404).json({ error: "User not found" });
     }
-
-    const isPasswordValid = await bcrypt.compare(oldPassword, user.password);
-    if (!isPasswordValid) {
-      return res.status(400).json({ error: "Old password is incorrect" });
+    if (result.kind === "wrong-password") {
+      return res.status(400).json({ error: "Current password is incorrect" });
     }
 
-    const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
-
-    user.password = hashedPassword;
-    user.passwordUpdatedAt = new Date();
-    await user.save();
-
-    const newToken = jwt.sign(
-      {
-        userId: user._id.toString(),
-        email: user.email,
-      },
-      process.env.JWT_SECRET!,
-      { expiresIn: "1h" }
-    );
-
-    return res.status(200).json({
-      message: "Password updated successfully",
-      token: newToken,
-    });
+    return res
+      .status(200)
+      .json({ message: "Password updated successfully", token: result.token });
   } catch (error) {
-    if (error instanceof JsonWebTokenError) {
-      if (error.name === "JsonWebTokenError") {
-        return res.status(401).json({ error: "Invalid token" });
-      }
-      if (error.name === "TokenExpiredError") {
-        return res.status(401).json({ error: "Token has expired" });
-      }
-    }
     console.error("Error while updating password:", error);
     return res.status(500).json({ error: "Internal Server Error" });
   }
 }
+
+export default withAuth(handler);

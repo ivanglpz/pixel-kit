@@ -1,4 +1,4 @@
-import jwt from "jsonwebtoken";
+import jwt, { JsonWebTokenError } from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { DB_CONNECT } from "../mongodb";
 
@@ -33,6 +33,9 @@ export function withAuth<T>(handler: NextHandler<T>) {
 
       return handler(req as NextApiRequest & { userId: string }, res);
     } catch (error) {
+      if (error instanceof JsonWebTokenError) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
       console.error("Middleware error:", error);
       return res.status(500).json({ error: "Internal Server Error" });
     }
