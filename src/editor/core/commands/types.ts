@@ -78,6 +78,24 @@ export interface SetPageCommand {
   readonly pageId: string;
 }
 
+export interface RenamePageCommand {
+  readonly kind: "renamePage";
+  readonly pageId: string;
+  readonly name: string;
+}
+
+export interface SetPageColorCommand {
+  readonly kind: "setPageColor";
+  readonly pageId: string;
+  readonly color: string;
+}
+
+export interface ReorderPageCommand {
+  readonly kind: "reorderPage";
+  readonly pageId: string;
+  readonly index: number;
+}
+
 export type Command =
   | CreateNodeCommand
   | DeleteNodesCommand
@@ -89,7 +107,10 @@ export type Command =
   | DuplicateCommand
   | AddPageCommand
   | DeletePageCommand
-  | SetPageCommand;
+  | SetPageCommand
+  | RenamePageCommand
+  | SetPageColorCommand
+  | ReorderPageCommand;
 
 export type RejectReason =
   | "unknown-page"

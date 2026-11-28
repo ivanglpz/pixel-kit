@@ -3,7 +3,14 @@ import { deleteNodes } from "./commands/delete-nodes";
 import { duplicate } from "./commands/duplicate";
 import { groupInLayout } from "./commands/group-in-layout";
 import { moveBy } from "./commands/move-by";
-import { addPage, deletePage, setPage } from "./commands/pages";
+import {
+  addPage,
+  deletePage,
+  renamePage,
+  reorderPage,
+  setPage,
+  setPageColor,
+} from "./commands/pages";
 import { reorder } from "./commands/reorder";
 import { reparent } from "./commands/reparent";
 import { setProps } from "./commands/set-props";
@@ -35,6 +42,12 @@ function applyCommand(doc: DocumentState, command: Command): CommandResult {
       return deletePage(doc, command);
     case "setPage":
       return setPage(doc, command);
+    case "renamePage":
+      return renamePage(doc, command);
+    case "setPageColor":
+      return setPageColor(doc, command);
+    case "reorderPage":
+      return reorderPage(doc, command);
   }
 }
 
