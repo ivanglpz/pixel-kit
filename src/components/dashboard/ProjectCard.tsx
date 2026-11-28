@@ -53,10 +53,10 @@ export function ProjectCard({
 
   const content = (
     <>
-      <div className="flex aspect-[16/10] items-center justify-center bg-field">
+      <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-field">
         <ProjectPreview
           previewUrl={project.previewUrl}
-          imageClassName="size-full object-contain p-3"
+          imageClassName="absolute inset-0 size-full object-contain p-3"
           iconClassName="size-8"
         />
       </div>
