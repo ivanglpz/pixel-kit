@@ -22,6 +22,7 @@ type ProjectSchema = {
   updatedAt: Date;
   version: number;
   rev: number;
+  lastChangeId: string | null;
   storage: ProjectStorage;
   schemaVersion: number;
   currentPageId: string | null;
@@ -50,6 +51,7 @@ const ProjectSchema = new Schema(
     previewUrl: { type: String, default: "./default_bg.png" },
     version: { type: Number, default: 1 },
     rev: { type: Number, default: 0 },
+    lastChangeId: { type: String, default: null },
     storage: { type: String, enum: ["legacy", "nodes"], default: "legacy" },
     schemaVersion: { type: Number, default: CURRENT_SCHEMA_VERSION },
     currentPageId: { type: String, default: null },

@@ -2,12 +2,27 @@ import { saveProjectChanges, ProjectConflictError } from "@/services/projects";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { markSaved, type DocumentState } from "../core/document";
-import { chunk, diffDocuments, MAX_OPS_PER_REQUEST } from "../core/ops";
+import {
+  chunk,
+  diffDocuments,
+  MAX_OPS_PER_REQUEST,
+  type ProjectChanges,
+} from "../core/ops";
 import type { EditorCore } from "../core/session";
 import { PROJECT_QUERY_KEY, type ProjectDetail } from "./useProject";
 
 const SAVE_CHANGES_SCOPE = "project-changes";
 const SAVE_TOAST_ID = "autosave";
+
+async function computeChangeId(changes: Omit<ProjectChanges, "changeId">) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify(changes)),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
 
 interface SaveChangesVariables {
   readonly projectId: string;
@@ -55,10 +70,14 @@ export function useSaveChanges() {
       const rev = await groups.reduce<Promise<number>>(
         (previous, group) =>
           previous.then(async (baseRev) => {
-            const result = await saveProjectChanges(projectId, {
+            const pending = {
               baseRev,
               currentPageId: doc.currentPageId,
               ops: group,
+            };
+            const result = await saveProjectChanges(projectId, {
+              ...pending,
+              changeId: await computeChangeId(pending),
             });
             setRev(projectId, result.rev);
             return result.rev;
