@@ -1,4 +1,4 @@
-import { MODE } from "@/editor/states/mode";
+export type MODE = "DESIGN_MODE";
 
 export type Role = "admin" | "member" | "owner";
 

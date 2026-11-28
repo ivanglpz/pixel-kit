@@ -12,10 +12,11 @@ import { Input } from "@/editor/components/input";
 import { Loading } from "@/editor/components/loading";
 import { constants } from "@/editor/constants/color";
 import {
-  PROJECT_ID_ATOM,
-  REMOVE_PROJECT_TAB_ATOM,
-} from "@/editor/states/projects";
-import { ADD_TAB_ATOM } from "@/editor/states/tabs";
+  PROJECT_QUERY_KEY,
+  PROJECTS_ORGS_QUERY_KEY,
+} from "@/editor/hooks/useProject";
+import { editorSessions } from "@/editor/bridge/registry";
+import { ADD_TAB_ATOM, REMOVE_TAB_ATOM } from "@/jotai/tabs";
 import { fetchListOrgs } from "@/services/organizations";
 import {
   createProject,
@@ -23,7 +24,7 @@ import {
   fetchListProjects,
 } from "@/services/projects";
 import { getTimeAgoString } from "@/utils/edited";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSetAtom } from "jotai";
 import { BookOpenIcon, LayoutDashboard, Plus, Trash } from "lucide-react";
 import { useRouter } from "next/router";
@@ -34,9 +35,9 @@ import { NextPageWithLayout } from "../_app";
 const App: NextPageWithLayout = () => {
   const [orgId, setOrgId] = useState<string | null>(null);
   const router = useRouter();
-  const setSelected = useSetAtom(PROJECT_ID_ATOM);
+  const queryClient = useQueryClient();
   const setTabs = useSetAtom(ADD_TAB_ATOM);
-  const handleDeleteProject = useSetAtom(REMOVE_PROJECT_TAB_ATOM);
+  const handleDeleteProject = useSetAtom(REMOVE_TAB_ATOM);
   const [deleteDialog, setDeleteDialog] = useState<string | null>(null);
   const mutateOrgs = useMutation({
     mutationKey: ["orgs_user"],
@@ -47,7 +48,7 @@ const App: NextPageWithLayout = () => {
   });
 
   const QueryProjects = useQuery({
-    queryKey: ["projects_orgs", orgId],
+    queryKey: [PROJECTS_ORGS_QUERY_KEY, orgId],
     queryFn: async () => {
       if (!orgId) {
         throw new Error("Org Id is require");
@@ -71,7 +72,6 @@ const App: NextPageWithLayout = () => {
     onSuccess: (data) => {
       QueryProjects.refetch();
       setTabs(data);
-      setSelected(data._id);
       router.push(`/app/project/${data._id}`);
       toast.success("Project created successfully", {
         description: `The project "${data.name}" was added to your organization.`,
@@ -92,6 +92,8 @@ const App: NextPageWithLayout = () => {
     },
     onSuccess: (data) => {
       handleDeleteProject(data);
+      editorSessions.close(data);
+      queryClient.removeQueries({ queryKey: [PROJECT_QUERY_KEY, data] });
       QueryProjects.refetch();
       toast.success("Project deleted successfully");
       setDeleteDialog(null);
@@ -198,7 +200,6 @@ const App: NextPageWithLayout = () => {
                     <button
                       onClick={() => {
                         setTabs(project);
-                        setSelected(project._id);
                         router.push(`/app/project/${project._id}`);
                       }}
                       className="p-0 flex flex-row items-start hover:underline cursor-pointer"
@@ -217,7 +218,6 @@ const App: NextPageWithLayout = () => {
                 <ContextMenuItem
                   onClick={() => {
                     setTabs(project);
-                    setSelected(project._id);
                     router.push(`/app/project/${project._id}`);
                   }}
                 >

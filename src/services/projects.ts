@@ -15,9 +15,13 @@ export const createProject = async (
   return api.post(`/projects/create`, payload).then((e) => e.data?.data);
 };
 
-export const updateProject = async (
-  payload: Pick<IProject, "_id" | "name" | "data">,
-) => {
+export const fetchProjectById = async (id: string): Promise<IProject> => {
+  return api.get(`/projects/byId?id=${id}`).then((e) => e.data?.data);
+};
+
+export type UpdateProjectPayload = Pick<IProject, "_id" | "name" | "isPublic">;
+
+export const updateProject = async (payload: UpdateProjectPayload) => {
   return api.put(`/projects/update`, payload).then((e) => e.data?.data);
 };
 export const deleteProject = async (id: string) => {

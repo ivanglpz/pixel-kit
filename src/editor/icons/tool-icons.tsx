@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/alt-text */
-import { IShapeTool } from "@/editor/states/tool";
+import type { NodeKind } from "../core/types";
 import {
   Circle,
   Frame,
@@ -152,7 +152,7 @@ export const icons = {
   icon: <Smile size={size} className="stroke-black dark:stroke-white" />,
 };
 
-export const iconsWithTools: { [key in IShapeTool]: JSX.Element } = {
+export const iconsWithTools: { [key in NodeKind]: JSX.Element } = {
   FRAME: icons.box,
   // CIRCLE: icons.circle,
   DRAW: icons.peentool,
