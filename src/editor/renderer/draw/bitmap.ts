@@ -54,16 +54,31 @@ function drawBitmap(
   clearShadow(ctx);
 }
 
-function drawEntry(
+interface EntryDrawing {
+  readonly node: ImageRenderNode | IconRenderNode;
+  readonly key: string;
+  readonly entry: ImageEntry | null;
+}
+
+function coverTargetWidth(
   env: DrawEnv,
   node: ImageRenderNode | IconRenderNode,
-  key: string,
-  entry: ImageEntry | null,
-) {
+  source: ImageBitmap,
+): number {
+  const crop = calculateCoverCrop(
+    source.width,
+    source.height,
+    node.width,
+    node.height,
+  );
+  return (node.width * env.deviceScale * source.width) / crop.width;
+}
+
+function drawEntry(env: DrawEnv, { node, key, entry }: EntryDrawing) {
   if (entry === null) return;
   const bitmap =
     entry.kind === "ready"
-      ? env.images.bitmapFor(key, node.width * env.deviceScale)
+      ? env.images.bitmapFor(key, coverTargetWidth(env, node, entry.bitmap))
       : null;
   if (bitmap === null) {
     drawPlaceholder(env, node);
@@ -88,7 +103,7 @@ function drawCovered(
 
   ctx.save();
   if (hasRadius) ctx.clip();
-  drawEntry(env, node, key, entry);
+  drawEntry(env, { node, key, entry });
   ctx.restore();
 
   strokeCurrentPath(env, node);
