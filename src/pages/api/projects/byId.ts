@@ -1,5 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
 import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import { resolveProjectData } from "@/db/projectDocument";
 import { Project } from "@/db/schemas/projects";
 import { IProject } from "@/db/schemas/types";
 import { sanitizeInput } from "@/utils/sanitize";
@@ -11,7 +12,7 @@ type ResponseData =
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -40,7 +41,7 @@ async function handler(
     // Verificar que el usuario sea miembro de la organización
     // Para consulta, permitimos cualquier rol (owner, admin, member)
     const isMember = org.members.some(
-      (m: IOrganizationMember) => m.user.toString() === req.userId
+      (m: IOrganizationMember) => m.user.toString() === req.userId,
     );
 
     if (!isMember) {
@@ -51,7 +52,7 @@ async function handler(
 
     return res.status(200).json({
       message: "Project retrieved successfully",
-      data: project,
+      data: { ...project, data: await resolveProjectData(project) },
     });
   } catch (error) {
     console.error("Error while fetching project:", error);

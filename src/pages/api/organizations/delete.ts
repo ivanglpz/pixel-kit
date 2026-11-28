@@ -1,4 +1,5 @@
 import { withAuth } from "@/db/middleware/auth";
+import { deleteProjectDocuments } from "@/db/projectDocument";
 import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
 import { IOrganization } from "@/db/schemas/types";
@@ -10,7 +11,7 @@ type ResponseData =
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "DELETE") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -36,6 +37,10 @@ async function handler(
     }
 
     // Eliminar todos los proyectos de la organización
+    const projectIds = await Project.find({ organization: org._id }).distinct(
+      "_id",
+    );
+    await deleteProjectDocuments(projectIds);
     await Project.deleteMany({ organization: org._id });
 
     // Eliminar la organización

@@ -1,12 +1,26 @@
 import { withAuth } from "@/db/middleware/auth";
 import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import { Page } from "@/db/schemas/pages";
 import { Project } from "@/db/schemas/projects";
 import { DEFAULT_PAGE_COLOR } from "@/editor/core/factory";
 import { sanitizeInput } from "@/utils/sanitize";
+import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { v4 as uuidv4 } from "uuid";
 
-type ResponseData = { message: string; data: any | null } | { error: string };
+const FIRST_PAGE_NAME = "Page 1";
+
+type ResponseData =
+  | { message: string; data: Record<string, unknown> }
+  | { error: string };
+
+function withoutData(
+  project: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(project).filter(([key]) => key !== "data"),
+  );
+}
 
 async function handler(
   req: NextApiRequest & { userId: string },
@@ -39,30 +53,62 @@ async function handler(
       });
     }
 
-    const newProject = await Project.create({
-      name,
-      organization,
-      createdBy: req.userId,
-      data: JSON.stringify({
-        DESIGN_MODE: {
-          LIST: [
+    const pageId = uuidv4();
+    const createdProject = await mongoose.connection.transaction(
+      async (session) => {
+        const [project] = await Project.create(
+          [
             {
-              id: uuidv4(),
-              name: "Page 1",
-              color: DEFAULT_PAGE_COLOR,
-              isVisible: true,
-              SHAPES: {
-                LIST: [],
-              },
+              name,
+              organization,
+              createdBy: req.userId,
+              data: JSON.stringify({
+                DESIGN_MODE: {
+                  LIST: [
+                    {
+                      id: pageId,
+                      name: FIRST_PAGE_NAME,
+                      color: DEFAULT_PAGE_COLOR,
+                      isVisible: true,
+                      SHAPES: {
+                        LIST: [],
+                      },
+                    },
+                  ],
+                },
+              }),
+              storage: "nodes",
+              currentPageId: pageId,
+              previewUrl: "./default_bg.png",
+              version: 1,
+              mode: "DESIGN_MODE",
+              isPublic: false,
             },
           ],
-        },
-      }),
-      previewUrl: "./default_bg.png",
-      version: 1,
-      mode: "DESIGN_MODE",
-      isPublic: false,
-    });
+          { session },
+        );
+        await Page.create(
+          [
+            {
+              projectId: project._id,
+              pageId,
+              name: FIRST_PAGE_NAME,
+              color: DEFAULT_PAGE_COLOR,
+              isVisible: true,
+              viewport: {
+                scale: { x: 1, y: 1 },
+                position: { x: 0, y: 0 },
+              },
+              rootIds: [],
+              order: 0,
+            },
+          ],
+          { session },
+        );
+        return project.toObject();
+      },
+    );
+    const newProject = withoutData(createdProject);
 
     return res.status(201).json({
       message: "Project created successfully",
