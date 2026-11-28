@@ -4,7 +4,7 @@ import { optimizeImageFile } from "@/utils/opt-img";
 import { ImageIcon, SquareMenu, Trash, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { useActiveProjectId } from "../../bridge/useActiveProjectId";
+import { useRouteProjectId } from "../../hooks/useRouteProjectId";
 import { Button } from "../../components/button";
 import { Dialog } from "../../components/dialog";
 import { Loading } from "../../components/loading";
@@ -35,7 +35,7 @@ export function ImagePickerDialog({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedPhotos, setSelectedPhotos] = useState<ProjectPhoto[]>([]);
 
-  const projectId = useActiveProjectId();
+  const projectId = useRouteProjectId();
   const { data: photos } = usePhotos(projectId);
   const uploadPhoto = useUploadPhoto(projectId);
   const deletePhotos = useDeletePhotos(projectId);

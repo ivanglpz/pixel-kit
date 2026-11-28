@@ -1,8 +1,8 @@
 import dynamic from "next/dynamic";
-import { useRouter } from "next/router";
 import { ActiveCoreProvider } from "./bridge/ActiveCoreProvider";
 import useBrowser from "./hooks/useBrowser";
 import { useProjectSession } from "./hooks/useProjectSession";
+import { useRouteProjectId } from "./hooks/useRouteProjectId";
 import useStopZoom from "./hooks/useStopZoom";
 import { NativeStage } from "./canvas/NativeStage";
 import { Button } from "./components/button";
@@ -34,13 +34,10 @@ export const PixelKitPublicApp = dynamic(Promise.resolve(PixelKitPublic), {
 });
 
 const PixelEditor = () => {
-  const router = useRouter();
-
   useStopZoom();
   useBrowser();
 
-  const projectId =
-    typeof router.query.id === "string" ? router.query.id : null;
+  const projectId = useRouteProjectId();
   const project = useProjectSession(projectId);
 
   if (project.isError) {
@@ -63,6 +60,7 @@ const PixelEditor = () => {
       className="bg-bg h-full w-full overflow-hidden flex flex-col"
     >
       <ActiveCoreProvider
+        projectId={projectId}
         fallback={
           <div className="flex w-full h-full items-center justify-center">
             <Loading />
