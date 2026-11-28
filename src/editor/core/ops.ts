@@ -56,6 +56,7 @@ function hasSamePageRow(
     saved.name === page.name &&
     saved.color === page.color &&
     saved.isVisible === page.isVisible &&
+    saved.viewport === page.viewport &&
     hasSameIds(saved.rootIds, page.rootIds)
   );
 }

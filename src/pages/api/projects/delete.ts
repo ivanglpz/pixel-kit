@@ -5,6 +5,7 @@ import { PhotoSchema } from "@/db/schemas/photos";
 import { Project } from "@/db/schemas/projects";
 import { sanitizeInput } from "@/utils/sanitize";
 import { v2 as cloudinary } from "cloudinary";
+import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 cloudinary.config({
@@ -78,8 +79,12 @@ async function handler(
     await deleteProjectPhotos(id);
 
     // 2. Delete pages and nodes, then the project
-    await deleteProjectDocuments([project._id]);
-    const deletedProject = await Project.findByIdAndDelete(id);
+    const deletedProject = await mongoose.connection.transaction(
+      async (session) => {
+        await deleteProjectDocuments([project._id], session);
+        return Project.findByIdAndDelete(id, { session });
+      },
+    );
 
     return res.status(200).json({
       message: "Project deleted successfully",

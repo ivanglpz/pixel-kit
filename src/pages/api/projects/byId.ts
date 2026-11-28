@@ -26,7 +26,7 @@ async function handler(
 
   try {
     // Buscar el proyecto
-    const project = await Project.findById(id).lean<IProject>();
+    const project = await Project.findById(id).select("-data").lean<IProject>();
 
     if (!project) {
       return res.status(404).json({ error: "Project not found" });

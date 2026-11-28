@@ -51,11 +51,17 @@ export type ApplyResult =
 function keepParsed<Row>(
   raws: readonly unknown[],
   parse: (raw: unknown) => Row | null,
+  label: string,
 ): readonly Row[] {
-  return raws.flatMap((raw) => {
+  const rows = raws.flatMap((raw) => {
     const row = parse(raw);
     return row === null ? [] : [row];
   });
+  const droppedCount = raws.length - rows.length;
+  if (droppedCount > 0) {
+    console.warn(`Dropped ${droppedCount} unreadable ${label} rows`);
+  }
+  return rows;
 }
 
 interface ResolvedDocument {
@@ -89,10 +95,17 @@ async function readNodesProjectData(
     Node.find({ projectId: project._id }).lean(),
   ]);
   const rows = {
-    pages: keepParsed(rawPages, parsePageRow),
-    nodes: keepParsed(rawNodes, parseNodeRow),
+    pages: keepParsed(rawPages, parsePageRow, "page"),
+    nodes: keepParsed(rawNodes, parseNodeRow, "node"),
   };
   return rowsToDocument(rows, project.currentPageId ?? null).data;
+}
+
+async function readLegacyData(projectId: unknown): Promise<string> {
+  const source = await Project.findById(projectId)
+    .select("data")
+    .lean<{ data?: string }>();
+  return source?.data ?? "";
 }
 
 export async function withResolvedData<
@@ -101,7 +114,7 @@ export async function withResolvedData<
   const data =
     project.storage === "nodes"
       ? await readNodesProjectData(project)
-      : (project.data ?? "");
+      : (project.data ?? (await readLegacyData(project._id)));
   return { ...project, data, rev: project.rev ?? 0 };
 }
 
@@ -159,10 +172,7 @@ function pageReplace(projectId: unknown, page: PageRow): AnyBulkWriteOperation {
 function nodeReplace(projectId: unknown, node: NodeRow): AnyBulkWriteOperation {
   return {
     replaceOne: {
-      filter: {
-        ...pageFilter(projectId, node.pageId),
-        nodeId: node.nodeId,
-      },
+      filter: { projectId, nodeId: node.nodeId },
       replacement: { projectId, ...node },
       upsert: true,
     },
@@ -352,9 +362,8 @@ export async function applyProjectChanges(
 
 export async function deleteProjectDocuments(
   projectIds: readonly unknown[],
+  session: ClientSession,
 ): Promise<void> {
-  await Promise.all([
-    Page.deleteMany({ projectId: { $in: projectIds } }),
-    Node.deleteMany({ projectId: { $in: projectIds } }),
-  ]);
+  await Page.deleteMany({ projectId: { $in: projectIds } }, { session });
+  await Node.deleteMany({ projectId: { $in: projectIds } }, { session });
 }
