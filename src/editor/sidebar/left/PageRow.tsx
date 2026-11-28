@@ -11,7 +11,7 @@ import { File, GripVertical, Pencil, Trash } from "lucide-react";
 import { selectCurrentPageId, selectPageById } from "../../bridge/selectors";
 import { useCoreSelector } from "../../bridge/useCoreSelector";
 import { useDispatch } from "../../bridge/useDispatch";
-import { InlineNameInput } from "./InlineNameInput";
+import { InlineRenameInput } from "../../components/InlineRenameInput";
 
 interface PageRowProps {
   pageId: string;
@@ -95,7 +95,7 @@ export function PageRow({
             {isRenaming ? (
               <>
                 <File size={14} className="shrink-0 text-subtle" />
-                <InlineNameInput
+                <InlineRenameInput
                   label={page.name}
                   ariaLabel="Page name"
                   onCommit={handleRename}
