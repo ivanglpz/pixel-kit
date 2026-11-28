@@ -14,6 +14,13 @@ import {
   type VisibleIds,
 } from "./render-index";
 import { createShadowCache, type ShadowCache } from "./shadow-cache";
+import {
+  contextOf,
+  createSurface,
+  surfaceToBlob,
+  type Surface,
+  type SurfaceContext,
+} from "./surface";
 import type { TextLine } from "./text-layout";
 import { createTileStore, type Tile } from "./tile-store";
 import {
@@ -118,9 +125,10 @@ function changedBounds(
 }
 
 export function createCanvasRenderer(
-  content: OffscreenCanvas,
-  overlay: OffscreenCanvas,
+  content: Surface,
+  overlay: Surface,
   size: RendererSize,
+  onFault: () => void,
 ): CanvasRenderer {
   // Único punto mutable del renderer: la escena espejo, el viewport y el frame pendiente.
   const cell: RendererCell = {
@@ -166,7 +174,7 @@ export function createCanvasRenderer(
   };
 
   const createEnv = (
-    context: OffscreenCanvasRenderingContext2D,
+    context: SurfaceContext,
     base: Matrix,
     visible: VisibleIds | null,
     shadowCache: ShadowCache | null,
@@ -193,8 +201,8 @@ export function createCanvasRenderer(
 
   const rasterizeTile = (coord: TileCoord) => {
     const canvas =
-      tiles.get(coord)?.canvas ?? new OffscreenCanvas(TILE_SIZE, TILE_SIZE);
-    const context = canvas.getContext("2d");
+      tiles.get(coord)?.canvas ?? createSurface(TILE_SIZE, TILE_SIZE);
+    const context = contextOf(canvas);
     if (context === null) return;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.globalAlpha = 1;
@@ -210,7 +218,7 @@ export function createCanvasRenderer(
     tiles.put(coord, canvas);
   };
 
-  const drawTile = (context: OffscreenCanvasRenderingContext2D, tile: Tile) => {
+  const drawTile = (context: SurfaceContext, tile: Tile) => {
     const rect = tileDeviceRect(tile.coord, cell.viewport, cell.size.dpr);
     const isOutside =
       rect.x >= content.width ||
@@ -222,7 +230,7 @@ export function createCanvasRenderer(
   };
 
   const compose = (
-    context: OffscreenCanvasRenderingContext2D,
+    context: SurfaceContext,
     wanted: readonly TileCoord[],
     tier: number,
     hasGaps: boolean,
@@ -251,7 +259,7 @@ export function createCanvasRenderer(
   const drawFrame = () => {
     cell.isFrameScheduled = false;
     const deadline = performance.now() + FRAME_BUDGET_MS;
-    const context = content.getContext("2d");
+    const context = contextOf(content);
     if (context === null) return;
 
     const tier = tierFor(cell.viewport.scale.x * cell.size.dpr);
@@ -268,17 +276,25 @@ export function createCanvasRenderer(
     shadows.endFrame();
     tiles.evict(Math.max(MAX_TILES, Math.ceil(wanted.length * EVICT_MARGIN)));
 
-    const overlayContext = overlay.getContext("2d");
+    const overlayContext = contextOf(overlay);
     if (overlayContext !== null) {
       overlayContext.clearRect(0, 0, overlay.width, overlay.height);
     }
     if (remaining.length > 0) scheduleFrame();
   };
 
+  const runFrame = () => {
+    try {
+      drawFrame();
+    } catch {
+      onFault();
+    }
+  };
+
   const scheduleFrame = () => {
     if (cell.isFrameScheduled) return;
     cell.isFrameScheduled = true;
-    cell.frameHandle = requestFrame(drawFrame);
+    cell.frameHandle = requestFrame(runFrame);
   };
 
   resizeCanvases();
@@ -331,11 +347,11 @@ export function createCanvasRenderer(
     if (bounds === null) throw new Error("There is nothing to export");
 
     const ratio = request.pixelRatio;
-    const canvas = new OffscreenCanvas(
+    const canvas = createSurface(
       Math.max(1, Math.ceil((bounds.right - bounds.left) * ratio)),
       Math.max(1, Math.ceil((bounds.bottom - bounds.top) * ratio)),
     );
-    const context = canvas.getContext("2d");
+    const context = contextOf(canvas);
     if (context === null) throw new Error("The export canvas is unavailable");
     drawScene(
       createEnv(
@@ -346,7 +362,7 @@ export function createCanvasRenderer(
       ),
       roots,
     );
-    return canvas.convertToBlob({ type: "image/png" });
+    return surfaceToBlob(canvas);
   };
 
   const dispose = () => {

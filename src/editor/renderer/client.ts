@@ -8,6 +8,12 @@ import type {
   RendererSize,
   ToWorkerMessage,
 } from "./protocol";
+import {
+  canRenderInWorker,
+  createInlineTransport,
+  createWorkerTransport,
+  type RendererTransport,
+} from "./transport";
 
 export interface RendererClient extends Renderer {
   readonly resize: (size: RendererSize) => void;
@@ -41,10 +47,6 @@ export function createRendererClient(
   size: RendererSize,
   onCrash: () => void,
 ): RendererClient {
-  const worker = new Worker(new URL("./worker.ts", import.meta.url), {
-    type: "module",
-  });
-
   // Único punto mutable del cliente: el viewport pendiente y los pedidos en vuelo.
   const cell: ClientCell = {
     isDisposed: false,
@@ -59,11 +61,14 @@ export function createRendererClient(
 
   const post = (message: ToWorkerMessage, transfer: Transferable[] = []) => {
     if (cell.isDisposed) return;
-    worker.postMessage(message, transfer);
+    transport.post(message, transfer);
   };
 
-  const handleMessage = (event: MessageEvent<FromWorkerMessage>) => {
-    const message = event.data;
+  const handleMessage = (message: FromWorkerMessage) => {
+    if (message.kind === "fault") {
+      handleCrash();
+      return;
+    }
     if (message.kind !== "export-done") return;
     const pending = cell.pendingExports[message.requestId] ?? null;
     if (pending === null) return;
@@ -91,25 +96,14 @@ export function createRendererClient(
     cell.isDisposed = true;
     cancelAnimationFrame(cell.frameHandle);
     rejectPendingExports("The renderer stopped unexpectedly");
-    worker.terminate();
+    transport.close();
     onCrash();
   };
 
-  worker.addEventListener("message", handleMessage);
-  worker.addEventListener("error", handleCrash);
-  worker.addEventListener("messageerror", handleCrash);
-
-  const offscreenContent = content.transferControlToOffscreen();
-  const offscreenOverlay = overlay.transferControlToOffscreen();
-  post(
-    {
-      kind: "init",
-      content: offscreenContent,
-      overlay: offscreenOverlay,
-      size,
-    },
-    [offscreenContent, offscreenOverlay],
-  );
+  const transport: RendererTransport = canRenderInWorker(content)
+    ? createWorkerTransport(handleMessage, handleCrash)
+    : createInlineTransport(handleMessage);
+  transport.start(content, overlay, size);
 
   const requestIcon = (source: string, width: number, height: number) => {
     if (cell.requestedIcons.includes(source)) return;
@@ -197,7 +191,7 @@ export function createRendererClient(
     cell.isDisposed = true;
     cancelAnimationFrame(cell.frameHandle);
     rejectPendingExports("The renderer was disposed");
-    worker.terminate();
+    transport.close();
   };
 
   return {

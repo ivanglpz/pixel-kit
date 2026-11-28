@@ -1,10 +1,4 @@
-import {
-  useContext,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type RefObject,
-} from "react";
+import { useContext, useEffect, useState, type RefObject } from "react";
 import { CoreContext } from "../bridge/CoreContext";
 import { getCurrentPage } from "../core/document";
 import { applyWheel, panViewport, toPixelDelta } from "../core/viewport";
@@ -13,7 +7,7 @@ import { connectCore } from "../renderer/connect-core";
 import type { RendererSize } from "../renderer/protocol";
 import { watchPixelRatio } from "./pixel-ratio";
 
-export type NativeRendererStatus = "ready" | "unsupported" | "failed";
+export type NativeRendererStatus = "ready" | "failed";
 
 interface DragCell {
   pointerId: number | null;
@@ -57,21 +51,7 @@ function registerCrash(health: RendererHealth, now: number): RendererHealth {
   };
 }
 
-function subscribeToNothing(): () => void {
-  return () => undefined;
-}
-
-function canRenderInWorker(): boolean {
-  return (
-    typeof HTMLCanvasElement.prototype.transferControlToOffscreen === "function"
-  );
-}
-
-function resolveStatus(
-  isSupported: boolean,
-  health: RendererHealth,
-): NativeRendererStatus {
-  if (!isSupported) return "unsupported";
+function resolveStatus(health: RendererHealth): NativeRendererStatus {
   if (health.crashTimes.length >= MAX_CRASHES) return "failed";
   return "ready";
 }
@@ -84,13 +64,7 @@ export function useNativeRenderer(
 
   const [health, setHealth] = useState(INITIAL_HEALTH);
 
-  const isSupported = useSyncExternalStore(
-    subscribeToNothing,
-    canRenderInWorker,
-    () => true,
-  );
-
-  const status = resolveStatus(isSupported, health);
+  const status = resolveStatus(health);
 
   const retry = () =>
     setHealth((previous) => ({

@@ -1,9 +1,10 @@
 import type { RenderNode } from "../core/scene";
+import type { Surface } from "./surface";
 
 export interface ShadowSprite {
   readonly node: RenderNode;
   readonly scale: number;
-  readonly canvas: OffscreenCanvas;
+  readonly canvas: Surface;
   readonly lastUsed: number;
 }
 
@@ -12,7 +13,7 @@ export interface ShadowCache {
   readonly put: (
     node: RenderNode,
     scale: number,
-    canvas: OffscreenCanvas,
+    canvas: Surface,
   ) => ShadowSprite;
   readonly touch: (nodeIds: readonly string[]) => void;
   readonly endFrame: () => void;
@@ -41,7 +42,7 @@ export function createShadowCache(): ShadowCache {
     return sprite.node === node && sprite.scale === scale ? sprite : null;
   };
 
-  const put = (node: RenderNode, scale: number, canvas: OffscreenCanvas) => {
+  const put = (node: RenderNode, scale: number, canvas: Surface) => {
     const sprite: ShadowSprite = {
       node,
       scale,

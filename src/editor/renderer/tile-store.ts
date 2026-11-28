@@ -1,16 +1,17 @@
 import { intersectsBounds, type Bounds } from "./bounds";
+import type { Surface } from "./surface";
 import { tileKey, tileWorldBounds, type TileCoord } from "./tiles";
 
 export interface Tile {
   readonly coord: TileCoord;
-  readonly canvas: OffscreenCanvas;
+  readonly canvas: Surface;
   readonly isStale: boolean;
   readonly lastUsed: number;
 }
 
 export interface TileStore {
   readonly get: (coord: TileCoord) => Tile | null;
-  readonly put: (coord: TileCoord, canvas: OffscreenCanvas) => void;
+  readonly put: (coord: TileCoord, canvas: Surface) => void;
   readonly touch: (coords: readonly TileCoord[]) => void;
   readonly all: () => readonly Tile[];
   readonly invalidate: (boundsList: readonly Bounds[]) => void;
@@ -38,7 +39,7 @@ export function createTileStore(): TileStore {
     return Object.hasOwn(cell.tiles, key) ? cell.tiles[key] : null;
   };
 
-  const put = (coord: TileCoord, canvas: OffscreenCanvas) => {
+  const put = (coord: TileCoord, canvas: Surface) => {
     cell.tiles = {
       ...cell.tiles,
       [tileKey(coord)]: { coord, canvas, isStale: false, lastUsed: tick() },
