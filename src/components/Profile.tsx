@@ -10,7 +10,6 @@ import { Dialog } from "@/editor/components/dialog";
 
 import { PROJECTS_ATOM } from "@/editor/states/projects";
 import { userAtom } from "@/jotai/user";
-import { css } from "@stylespixelkit/css";
 import { useAtom, useSetAtom } from "jotai";
 import Cookies from "js-cookie";
 import { LogOut, Settings, Twitter } from "lucide-react";
@@ -42,13 +41,7 @@ export const Profile = () => {
         <Dialog.Area>
           <section className=" flex flex-col w-full h-full max-w-[800px] max-h-[620px] bg-neutral-100 dark:bg-neutral-800 p-4 rounded-lg border-1 overflow-hidden">
             <Dialog.Header>
-              <p
-                className={css({
-                  fontWeight: "bold",
-                })}
-              >
-                Settings
-              </p>
+              <p className="font-bold">Settings</p>
               <Dialog.Close
                 onClose={() => {
                   setDialogSettings(false);

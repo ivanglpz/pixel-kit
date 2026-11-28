@@ -7,7 +7,6 @@ import { NextPage } from "next";
 import { ThemeProvider } from "next-themes";
 import type { AppProps } from "next/app";
 import { Toaster } from "sonner";
-import { css } from "../../styled-system/css";
 
 // If loading a variable font, you don't need to specify the font weight
 export type LayoutKey = keyof typeof Layout;
@@ -32,13 +31,7 @@ const App = ({ Component, pageProps }: AppPropsWithLayout) => {
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
             <Analytics />
 
-            <Toaster
-              richColors
-              expand={true}
-              className={css({
-                zIndex: 99999999999999,
-              })}
-            />
+            <Toaster richColors expand={true} className="z-[99999999999999]" />
             <LayoutProvider>
               <Component {...pageProps} />
             </LayoutProvider>

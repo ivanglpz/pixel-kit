@@ -1,4 +1,3 @@
-import { css } from "@stylespixelkit/css";
 import { useAtomValue } from "jotai";
 import { Blend, Square, SquareDashed } from "lucide-react";
 import { Input } from "../components/input";
@@ -21,13 +20,7 @@ export const Drawing = () => {
   if (!["DRAW", "LINE"].includes(user_tool)) return null;
 
   return (
-    <div
-      className={`${css({
-        display: "flex",
-        flexDirection: "column",
-        gap: "lg",
-      })} `}
-    >
+    <div className="flex flex-col gap-3">
       <SectionHeader title="Stroke"></SectionHeader>
 
       <section className={commonStyles.container}>
@@ -40,14 +33,7 @@ export const Drawing = () => {
           <Input.Container>
             <Input.Grid>
               <Input.IconContainer>
-                <p
-                  className={css({
-                    fontWeight: 600,
-                    fontSize: "x-small",
-                  })}
-                >
-                  W
-                </p>
+                <p className="font-semibold text-[length:x-small]">W</p>
               </Input.IconContainer>
               <Input.withPause>
                 <Input.withChange
@@ -64,13 +50,7 @@ export const Drawing = () => {
               </Input.withPause>
             </Input.Grid>
           </Input.Container>
-          <div
-            className={css({
-              alignItems: "flex-end",
-              display: "grid",
-              gridTemplateColumns: "3",
-            })}
-          >
+          <div className="items-end grid grid-cols-3">
             <ShapeAtomButtonStroke
               values={["round", "round"]}
               shape={shape}
@@ -112,25 +92,11 @@ export const Drawing = () => {
 
       <section className={commonStyles.container}>
         <ShapeInputColor shape={shape} type="shadowColor" />
-        <div
-          className={css({
-            display: "grid",
-            flexDirection: "column",
-            gap: "md",
-            gridTemplateColumns: "2",
-          })}
-        >
+        <div className="grid flex-col gap-1.5 grid-cols-2">
           <Input.Container>
             <Input.Grid>
               <Input.IconContainer>
-                <p
-                  className={css({
-                    fontWeight: 600,
-                    fontSize: "x-small",
-                  })}
-                >
-                  X
-                </p>
+                <p className="font-semibold text-[length:x-small]">X</p>
               </Input.IconContainer>
               <Input.withPause>
                 <Input.withChange
@@ -146,14 +112,7 @@ export const Drawing = () => {
           <Input.Container>
             <Input.Grid>
               <Input.IconContainer>
-                <p
-                  className={css({
-                    fontWeight: 600,
-                    fontSize: "x-small",
-                  })}
-                >
-                  Y
-                </p>
+                <p className="font-semibold text-[length:x-small]">Y</p>
               </Input.IconContainer>
               <Input.withPause key={"test"}>
                 <Input.withChange
