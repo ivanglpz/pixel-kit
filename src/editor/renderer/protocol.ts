@@ -1,4 +1,4 @@
-import type { OverlayScene } from "../core/interaction/overlay";
+import type { OverlayScene } from "../core/interaction/overlay-scene";
 import type { SceneDiff } from "../core/scene";
 import type { Viewport } from "../core/types";
 import type { Surface } from "./surface";

@@ -1,11 +1,16 @@
 import type { Matrix } from "../../core/matrix";
 import { multiplyMatrix } from "../../core/matrix";
+import {
+  HANDLE_SIZE_PIXELS,
+  handleAnchors,
+} from "../../core/interaction/transform-handles";
 import type {
   OverlayBox,
   OverlayBoxStyle,
   OverlayScene,
   OverlayStroke,
-} from "../../core/interaction/overlay";
+  OverlayTransformer,
+} from "../../core/interaction/overlay-scene";
 import type { Point, Viewport } from "../../core/types";
 import type { SurfaceContext } from "../surface";
 
@@ -117,6 +122,89 @@ function drawStrokePath(
   ctx.stroke();
 }
 
+function paintHandle(
+  ctx: SurfaceContext,
+  center: Point,
+  axisX: Point,
+  axisY: Point,
+  isRound: boolean,
+  dpr: number,
+) {
+  const half = (HANDLE_SIZE_PIXELS / 2) * dpr;
+  ctx.beginPath();
+  if (isRound) {
+    ctx.arc(center.x, center.y, half, 0, Math.PI * 2);
+  } else {
+    traceCorners(ctx, [
+      {
+        x: center.x - (axisX.x + axisY.x) * half,
+        y: center.y - (axisX.y + axisY.y) * half,
+      },
+      {
+        x: center.x + (axisX.x - axisY.x) * half,
+        y: center.y + (axisX.y - axisY.y) * half,
+      },
+      {
+        x: center.x + (axisX.x + axisY.x) * half,
+        y: center.y + (axisX.y + axisY.y) * half,
+      },
+      {
+        x: center.x - (axisX.x - axisY.x) * half,
+        y: center.y - (axisX.y - axisY.y) * half,
+      },
+    ]);
+  }
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.strokeStyle = PRIMARY;
+  ctx.lineWidth = LINE_WIDTH * dpr;
+  ctx.setLineDash([]);
+  ctx.stroke();
+}
+
+function drawTransformer(
+  ctx: SurfaceContext,
+  transformer: OverlayTransformer,
+  view: Matrix,
+  scale: number,
+  dpr: number,
+) {
+  const matrix = multiplyMatrix(view, transformer.world);
+  const { width, height } = transformer;
+  drawBox(
+    ctx,
+    { style: "selection", world: transformer.world, width, height },
+    view,
+    dpr,
+  );
+  const [a, b, c, d] = matrix;
+  const axisX = { x: a / Math.hypot(a, b), y: b / Math.hypot(a, b) };
+  const axisY = { x: c / Math.hypot(c, d), y: d / Math.hypot(c, d) };
+  const anchors = handleAnchors(width, height, transformer.canRotate, scale);
+  const rotate = anchors.find((anchor) => anchor.handle === "rotate");
+  if (rotate !== undefined) {
+    const from = applyMatrix(matrix, { x: width / 2, y: 0 });
+    const to = applyMatrix(matrix, rotate);
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.strokeStyle = PRIMARY;
+    ctx.lineWidth = LINE_WIDTH * dpr;
+    ctx.setLineDash([]);
+    ctx.stroke();
+  }
+  anchors.forEach((anchor) =>
+    paintHandle(
+      ctx,
+      applyMatrix(matrix, anchor),
+      axisX,
+      axisY,
+      anchor.handle === "rotate",
+      dpr,
+    ),
+  );
+}
+
 export function drawOverlay(
   ctx: SurfaceContext,
   overlay: OverlayScene,
@@ -128,6 +216,9 @@ export function drawOverlay(
   ctx.globalAlpha = 1;
   if (overlay.stroke !== null) drawStrokePath(ctx, overlay.stroke, view);
   overlay.boxes.forEach((box) => drawBox(ctx, box, view, dpr));
+  if (overlay.transformer !== null) {
+    drawTransformer(ctx, overlay.transformer, view, viewport.scale.x, dpr);
+  }
   if (overlay.marquee === null) return;
   const { x, y, width, height } = overlay.marquee;
   const from = applyMatrix(view, { x, y });
