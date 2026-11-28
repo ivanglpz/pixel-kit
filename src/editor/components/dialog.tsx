@@ -36,12 +36,12 @@ export const ProviderSSR = ({ children, onClose, visible }: DialogProps) => {
   if (!visible) return null;
   return Container
     ? createPortal(
-        <main
+        <div
           className="absolute top-0 z-9999 w-full h-full bg-black/50 flex items-center justify-center"
           onClick={onClose}
         >
           {enhancedChildren}
-        </main>,
+        </div>,
         Container,
       )
     : null;

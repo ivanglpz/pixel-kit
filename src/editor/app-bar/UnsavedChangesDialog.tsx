@@ -8,6 +8,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
 
 interface UnsavedChangesDialogProps {
   readonly open: boolean;
@@ -29,16 +30,19 @@ export function UnsavedChangesDialog({
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Unsaved changes</AlertDialogTitle>
+          <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
           <AlertDialogDescription>
-            Your changes couldn&apos;t be saved. If you continue, they will be
+            Some changes couldn&apos;t be saved. If you continue, they will be
             lost.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep editing</AlertDialogCancel>
-          <AlertDialogAction onClick={onDiscard}>
-            Discard changes
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onDiscard}
+            className={buttonVariants({ variant: "destructive" })}
+          >
+            Discard
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

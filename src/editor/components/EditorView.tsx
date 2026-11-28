@@ -8,7 +8,7 @@ import { useProjectSession } from "../hooks/useProjectSession";
 import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import useStopZoom from "../hooks/useStopZoom";
 import { RightSidebar } from "../sidebar/right/RightSidebar";
-import { SidebarLeft } from "../sidebar/sidebar.left";
+import { LeftSidebar } from "../sidebar/left/LeftSidebar";
 import { Toolbar } from "../toolbar/Toolbar";
 import { Autosave } from "./Autosave";
 import { ThumbnailSync } from "./ThumbnailSync";
@@ -56,7 +56,7 @@ export function EditorView() {
         <ThumbnailSync key={projectId} />
         <TooltipProvider>
           <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
-            <SidebarLeft />
+            <LeftSidebar />
             <Toolbar />
             <main className="relative min-w-0 overflow-hidden">
               <NativeStage isPanDraggable={false} />

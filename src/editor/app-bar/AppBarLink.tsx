@@ -1,0 +1,35 @@
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+interface AppBarLinkProps {
+  readonly href: string;
+  readonly label: string;
+  readonly children: ReactNode;
+}
+
+export function AppBarLink({ href, label, children }: AppBarLinkProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Link
+          href={href}
+          aria-label={label}
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "icon-sm" }),
+            "shrink-0 text-subtle hover:bg-field-hover hover:text-text focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-brand/60 dark:hover:bg-field-hover [&_svg:not([class*='size-'])]:size-4",
+          )}
+        >
+          {children}
+        </Link>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}

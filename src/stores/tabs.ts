@@ -3,7 +3,8 @@ import { isRecord } from "@/editor/core/schema";
 
 const TABS_STORAGE_KEY = "tabs_app";
 
-export interface TabsProps extends Pick<IProject, "_id" | "isPublic" | "mode"> {
+export interface ProjectTab
+  extends Pick<IProject, "_id" | "isPublic" | "mode"> {
   readonly userId: string;
 }
 
@@ -11,13 +12,13 @@ type Listener = () => void;
 
 interface TabsCell {
   raw: string | null;
-  tabs: readonly TabsProps[];
+  tabs: readonly ProjectTab[];
   listeners: readonly Listener[];
 }
 
-const NO_TABS: readonly TabsProps[] = [];
+const NO_TABS: readonly ProjectTab[] = [];
 
-function parseTab(value: unknown): TabsProps | null {
+function parseTab(value: unknown): ProjectTab | null {
   if (
     !isRecord(value) ||
     typeof value._id !== "string" ||
@@ -34,7 +35,7 @@ function parseTab(value: unknown): TabsProps | null {
   };
 }
 
-function parseTabs(raw: string | null): readonly TabsProps[] {
+function parseTabs(raw: string | null): readonly ProjectTab[] {
   if (raw === null) return NO_TABS;
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -56,7 +57,7 @@ function readStorage(): string | null {
   }
 }
 
-function toTab(project: IProject, userId: string): TabsProps {
+function toTab(project: IProject, userId: string): ProjectTab {
   return {
     _id: project._id,
     isPublic: project.isPublic === true,
@@ -72,7 +73,7 @@ function notify() {
   cell.listeners.forEach((listener) => listener());
 }
 
-function getSnapshot(): readonly TabsProps[] {
+function getSnapshot(): readonly ProjectTab[] {
   const raw = readStorage();
   if (raw === cell.raw) return cell.tabs;
   cell.raw = raw;
@@ -80,11 +81,11 @@ function getSnapshot(): readonly TabsProps[] {
   return cell.tabs;
 }
 
-function getServerSnapshot(): readonly TabsProps[] {
+function getServerSnapshot(): readonly ProjectTab[] {
   return NO_TABS;
 }
 
-function write(tabs: readonly TabsProps[]) {
+function write(tabs: readonly ProjectTab[]) {
   try {
     window.localStorage.setItem(TABS_STORAGE_KEY, JSON.stringify(tabs));
   } catch (error) {
