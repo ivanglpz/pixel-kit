@@ -9,14 +9,13 @@
     "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "incremental": true,
     "paths": {
-      "@/*": ["./src/*"],
-      "@stylespixelkit/*": ["./styled-system/*"]
+      "@/*": ["./src/*"]
     },
     "plugins": [
       {
@@ -29,8 +28,8 @@
     "**/*.tsx",
     "global.d.ts",
     "next-env.d.ts",
-    "styled-system",
-    ".next/types/**/*.ts"
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

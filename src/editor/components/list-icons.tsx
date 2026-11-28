@@ -1,10 +1,9 @@
-import { css } from "@stylespixelkit/css";
 import * as AllIcons from "lucide-static";
 import { useState } from "react";
 import { Input } from "./input";
 
 const iconObjects: { [key: string]: string }[] = Object.entries(AllIcons).map(
-  ([name, svg]) => ({ name, svg })
+  ([name, svg]) => ({ name, svg }),
 );
 
 type ListIconsProps = {
@@ -13,20 +12,8 @@ type ListIconsProps = {
 export const ListIcons = ({ onCreate }: ListIconsProps) => {
   const [query, setQuery] = useState("");
   return (
-    <section
-      className={css({
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-        gap: "lg",
-      })}
-    >
-      <div
-        className={css({
-          display: "flex",
-          flexDirection: "column",
-        })}
-      >
+    <section className="flex flex-col overflow-hidden gap-3">
+      <div className="flex flex-col">
         <Input.withPause>
           <Input.Text
             value={query}
@@ -35,30 +22,13 @@ export const ListIcons = ({ onCreate }: ListIconsProps) => {
           />
         </Input.withPause>
       </div>
-      <div
-        className={css({
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(40px, 1fr))",
-          gap: "lg",
-          gridAutoRows: "40px",
-          overflowY: "scroll",
-          width: "100%",
-        })}
-      >
+      <div className="grid grid-cols-[repeat(auto-fill,_minmax(40px,_1fr))] gap-3 auto-rows-[40px] overflow-y-scroll w-full">
         {iconObjects
           .filter((e) => e.name.toLowerCase().includes(query.toLowerCase()))
           ?.map((e) => (
             <button
               key={`icon-${e.name}`}
-              className={css({
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                borderRadius: "lg",
-                _hover: {
-                  backgroundColor: "gray.600",
-                },
-              })}
+              className="flex justify-center items-center rounded-[8px] hover:bg-gray-600"
               onClick={() => {
                 const parser = new DOMParser();
                 const svgDOM = parser

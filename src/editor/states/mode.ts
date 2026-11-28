@@ -1,6 +1,6 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 import { icons } from "@/editor/icons/tool-icons";
 import { atom } from "jotai";
+import type { JSX } from "react";
 import { IStageEvents } from "../states/event";
 import { PROJECT_ATOM } from "../states/projects";
 import { IKeyTool } from "../states/tool";

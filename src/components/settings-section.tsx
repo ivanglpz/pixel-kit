@@ -1,17 +1,9 @@
-import { css } from "@stylespixelkit/css";
 import { User } from "lucide-react";
 import { AccountSettings } from "./settings-account";
 
 export const SettingsSection = () => {
   return (
-    <section
-      className={css({
-        gap: "xlg",
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-      })}
-    >
+    <section className="gap-4.5 flex flex-col h-full">
       <div className="grid grid-cols-[220px_1fr] h-full overflow-hidden">
         <aside className="h-full w-full border-r flex flex-col items-start p-2">
           <p className="text-xs opacity-75">User settings</p>

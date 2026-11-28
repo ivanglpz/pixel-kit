@@ -11,7 +11,7 @@ import { ICON_MODES_TABS } from "@/editor/icons/mode";
 import { IPROJECT } from "@/editor/states/projects";
 import { START_TIMER_ATOM } from "@/editor/states/timer";
 import { copyToClipboard } from "@/utils/clipboard";
-import { css } from "@stylespixelkit/css";
+import { cn } from "@/lib/utils";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { Clipboard, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -36,22 +36,11 @@ export const Tab = ({ project, onClick, onDelete, isSelected }: TabProps) => {
     <ContextMenu>
       <ContextMenuTrigger className="h-full">
         <div
-          className={css({
-            display: "grid",
-            gridTemplateColumns: "20px 1fr 20px",
-            gap: "md",
-            alignContent: "center",
-            alignItems: "center",
-            _dark: {
-              backgroundColor: isSelected ? "gray.700" : "transparent",
-            },
-            backgroundColor: isSelected ? "gray.150" : "transparent",
-            height: "100%",
-            width: "200px",
-            padding: "sm",
-            borderRadius: "md",
-            cursor: "pointer",
-          })}
+          className={cn(
+            "grid grid-cols-[20px_1fr_20px] gap-1.5 content-center items-center h-full w-50 p-1 rounded-[6px] cursor-pointer",
+            isSelected ? "dark:bg-gray-700" : "dark:bg-transparent",
+            isSelected ? "bg-gray-150" : "bg-transparent",
+          )}
           onClick={onClick}
           onMouseLeave={() => {
             setShow(false);
@@ -60,14 +49,7 @@ export const Tab = ({ project, onClick, onDelete, isSelected }: TabProps) => {
             setShow(true);
           }}
         >
-          <div
-            className={css({
-              flex: 1,
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-            })}
-          >
+          <div className="flex-1 flex justify-center items-center">
             {ICON_MODES_TABS[mode]}
           </div>
           {show ? (
@@ -92,30 +74,14 @@ export const Tab = ({ project, onClick, onDelete, isSelected }: TabProps) => {
               />
             </Input.withPause>
           ) : (
-            <span
-              className={css({
-                fontSize: "x-small",
-                textAlign: "left",
-                lineClamp: 1,
-                wordBreak: "break-all",
-              })}
-            >
+            <span className="text-[length:x-small] text-left line-clamp-1 break-all">
               {text}
             </span>
           )}
 
-          <div
-            className={css({
-              display: "flex",
-            })}
-          >
+          <div className="flex">
             <button
-              className={css({
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                flex: 1,
-              })}
+              className="flex justify-center items-center flex-1"
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete();
@@ -128,14 +94,7 @@ export const Tab = ({ project, onClick, onDelete, isSelected }: TabProps) => {
       </ContextMenuTrigger>
       <ContextMenuContent className="p-3 flex flex-col w-[260px] h-auto text-[12px] gap-4">
         <div className="flex flex-col gap-1">
-          <p
-            className={css({
-              fontSize: "sm",
-              fontWeight: 600,
-            })}
-          >
-            Name
-          </p>
+          <p className="text-[length:small] font-semibold">Name</p>
           <Input.withPause>
             <InputShadcn
               value={text}
@@ -147,14 +106,7 @@ export const Tab = ({ project, onClick, onDelete, isSelected }: TabProps) => {
           </Input.withPause>
         </div>
         <div className="flex flex-row justify-between items-center">
-          <p
-            className={css({
-              fontSize: "sm",
-              fontWeight: 600,
-            })}
-          >
-            Public
-          </p>
+          <p className="text-[length:small] font-semibold">Public</p>
           <Switch
             checked={isPublic}
             onCheckedChange={() => {
@@ -165,14 +117,7 @@ export const Tab = ({ project, onClick, onDelete, isSelected }: TabProps) => {
         </div>
         {isPublic ? (
           <div className="flex flex-col gap-1">
-            <p
-              className={css({
-                fontSize: "sm",
-                fontWeight: 600,
-              })}
-            >
-              URL
-            </p>
+            <p className="text-[length:small] font-semibold">URL</p>
             <div className="flex flex-row gap-2">
               <Input.withPause>
                 <InputShadcn
