@@ -79,7 +79,9 @@ async function handler(
                   ],
                 },
               }),
-              ...(storage === "nodes" ? { storage, currentPageId: pageId } : {}),
+              ...(storage === "nodes"
+                ? { storage, currentPageId: pageId }
+                : {}),
               previewUrl: "./default_bg.png",
               version: 1,
               mode: "DESIGN_MODE",
