@@ -20,9 +20,18 @@ export class ProjectConflictError extends Error {
 export const fetchListProjects = async (
   organizationId: string,
 ): Promise<IProject[]> => {
-  return api
-    .get(`/projects/byList?organizationId=${organizationId}`)
-    .then((e) => e.data?.data);
+  const response = await api.get<unknown>(
+    `/projects/byList?organizationId=${organizationId}`,
+  );
+  const projects = isRecord(response.data) ? response.data.data : null;
+  if (!Array.isArray(projects)) {
+    throw new Error("The projects response has an unexpected shape");
+  }
+  return projects;
+};
+
+export const duplicateProject = async (id: string): Promise<IProject> => {
+  return api.post(`/projects/duplicate`, { id }).then((e) => e.data?.data);
 };
 
 export const createProject = async (
