@@ -1,6 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
 import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
-import { resolveProjectData } from "@/db/projectDocument";
+import { withResolvedData } from "@/db/projectDocument";
 import { Project } from "@/db/schemas/projects";
 import { IProject } from "@/db/schemas/types";
 import { sanitizeInput } from "@/utils/sanitize";
@@ -52,7 +52,7 @@ async function handler(
 
     return res.status(200).json({
       message: "Project retrieved successfully",
-      data: { ...project, data: await resolveProjectData(project) },
+      data: await withResolvedData(project),
     });
   } catch (error) {
     console.error("Error while fetching project:", error);

@@ -5,6 +5,7 @@ import { useProjectSession } from "./hooks/useProjectSession";
 import { useRouteProjectId } from "./hooks/useRouteProjectId";
 import useStopZoom from "./hooks/useStopZoom";
 import { NativeStage } from "./canvas/NativeStage";
+import { Autosave } from "./components/Autosave";
 import { Button } from "./components/button";
 import { Loading } from "./components/loading";
 import { PixelKitStagePublic } from "./public/stage";
@@ -67,6 +68,7 @@ const PixelEditor = () => {
           </div>
         }
       >
+        <Autosave />
         <div className="grid grid-cols-[240px_1fr_240px] bg-black w-full overflow-hidden relative h-full">
           <SidebarLeft />
           <section className="grid grid-cols-[auto_1fr] relative overflow-hidden">
