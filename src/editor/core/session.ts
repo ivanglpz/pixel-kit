@@ -2,6 +2,8 @@ import type { Command, RejectReason } from "./commands/types";
 import {
   getCurrentPage,
   getNode,
+  hasUnsavedChanges,
+  markSaved as markSavedDocument,
   type DocumentState,
   type PageState,
 } from "./document";
@@ -63,6 +65,8 @@ export interface EditorCore {
   readonly redo: () => DispatchResult;
   readonly canUndo: () => boolean;
   readonly canRedo: () => boolean;
+  readonly hasUnsavedChanges: () => boolean;
+  readonly markSaved: () => void;
   readonly subscribe: (topic: Topic, listener: Listener) => () => void;
   readonly serialize: () => SerializedProject;
 }
@@ -88,9 +92,7 @@ type HistoryCheck = (history: HistoryState, pageId: string) => boolean;
 function mergePatches(first: Patch | null, second: Patch | null): Patch | null {
   if (first === null) return second;
   if (second === null) return first;
-  return first.pageId === second.pageId
-    ? composePatches(first, second)
-    : second;
+  return composePatches(first, second);
 }
 
 function addIds(
@@ -189,10 +191,14 @@ export function createEditorCore(initial: DocumentState): EditorCore {
 
   const transaction = (commands: readonly Command[]): DispatchResult => {
     const current = store.getState();
+    if (commands.some((command) => command.pageId !== commands[0].pageId)) {
+      return { kind: "rejected", reason: "cross-page-transaction" };
+    }
     const outcome = runTransaction(current.doc, commands);
     if (outcome.kind === "rejected") return outcome;
 
     const { step } = outcome;
+    if (step.doc === current.doc) return { kind: "ok", changed: step.changed };
     commit(
       {
         ...current,
@@ -250,6 +256,13 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     );
   };
 
+  const markSaved = () => {
+    const current = store.getState();
+    const doc = markSavedDocument(current.doc);
+    if (doc === current.doc) return;
+    store.setState({ ...current, doc }, ["doc"]);
+  };
+
   return {
     getSnapshot: store.getState,
     dispatch: (command) => transaction([command]),
@@ -261,6 +274,8 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     redo: () => moveInHistory(redo),
     canUndo: () => hasHistory(canUndo),
     canRedo: () => hasHistory(canRedo),
+    hasUnsavedChanges: () => hasUnsavedChanges(store.getState().doc),
+    markSaved,
     subscribe: store.subscribe,
     serialize: () => serializeProject(store.getState().doc),
   };

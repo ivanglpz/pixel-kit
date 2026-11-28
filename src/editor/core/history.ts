@@ -86,7 +86,10 @@ export function diffPatch(
       }),
     )
     .filter((change) => change.before !== null || change.after !== null);
-  if (nodes.length === 0) return null;
+  const hasSameRoots =
+    pageBefore.rootIds.length === pageAfter.rootIds.length &&
+    pageBefore.rootIds.every((id, index) => id === pageAfter.rootIds[index]);
+  if (nodes.length === 0 && hasSameRoots) return null;
 
   return {
     pageId,

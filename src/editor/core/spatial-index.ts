@@ -138,7 +138,7 @@ function buildEntries(
         matrix,
         depth: context.depth + 1,
         ancestorIds: [...context.ancestorIds, id],
-        isLocked,
+        isLocked: isLocked || node.props.sourceShapeId !== null,
       }),
     ];
   });
@@ -271,6 +271,7 @@ export function resolveDropTarget(
   const targets = getCandidates(index, pointToRect(point)).filter(
     (entry) =>
       entry.kind === "FRAME" &&
+      entry.isHittable &&
       !excludedIds.includes(entry.id) &&
       !entry.ancestorIds.some((ancestorId) =>
         excludedIds.includes(ancestorId),

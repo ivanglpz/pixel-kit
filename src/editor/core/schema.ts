@@ -1,5 +1,10 @@
 import { DEFAULT_NODE_PROPS } from "./factory";
 import {
+  CURRENT_SCHEMA_VERSION,
+  migrateProject,
+  PROJECT_MODE,
+} from "./migrations";
+import {
   ALIGN_ITEMS,
   FLEX_DIRECTIONS,
   FLEX_WRAPS,
@@ -19,11 +24,6 @@ import {
   type ProjectDocument,
   type Viewport,
 } from "./types";
-
-export const CURRENT_SCHEMA_VERSION = 1;
-export const PROJECT_MODE = "DESIGN_MODE";
-
-const SVG_DATA_URL_PREFIX = "data:image/svg+xml;charset=utf-8,";
 
 type JsonRecord = Readonly<Record<string, unknown>>;
 
@@ -229,50 +229,6 @@ function parseProps(state: JsonRecord): NodeProps {
   };
 }
 
-function readLegacyList(value: unknown): readonly JsonRecord[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter(isRecord).filter((item) => item.visible === true);
-}
-
-function applyLegacyStyles(
-  state: JsonRecord,
-  props: NodeProps,
-  kind: NodeKind,
-): { readonly props: NodeProps; readonly kind: NodeKind } {
-  const fill =
-    readLegacyList(state.fills).find((item) => item.type === "fill") ?? null;
-  const imageFill =
-    readLegacyList(state.fills).find((item) => item.type === "image") ?? null;
-  const stroke = readLegacyList(state.strokes)[0] ?? null;
-  const shadow =
-    readLegacyList(state.effects).find((item) => item.type === "shadow") ??
-    null;
-
-  const image = imageFill === null ? props.image : readImage(imageFill.image);
-  const isSvgImage =
-    imageFill !== null && image.src.startsWith(SVG_DATA_URL_PREFIX);
-
-  return {
-    kind: isSvgImage ? "ICON" : kind,
-    props: {
-      ...props,
-      fillColor:
-        fill === null
-          ? props.fillColor
-          : readString(fill.color, props.fillColor),
-      strokeColor:
-        stroke === null
-          ? props.strokeColor
-          : readString(stroke.color, props.strokeColor),
-      shadowColor:
-        shadow === null
-          ? props.shadowColor
-          : readString(shadow.color, props.shadowColor),
-      image,
-    },
-  };
-}
-
 function parseNode(
   raw: unknown,
   parentId: string | null,
@@ -306,14 +262,13 @@ function parseNode(
   const parsedChildren = rawChildren.map((child, index) =>
     parseNode(child, id, `${path}.children[${index}]`),
   );
-  const styled = applyLegacyStyles(state, parseProps(state), kind);
 
   return {
     node: {
       id,
-      kind: styled.kind,
+      kind,
       parentId,
-      props: styled.props,
+      props: parseProps(state),
       children: parsedChildren.flatMap((child) =>
         child.node === null ? [] : [child.node],
       ),
@@ -370,7 +325,10 @@ export function parseProjectDocument(raw: unknown): ParseResult {
     return { kind: "invalid", reason: "unsupported-version" };
   }
 
-  const modeData = isRecord(raw[PROJECT_MODE]) ? raw[PROJECT_MODE] : {};
+  const migrated = migrateProject(raw, schemaVersion);
+  const modeData = isRecord(migrated[PROJECT_MODE])
+    ? migrated[PROJECT_MODE]
+    : {};
   const rawPages = Array.isArray(modeData.LIST) ? modeData.LIST : [];
   const parsedPages = rawPages.map(parsePage);
   const pages = parsedPages.flatMap((parsed) =>

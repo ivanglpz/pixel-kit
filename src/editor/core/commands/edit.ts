@@ -4,11 +4,13 @@ import {
   type DocumentState,
   type NodeRecord,
   type PageState,
+  type StoredNode,
 } from "../document";
 import type { CommandResult } from "./types";
 
 export interface PageEdit {
   readonly page: PageState;
+  readonly records: Readonly<Record<string, StoredNode>>;
   readonly touched: readonly string[];
   readonly removed: readonly string[];
 }
@@ -17,43 +19,52 @@ function addIds(
   current: readonly string[],
   incoming: readonly string[],
 ): readonly string[] {
-  return [...current, ...incoming.filter((id) => !current.includes(id))];
+  const known = Object.fromEntries(current.map((id) => [id, true]));
+  return [...current, ...incoming.filter((id) => !Object.hasOwn(known, id))];
 }
 
 export function startEdit(page: PageState): PageEdit {
-  return { page, touched: [], removed: [] };
+  return { page, records: {}, touched: [], removed: [] };
 }
 
-export function putNode(edit: PageEdit, record: NodeRecord): PageEdit {
-  const previous = getNode(edit.page, record.id);
-  return {
-    ...edit,
-    page: {
-      ...edit.page,
-      nodes: {
-        ...edit.page.nodes,
-        [record.id]: { ...record, version: previous?.version ?? 0 },
-      },
-    },
-    touched: addIds(edit.touched, [record.id]),
-  };
+export function editNode(edit: PageEdit, nodeId: string): StoredNode | null {
+  if (edit.removed.includes(nodeId)) return null;
+  return Object.hasOwn(edit.records, nodeId)
+    ? edit.records[nodeId]
+    : getNode(edit.page, nodeId);
 }
 
 export function putNodes(
   edit: PageEdit,
   records: readonly NodeRecord[],
 ): PageEdit {
-  return records.reduce(putNode, edit);
+  const stored = records.map((record): [string, StoredNode] => [
+    record.id,
+    { ...record, version: editNode(edit, record.id)?.version ?? 0 },
+  ]);
+  return {
+    ...edit,
+    records: { ...edit.records, ...Object.fromEntries(stored) },
+    touched: addIds(
+      edit.touched,
+      records.map((record) => record.id),
+    ),
+    removed: edit.removed.filter(
+      (id) => !records.some((record) => record.id === id),
+    ),
+  };
+}
+
+export function putNode(edit: PageEdit, record: NodeRecord): PageEdit {
+  return putNodes(edit, [record]);
 }
 
 export function dropNodes(edit: PageEdit, ids: readonly string[]): PageEdit {
   return {
-    page: {
-      ...edit.page,
-      nodes: Object.fromEntries(
-        Object.entries(edit.page.nodes).filter(([id]) => !ids.includes(id)),
-      ),
-    },
+    ...edit,
+    records: Object.fromEntries(
+      Object.entries(edit.records).filter(([id]) => !ids.includes(id)),
+    ),
     touched: edit.touched.filter((id) => !ids.includes(id)),
     removed: addIds(edit.removed, ids),
   };
@@ -72,7 +83,7 @@ export function replaceChildren(
   children: readonly string[],
 ): PageEdit {
   if (parentId === null) return setRootIds(edit, children);
-  const parent = getNode(edit.page, parentId);
+  const parent = editNode(edit, parentId);
   if (parent === null) return edit;
   return putNode(edit, { ...parent, children });
 }
@@ -82,12 +93,12 @@ export function childrenOf(
   parentId: string | null,
 ): readonly string[] {
   if (parentId === null) return edit.page.rootIds;
-  return getNode(edit.page, parentId)?.children ?? [];
+  return editNode(edit, parentId)?.children ?? [];
 }
 
 export function finishEdit(doc: DocumentState, edit: PageEdit): CommandResult {
   const upserts = edit.touched.flatMap((id) => {
-    const node = getNode(edit.page, id);
+    const node = editNode(edit, id);
     return node === null ? [] : [node];
   });
   const next = applyNodeChanges(doc, edit.page.id, {

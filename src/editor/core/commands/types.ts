@@ -122,7 +122,8 @@ export type RejectReason =
   | "empty-selection"
   | "different-parents"
   | "missing-id-map"
-  | "last-page";
+  | "last-page"
+  | "cross-page-transaction";
 
 export type CommandResult =
   | {
