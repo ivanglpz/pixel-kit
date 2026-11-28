@@ -63,6 +63,8 @@ interface RendererCell {
   frameHandle: number;
   isOverlayScheduled: boolean;
   overlayHandle: number;
+  isFontsRequested: boolean;
+  isDisposed: boolean;
 }
 
 const FRAME_BUDGET_MS = 8;
@@ -110,6 +112,10 @@ function mergeNodes(
     ...nodes,
     ...Object.fromEntries(upserts.map((node) => [node.id, node])),
   };
+}
+
+function isTextNode(node: RenderNode): boolean {
+  return node.kind === "TEXT";
 }
 
 function isOutdated(tile: Tile | null): boolean {
@@ -163,6 +169,8 @@ export function createCanvasRenderer(
     frameHandle: 0,
     isOverlayScheduled: false,
     overlayHandle: 0,
+    isFontsRequested: false,
+    isDisposed: false,
   };
 
   const tiles = createTileStore();
@@ -384,14 +392,19 @@ export function createCanvasRenderer(
     cell.overlayHandle = requestFrame(runOverlay);
   };
 
+  const requestFonts = () => {
+    cell.isFontsRequested = true;
+    loadFonts().then(() => {
+      if (cell.isDisposed) return;
+      cell.layouts = new WeakMap();
+      shadows.clear();
+      tiles.invalidateAll();
+      scheduleFrame();
+    });
+  };
+
   resizeCanvases();
   scheduleFrame();
-  loadFonts().then(() => {
-    cell.layouts = new WeakMap();
-    shadows.clear();
-    tiles.invalidateAll();
-    scheduleFrame();
-  });
 
   const applyDiff = (diff: SceneDiff) => {
     const previous = cell.nodes;
@@ -403,6 +416,7 @@ export function createCanvasRenderer(
         : updateRenderIndex(cell.index, diff.upserts, diff.removes);
     cell.rootIds = diff.rootIds ?? cell.rootIds;
     cell.background = diff.background ?? cell.background;
+    if (!cell.isFontsRequested && diff.upserts.some(isTextNode)) requestFonts();
 
     if (diff.kind === "reset") {
       tiles.clear();
@@ -476,6 +490,7 @@ export function createCanvasRenderer(
   };
 
   const dispose = () => {
+    cell.isDisposed = true;
     cancelFrame(cell.frameHandle);
     cancelFrame(cell.overlayHandle);
     cell.isFrameScheduled = false;

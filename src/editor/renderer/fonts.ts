@@ -22,10 +22,20 @@ function fontSetOf(): FontFaceSet | null {
   return null;
 }
 
-export async function loadFonts(): Promise<void> {
+async function loadAllFonts(): Promise<void> {
   const fonts = fontSetOf();
   if (fonts === null) return;
   await Promise.allSettled(
     FONT_SOURCES.map((source) => loadFont(fonts, source)),
   );
+}
+
+// Único punto mutable del módulo: la carga de fuentes, compartida por todos los renderers del worker.
+const loading: { promise: Promise<void> | null } = { promise: null };
+
+export function loadFonts(): Promise<void> {
+  if (loading.promise !== null) return loading.promise;
+  const promise = loadAllFonts();
+  loading.promise = promise;
+  return promise;
 }
