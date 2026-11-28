@@ -16,6 +16,13 @@ function clampScale(scale: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 }
 
+export function screenToWorld(viewport: Viewport, screen: Point): Point {
+  return {
+    x: (screen.x - viewport.position.x) / viewport.scale.x,
+    y: (screen.y - viewport.position.y) / viewport.scale.y,
+  };
+}
+
 export function panViewport(
   viewport: Viewport,
   deltaX: number,

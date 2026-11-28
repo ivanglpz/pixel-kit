@@ -1,9 +1,11 @@
+import { EMPTY_OVERLAY, type OverlayScene } from "../core/interaction/overlay";
 import type { Matrix } from "../core/matrix";
 import type { RenderNode, SceneDiff, TextRenderNode } from "../core/scene";
 import type { Viewport } from "../core/types";
 import { nodeBounds, unionBounds, type Bounds } from "./bounds";
 import type { DrawEnv } from "./draw/env";
 import { drawScene } from "./draw";
+import { drawOverlay } from "./draw/overlay";
 import { loadFonts } from "./fonts";
 import { createImageCache } from "./image-cache";
 import type { RasterizeRequest, Renderer, RendererSize } from "./protocol";
@@ -44,6 +46,7 @@ export interface CanvasRenderer extends Renderer {
 interface RendererCell {
   size: RendererSize;
   viewport: Viewport;
+  overlay: OverlayScene;
   background: string;
   rootIds: readonly string[];
   nodes: Readonly<Record<string, RenderNode>>;
@@ -51,6 +54,8 @@ interface RendererCell {
   layouts: WeakMap<TextRenderNode, readonly TextLine[]>;
   isFrameScheduled: boolean;
   frameHandle: number;
+  isOverlayScheduled: boolean;
+  overlayHandle: number;
 }
 
 const FRAME_BUDGET_MS = 8;
@@ -140,6 +145,7 @@ export function createCanvasRenderer(
   const cell: RendererCell = {
     size,
     viewport: INITIAL_VIEWPORT,
+    overlay: EMPTY_OVERLAY,
     background: "#ffffff",
     rootIds: [],
     nodes: {},
@@ -147,6 +153,8 @@ export function createCanvasRenderer(
     layouts: new WeakMap(),
     isFrameScheduled: false,
     frameHandle: 0,
+    isOverlayScheduled: false,
+    overlayHandle: 0,
   };
 
   const tiles = createTileStore();
@@ -262,6 +270,14 @@ export function createCanvasRenderer(
     });
   };
 
+  const paintOverlay = () => {
+    const context = contextOf(overlay);
+    if (context === null) return;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, overlay.width, overlay.height);
+    drawOverlay(context, cell.overlay, cell.viewport, cell.size.dpr);
+  };
+
   const drawFrame = () => {
     cell.isFrameScheduled = false;
     const deadline = performance.now() + FRAME_BUDGET_MS;
@@ -287,10 +303,7 @@ export function createCanvasRenderer(
       ),
     );
 
-    const overlayContext = contextOf(overlay);
-    if (overlayContext !== null) {
-      overlayContext.clearRect(0, 0, overlay.width, overlay.height);
-    }
+    paintOverlay();
     if (remaining.length > 0) scheduleFrame();
   };
 
@@ -306,6 +319,21 @@ export function createCanvasRenderer(
     if (cell.isFrameScheduled) return;
     cell.isFrameScheduled = true;
     cell.frameHandle = requestFrame(runFrame);
+  };
+
+  const runOverlay = () => {
+    cell.isOverlayScheduled = false;
+    try {
+      paintOverlay();
+    } catch (error) {
+      onFault(error);
+    }
+  };
+
+  const scheduleOverlay = () => {
+    if (cell.isOverlayScheduled) return;
+    cell.isOverlayScheduled = true;
+    cell.overlayHandle = requestFrame(runOverlay);
   };
 
   resizeCanvases();
@@ -342,6 +370,11 @@ export function createCanvasRenderer(
   const setViewport = (viewport: Viewport) => {
     cell.viewport = viewport;
     scheduleFrame();
+  };
+
+  const setOverlay = (next: OverlayScene) => {
+    cell.overlay = next;
+    scheduleOverlay();
   };
 
   const resize = (next: RendererSize) => {
@@ -381,7 +414,9 @@ export function createCanvasRenderer(
 
   const dispose = () => {
     cancelFrame(cell.frameHandle);
+    cancelFrame(cell.overlayHandle);
     cell.isFrameScheduled = false;
+    cell.isOverlayScheduled = false;
     tiles.clear();
     shadows.clear();
     images.dispose();
@@ -390,6 +425,7 @@ export function createCanvasRenderer(
   return {
     applyDiff,
     setViewport,
+    setOverlay,
     rasterize,
     resize,
     registerIcon,

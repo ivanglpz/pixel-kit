@@ -1,4 +1,10 @@
 import { getNode, type NodeRecord, type PageState } from "./document";
+import {
+  IDENTITY_MATRIX,
+  localMatrix,
+  multiplyMatrix,
+  type Matrix,
+} from "./matrix";
 import type { NodeTree, Point } from "./types";
 
 const ORIGIN: Point = { x: 0, y: 0 };
@@ -46,6 +52,16 @@ export function getAbsoluteOffset(
     x: parentOffset.x + node.props.x,
     y: parentOffset.y + node.props.y,
   };
+}
+
+export function getWorldMatrix(page: PageState, nodeId: string | null): Matrix {
+  if (nodeId === null) return IDENTITY_MATRIX;
+  const node = getNode(page, nodeId);
+  if (node === null) return IDENTITY_MATRIX;
+  return multiplyMatrix(
+    getWorldMatrix(page, node.parentId),
+    localMatrix(node.props.x, node.props.y, node.props.rotation),
+  );
 }
 
 export function topLevelIds(

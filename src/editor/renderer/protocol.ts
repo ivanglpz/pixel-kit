@@ -1,3 +1,4 @@
+import type { OverlayScene } from "../core/interaction/overlay";
 import type { SceneDiff } from "../core/scene";
 import type { Viewport } from "../core/types";
 import type { Surface } from "./surface";
@@ -16,6 +17,7 @@ export interface RasterizeRequest {
 export interface Renderer {
   readonly applyDiff: (diff: SceneDiff) => void;
   readonly setViewport: (viewport: Viewport) => void;
+  readonly setOverlay: (overlay: OverlayScene) => void;
   readonly rasterize: (request: RasterizeRequest) => Promise<Blob>;
 }
 
@@ -29,6 +31,7 @@ export type ToWorkerMessage =
   | { readonly kind: "resize"; readonly size: RendererSize }
   | { readonly kind: "diff"; readonly diff: SceneDiff }
   | { readonly kind: "viewport"; readonly viewport: Viewport }
+  | { readonly kind: "overlay"; readonly overlay: OverlayScene }
   | {
       readonly kind: "icon-bitmap";
       readonly source: string;
