@@ -100,7 +100,7 @@ export function useNativeRenderer(
     );
 
     const stopCore = connectCore(core, client, isReadOnly);
-    const unpublishRenderer = publishRenderer(client);
+    const unpublishRenderer = publishRenderer(core, client);
 
     const resizeToContainer = () =>
       client.resize(readSize(container.clientWidth, container.clientHeight));

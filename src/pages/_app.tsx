@@ -10,7 +10,7 @@ import { Toaster } from "sonner";
 // If loading a variable font, you don't need to specify the font weight
 export type LayoutKey = keyof typeof Layout;
 
-export type NextPageWithLayout<P = {}, IP = P> = NextPage<P, IP> & {
+export type NextPageWithLayout<P = object, IP = P> = NextPage<P, IP> & {
   layout?: LayoutKey;
 };
 

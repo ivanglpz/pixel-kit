@@ -15,7 +15,7 @@ export function useExportSelection() {
       await jobs.reduce(
         (previous, job) =>
           previous.then(async () => {
-            const blob = await rasterizeActive(job.request);
+            const blob = await rasterizeActive(core, job.request);
             downloadBlob(blob, job.fileName);
           }),
         Promise.resolve(),

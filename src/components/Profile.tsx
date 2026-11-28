@@ -89,7 +89,7 @@ export const Profile = () => {
           <DropdownMenuSeparator />
 
           <DropdownMenuItem
-            onSelect={(event) => {
+            onSelect={() => {
               // router.push("/app/settings");
               setDialogSettings(true);
             }}

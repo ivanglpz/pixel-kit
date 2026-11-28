@@ -73,6 +73,7 @@ const TILE_BYTES = TILE_SIZE * TILE_SIZE * 4;
 const EVICT_MARGIN = 1.5;
 const IMAGES_READY_TIMEOUT_MS = 30_000;
 const MAX_EXPORT_SIDE = 16_384;
+const MAX_EXPORT_AREA = 64_000_000;
 
 const INITIAL_VIEWPORT: Viewport = {
   scale: { x: 1, y: 1 },
@@ -483,6 +484,8 @@ export function createCanvasRenderer(
       sources.hasText ? loadFonts() : Promise.resolve(),
     ]);
 
+    images.touch([...sources.images, ...sources.icons]);
+
     const roots = request.rootIds.filter((id) => Object.hasOwn(cell.nodes, id));
     const bounds = unionBounds(roots.map((id) => nodeBounds(cell.nodes[id])));
     if (bounds === null) throw new Error("There is nothing to export");
@@ -492,9 +495,12 @@ export function createCanvasRenderer(
     const top = bounds.top - margin;
     const width = bounds.right - bounds.left + margin * 2;
     const height = bounds.bottom - bounds.top + margin * 2;
+    const longestSide = Math.max(width, height, 1);
     const ratio = Math.min(
       request.pixelRatio,
-      MAX_EXPORT_SIDE / Math.max(width, height, 1),
+      (request.maxSide ?? MAX_EXPORT_SIDE) / longestSide,
+      MAX_EXPORT_SIDE / longestSide,
+      Math.sqrt(MAX_EXPORT_AREA / Math.max(width * height, 1)),
     );
     const canvas = createSurface(
       Math.max(1, Math.ceil(width * ratio)),

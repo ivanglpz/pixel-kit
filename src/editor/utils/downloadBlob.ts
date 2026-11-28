@@ -1,4 +1,4 @@
-export const downloadBlob = (blob: Blob, fileName: string) => {
+export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.download = fileName;
@@ -7,4 +7,4 @@ export const downloadBlob = (blob: Blob, fileName: string) => {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 0);
-};
+}

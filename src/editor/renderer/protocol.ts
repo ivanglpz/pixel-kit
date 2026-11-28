@@ -13,6 +13,7 @@ export interface RasterizeRequest {
   readonly rootIds: readonly string[];
   readonly pixelRatio: number;
   readonly margin: number;
+  readonly maxSide: number | null;
 }
 
 export interface Renderer {
