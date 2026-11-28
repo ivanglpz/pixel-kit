@@ -35,6 +35,7 @@ import {
   resolveClickSelection,
   resolveMarqueeSelection,
 } from "./selection";
+import { beginTextEdit } from "./text-edit";
 import {
   canRotateNodes,
   hasTransformMoved,
@@ -65,6 +66,7 @@ export interface InputController {
   readonly pointerDown: (input: PointerInput) => boolean;
   readonly pointerMove: (input: PointerInput) => void;
   readonly pointerUp: (input: PointerInput) => void;
+  readonly doubleClick: (input: PointerInput) => boolean;
   readonly cancel: () => void;
   readonly keyDown: (input: KeyInput, size: ViewSize) => boolean;
   readonly copy: () => string | null;
@@ -316,6 +318,13 @@ export function createInputController(
     core.setInteraction(IDLE_INTERACTION);
   };
 
+  const doubleClick = (input: PointerInput): boolean => {
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (options.isReadOnly || page === null) return false;
+    const hitId = hitTest(indexFor(page), input.point);
+    return hitId !== null && beginTextEdit(core, hitId);
+  };
+
   const cancel = () => core.setInteraction(IDLE_INTERACTION);
 
   const fitToContent = (size: ViewSize) => {
@@ -446,6 +455,7 @@ export function createInputController(
     pointerDown,
     pointerMove,
     pointerUp,
+    doubleClick,
     cancel,
     keyDown,
     copy,

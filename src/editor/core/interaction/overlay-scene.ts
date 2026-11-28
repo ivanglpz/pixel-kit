@@ -44,6 +44,7 @@ export interface OverlayScene {
   readonly dragged: OverlayDrag | null;
   readonly preview: OverlayPreview | null;
   readonly transformer: OverlayTransformer | null;
+  readonly editingId: string | null;
   readonly marquee: Rect | null;
   readonly stroke: OverlayStroke | null;
 }
@@ -53,6 +54,7 @@ export const EMPTY_OVERLAY: OverlayScene = {
   dragged: null,
   preview: null,
   transformer: null,
+  editingId: null,
   marquee: null,
   stroke: null,
 };

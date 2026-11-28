@@ -45,6 +45,11 @@ export interface TransformInteraction {
   readonly hasMoved: boolean;
 }
 
+export interface TextEditInteraction {
+  readonly kind: "text-edit";
+  readonly nodeId: string;
+}
+
 export interface CreateInteraction {
   readonly kind: "create";
   readonly tool: CreateTool;
@@ -58,6 +63,7 @@ export type Interaction =
   | MarqueeInteraction
   | DragInteraction
   | TransformInteraction
+  | TextEditInteraction
   | CreateInteraction;
 
 export const IDLE_INTERACTION: Interaction = { kind: "idle" };
