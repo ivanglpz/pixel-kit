@@ -6,6 +6,7 @@ import {
   transformVector,
   type Matrix,
 } from "../matrix";
+import type { SpatialIndex } from "../spatial-index";
 import { collectSubtreeIds, getWorldMatrix, topLevelIds } from "../tree";
 import type { Point } from "../types";
 import type { DragInteraction } from "./types";
@@ -19,10 +20,11 @@ export interface DragPlan {
 
 export function pickDraggableIds(
   page: PageState,
+  index: SpatialIndex,
   selectedIds: readonly string[],
 ): readonly string[] {
   return topLevelIds(page, selectedIds).filter(
-    (id) => getNode(page, id)?.props.isLocked === false,
+    (id) => Object.hasOwn(index.byId, id) && index.byId[id].isHittable,
   );
 }
 
