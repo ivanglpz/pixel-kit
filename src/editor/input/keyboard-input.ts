@@ -18,7 +18,8 @@ interface KeyboardOptions {
   readonly uploadImage: (file: File) => Promise<ImageRef | null>;
 }
 
-const IGNORED_ANCESTORS = '[role="dialog"], [role="menu"], [role="listbox"]';
+const IGNORED_ANCESTORS =
+  '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
 
 function isIgnoredTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -67,7 +68,7 @@ export function attachKeyboardInput(
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (isIgnoredTarget(event.target)) return;
+    if (isIgnoredTarget(event.target) || event.isComposing) return;
     if (controller.keyDown(toKeyInput(event), viewSize())) {
       event.preventDefault();
     }

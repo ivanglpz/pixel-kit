@@ -119,11 +119,25 @@ export function attachPointerInput(
     controller.cancel();
   };
 
+  const handleBlur = () => {
+    pan.pointerId = null;
+    edit.pointerId = null;
+    controller.cancel();
+  };
+
+  const releaseCapture = (pointerId: number | null) => {
+    if (pointerId !== null && container.hasPointerCapture(pointerId)) {
+      container.releasePointerCapture(pointerId);
+    }
+  };
+
   container.addEventListener("wheel", handleWheel, { passive: false });
   container.addEventListener("pointerdown", handlePointerDown);
   container.addEventListener("pointermove", handlePointerMove);
   container.addEventListener("pointerup", handlePointerUp);
   container.addEventListener("pointercancel", handlePointerCancel);
+  container.addEventListener("lostpointercapture", handlePointerCancel);
+  window.addEventListener("blur", handleBlur);
 
   return () => {
     container.removeEventListener("wheel", handleWheel);
@@ -131,6 +145,10 @@ export function attachPointerInput(
     container.removeEventListener("pointermove", handlePointerMove);
     container.removeEventListener("pointerup", handlePointerUp);
     container.removeEventListener("pointercancel", handlePointerCancel);
+    container.removeEventListener("lostpointercapture", handlePointerCancel);
+    window.removeEventListener("blur", handleBlur);
+    releaseCapture(edit.pointerId);
+    releaseCapture(pan.pointerId);
     controller.cancel();
   };
 }
