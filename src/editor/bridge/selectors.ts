@@ -15,6 +15,15 @@ export function selectPages(snapshot: EditorSnapshot): readonly PageState[] {
   return snapshot.doc.pages;
 }
 
+export function selectCurrentPage(snapshot: EditorSnapshot): PageState | null {
+  return getCurrentPage(snapshot.doc);
+}
+
+export function selectEditingTextId(snapshot: EditorSnapshot): string | null {
+  const { interaction } = snapshot;
+  return interaction.kind === "text-edit" ? interaction.nodeId : null;
+}
+
 export function selectCurrentPageId(snapshot: EditorSnapshot): string | null {
   return snapshot.doc.currentPageId;
 }

@@ -17,10 +17,11 @@ export function hiddenIdsOf(
   nodes: Readonly<Record<string, RenderNode>>,
   overlay: OverlayScene,
 ): VisibleIds | null {
-  const { dragged, preview } = overlay;
+  const { dragged, preview, editingId } = overlay;
   const draggedIds = dragged !== null && dragged.hidesSource ? dragged.ids : [];
   const previewIds = preview === null ? [] : preview.ids;
-  const sourceIds = [...draggedIds, ...previewIds];
+  const editingIds = editingId === null ? [] : [editingId];
+  const sourceIds = [...draggedIds, ...previewIds, ...editingIds];
   if (sourceIds.length === 0) return null;
   return Object.fromEntries(
     sourceIds

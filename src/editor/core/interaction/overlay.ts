@@ -192,6 +192,10 @@ export function buildOverlay(snapshot: EditorSnapshot): OverlayScene {
     dragged: draggedContent(snapshot),
     preview: overlayPreviewOf(preview),
     transformer,
+    editingId:
+      snapshot.interaction.kind === "text-edit"
+        ? snapshot.interaction.nodeId
+        : null,
     marquee: marqueeRect(snapshot),
     stroke: draftStroke(snapshot),
   };

@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { useCoreSelector } from "../bridge/useCoreSelector";
 import { selectCursorClass } from "../input/cursor";
 import { useCanvasInput } from "../input/useCanvasInput";
+import { TextEditor } from "./TextEditor";
 import { useNativeRenderer } from "./useNativeRenderer";
 
 const CURSOR_TOPICS = ["tool", "interaction"] as const;
@@ -24,6 +25,7 @@ export function NativeStage({ isPanDraggable }: NativeStageProps) {
   return (
     <div className={cn("relative h-full w-full overflow-hidden", cursorClass)}>
       <div ref={containerRef} className="absolute inset-0 touch-none" />
+      <TextEditor />
       {status === "failed" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm">
           <p>The canvas stopped working several times in a row.</p>
