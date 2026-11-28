@@ -30,10 +30,10 @@ describe("parseProjectDocument", () => {
 
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
-    expect(result.document.schemaVersion).toBe(1);
-    expect(result.document.currentPageId).toBe("page-1");
-    expect(result.document.pages[0].viewport.scale).toEqual({ x: 2, y: 2 });
-    expect(result.document.pages[0].roots[0].props.width).toBe(50);
+    expect(result.project.schemaVersion).toBe(1);
+    expect(result.project.currentPageId).toBe("page-1");
+    expect(result.project.pages[0].viewport.scale).toEqual({ x: 2, y: 2 });
+    expect(result.project.pages[0].roots[0].props.width).toBe(50);
     expect(result.dropped).toEqual([]);
   });
 
@@ -43,7 +43,7 @@ describe("parseProjectDocument", () => {
     );
 
     if (result.kind !== "ok") throw new Error("expected ok");
-    const { props } = result.document.pages[0].roots[0];
+    const { props } = result.project.pages[0].roots[0];
     expect(props.width).toBe(100);
     expect(props.flexDirection).toBe("row");
     expect(props.sourceShapeId).toBeNull();
@@ -61,8 +61,8 @@ describe("parseProjectDocument", () => {
     );
 
     if (result.kind !== "ok") throw new Error("expected ok");
-    const [root] = result.document.pages[0].roots;
-    expect(result.document.pages[0].roots).toHaveLength(1);
+    const [root] = result.project.pages[0].roots;
+    expect(result.project.pages[0].roots).toHaveLength(1);
     expect(root.children.map((child) => child.id)).toEqual(["ok-child"]);
     expect(root.children[0].parentId).toBe("ok-root");
     expect(result.dropped.map((item) => item.reason)).toEqual([
@@ -90,7 +90,7 @@ describe("parseProjectDocument", () => {
     );
 
     if (result.kind !== "ok") throw new Error("expected ok");
-    const { props } = result.document.pages[0].roots[0];
+    const { props } = result.project.pages[0].roots[0];
     expect(props.fillColor).toBe("#123456");
     expect(props.strokeColor).toBe("#654321");
   });
@@ -101,7 +101,7 @@ describe("parseProjectDocument", () => {
     });
 
     if (result.kind !== "ok") throw new Error("expected ok");
-    expect(result.document.currentPageId).toBe("page-1");
+    expect(result.project.currentPageId).toBe("page-1");
   });
 });
 
