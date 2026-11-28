@@ -5,6 +5,7 @@ import { getWorldMatrix, nodeToTree, topLevelIds } from "../tree";
 import type { NodeTree } from "../types";
 
 const PASTE_OFFSET = 20;
+const TOKEN_PREFIX = "pixel-kit/nodes:";
 
 export type ClipboardMode = "COPY" | "CUT";
 
@@ -20,9 +21,33 @@ export interface ClipboardEntry {
   readonly items: readonly ClipboardItem[];
 }
 
+export interface ClipboardStore {
+  readonly get: () => ClipboardEntry | null;
+  readonly set: (entry: ClipboardEntry) => void;
+}
+
 export interface PastePlan {
   readonly commands: readonly Command[];
   readonly resultIds: readonly string[];
+}
+
+export function createClipboardStore(): ClipboardStore {
+  // Único punto mutable: lo último copiado o cortado, compartido entre sesiones.
+  const cell: { entry: ClipboardEntry | null } = { entry: null };
+  return {
+    get: () => cell.entry,
+    set: (entry) => {
+      cell.entry = entry;
+    },
+  };
+}
+
+export function createClipboardToken(id: string): string {
+  return `${TOKEN_PREFIX}${id}`;
+}
+
+export function isClipboardToken(text: string): boolean {
+  return text.startsWith(TOKEN_PREFIX);
 }
 
 export function captureClipboard(
