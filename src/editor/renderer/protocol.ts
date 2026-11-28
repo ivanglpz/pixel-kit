@@ -33,6 +33,7 @@ export type ToWorkerMessage =
       readonly source: string;
       readonly bitmap: ImageBitmap | null;
     }
+  | { readonly kind: "icon-release"; readonly sources: readonly string[] }
   | {
       readonly kind: "export";
       readonly requestId: number;

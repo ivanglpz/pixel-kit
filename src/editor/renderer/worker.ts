@@ -36,6 +36,9 @@ function handleMessage(message: ToWorkerMessage) {
     case "icon-bitmap":
       renderer.registerIcon(message.source, message.bitmap);
       return;
+    case "icon-release":
+      renderer.releaseIcons(message.sources);
+      return;
     case "export":
       renderer
         .rasterize(message.request)
