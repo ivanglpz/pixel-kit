@@ -18,13 +18,14 @@ import { useCoreSelector } from "../bridge/useCoreSelector";
 import { useDispatch } from "../bridge/useDispatch";
 import { Input } from "../components/input";
 import { DEFAULT_PAGE_COLOR } from "../core/factory";
-import { findMovedItem } from "../utils/reorder";
+import { useReorderDraft } from "../hooks/useReorderDraft";
 
 interface PageRowProps {
   pageId: string;
+  onDragEnd: () => void;
 }
 
-function PageRow({ pageId }: PageRowProps) {
+function PageRow({ pageId, onDragEnd }: PageRowProps) {
   const dispatch = useDispatch();
   const rootDragControls = useDragControls();
 
@@ -62,6 +63,7 @@ function PageRow({ pageId }: PageRowProps) {
       value={pageId}
       dragListener={false}
       dragControls={rootDragControls}
+      onDragEnd={onDragEnd}
       style={{
         borderRadius: "6px",
         userSelect: "none",
@@ -143,11 +145,9 @@ export function SidebarLeftPages() {
 
   const pageIds = pages.map((page) => page.id);
 
-  const handleReorder = (nextPageIds: string[]) => {
-    const moved = findMovedItem(pageIds, nextPageIds);
-    if (moved === null) return;
-    dispatch({ kind: "reorderPage", pageId: moved.id, index: moved.index });
-  };
+  const reorder = useReorderDraft(pageIds, (moved) =>
+    dispatch({ kind: "reorderPage", pageId: moved.id, index: moved.index }),
+  );
 
   const handleAddPage = () => {
     dispatch({
@@ -175,8 +175,8 @@ export function SidebarLeftPages() {
 
       <Reorder.Group
         axis="y"
-        values={pageIds}
-        onReorder={handleReorder}
+        values={[...reorder.orderedIds]}
+        onReorder={reorder.handleReorder}
         style={{
           display: "flex",
           flexDirection: "column",
@@ -188,8 +188,12 @@ export function SidebarLeftPages() {
           overflowX: "hidden",
         }}
       >
-        {pageIds.map((pageId) => (
-          <PageRow key={pageId} pageId={pageId} />
+        {reorder.orderedIds.map((pageId) => (
+          <PageRow
+            key={pageId}
+            pageId={pageId}
+            onDragEnd={reorder.handleDragEnd}
+          />
         ))}
         <div ref={listEndRef} />
       </Reorder.Group>

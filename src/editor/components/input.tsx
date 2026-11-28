@@ -1,4 +1,5 @@
 import React, { CSSProperties, ReactNode } from "react";
+import { useDraftValue } from "./useDraftValue";
 
 const Label = ({ text }: { text: string }) => {
   return (
@@ -38,6 +39,8 @@ const IconContainer = ({ children }: { children: ReactNode }) => {
   );
 };
 
+const COMMIT_KEYS = ["Enter", "ArrowUp", "ArrowDown"];
+
 type InputNumberProps = {
   value?: number;
   onChange?: (value: number) => void;
@@ -53,12 +56,15 @@ const NumberComponent = ({
   step,
   ...rest
 }: InputNumberProps) => {
-  const handleNumberChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = Number(event.target.value);
-    if (!isNaN(newValue)) {
-      onChange?.(newValue);
-    }
+  const draft = useDraftValue(String(value ?? ""), (committed) => {
+    const nextValue = Number(committed);
+    if (committed.trim() !== "" && !isNaN(nextValue)) onChange?.(nextValue);
+  });
+
+  const handleKeyUp = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (COMMIT_KEYS.includes(event.key)) draft.commit();
   };
+
   return (
     <input
       {...rest}
@@ -66,8 +72,11 @@ const NumberComponent = ({
       min={min}
       max={max}
       step={step}
-      value={value}
-      onChange={handleNumberChange}
+      value={draft.displayed}
+      onChange={(event) => draft.change(event.target.value)}
+      onBlur={draft.commit}
+      onPointerUp={draft.commit}
+      onKeyUp={handleKeyUp}
       className="text-text bg-transparent flex-1 outline-none box-border whitespace-nowrap text-ellipsis w-full p-[0_4px] text-[length:x-small]"
     />
   );
@@ -82,12 +91,22 @@ type InputTextProps = {
 };
 
 const TextComponent = ({ onChange, value, style, ...rest }: InputTextProps) => {
+  const draft = useDraftValue(value ?? "", (committed) =>
+    onChange?.(committed),
+  );
+
+  const handleKeyUp = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") draft.commit();
+  };
+
   return (
     <input
       {...rest}
       type="text"
-      value={value}
-      onChange={(event) => onChange?.(event.target.value)}
+      value={draft.displayed}
+      onChange={(event) => draft.change(event.target.value)}
+      onBlur={draft.commit}
+      onKeyUp={handleKeyUp}
       className="w-auto border border-gray-150 dark:border dark:border-gray-650 bg-transparent text-text p-1 h-7.5 rounded-[6px] text-[length:small]"
       style={style}
     />
@@ -101,11 +120,16 @@ export const TextArea = ({
   placeholder,
   ...rest
 }: InputTextProps) => {
+  const draft = useDraftValue(value ?? "", (committed) =>
+    onChange?.(committed),
+  );
+
   return (
     <textarea
       {...rest}
-      value={value}
-      onChange={(event) => onChange?.(event.target.value)}
+      value={draft.displayed}
+      onChange={(event) => draft.change(event.target.value)}
+      onBlur={draft.commit}
       placeholder={placeholder}
       className="w-full h-full bg-transparent text-text p-1 rounded-[6px] text-[length:small] resize-y"
       style={style}
@@ -145,21 +169,34 @@ const ColorComponent = ({
   value,
   id,
 }: InputTextProps & { id: string }) => {
+  const draft = useDraftValue(value ?? "#ffffff", (committed) =>
+    onChange?.(committed),
+  );
+
+  const bindCommitOnClose = (element: HTMLInputElement | null) => {
+    if (element === null) return;
+    const handleClose = () => draft.commit();
+    element.addEventListener("change", handleClose);
+    return () => element.removeEventListener("change", handleClose);
+  };
+
   return (
     <>
       <label
         htmlFor={id}
         className="h-5 w-5 rounded-[6px] flex p-1 cursor-pointer border border-solid border-line-muted items-center justify-center"
         style={{
-          backgroundColor: value ?? "#ffffff",
+          backgroundColor: draft.displayed,
         }}
       >
         <input
+          ref={bindCommitOnClose}
           type="color"
           id={id}
           className="m-0 outline-none p-0 border-none opacity-0 h-0 w-0"
-          value={value}
-          onChange={(event) => onChange?.(event.target.value)}
+          value={draft.displayed}
+          onChange={(event) => draft.change(event.target.value)}
+          onBlur={draft.commit}
         />
       </label>
     </>

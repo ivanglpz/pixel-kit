@@ -10,9 +10,14 @@ import { Trash } from "lucide-react";
 import { selectCurrentPageId, selectRootIds } from "../bridge/selectors";
 import { useCoreSelector } from "../bridge/useCoreSelector";
 import { useDispatch } from "../bridge/useDispatch";
-import { findMovedItem } from "../utils/reorder";
+import { useReorderDraft } from "../hooks/useReorderDraft";
 
-function RootNodeRow({ nodeId }: { nodeId: string }) {
+interface RootNodeRowProps {
+  nodeId: string;
+  onDragEnd: () => void;
+}
+
+function RootNodeRow({ nodeId, onDragEnd }: RootNodeRowProps) {
   const rootDragControls = useDragControls();
 
   return (
@@ -20,6 +25,7 @@ function RootNodeRow({ nodeId }: { nodeId: string }) {
       value={nodeId}
       dragListener={false}
       dragControls={rootDragControls}
+      onDragEnd={onDragEnd}
       style={{
         borderRadius: "6px",
         userSelect: "none",
@@ -41,16 +47,15 @@ export function SidebarLeftShapes() {
   const pageId = useCoreSelector("doc", selectCurrentPageId);
   const rootIds = useCoreSelector("doc", selectRootIds);
 
-  const handleReorder = (nextRootIds: string[]) => {
-    const moved = findMovedItem(rootIds, nextRootIds);
-    if (pageId === null || moved === null) return;
+  const reorder = useReorderDraft(rootIds, (moved) => {
+    if (pageId === null) return;
     dispatch({
       kind: "reorder",
       pageId,
       nodeId: moved.id,
       index: moved.index,
     });
-  };
+  });
 
   const handleDeleteAll = () => {
     if (pageId === null || rootIds.length === 0) return;
@@ -75,8 +80,8 @@ export function SidebarLeftShapes() {
       <div className="overflow-scroll h-full">
         <Reorder.Group
           axis="y"
-          values={rootIds as string[]}
-          onReorder={handleReorder}
+          values={[...reorder.orderedIds]}
+          onReorder={reorder.handleReorder}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -87,8 +92,12 @@ export function SidebarLeftShapes() {
             height: "100%",
           }}
         >
-          {rootIds.map((nodeId) => (
-            <RootNodeRow key={nodeId} nodeId={nodeId} />
+          {reorder.orderedIds.map((nodeId) => (
+            <RootNodeRow
+              key={nodeId}
+              nodeId={nodeId}
+              onDragEnd={reorder.handleDragEnd}
+            />
           ))}
         </Reorder.Group>
       </div>

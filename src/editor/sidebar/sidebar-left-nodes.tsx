@@ -24,7 +24,7 @@ import { useUpdateNode } from "../bridge/useUpdateNodes";
 import { Input } from "../components/input";
 import { withStableMemo } from "../components/withStableMemo";
 import { constants } from "../constants/color";
-import { findMovedItem } from "../utils/reorder";
+import { useReorderDraft } from "../hooks/useReorderDraft";
 
 interface LockInheritance {
   isLockedByParent?: boolean;
@@ -40,7 +40,10 @@ interface NodesProps {
 interface DraggableNodeItemProps {
   nodeId: string;
   childOptions: LockInheritance;
+  onDragEnd: () => void;
 }
+
+const NO_CHILD_IDS: readonly string[] = [];
 
 function NodeLabelInput({ nodeId }: { nodeId: string }) {
   const updateNode = useUpdateNode(nodeId);
@@ -97,6 +100,15 @@ export function Nodes({ nodeId, options = {}, dragControls }: NodesProps) {
     ["doc", "selection"],
     (snapshot) => hasSelectedDescendantIn(snapshot, nodeId),
   );
+  const reorder = useReorderDraft(node?.children ?? NO_CHILD_IDS, (moved) => {
+    if (pageId === null) return;
+    dispatch({
+      kind: "reorder",
+      pageId,
+      nodeId: moved.id,
+      index: moved.index,
+    });
+  });
 
   const isExpanded = hasSelectedDescendant || (expandedManual ?? true);
 
@@ -126,17 +138,6 @@ export function Nodes({ nodeId, options = {}, dragControls }: NodesProps) {
   const childOptions: LockInheritance = {
     isLockedByParent: isLockedByParent || isLocked,
     isHiddenByParent: isHiddenByParent || !visible,
-  };
-
-  const handleReorder = (nextChildIds: string[]) => {
-    const moved = findMovedItem(childIds, nextChildIds);
-    if (pageId === null || moved === null) return;
-    dispatch({
-      kind: "reorder",
-      pageId,
-      nodeId: moved.id,
-      index: moved.index,
-    });
   };
 
   const handleSelect = (event: React.MouseEvent) => {
@@ -338,8 +339,8 @@ export function Nodes({ nodeId, options = {}, dragControls }: NodesProps) {
       {childIds.length > 0 && isExpanded && (
         <Reorder.Group
           axis="y"
-          values={childIds as string[]}
-          onReorder={handleReorder}
+          values={[...reorder.orderedIds]}
+          onReorder={reorder.handleReorder}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -350,11 +351,12 @@ export function Nodes({ nodeId, options = {}, dragControls }: NodesProps) {
           }}
           layoutScroll={false}
         >
-          {childIds.map((childId) => (
+          {reorder.orderedIds.map((childId) => (
             <DraggableNodeItem
               key={childId}
               nodeId={childId}
               childOptions={childOptions}
+              onDragEnd={reorder.handleDragEnd}
             />
           ))}
         </Reorder.Group>
@@ -363,7 +365,11 @@ export function Nodes({ nodeId, options = {}, dragControls }: NodesProps) {
   );
 }
 
-function DraggableNodeItem({ nodeId, childOptions }: DraggableNodeItemProps) {
+function DraggableNodeItem({
+  nodeId,
+  childOptions,
+  onDragEnd,
+}: DraggableNodeItemProps) {
   const childDragControls = useDragControls();
 
   return (
@@ -371,6 +377,7 @@ function DraggableNodeItem({ nodeId, childOptions }: DraggableNodeItemProps) {
       value={nodeId}
       dragListener={false}
       dragControls={childDragControls}
+      onDragEnd={onDragEnd}
       style={{
         borderRadius: "6px",
         userSelect: "none",
