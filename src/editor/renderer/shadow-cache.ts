@@ -28,6 +28,35 @@ interface CacheCell {
 const MAX_BYTES = 64 * 1024 * 1024;
 const BYTES_PER_PIXEL = 4;
 
+function isEqualValue(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (
+    typeof left !== "object" ||
+    typeof right !== "object" ||
+    left === null ||
+    right === null
+  ) {
+    return false;
+  }
+  const leftEntries = Object.entries(left);
+  if (leftEntries.length !== Object.keys(right).length) return false;
+  return leftEntries.every(
+    ([key, value]) =>
+      Object.hasOwn(right, key) &&
+      isEqualValue(value, Object.getOwnPropertyDescriptor(right, key)?.value),
+  );
+}
+
+function withoutTranslation(node: RenderNode) {
+  const [a, b, c, d] = node.world;
+  return { ...node, world: [a, b, c, d], children: [] };
+}
+
+function hasSameShadowLook(left: RenderNode, right: RenderNode): boolean {
+  if (left === right) return true;
+  return isEqualValue(withoutTranslation(left), withoutTranslation(right));
+}
+
 function spriteBytes(sprite: ShadowSprite): number {
   return sprite.canvas.width * sprite.canvas.height * BYTES_PER_PIXEL;
 }
@@ -39,7 +68,9 @@ export function createShadowCache(): ShadowCache {
   const get = (node: RenderNode, scale: number): ShadowSprite | null => {
     if (!Object.hasOwn(cell.sprites, node.id)) return null;
     const sprite = cell.sprites[node.id];
-    return sprite.node === node && sprite.scale === scale ? sprite : null;
+    return hasSameShadowLook(sprite.node, node) && sprite.scale === scale
+      ? sprite
+      : null;
   };
 
   const put = (node: RenderNode, scale: number, canvas: Surface) => {
