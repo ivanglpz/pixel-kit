@@ -1,4 +1,5 @@
 import { getNode, type PageState } from "./document";
+import { effectiveRotation } from "./tree";
 import type { NodeKind, Point } from "./types";
 
 const CELL_SIZE = 512;
@@ -27,6 +28,7 @@ export interface SpatialEntry {
   readonly order: number;
   readonly ancestorIds: readonly string[];
   readonly isHittable: boolean;
+  readonly isMirror: boolean;
   readonly width: number;
   readonly height: number;
   readonly bounds: Rect;
@@ -118,7 +120,11 @@ function buildEntries(
 
     const matrix = multiply(
       context.matrix,
-      createLocalMatrix(node.props.x, node.props.y, node.props.rotation),
+      createLocalMatrix(
+        node.props.x,
+        node.props.y,
+        effectiveRotation(page, node),
+      ),
     );
     const isLocked = context.isLocked || node.props.isLocked;
     const entry: UnorderedEntry = {
@@ -127,6 +133,7 @@ function buildEntries(
       depth: context.depth,
       ancestorIds: context.ancestorIds,
       isHittable: !isLocked,
+      isMirror: node.props.sourceShapeId !== null,
       width: node.props.width,
       height: node.props.height,
       bounds: computeBounds(matrix, node.props.width, node.props.height),
@@ -272,6 +279,7 @@ export function resolveDropTarget(
     (entry) =>
       entry.kind === "FRAME" &&
       entry.isHittable &&
+      !entry.isMirror &&
       !excludedIds.includes(entry.id) &&
       !entry.ancestorIds.some((ancestorId) =>
         excludedIds.includes(ancestorId),

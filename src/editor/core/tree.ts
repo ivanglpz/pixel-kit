@@ -38,13 +38,19 @@ export function isSameOrDescendant(
   return isSameOrDescendant(page, node.parentId, ancestorId);
 }
 
+export function effectiveRotation(page: PageState, node: NodeRecord): number {
+  const sourceId = node.props.sourceShapeId;
+  const source = sourceId === null ? null : getNode(page, sourceId);
+  return (source ?? node).props.rotation;
+}
+
 export function getWorldMatrix(page: PageState, nodeId: string | null): Matrix {
   if (nodeId === null) return IDENTITY_MATRIX;
   const node = getNode(page, nodeId);
   if (node === null) return IDENTITY_MATRIX;
   return multiplyMatrix(
     getWorldMatrix(page, node.parentId),
-    localMatrix(node.props.x, node.props.y, node.props.rotation),
+    localMatrix(node.props.x, node.props.y, effectiveRotation(page, node)),
   );
 }
 

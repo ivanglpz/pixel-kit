@@ -56,7 +56,12 @@ function renewIds(tree: NodeTree, createId: () => string): NodeTree {
 
 function hasFrame(page: PageState, parentId: string | null): boolean {
   if (parentId === null) return false;
-  return getNode(page, parentId)?.kind === "FRAME";
+  const parent = getNode(page, parentId);
+  return (
+    parent !== null &&
+    parent.kind === "FRAME" &&
+    parent.props.sourceShapeId === null
+  );
 }
 
 function placeItem(
