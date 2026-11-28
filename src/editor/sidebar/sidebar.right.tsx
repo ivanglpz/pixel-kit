@@ -1,6 +1,5 @@
 import { Valid } from "@/components/valid";
 import { useConfiguration } from "@/editor/hooks/useConfiguration";
-import { css } from "@stylespixelkit/css";
 import { useAtomValue } from "jotai";
 import { FC } from "react";
 import { SELECTED_SHAPES_BY_IDS_ATOM } from "../states/shape";
@@ -16,20 +15,7 @@ const SidebarRight: FC = () => {
   const tool = useAtomValue(TOOL_ATOM);
 
   return (
-    <aside
-      className={css({
-        padding: "lg",
-        backgroundColor: "bg",
-        borderLeftWidth: "1px",
-        borderLeftStyle: "solid",
-        borderLeftColor: "border",
-        overflow: "hidden",
-        overflowY: "scroll",
-        gap: "lg",
-        display: "flex",
-        flexDirection: "column",
-      })}
-    >
+    <aside className="p-3 bg-bg border-l [border-left-style:solid] border-l-line overflow-hidden overflow-y-scroll gap-3 flex flex-col">
       <Valid
         isValid={
           tool === "MOVE" && shapeIds.length === 0 && config?.show_canvas_config

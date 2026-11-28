@@ -1,5 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import { css } from "@stylespixelkit/css";
+ 
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import Konva from "konva";
 import { KonvaEventObject } from "konva/lib/Node";
@@ -109,27 +108,14 @@ const PxStage = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <section
-      className={css({
-        display: "grid",
-        gridTemplateColumns: "auto 1fr",
-        position: "relative",
-        overflow: "hidden",
-      })}
-    >
+    <section className="grid grid-cols-[auto_1fr] relative overflow-hidden">
       <div>
         <Tools />
       </div>
 
       <div
         ref={containerRef}
-        className={`${cursor_event[event]} ${css({
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "relative",
-        })}`}
+        className={`${cursor_event[event]} flex flex-col items-center justify-center relative`}
       >
         <Stage
           id="pixel-kit-stage"

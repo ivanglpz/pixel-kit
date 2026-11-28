@@ -23,7 +23,6 @@ import {
   fetchListProjects,
 } from "@/services/projects";
 import { getTimeAgoString } from "@/utils/edited";
-import { css } from "@stylespixelkit/css";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSetAtom } from "jotai";
 import { BookOpenIcon, LayoutDashboard, Plus, Trash } from "lucide-react";
@@ -110,20 +109,7 @@ const App: NextPageWithLayout = () => {
   }, []);
 
   return (
-    <section
-      className={css({
-        _dark: {
-          backgroundColor: "gray.700",
-        },
-        backgroundColor: "gray.100",
-
-        padding: "lg",
-        gap: "xlg",
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-      })}
-    >
+    <section className="dark:bg-gray-700 bg-gray-100 p-3 gap-4.5 flex flex-col overflow-hidden">
       <Dialog.Provider
         visible={deleteDialog !== null}
         onClose={() => setDeleteDialog(null)}
@@ -131,14 +117,7 @@ const App: NextPageWithLayout = () => {
         <Dialog.Area>
           <section className="flex flex-col p-4 w-full h-full max-w-[340px] max-h-[220px] rounded-lg bg-neutral-100 dark:bg-neutral-800">
             <Dialog.Header>
-              <p
-                className={css({
-                  fontWeight: "bold",
-                  paddingBottom: "lg",
-                })}
-              >
-                Delete Project
-              </p>
+              <p className="font-bold pb-3">Delete Project</p>
               <Dialog.Close onClose={() => setDeleteDialog(null)} />
             </Dialog.Header>
             <section className="h-full w-full flex-1">
@@ -166,19 +145,8 @@ const App: NextPageWithLayout = () => {
           </section>
         </Dialog.Area>
       </Dialog.Provider>
-      <header
-        className={css({
-          display: "flex",
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-        })}
-      >
-        <div
-          className={css({
-            display: "flex",
-          })}
-        >
+      <header className="flex flex-row items-center justify-between">
+        <div className="flex">
           <Input.Container>
             <Input.Select
               options={
@@ -223,21 +191,10 @@ const App: NextPageWithLayout = () => {
                   className="object-contain h-[150px] w-full bg-gray-100 dark:bg-neutral-700 rounded-t-lg"
                 />
                 <div className={"p-4 flex flex-row gap-2 items-center"}>
-                  <div
-                    className={css({
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "center",
-                    })}
-                  >
+                  <div className="flex flex-col justify-center">
                     <LayoutDashboard size={25} />
                   </div>
-                  <div
-                    className={css({
-                      display: "flex",
-                      flexDirection: "column",
-                    })}
-                  >
+                  <div className="flex flex-col">
                     <button
                       onClick={() => {
                         setTabs(project);
@@ -246,20 +203,11 @@ const App: NextPageWithLayout = () => {
                       }}
                       className="p-0 flex flex-row items-start hover:underline cursor-pointer"
                     >
-                      <p
-                        className={css({
-                          fontSize: "sm",
-                          fontWeight: "bold",
-                        })}
-                      >
+                      <p className="text-[length:small] font-bold">
                         {project?.name}
                       </p>
                     </button>
-                    <p
-                      className={css({
-                        fontSize: "11px",
-                      })}
-                    >
+                    <p className="text-[length:11px]">
                       {getTimeAgoString(project.updatedAt)}
                     </p>
                   </div>

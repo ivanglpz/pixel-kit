@@ -1,4 +1,3 @@
-import { css } from "@stylespixelkit/css";
 import { CSSProperties, ReactNode } from "react";
 import { constants } from "../constants/color";
 
@@ -10,39 +9,13 @@ type ButtonProps = {
   disabled?: boolean;
 };
 
-const baseStyle = css({
-  padding: "md",
-  borderWidth: 1,
-  borderRadius: "md",
-  py: "5",
-  px: "10",
-  height: "35px",
-  fontSize: "x-small",
-  fontWeight: 700,
-  cursor: "pointer",
-  display: "flex",
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: "sm",
-});
+const baseStyle =
+  "p-1.5 border rounded-[6px] py-[5px] px-2.5 h-[35px] text-[length:x-small] font-bold cursor-pointer flex flex-row items-center justify-center gap-1";
 
 const variantStyles = {
-  primary: css({
-    borderColor: "border",
-    color: "white",
-    _dark: { color: "black" },
-  }),
-  secondary: css({
-    borderColor: "gray.150",
-    color: "black",
-    _dark: { color: "white", borderColor: "gray.500" },
-  }),
-  danger: css({
-    borderColor: "red.500",
-    color: "white",
-    _dark: { color: "black" },
-  }),
+  primary: "border-line text-white dark:text-black",
+  secondary: "border-gray-150 text-black dark:text-white dark:border-gray-500",
+  danger: "border-[hsl(352,92.5%,28.88%)] text-white dark:text-black",
 };
 
 export const ButtonBase = ({

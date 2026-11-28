@@ -1,5 +1,4 @@
 import { TABS_PERSIST_ATOM } from "@/editor/states/tabs";
-import { css } from "@stylespixelkit/css";
 import { useAtomValue } from "jotai";
 import { ReactNode } from "react";
 
@@ -8,16 +7,7 @@ export const AuthProjects = ({ children }: { children: ReactNode }) => {
 
   if (!PROJECTS.length)
     return (
-      <div
-        className={css({
-          padding: "lg",
-          height: "100%",
-          width: "100%",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        })}
-      >
+      <div className="p-3 h-full w-full flex justify-center items-center">
         <svg
           width="30"
           height="30"

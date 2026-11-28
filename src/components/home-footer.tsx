@@ -1,4 +1,3 @@
-import { css } from "@stylespixelkit/css";
 import { Github, Twitter } from "lucide-react";
 
 export function Footer() {
@@ -9,16 +8,7 @@ export function Footer() {
           {/* Brand */}
           <div className="flex flex-col items-center sm:items-start">
             <div className="flex items-center gap-2">
-              <div
-                className={css({
-                  backgroundColor: "gray.900",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 25,
-                  height: 25,
-                })}
-              >
+              <div className="bg-gray-900 flex items-center justify-center w-[25px] h-[25px]">
                 <svg
                   width="15"
                   height="15"
@@ -58,14 +48,7 @@ export function Footer() {
                   </defs>
                 </svg>
               </div>
-              <p
-                className={css({
-                  fontWeight: "bold",
-                  fontSize: "sm",
-                })}
-              >
-                Pixel kit
-              </p>
+              <p className="font-bold text-[length:small]">Pixel kit</p>
             </div>
             <p className="mt-3 text-sm text-muted-foreground text-center sm:text-left">
               A personal project by me. Free to use.
