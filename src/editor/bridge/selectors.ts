@@ -159,10 +159,6 @@ function commonValue<Value>(
   return otherNodes.every((node) => read(node) === first) ? first : MIXED;
 }
 
-export function selectSelectedProps(snapshot: EditorSnapshot): NodeProps {
-  return selectFirstSelectedNode(snapshot)?.props ?? DEFAULT_NODE_PROPS;
-}
-
 export function selectSelectedKind(snapshot: EditorSnapshot): NodeKind | null {
   return selectFirstSelectedNode(snapshot)?.kind ?? null;
 }

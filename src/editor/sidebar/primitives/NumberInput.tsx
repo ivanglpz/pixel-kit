@@ -1,12 +1,7 @@
-import {
-  useEffect,
-  useState,
-  type FocusEvent,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useDraftValue } from "../../components/useDraftValue";
+import { useInvalidFlash } from "../../hooks/useInvalidFlash";
 import { useScrub } from "../../hooks/useScrub";
 import { MIXED, type MaybeMixed } from "../../bridge/selectors";
 import {
@@ -16,8 +11,6 @@ import {
   roundTo,
 } from "../../utils/format-number";
 import { stepMultiplier } from "../../utils/scrub";
-
-const INVALID_FLASH_MS = 600;
 
 interface NumberInputProps {
   "aria-label": string;
@@ -29,6 +22,20 @@ interface NumberInputProps {
   step: number;
   precision: number;
   unit: string | null;
+  disabledLabel: string | null;
+}
+
+function resolveDisplayed(disabled: boolean, displayed: string): string {
+  return disabled ? "" : displayed;
+}
+
+function resolvePlaceholder(
+  disabled: boolean,
+  disabledLabel: string | null,
+  isMixed: boolean,
+): string | undefined {
+  if (disabled) return disabledLabel ?? undefined;
+  return isMixed ? "Mixed" : undefined;
 }
 
 function selectOnFocus(event: FocusEvent<HTMLInputElement>) {
@@ -45,9 +52,11 @@ export function NumberInput({
   step,
   precision,
   unit,
+  disabledLabel,
 }: NumberInputProps) {
-  const [isInvalid, setIsInvalid] = useState(false);
+  const { isInvalid, flash } = useInvalidFlash();
 
+  const disabled = disabledLabel !== null;
   const numericValue = value === MIXED ? null : value;
 
   const draft = useDraftValue(
@@ -55,7 +64,7 @@ export function NumberInput({
     (text) => {
       const parsed = parseNumberInput(text);
       if (parsed === null) {
-        setIsInvalid(true);
+        flash();
         return;
       }
       const next = clampNumber(roundTo(parsed, precision), min, max);
@@ -72,11 +81,18 @@ export function NumberInput({
   });
 
   const isScrubbing = scrub.scrubbedValue !== null;
-  const canScrub = numericValue !== null;
-  const displayed =
+  const canScrub = numericValue !== null && !disabled;
+  const displayed = resolveDisplayed(
+    disabled,
     scrub.scrubbedValue === null
       ? draft.displayed
-      : formatNumber(scrub.scrubbedValue, precision);
+      : formatNumber(scrub.scrubbedValue, precision),
+  );
+  const placeholder = resolvePlaceholder(
+    disabled,
+    disabledLabel,
+    numericValue === null,
+  );
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
@@ -100,12 +116,6 @@ export function NumberInput({
     if (next !== numericValue) onCommit(next);
   };
 
-  useEffect(() => {
-    if (!isInvalid) return;
-    const timeout = setTimeout(() => setIsInvalid(false), INVALID_FLASH_MS);
-    return () => clearTimeout(timeout);
-  }, [isInvalid]);
-
   return (
     <div
       className={cn(
@@ -114,6 +124,7 @@ export function NumberInput({
           ? "ring-2 ring-destructive/60"
           : "focus-within:ring-2 focus-within:ring-brand/60",
         isScrubbing && "bg-brand-soft hover:bg-brand-soft",
+        disabled && "pointer-events-none opacity-50",
       )}
     >
       <span
@@ -133,7 +144,8 @@ export function NumberInput({
         autoComplete="off"
         aria-label={ariaLabel}
         aria-invalid={isInvalid}
-        placeholder={numericValue === null ? "Mixed" : undefined}
+        placeholder={placeholder}
+        disabled={disabled}
         value={displayed}
         onChange={(event) => draft.change(event.target.value)}
         onFocus={selectOnFocus}

@@ -1,19 +1,20 @@
 /* eslint-disable @next/next/no-img-element */
+import { Button as UiButton } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { optimizeImageFile } from "@/utils/opt-img";
 import { ImageIcon, SquareMenu, Trash, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { useRouteProjectId } from "../../hooks/useRouteProjectId";
-import { Button } from "../../components/button";
-import { Dialog } from "../../components/dialog";
-import { Loading } from "../../components/loading";
-import { ThemeComponent } from "../../components/ThemeComponent";
-import { constants } from "../../constants/color";
-import type { ImageRef } from "../../core/types";
-import { useDeletePhotos } from "../../hooks/useDeletePhotos";
-import { usePhotos, type ProjectPhoto } from "../../hooks/usePhotos";
-import { useUploadPhoto } from "../../hooks/useUploadPhoto";
+import { useRouteProjectId } from "../../../hooks/useRouteProjectId";
+import { Button } from "../../../components/button";
+import { Dialog } from "../../../components/dialog";
+import { Loading } from "../../../components/loading";
+import { ThemeComponent } from "../../../components/ThemeComponent";
+import { constants } from "../../../constants/color";
+import type { ImageRef } from "../../../core/types";
+import { useDeletePhotos } from "../../../hooks/useDeletePhotos";
+import { usePhotos, type ProjectPhoto } from "../../../hooks/usePhotos";
+import { useUploadPhoto } from "../../../hooks/useUploadPhoto";
 import { DeletePhotosDialog } from "./DeletePhotosDialog";
 
 const MAX_IMAGE_UPLOAD_SIZE_BYTES = 1 * 1024 * 1024;
@@ -132,9 +133,9 @@ export function ImagePickerDialog({
   return (
     <Dialog.Provider visible={isOpen} onClose={handleClose}>
       <Dialog.Area>
-        <section className="flex flex-col p-4 w-full max-w-[540px] h-[520px] rounded-lg bg-neutral-100 dark:bg-neutral-800">
+        <section className="flex flex-col p-4 w-full max-w-[540px] h-[520px] rounded-lg border border-edge bg-panel text-text shadow-lg">
           <Dialog.Header>
-            <p className="font-bold">Images</p>
+            <p className="text-sm font-semibold">Images</p>
             <Dialog.Close onClose={handleClose} />
           </Dialog.Header>
 
@@ -165,8 +166,8 @@ export function ImagePickerDialog({
                     onClick={() => handleTogglePhoto(photo)}
                     className={cn(
                       "border-2 rounded-[8px] cursor-pointer flex flex-col w-30 h-30",
-                      isSelected ? "border-brand" : "border-gray-150",
-                      isSelected ? "bg-gray-100" : "bg-gray-50",
+                      isSelected ? "border-brand" : "border-edge",
+                      isSelected ? "bg-selected" : "bg-field",
                     )}
                   >
                     <img
@@ -180,20 +181,23 @@ export function ImagePickerDialog({
             </section>
             {hasSelection ? (
               <footer className="flex flex-row justify-between">
-                <button
+                <UiButton
+                  type="button"
+                  variant="destructive"
+                  size="icon-md"
+                  aria-label="Delete selected images"
                   onClick={() => setIsDeleteDialogOpen(true)}
                   disabled={isImageUploadBusy}
-                  className="bg-red-600 p-2 w-8 h-8 rounded text-white cursor-pointer"
                 >
-                  <Trash size={16} />
-                </button>
+                  <Trash />
+                </UiButton>
                 <section className="flex flex-row gap-2">
                   <Button.Secondary
                     onClick={handleClearSelection}
                     disabled={isImageUploadBusy}
                   >
                     <SquareMenu size={16} />
-                    <p className="text-sm font-normal">
+                    <p className="text-xs text-subtle">
                       Unselect all ({selectedPhotos.length})
                     </p>
                   </Button.Secondary>
@@ -211,7 +215,7 @@ export function ImagePickerDialog({
             ) : (
               <footer className="flex flex-row justify-end items-center">
                 {isImageUploadBusy ? (
-                  <section className="flex flex-row items-center gap-2 text-sm">
+                  <section className="flex flex-row items-center gap-2 text-xs text-text">
                     <ThemeComponent>
                       {({ theme }) => (
                         <Loading
@@ -231,7 +235,7 @@ export function ImagePickerDialog({
                   </section>
                 ) : (
                   <Button.Secondary onClick={() => inputRef.current?.click()}>
-                    <Upload className="mx-auto h-4 w-4 text-muted-foreground" />
+                    <Upload className="mx-auto h-4 w-4 text-subtle" />
                     Upload
                   </Button.Secondary>
                 )}
