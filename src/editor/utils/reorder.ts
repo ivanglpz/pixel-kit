@@ -1,4 +1,4 @@
-interface MovedItem {
+export interface MovedItem {
   readonly id: string;
   readonly index: number;
 }
