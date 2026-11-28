@@ -1,5 +1,10 @@
 import { atom } from "jotai";
-import { LineCap, LineJoin } from "konva/lib/Shape";
+import type {
+  FontWeight,
+  LineCap,
+  LineJoin,
+  VerticalAlign,
+} from "../../core/types";
 import { Smile } from "lucide-static";
 import { v4 as uuidv4 } from "uuid";
 import { capitalize } from "../../utils/capitalize";
@@ -12,7 +17,6 @@ import {
   JustifyContent,
 } from "../../shapes/layout-flex";
 import type { ShapeImage } from "../../shapes/types/shape.base";
-import { FontWeight, VerticalAlign } from "../../shapes/type.shape";
 import CURRENT_ITEM_ATOM, {
   CLEAR_CURRENT_ITEM_ATOM,
   CREATE_CURRENT_ITEM_ATOM,
@@ -176,12 +180,16 @@ export const EVENT_DOWN_CREATING_SHAPES = atom(
         set(item.height, newHeight);
       }
 
-      if (TOOLS_ICON_BASED.includes(tool as (typeof TOOLS_ICON_BASED)[number])) {
+      if (
+        TOOLS_ICON_BASED.includes(tool as (typeof TOOLS_ICON_BASED)[number])
+      ) {
         set(item.width, newWidth);
         set(item.height, newHeight);
       }
 
-      if (TOOLS_DRAW_BASED.includes(tool as (typeof TOOLS_DRAW_BASED)[number])) {
+      if (
+        TOOLS_DRAW_BASED.includes(tool as (typeof TOOLS_DRAW_BASED)[number])
+      ) {
         set(item.points, get(item.points).concat(x, y));
       }
     });

@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
- 
+
 import { IPhoto } from "@/db/schemas/types";
 import { cn } from "@/lib/utils";
 import {
@@ -12,7 +12,7 @@ import {
 import { deleteManyPhotos, fetchListPhotosProject } from "@/services/photos";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PrimitiveAtom, useAtomValue, useSetAtom } from "jotai";
-import { LineCap, LineJoin } from "konva/lib/Shape";
+import type { LineCap, LineJoin } from "../core/types";
 import {
   ArrowDown,
   ArrowRight,

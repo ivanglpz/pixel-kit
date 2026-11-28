@@ -1,40 +1,19 @@
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom } from "jotai";
 import { File } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "../components/button";
 import { Dialog } from "../components/dialog";
 import { Input } from "../components/input";
-import { Loading } from "../components/loading";
 import { constants } from "../constants/color";
 import { formats } from "../constants/formats";
-import { EXPORT_SHAPES, TYPE_EXPORT_ATOM } from "../states/export";
+import { TYPE_EXPORT_ATOM } from "../states/export";
 
 export const ExportShape = () => {
-  const [loading, setLoading] = useState(false);
   const [format, setFormat] = useAtom(TYPE_EXPORT_ATOM);
   const [showExportDialog, setShowExportDialog] = useState(false);
-  const EXPORT = useSetAtom(EXPORT_SHAPES);
-  const handleExport = async () => {
-    setLoading(true);
-
-    toast.success("Thank you very much for using pixel kit!", {
-      description: (
-        <p>
-          Your edition is exporting. You can follow me on{" "}
-          <Link
-            href="https://twitter.com/ivanglpz"
-            target="_blank"
-            className="underline"
-          >
-            Twitter(X)
-          </Link>
-        </p>
-      ),
-    });
-    await EXPORT();
-    setLoading(false);
+  const handleExport = () => {
+    toast.info("Export is unavailable until the native renderer lands");
   };
 
   return (
@@ -68,13 +47,7 @@ export const ExportShape = () => {
                 Cancel
               </Button.Secondary>
               <Button.Primary onClick={handleExport}>
-                {loading ? (
-                  <Loading color={constants.theme.colors.black} />
-                ) : (
-                  <>
-                    <File size={constants.icon.size} /> Export
-                  </>
-                )}
+                <File size={constants.icon.size} /> Export
               </Button.Primary>
             </footer>
           </section>

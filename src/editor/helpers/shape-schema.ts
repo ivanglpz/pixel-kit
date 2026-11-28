@@ -1,6 +1,11 @@
-import { Align, FontWeight, VerticalAlign } from "@/editor/shapes/type.shape";
 import { atom } from "jotai";
-import { LineCap, LineJoin } from "konva/lib/Shape";
+import type {
+  TextAlign as Align,
+  FontWeight,
+  LineCap,
+  LineJoin,
+  VerticalAlign,
+} from "../core/types";
 import { v4 as uuidv4 } from "uuid";
 import {
   AlignItems,
@@ -13,7 +18,7 @@ import { ShapeState } from "../shapes/types/shape.state";
 import { ALL_SHAPES } from "../states/shapes/types";
 import { IShapeTool } from "../states/tool";
 
-export const cloneDeep = (value: Object) => {
+export const cloneDeep = (value: object) => {
   if (!value) {
     return {};
   }
