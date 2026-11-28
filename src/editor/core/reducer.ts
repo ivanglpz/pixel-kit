@@ -9,11 +9,9 @@ import { reparent } from "./commands/reparent";
 import { setProps } from "./commands/set-props";
 import type { Command, CommandResult } from "./commands/types";
 import type { DocumentState } from "./document";
+import { relayoutPage } from "./layout/relayout";
 
-export function reduceCommand(
-  doc: DocumentState,
-  command: Command,
-): CommandResult {
+function applyCommand(doc: DocumentState, command: Command): CommandResult {
   switch (command.kind) {
     case "createNode":
       return createNode(doc, command);
@@ -38,4 +36,22 @@ export function reduceCommand(
     case "setPage":
       return setPage(doc, command);
   }
+}
+
+export function reduceCommand(
+  doc: DocumentState,
+  command: Command,
+): CommandResult {
+  const result = applyCommand(doc, command);
+  if (result.kind === "rejected") return result;
+
+  const relaid = relayoutPage(result.doc, command.pageId, result.changed);
+  return {
+    kind: "ok",
+    doc: relaid.doc,
+    changed: [
+      ...result.changed,
+      ...relaid.moved.filter((id) => !result.changed.includes(id)),
+    ],
+  };
 }
