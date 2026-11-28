@@ -24,7 +24,7 @@ async function fetchBitmap(src: string): Promise<ImageBitmap | null> {
   }
 }
 
-export function createImageStore(onChange: () => void): ImageStore {
+export function createImageStore(onChange: (key: string) => void): ImageStore {
   // Único punto mutable del almacén: las imágenes por clave.
   const cell: StoreCell = { entries: {} };
 
@@ -35,7 +35,7 @@ export function createImageStore(onChange: () => void): ImageStore {
     const entry: ImageEntry =
       bitmap === null ? { kind: "error" } : { kind: "ready", bitmap };
     cell.entries = { ...cell.entries, [key]: entry };
-    onChange();
+    onChange(key);
   };
 
   const request = (src: string): ImageEntry => {
