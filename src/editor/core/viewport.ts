@@ -1,9 +1,16 @@
+import type { Rect } from "./spatial-index";
 import type { Point, Viewport } from "./types";
 
 export const MIN_SCALE = 0.1;
 export const MAX_SCALE = 90;
 
 const ZOOM_SENSITIVITY = 0.002;
+const FIT_MARGIN = 0.9;
+
+export interface ViewSize {
+  readonly width: number;
+  readonly height: number;
+}
 
 export interface WheelInput {
   readonly deltaX: number;
@@ -78,4 +85,19 @@ export function applyWheel(viewport: Viewport, wheel: WheelInput): Viewport {
     );
   }
   return panViewport(viewport, wheel.deltaX, wheel.deltaY);
+}
+
+export function fitViewport(bounds: Rect, size: ViewSize): Viewport {
+  const width = Math.max(bounds.width, 1);
+  const height = Math.max(bounds.height, 1);
+  const scale = clampScale(
+    Math.min(size.width / width, size.height / height) * FIT_MARGIN,
+  );
+  return {
+    scale: { x: scale, y: scale },
+    position: {
+      x: -bounds.x * scale + (size.width - width * scale) / 2,
+      y: -bounds.y * scale + (size.height - height * scale) / 2,
+    },
+  };
 }
