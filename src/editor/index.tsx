@@ -1,4 +1,5 @@
 import dynamic from "next/dynamic";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { ActiveCoreProvider } from "./bridge/ActiveCoreProvider";
 import useBrowser from "./hooks/useBrowser";
 import { useProjectSession } from "./hooks/useProjectSession";
@@ -71,16 +72,18 @@ const PixelEditor = () => {
       >
         <Autosave />
         <ThumbnailSync key={projectId} />
-        <div className="grid grid-cols-[240px_1fr_240px] bg-black w-full overflow-hidden relative h-full">
-          <SidebarLeft />
-          <section className="grid grid-cols-[auto_1fr] relative overflow-hidden">
-            <div>
-              <Tools />
-            </div>
-            <NativeStage isPanDraggable={false} />
-          </section>
-          <SidebarRight />
-        </div>
+        <TooltipProvider>
+          <div className="grid grid-cols-[240px_1fr_256px] bg-black w-full overflow-hidden relative h-full">
+            <SidebarLeft />
+            <section className="grid grid-cols-[auto_1fr] relative overflow-hidden">
+              <div>
+                <Tools />
+              </div>
+              <NativeStage isPanDraggable={false} />
+            </section>
+            <SidebarRight />
+          </div>
+        </TooltipProvider>
       </ActiveCoreProvider>
     </div>
   );

@@ -25,6 +25,7 @@ export function LayoutSection() {
       <SectionHeader title="Layouts">
         <IconToggleButton
           icon={Layout}
+          label="Auto layout"
           isActive={isLayout}
           onClick={() => updateSelected({ isLayout: !isLayout })}
         />
@@ -38,16 +39,19 @@ export function LayoutSection() {
                 <div className="flex flex-row gap-1">
                   <IconToggleButton
                     icon={ArrowDown}
+                    label="Direction: column"
                     isActive={flexDirection === "column"}
                     onClick={() => updateSelected({ flexDirection: "column" })}
                   />
                   <IconToggleButton
                     icon={ArrowRight}
+                    label="Direction: row"
                     isActive={flexDirection === "row"}
                     onClick={() => updateSelected({ flexDirection: "row" })}
                   />
                   <IconToggleButton
                     icon={CornerRightDown}
+                    label="Wrap"
                     isActive={flexWrap === "wrap"}
                     onClick={() =>
                       updateSelected({

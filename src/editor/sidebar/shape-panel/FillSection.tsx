@@ -1,5 +1,6 @@
 import { ImageIcon, Smile } from "lucide-react";
 import { useState } from "react";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   useSelectedKind,
   useSelectedProps,
@@ -48,20 +49,22 @@ export function FillSection() {
 
       <SectionHeader title="Fill">
         {kind === "ICON" ? (
-          <button
-            className={commonStyles.addButton}
+          <IconButton
+            aria-label="Choose icon"
+            size="icon-xs"
             onClick={() => setIsIconDialogOpen(true)}
           >
-            <Smile size={14} />
-          </button>
+            <Smile />
+          </IconButton>
         ) : null}
         {kind === "IMAGE" ? (
-          <button
-            className={commonStyles.addButton}
+          <IconButton
+            aria-label="Choose image"
+            size="icon-xs"
             onClick={() => setIsImageDialogOpen(true)}
           >
-            <ImageIcon size={14} />
-          </button>
+            <ImageIcon />
+          </IconButton>
         ) : null}
       </SectionHeader>
       {kind === "ICON" ? null : (
