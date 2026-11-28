@@ -13,7 +13,11 @@ interface ConnectionCell {
   overlayHandle: number;
 }
 
-export function connectCore(core: EditorCore, renderer: Renderer): () => void {
+export function connectCore(
+  core: EditorCore,
+  renderer: Renderer,
+  isReadOnly: boolean,
+): () => void {
   // Único punto mutable de la conexión: lo último enviado y el frame pendiente.
   const cell: ConnectionCell = {
     doc: null,
@@ -48,7 +52,9 @@ export function connectCore(core: EditorCore, renderer: Renderer): () => void {
 
   const flushOverlay = () => {
     cell.isOverlayScheduled = false;
-    renderer.setOverlay(buildOverlay(core.getSnapshot()));
+    renderer.setOverlay(
+      buildOverlay(core.getSnapshot(), { scene: cell.scene, isReadOnly }),
+    );
   };
 
   const scheduleOverlay = () => {

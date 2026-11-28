@@ -16,7 +16,7 @@ export function toContainerPoint(
 }
 
 export function toPointerInput(
-  event: PointerEvent,
+  event: MouseEvent,
   container: HTMLElement,
   viewport: Viewport,
 ): PointerInput {

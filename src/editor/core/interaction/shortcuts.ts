@@ -13,7 +13,9 @@ export type ShortcutAction =
   | { readonly kind: "delete" }
   | { readonly kind: "group" }
   | { readonly kind: "fit" }
-  | { readonly kind: "escape" };
+  | { readonly kind: "escape" }
+  | { readonly kind: "undo" }
+  | { readonly kind: "redo" };
 
 interface ShortcutContext {
   readonly hasSelection: boolean;
@@ -50,11 +52,22 @@ function resolveEditShortcut(
   return null;
 }
 
+function resolveHistoryShortcut(
+  input: KeyInput,
+  context: ShortcutContext,
+): ShortcutAction | null {
+  if (context.isReadOnly || input.altKey) return null;
+  const key = input.key.toLowerCase();
+  if (key === "z") return { kind: input.shiftKey ? "redo" : "undo" };
+  if (key === "y" && !input.shiftKey) return { kind: "redo" };
+  return null;
+}
+
 export function resolveShortcut(
   input: KeyInput,
   context: ShortcutContext,
 ): ShortcutAction | null {
-  if (input.isModifier) return null;
+  if (input.isModifier) return resolveHistoryShortcut(input, context);
   if (input.shiftKey && input.code === "Digit1") return { kind: "fit" };
   if (context.isReadOnly) return null;
   return resolveEditShortcut(input, context.hasSelection);

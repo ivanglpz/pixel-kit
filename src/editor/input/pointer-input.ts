@@ -29,7 +29,7 @@ export function attachPointerInput(
   const pan: PanCell = { pointerId: null, x: 0, y: 0 };
   const edit: EditCell = { pointerId: null };
 
-  const readInput = (event: PointerEvent) => {
+  const readInput = (event: MouseEvent) => {
     const page = getCurrentPage(core.getSnapshot().doc);
     if (page === null) return null;
     return toPointerInput(event, container, page.viewport);
@@ -112,6 +112,12 @@ export function attachPointerInput(
     else controller.pointerUp(input);
   };
 
+  const handleDoubleClick = (event: MouseEvent) => {
+    if (event.button !== MOUSE.LEFT) return;
+    const input = readInput(event);
+    if (input !== null) controller.doubleClick(input);
+  };
+
   const handlePointerCancel = (event: PointerEvent) => {
     if (pan.pointerId === event.pointerId) pan.pointerId = null;
     if (edit.pointerId !== event.pointerId) return;
@@ -135,6 +141,7 @@ export function attachPointerInput(
   container.addEventListener("pointerdown", handlePointerDown);
   container.addEventListener("pointermove", handlePointerMove);
   container.addEventListener("pointerup", handlePointerUp);
+  container.addEventListener("dblclick", handleDoubleClick);
   container.addEventListener("pointercancel", handlePointerCancel);
   container.addEventListener("lostpointercapture", handlePointerCancel);
   window.addEventListener("blur", handleBlur);
@@ -144,6 +151,7 @@ export function attachPointerInput(
     container.removeEventListener("pointerdown", handlePointerDown);
     container.removeEventListener("pointermove", handlePointerMove);
     container.removeEventListener("pointerup", handlePointerUp);
+    container.removeEventListener("dblclick", handleDoubleClick);
     container.removeEventListener("pointercancel", handlePointerCancel);
     container.removeEventListener("lostpointercapture", handlePointerCancel);
     window.removeEventListener("blur", handleBlur);

@@ -1,5 +1,11 @@
+import dynamic from "next/dynamic";
 import { Dialog } from "../../components/dialog";
-import { ListIcons } from "../../components/list-icons";
+
+const ListIcons = dynamic(
+  () =>
+    import("../../components/list-icons").then((module) => module.ListIcons),
+  { ssr: false },
+);
 
 interface IconPickerDialogProps {
   isOpen: boolean;
