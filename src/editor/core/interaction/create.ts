@@ -1,4 +1,5 @@
 import { DEFAULT_NODE_PROPS } from "../factory";
+import { KIND_LABELS } from "../labels";
 import type { Rect } from "../spatial-index";
 import type {
   DrawConfig,
@@ -17,7 +18,6 @@ const MIN_CREATE_PIXELS = 3;
 const MIN_DRAW_SIZE = 1;
 const ICON_STROKE_COLOR = "#000000";
 const ICON_STROKE_WIDTH = 1;
-const DRAW_LABEL = "Draw";
 
 export interface CreateDefaults {
   readonly icon: ImageRef;
@@ -81,7 +81,7 @@ function boxProps(
 ): NodeProps {
   const base: NodeProps = {
     ...DEFAULT_NODE_PROPS,
-    label: tool,
+    label: KIND_LABELS[TOOL_KINDS[tool]],
     x: rect.x,
     y: rect.y,
     width: rect.width,
@@ -104,7 +104,7 @@ function drawProps(points: readonly number[], config: DrawConfig): NodeProps {
   return {
     ...DEFAULT_NODE_PROPS,
     ...config,
-    label: DRAW_LABEL,
+    label: KIND_LABELS.DRAW,
     x: minX,
     y: minY,
     width: Math.max(MIN_DRAW_SIZE, Math.max(...xs) - minX),

@@ -30,7 +30,7 @@ function RootNodeRow({ nodeId, onDragEnd }: RootNodeRowProps) {
       dragControls={rootDragControls}
       onDragEnd={onDragEnd}
       style={{
-        borderRadius: "6px",
+        borderRadius: "4px",
         userSelect: "none",
       }}
       whileDrag={{
@@ -41,6 +41,7 @@ function RootNodeRow({ nodeId, onDragEnd }: RootNodeRowProps) {
     >
       <Nodes
         nodeId={nodeId}
+        depth={0}
         options={ROOT_LOCK_INHERITANCE}
         dragControls={rootDragControls}
       />
@@ -70,7 +71,7 @@ export function SidebarLeftShapes() {
   };
 
   return (
-    <section className="flex flex-col overflow-hidden h-full">
+    <section className="flex h-full min-h-0 flex-col overflow-hidden">
       <ContextMenu>
         <ContextMenuTrigger>
           <header className={"p-2 flex items-center justify-between"}>
@@ -84,30 +85,21 @@ export function SidebarLeftShapes() {
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-      <div className="overflow-scroll h-full">
-        <Reorder.Group
-          axis="y"
-          values={[...reorder.orderedIds]}
-          onReorder={reorder.handleReorder}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            listStyle: "none",
-            margin: 0,
-            padding: 0,
-            overflowY: "scroll",
-            height: "100%",
-          }}
-        >
-          {reorder.orderedIds.map((nodeId) => (
-            <RootNodeRow
-              key={nodeId}
-              nodeId={nodeId}
-              onDragEnd={reorder.handleDragEnd}
-            />
-          ))}
-        </Reorder.Group>
-      </div>
+      <Reorder.Group
+        axis="y"
+        values={[...reorder.orderedIds]}
+        onReorder={reorder.handleReorder}
+        layoutScroll
+        className="m-0 flex min-h-0 flex-1 list-none flex-col overflow-x-hidden overflow-y-auto p-0"
+      >
+        {reorder.orderedIds.map((nodeId) => (
+          <RootNodeRow
+            key={nodeId}
+            nodeId={nodeId}
+            onDragEnd={reorder.handleDragEnd}
+          />
+        ))}
+      </Reorder.Group>
     </section>
   );
 }
