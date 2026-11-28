@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/button";
 import { useNativeRenderer } from "./useNativeRenderer";
 
 interface NativeStageProps {
-  isPanDraggable?: boolean;
+  isPanDraggable: boolean;
 }
 
-export function NativeStage({ isPanDraggable = false }: NativeStageProps) {
+export function NativeStage({ isPanDraggable }: NativeStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { status, retry } = useNativeRenderer(containerRef, isPanDraggable);
