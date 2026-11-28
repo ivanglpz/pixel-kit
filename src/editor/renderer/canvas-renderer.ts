@@ -11,6 +11,7 @@ import {
   buildRenderIndex,
   queryRenderIndex,
   type RenderIndex,
+  updateRenderIndex,
   type VisibleIds,
 } from "./render-index";
 import { createShadowCache, type ShadowCache } from "./shadow-cache";
@@ -80,8 +81,12 @@ function removeNodes(
   nodes: Readonly<Record<string, RenderNode>>,
   removes: readonly string[],
 ): Readonly<Record<string, RenderNode>> {
+  if (removes.length === 0) return nodes;
+  const removed: Readonly<Record<string, true>> = Object.fromEntries(
+    removes.map((id): [string, true] => [id, true]),
+  );
   return Object.fromEntries(
-    Object.entries(nodes).filter(([id]) => !removes.includes(id)),
+    Object.entries(nodes).filter(([id]) => !Object.hasOwn(removed, id)),
   );
 }
 
@@ -310,7 +315,10 @@ export function createCanvasRenderer(
     const previous = cell.nodes;
     const base = diff.kind === "reset" ? {} : previous;
     cell.nodes = mergeNodes(removeNodes(base, diff.removes), diff.upserts);
-    cell.index = null;
+    cell.index =
+      diff.kind === "reset" || cell.index === null
+        ? null
+        : updateRenderIndex(cell.index, diff.upserts, diff.removes);
     cell.rootIds = diff.rootIds ?? cell.rootIds;
     cell.background = diff.background ?? cell.background;
 

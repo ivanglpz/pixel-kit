@@ -53,6 +53,70 @@ export function buildRenderIndex(
   };
 }
 
+export function updateRenderIndex(
+  index: RenderIndex,
+  upserts: readonly RenderNode[],
+  removes: readonly string[],
+): RenderIndex {
+  const touchedIds = [...upserts.map((node) => node.id), ...removes];
+  const touched: Readonly<Record<string, true>> = Object.fromEntries(
+    touchedIds.map((id): [string, true] => [id, true]),
+  );
+  const staleKeys = touchedIds
+    .flatMap((id) =>
+      Object.hasOwn(index.boundsById, id) ? cellKeys(index.boundsById[id]) : [],
+    )
+    .filter((key, position, keys) => keys.indexOf(key) === position);
+  const strippedCells = {
+    ...index.cells,
+    ...Object.fromEntries(
+      staleKeys.map((key) => [
+        key,
+        index.cells[key].filter((id) => !Object.hasOwn(touched, id)),
+      ]),
+    ),
+  };
+
+  const entries = upserts.map((node) => ({
+    id: node.id,
+    bounds: nodeBounds(node),
+  }));
+  const grouped = Object.groupBy(
+    entries.flatMap((entry) =>
+      cellKeys(entry.bounds).map((key) => ({ key, id: entry.id })),
+    ),
+    (item) => item.key,
+  );
+  const cells = {
+    ...strippedCells,
+    ...Object.fromEntries(
+      Object.entries(grouped).map(([key, items]) => [
+        key,
+        [
+          ...(Object.hasOwn(strippedCells, key) ? strippedCells[key] : []),
+          ...(items ?? []).map((item) => item.id),
+        ],
+      ]),
+    ),
+  };
+
+  const keptBounds =
+    removes.length === 0
+      ? index.boundsById
+      : Object.fromEntries(
+          Object.entries(index.boundsById).filter(
+            ([id]) => !removes.includes(id),
+          ),
+        );
+  return {
+    boundsById: {
+      ...keptBounds,
+      ...Object.fromEntries(entries.map((entry) => [entry.id, entry.bounds])),
+    },
+    cells,
+  };
+}
+
 export function queryRenderIndex(index: RenderIndex, rect: Bounds): VisibleIds {
   const ids = [OVERSIZED_CELL, ...cellKeys(rect)].flatMap((key) =>
     Object.hasOwn(index.cells, key) ? index.cells[key] : [],
