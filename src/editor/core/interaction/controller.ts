@@ -7,7 +7,7 @@ import {
   resolveDropTarget,
   type SpatialIndex,
 } from "../spatial-index";
-import type { EditorCore } from "../session";
+import type { DispatchResult, EditorCore } from "../session";
 import type { NodeTree } from "../types";
 import {
   captureClipboard,
@@ -368,6 +368,10 @@ export function createInputController(
     core.select([]);
   };
 
+  const stepHistory = (step: () => DispatchResult) => {
+    if (core.getSnapshot().interaction.kind === "idle") step();
+  };
+
   const runShortcut = (action: ShortcutAction, size: ViewSize) => {
     switch (action.kind) {
       case "setTool":
@@ -384,6 +388,12 @@ export function createInputController(
         return;
       case "escape":
         escape();
+        return;
+      case "undo":
+        stepHistory(core.undo);
+        return;
+      case "redo":
+        stepHistory(core.redo);
         return;
     }
   };
