@@ -48,7 +48,7 @@ export function connectCore(core: EditorCore, renderer: Renderer): () => void {
 
   const flushOverlay = () => {
     cell.isOverlayScheduled = false;
-    renderer.setOverlay(buildOverlay(core.getSnapshot()));
+    renderer.setOverlay(buildOverlay(core.getSnapshot(), cell.scene));
   };
 
   const scheduleOverlay = () => {
