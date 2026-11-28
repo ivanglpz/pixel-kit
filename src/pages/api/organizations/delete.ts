@@ -1,7 +1,9 @@
 import { withAuth } from "@/db/middleware/auth";
+import { deleteProjectDocuments } from "@/db/projectDocument";
 import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
 import { IOrganization } from "@/db/schemas/types";
+import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
@@ -10,7 +12,7 @@ type ResponseData =
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "DELETE") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -36,10 +38,18 @@ async function handler(
     }
 
     // Eliminar todos los proyectos de la organización
-    await Project.deleteMany({ organization: org._id });
+    const projectIds = await Project.find({ organization: org._id }).distinct(
+      "_id",
+    );
+    const deletedOrganization = await mongoose.connection.transaction(
+      async (session) => {
+        await deleteProjectDocuments(projectIds, session);
+        await Project.deleteMany({ organization: org._id }, { session });
 
-    // Eliminar la organización
-    const deletedOrganization = await Organization.findByIdAndDelete(id);
+        // Eliminar la organización
+        return Organization.findByIdAndDelete(id, { session });
+      },
+    );
 
     return res.status(200).json({
       message: "Organization and its projects deleted successfully",

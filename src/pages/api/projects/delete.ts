@@ -1,9 +1,11 @@
 import { withAuth } from "@/db/middleware/auth";
 import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import { deleteProjectDocuments } from "@/db/projectDocument";
 import { PhotoSchema } from "@/db/schemas/photos";
 import { Project } from "@/db/schemas/projects";
 import { sanitizeInput } from "@/utils/sanitize";
 import { v2 as cloudinary } from "cloudinary";
+import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 cloudinary.config({
@@ -19,7 +21,7 @@ type ResponseData =
 const deleteProjectPhotos = async (projectId: string): Promise<void> => {
   const photos = await PhotoSchema.find(
     { projectId },
-    { cloudinaryPublicId: 1 }
+    { cloudinaryPublicId: 1 },
   );
 
   const publicIds = photos.map((p) => p.cloudinaryPublicId).filter(Boolean);
@@ -40,7 +42,7 @@ const deleteProjectPhotos = async (projectId: string): Promise<void> => {
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "DELETE") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -64,7 +66,7 @@ async function handler(
 
     const actingMember = org.members.find(
       (m: IOrganizationMember) =>
-        m.user.toString() === req.userId && ["owner", "admin"].includes(m.role)
+        m.user.toString() === req.userId && ["owner", "admin"].includes(m.role),
     );
 
     if (!actingMember) {
@@ -76,8 +78,13 @@ async function handler(
     // 1. Delete all photos (Cloudinary + Mongo)
     await deleteProjectPhotos(id);
 
-    // 2. Delete project
-    const deletedProject = await Project.findByIdAndDelete(id);
+    // 2. Delete pages and nodes, then the project
+    const deletedProject = await mongoose.connection.transaction(
+      async (session) => {
+        await deleteProjectDocuments([project._id], session);
+        return Project.findByIdAndDelete(id, { session });
+      },
+    );
 
     return res.status(200).json({
       message: "Project deleted successfully",
