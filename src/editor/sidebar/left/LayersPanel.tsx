@@ -1,10 +1,11 @@
 import { IconButton } from "@/components/ui/icon-button";
 import { Layers, Trash2 } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { selectCurrentPage, selectSelectedIds } from "../../bridge/selectors";
 import { useCoreSelector } from "../../bridge/useCoreSelector";
 import { useDispatch } from "../../bridge/useDispatch";
 import { useLayerDrag } from "../../hooks/useLayerDrag";
+import { useRevealAddedSelection } from "../../hooks/useRevealAddedSelection";
 import { useVirtualRows } from "../../hooks/useVirtualRows";
 import {
   flattenLayers,
@@ -35,7 +36,6 @@ export function LayersPanel() {
   const dispatch = useDispatch();
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const previousSelectionRef = useRef<readonly string[]>(NO_IDS);
   const [collapsedIds, setCollapsedIds] = useState<readonly string[]>(NO_IDS);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
@@ -58,22 +58,7 @@ export function LayersPanel() {
     dispatch({ kind: "reorder", pageId: page.id, nodeId, index });
   });
 
-  const revealAddedSelection = useEffectEvent(
-    (previousIds: readonly string[]) => {
-      const addedId = selectedIds.findLast((id) => !previousIds.includes(id));
-      const index = rows.findIndex((row) => row.id === addedId);
-      if (index !== -1) virtual.scrollToIndex(index);
-    },
-  );
-
-  useEffect(() => {
-    const previousIds = previousSelectionRef.current;
-    previousSelectionRef.current = selectedIds;
-    const frame = requestAnimationFrame(() =>
-      revealAddedSelection(previousIds),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [selectedIds]);
+  useRevealAddedSelection(selectedIds, rows, virtual.scrollToIndex);
 
   const handleToggleExpand = (nodeId: string, isExpanded: boolean) => {
     setCollapsedIds((current) => toggledIn(current, nodeId, isExpanded));

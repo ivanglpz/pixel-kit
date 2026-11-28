@@ -1,11 +1,5 @@
-import {
-  PointerEvent as ReactPointerEvent,
-  RefObject,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from "react";
+import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   findLayerDrop,
   type FlatLayer,

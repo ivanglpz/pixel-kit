@@ -10,7 +10,6 @@ export const KIND_LABELS: Readonly<Record<NodeKind, string>> = {
 
 export const LAYOUT_LABEL = "Layout";
 
-// Older documents stored the tool name in capitals as the default label.
 const LEGACY_LABELS: ReadonlyMap<string, string> = new Map([
   ...Object.entries(KIND_LABELS),
   ["LAYOUT", LAYOUT_LABEL],

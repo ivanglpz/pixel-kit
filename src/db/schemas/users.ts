@@ -1,6 +1,5 @@
 import mongoose, { Schema } from "mongoose";
 
-// Define la interfaz para el usuario
 type UserSchema = {
   _id: string;
   email: string;
@@ -12,7 +11,6 @@ type UserSchema = {
   updatedAt: string;
 };
 
-// Crea el esquema de Mongoose
 const NewUserSchema: Schema = new Schema(
   {
     email: {
@@ -37,10 +35,9 @@ const NewUserSchema: Schema = new Schema(
     passwordUpdatedAt: { type: Date, default: Date.now },
   },
   {
-    timestamps: true, // Agrega campos `createdAt` y `updatedAt`
+    timestamps: true,
   },
 );
 
-// Crea el modelo de Mongoose
 export const UserSchema =
   mongoose.models?.users || mongoose.model<UserSchema>("users", NewUserSchema);

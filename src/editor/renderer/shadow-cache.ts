@@ -62,7 +62,6 @@ function spriteBytes(sprite: ShadowSprite): number {
 }
 
 export function createShadowCache(): ShadowCache {
-  // Único punto mutable de la caché: los sprites por nodo y la generación del LRU.
   const cell: CacheCell = { sprites: {}, generation: 0 };
 
   const get = (node: RenderNode, scale: number): ShadowSprite | null => {

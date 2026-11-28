@@ -1,6 +1,132 @@
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 import { defineConfig, globalIgnores } from "eslint/config";
+import { pixelKitPlugin } from "./eslint/pixel-kit/index.mjs";
+
+const SOURCE_FILES = ["src/**/*.{ts,tsx}", "scripts/**/*.ts"];
+const SERVER_FILES = [
+  "src/pages/api/**/*.ts",
+  "src/db/**/*.ts",
+  "scripts/**/*.ts",
+];
+const HOOK_FILES = [
+  "src/editor/hooks/**",
+  "src/editor/bridge/**",
+  "src/hooks/**",
+  "**/use*.{ts,tsx}",
+];
+const TIMER_FILES = [
+  ...HOOK_FILES,
+  "src/editor/renderer/**",
+  "src/editor/core/**",
+];
+const ROUTE_FILES = ["src/pages/**"];
+
+const FORBIDDEN_LIBRARIES =
+  "^(jotai|jotai-tanstack-query|konva|react-konva)(/|$)";
+const EDITOR_PUBLIC_API_HINT =
+  "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/document`, `@/editor/shell`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
+
+const IMPORT_BOUNDARIES = [
+  {
+    files: "^src/editor/core/",
+    forbid: [
+      {
+        source: "^(react|react-dom|next)(/|$)",
+        allowTypeImports: false,
+        message:
+          "The editor core is pure TypeScript: no React, no Next. React reaches the core only through `src/editor/bridge` hooks. Move this code to a hook in `bridge/` that calls the core (`.claude/project.md`, Settled decisions; skill feature-architecture).",
+      },
+      {
+        source: "^src/(?!editor/core/)",
+        allowTypeImports: false,
+        message:
+          "The editor core never imports bridge, renderer, canvas, components, hooks or anything outside `src/editor/core`: dependencies point towards the core, never out of it. Pass what you need in as an argument, or move the caller to `bridge/` (`.claude/project.md`, Settled decisions; skill feature-architecture).",
+      },
+    ],
+  },
+  {
+    files: "^src/editor/(components|sidebar|canvas|hooks)/",
+    forbid: [
+      {
+        source: "^src/editor/core/",
+        allowTypeImports: true,
+        message:
+          'Components, sidebar, canvas and hooks import the core only as types: `import type { Shape } from "../core/types"`. Behavior goes through the `bridge/` hooks (`useDispatch`, `useCoreSelector`), so React never touches core state directly (`.claude/project.md`, Settled decisions).',
+      },
+    ],
+  },
+  {
+    files: ".*",
+    forbid: [
+      {
+        source: FORBIDDEN_LIBRARIES,
+        allowTypeImports: false,
+        message:
+          "Jotai and Konva were removed from the app. Client state outside the editor is a small `useSyncExternalStore` store in `src/stores`; the canvas is drawn by `src/editor/renderer`; server data goes through TanStack Query (`.claude/project.md`, Settled decisions).",
+      },
+    ],
+  },
+  {
+    files: "^(src/(?!editor/)|scripts/)",
+    forbid: [
+      {
+        source: "^src/editor/[^/]+/",
+        allowTypeImports: false,
+        message: EDITOR_PUBLIC_API_HINT,
+      },
+    ],
+  },
+];
+
+const RESTRICTED_SYNTAX = [
+  {
+    selector: "TSEnumDeclaration",
+    message:
+      '`enum` emits runtime code and breaks tree shaking. Use an `as const` array or object and derive the union: `export const SHAPE_TOOLS = ["rect", "frame"] as const; export type ShapeTool = (typeof SHAPE_TOOLS)[number];` (skill functional-react).',
+  },
+  {
+    selector: "VariableDeclaration[kind='let']",
+    message:
+      "`let` invites mutation. Build the value with an expression: `map`, `filter`, `reduce`, `Object.fromEntries`, or a module-level function with early returns that returns it. For a value assigned inside `try`, write a function that returns `T | null` (skill functional-react).",
+  },
+  {
+    selector:
+      "CallExpression[callee.type=/^(ArrowFunctionExpression|FunctionExpression)$/]",
+    message:
+      'An IIFE hides a branch inside an expression. Extract a named module-level function with early returns (`function formatSaveLabel(...)`), or derive a `status` value and render one `{status === "loading" && ...}` block per state (skills functional-react, component-structure).',
+  },
+  {
+    selector:
+      "LogicalExpression[operator='??'][right.type='Literal'][right.value='']",
+    message:
+      '`?? ""` invents a value for missing data and the UI shows an empty string as if it were real. Fix the type so the value cannot be missing, or render the empty/error state when it is `null` (rule .claude/rules/errors.md, No silent fallbacks). Never just change the operator.',
+  },
+  {
+    selector:
+      "LogicalExpression[operator='??'][right.type='Literal'][right.value=0]",
+    message:
+      "`?? 0` hides a missing number (a total, a size, a count). Fix the type or the origin so it always arrives, or branch on `null` and show the empty/error state (rule .claude/rules/errors.md, No silent fallbacks).",
+  },
+  {
+    selector:
+      "LogicalExpression[operator='??'][right.type='Identifier'][right.name='undefined']",
+    message:
+      "`?? undefined` is a no-op fallback that hides a missing value. Convert at the source with `?? null` where absence is real, or fix the type (rule .claude/rules/code-style.md, No `undefined` returns).",
+  },
+  {
+    selector:
+      "LogicalExpression[operator='||'][right.type='Literal'][right.value='']",
+    message:
+      '`|| ""` turns every falsy value into an invented empty string. Fix the type or the origin so the value always exists, or render the empty/error state (rule .claude/rules/errors.md, No silent fallbacks).',
+  },
+  {
+    selector:
+      "LogicalExpression[operator='||'][right.type='Literal'][right.value=0]",
+    message:
+      "`|| 0` turns a missing value, or a real 0, into 0. Fix the type or the origin so the number always arrives (rule .claude/rules/errors.md, No silent fallbacks).",
+  },
+];
 
 export default defineConfig([
   ...nextVitals,
@@ -11,5 +137,121 @@ export default defineConfig([
     "build/**",
     "next-env.d.ts",
     "graphify-out/**",
+    ".claude/**",
+    "node_modules/**",
   ]),
+  {
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+    plugins: { "pixel-kit": pixelKitPlugin },
+    rules: {
+      "pixel-kit/no-comments": "error",
+      "pixel-kit/require-disable-reason": "error",
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": [
+        "error",
+        { checksVoidReturn: { attributes: false } },
+      ],
+      "@typescript-eslint/only-throw-error": "error",
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unused-vars": "error",
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        {
+          "ts-ignore": true,
+          "ts-nocheck": true,
+          "ts-check": false,
+          "ts-expect-error": "allow-with-description",
+          minimumDescriptionLength: 10,
+        },
+      ],
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        { prefer: "type-imports", fixStyle: "separate-type-imports" },
+      ],
+      "pixel-kit/no-mutating-array-methods": "error",
+    },
+  },
+  {
+    files: SOURCE_FILES,
+    rules: {
+      "prefer-const": "error",
+      "no-var": "error",
+      eqeqeq: "error",
+      "no-eval": "error",
+      "no-new-func": "error",
+      "no-nested-ternary": "error",
+      "no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX],
+      "no-console": "error",
+      "import/no-cycle": "error",
+      "react/no-array-index-key": "error",
+      "react/no-unstable-nested-components": "error",
+      "react/display-name": "error",
+      "react/no-unescaped-entities": "error",
+      "react-hooks/exhaustive-deps": "error",
+      "react-hooks/no-deriving-state-in-effects": "error",
+      "react-hooks/rule-suppression": "error",
+      "@next/next/no-img-element": "error",
+      "jsx-a11y/alt-text": "error",
+      "pixel-kit/import-boundaries": ["error", IMPORT_BOUNDARIES],
+      "pixel-kit/no-manual-memoization": "error",
+      "pixel-kit/effects-in-hooks": "error",
+      "pixel-kit/restrict-timers": "error",
+      "pixel-kit/query-key-constant": "error",
+      "pixel-kit/cache-policy-constant": "error",
+      "pixel-kit/no-default-export": "error",
+    },
+  },
+  {
+    files: SERVER_FILES,
+    rules: { "no-console": ["error", { allow: ["error"] }] },
+  },
+  {
+    files: HOOK_FILES,
+    rules: { "pixel-kit/effects-in-hooks": "off" },
+  },
+  {
+    files: TIMER_FILES,
+    rules: { "pixel-kit/restrict-timers": "off" },
+  },
+  {
+    files: ROUTE_FILES,
+    rules: { "pixel-kit/no-default-export": "off" },
+  },
+  {
+    files: ["src/editor/renderer/**/*.hot.ts"],
+    rules: { "pixel-kit/no-alloc-in-hot": "error" },
+  },
+  {
+    files: ["src/editor/core/**/*.ts"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        ...[
+          "window",
+          "document",
+          "navigator",
+          "localStorage",
+          "sessionStorage",
+          "HTMLElement",
+          "OffscreenCanvas",
+          "requestAnimationFrame",
+        ].map((name) => ({
+          name,
+          message:
+            "The editor core is pure TypeScript and runs without a DOM: no browser globals. Receive what you need as an argument from `src/editor/bridge` or the renderer (`.claude/project.md`, Settled decisions).",
+        })),
+      ],
+    },
+  },
 ]);

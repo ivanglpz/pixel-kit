@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from "uuid";
 import { selectPages } from "../../bridge/selectors";
 import { useCoreSelector } from "../../bridge/useCoreSelector";
 import { useDispatch } from "../../bridge/useDispatch";
-import { DEFAULT_PAGE_COLOR } from "../../core/factory";
+import { DEFAULT_PAGE_COLOR } from "../../bridge/pure-core";
 import { useReorderDraft } from "../../hooks/useReorderDraft";
 import { SidebarSectionHeader } from "../primitives/SidebarSectionHeader";
 import { PageRow } from "./PageRow";

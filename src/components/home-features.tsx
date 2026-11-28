@@ -46,44 +46,10 @@ const capabilities = [
   },
 ];
 
-const keyboardCommands = [
-  {
-    key: "Ctrl + C",
-    label: "Copy",
-    description: "Copy selected elements to clipboard.",
-  },
-  {
-    key: "Ctrl + V",
-    label: "Paste",
-    description: "Paste copied elements from clipboard.",
-  },
-  {
-    key: "Ctrl + Z",
-    label: "Undo",
-    description: "Undo the last action.",
-  },
-  {
-    key: "Ctrl + Y",
-    label: "Redo",
-    description: "Redo the last undone action.",
-  },
-  {
-    key: "Delete",
-    label: "Delete",
-    description: "Delete selected elements.",
-  },
-  {
-    key: "Shift + Click",
-    label: "Select Multiple",
-    description: "Select multiple elements by holding Shift and clicking.",
-  },
-];
-
 export function Features() {
   return (
     <section className="py-20 sm:py-32" id="features">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
         <div className="text-center">
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Powerful Tools at Your Fingertips
@@ -93,7 +59,6 @@ export function Features() {
           </p>
         </div>
 
-        {/* Capabilities Grid */}
         <div className="mt-16">
           <h3 className="mb-8 text-center text-xl font-semibold text-foreground">
             Everything You Need
@@ -117,15 +82,6 @@ export function Features() {
             ))}
           </div>
         </div>
-
-        {/* <div className="mt-16">
-          <div className="relative mx-auto aspect-video max-w-4xl overflow-hidden rounded-xl border border-border bg-[#dc2626]">
-            <iframe
-              src="https://pixel-kit.vercel.app/project/69801acdf95f3f67fc4fee59"
-              className="flex h-full w-full"
-            />
-          </div>
-        </div> */}
       </div>
     </section>
   );

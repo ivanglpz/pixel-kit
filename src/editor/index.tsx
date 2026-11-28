@@ -6,8 +6,6 @@ export const PixelKitPublicApp = dynamic(Promise.resolve(PublicView), {
   ssr: false,
 });
 
-const ComponentApp = dynamic(Promise.resolve(EditorView), {
+export const PixelEditorApp = dynamic(Promise.resolve(EditorView), {
   ssr: false,
 });
-
-export default ComponentApp;

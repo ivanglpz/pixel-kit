@@ -3,7 +3,7 @@ export const getTimeAgoString = (
   now: Date = new Date()
 ): string => {
   const updatedDate = new Date(updatedAt);
-  const diffMs = now.getTime() - updatedDate.getTime(); // diferencia en milisegundos
+  const diffMs = now.getTime() - updatedDate.getTime();
   const diffSeconds = Math.floor(diffMs / 1000);
 
   if (diffSeconds < 60) return `Edited ${diffSeconds} seconds ago`;

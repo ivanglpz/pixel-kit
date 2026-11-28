@@ -14,7 +14,7 @@ export function useDeletePhotos(projectId: string | null) {
       await deleteManyPhotos({ photoIds: [...photoIds], projectId });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [PROJECT_PHOTOS_QUERY_KEY, projectId],
       });
       toast.success("Images deleted successfully");

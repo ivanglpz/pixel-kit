@@ -3,7 +3,7 @@ import type { RenderNode } from "../../core/scene";
 import { drawIcon, drawImage } from "./bitmap";
 import { drawStroke } from "./drawing";
 import type { DrawEnv } from "./env";
-import { drawFrame } from "./frame";
+import { drawFrame } from "./frame.hot";
 import { drawCachedShadow } from "./shadow-sprite";
 import { drawText } from "./text";
 

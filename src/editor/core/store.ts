@@ -34,7 +34,6 @@ function uniqueTopics(topics: readonly Topic[]): readonly Topic[] {
 }
 
 export function createStore<State>(initial: State): Store<State> {
-  // Único punto mutable del core: el estado vigente y los oyentes.
   const cell: Cell<State> = { state: initial, subscriptions: [] };
 
   const getState = () => cell.state;

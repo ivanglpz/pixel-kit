@@ -40,8 +40,8 @@ export function ProfileMenu({ onLogout }: ProfileMenuProps) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const profile = user.data?.user ?? null;
-  const fullName = profile?.fullName ?? "";
-  const email = profile?.email ?? "";
+  const fullName = profile?.fullName;
+  const email = profile?.email;
   const currentTheme = theme ?? "system";
 
   const handleCloseSettings = () => setIsSettingsOpen(false);

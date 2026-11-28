@@ -2,7 +2,7 @@ import { uploadPhotoPreview } from "@/services/photo";
 import { updateProject } from "@/services/projects";
 import { optimizeImageFile } from "@/utils/opt-img";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getCurrentPage } from "../core/document";
+import { getCurrentPage } from "../bridge/pure-core";
 import type { EditorCore } from "../core/session";
 import { rasterizeActive } from "../canvas/activeRenderer";
 import {
@@ -10,6 +10,7 @@ import {
   PROJECTS_ORGS_QUERY_KEY,
   type ProjectDetail,
 } from "./useProject";
+import { reportError } from "@/utils/report-error";
 
 const THUMBNAIL_PIXEL_RATIO = 0.3;
 const THUMBNAIL_MARGIN = 40;
@@ -52,7 +53,9 @@ export function useSaveThumbnail() {
     },
     onSuccess: (previewUrl, { projectId }) => {
       if (previewUrl === null) return;
-      queryClient.invalidateQueries({ queryKey: [PROJECTS_ORGS_QUERY_KEY] });
+      void queryClient.invalidateQueries({
+        queryKey: [PROJECTS_ORGS_QUERY_KEY],
+      });
       queryClient.setQueryData<ProjectDetail>(
         [PROJECT_QUERY_KEY, projectId],
         (previous) =>
@@ -61,6 +64,6 @@ export function useSaveThumbnail() {
             : { ...previous, summary: { ...previous.summary, previewUrl } },
       );
     },
-    onError: (error) => console.error("The thumbnail couldn't be saved", error),
+    onError: (error) => reportError("The thumbnail couldn't be saved", error),
   });
 }

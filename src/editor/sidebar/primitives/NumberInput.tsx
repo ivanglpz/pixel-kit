@@ -34,7 +34,7 @@ function resolvePlaceholder(
   disabledLabel: string | null,
   isMixed: boolean,
 ): string | undefined {
-  if (disabled) return disabledLabel ?? undefined;
+  if (disabled) return disabledLabel === null ? undefined : disabledLabel;
   return isMixed ? "Mixed" : undefined;
 }
 
@@ -106,6 +106,7 @@ export function NumberInput({
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
     const direction = event.key === "ArrowUp" ? 1 : -1;
+    // eslint-disable-next-line no-restricted-syntax -- an empty or mixed field has no number to step from, so arrow keys start at 0
     const base = parseNumberInput(draft.displayed) ?? numericValue ?? 0;
     const next = clampNumber(
       roundTo(base + direction * step * stepMultiplier(event), precision),

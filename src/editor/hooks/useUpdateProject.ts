@@ -13,7 +13,9 @@ export function useUpdateProject() {
   return useMutation({
     mutationFn: (payload: UpdateProjectPayload) => updateProject(payload),
     onSuccess: (_updated, payload) => {
-      queryClient.invalidateQueries({ queryKey: [PROJECTS_ORGS_QUERY_KEY] });
+      void queryClient.invalidateQueries({
+        queryKey: [PROJECTS_ORGS_QUERY_KEY],
+      });
       queryClient.setQueryData<ProjectDetail>(
         [PROJECT_QUERY_KEY, payload._id],
         (previous) =>

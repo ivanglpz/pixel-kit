@@ -43,7 +43,8 @@ function toKeyInput(event: KeyboardEvent): KeyInput {
 }
 
 function hasTextSelection(): boolean {
-  return (document.getSelection()?.toString() ?? "") !== "";
+  const selection = document.getSelection();
+  return selection !== null && selection.toString() !== "";
 }
 
 export function attachKeyboardInput(
@@ -119,7 +120,7 @@ export function attachKeyboardInput(
     const file = clipboardData.files[0] ?? null;
     if (file !== null) {
       event.preventDefault();
-      insertUploadedImage(file, viewCenter());
+      void insertUploadedImage(file, viewCenter());
       return;
     }
     const text = clipboardData.getData("text").trim();

@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- photo URLs come from Cloudinary and user uploads, hosts that next.config does not allow-list for next/image */
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { copyToClipboard } from "@/utils/clipboard";
@@ -13,6 +14,10 @@ export const PixelKitStagePublic = () => {
   const project = usePublicProject(ID);
 
   const summary = project.data?.summary ?? null;
+  const creatorPhotoUrl =
+    summary === null || summary.createdBy.photoUrl === null
+      ? undefined
+      : summary.createdBy.photoUrl;
 
   return (
     <section className="grid grid-cols-[1fr] relative overflow-hidden">
@@ -59,15 +64,11 @@ export const PixelKitStagePublic = () => {
           <p className="font-bold">Pixel kit</p>
         </header>
         <p className="font-bold text-sm">Project</p>
-        <p className="text-sm">{summary?.name ?? ""}</p>
+        <p className="text-sm">{summary?.name}</p>
         <p className="font-bold text-sm">Created by</p>
         <div className="flex flex-row items-center gap-2">
-          <img
-            alt=""
-            src={summary?.createdBy.photoUrl ?? ""}
-            className="h-8 w-8 rounded-full"
-          />
-          <p className="text-sm">{summary?.createdBy.fullName ?? ""}</p>
+          <img alt="" src={creatorPhotoUrl} className="h-8 w-8 rounded-full" />
+          <p className="text-sm">{summary?.createdBy.fullName}</p>
         </div>
         <div className="flex flex-col gap-1">
           <p className="text-[length:small] font-semibold">URL</p>

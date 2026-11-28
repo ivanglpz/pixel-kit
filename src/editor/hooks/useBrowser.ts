@@ -1,7 +1,7 @@
-import isBrave from "@/editor/utils/browser";
+import { isBrave } from "@/editor/utils/browser";
 import { useEffect } from "react";
 import { toast } from "sonner";
-const useBrowser = () => {
+export const useBrowser = () => {
   useEffect(() => {
     if (isBrave()) {
       toast.warning("Message for brave users", {
@@ -12,5 +12,3 @@ const useBrowser = () => {
     }
   }, []);
 };
-
-export default useBrowser;

@@ -1,6 +1,5 @@
-import { IProject } from "@/db/schemas/types";
-import type { ProjectChanges } from "@/editor/core/ops";
-import { isRecord } from "@/editor/core/schema";
+import type { IProject } from "@/db/schemas/types";
+import { isRecord, type ProjectChanges } from "@/editor/document";
 import { isAxiosError } from "axios";
 import { api } from "./axios";
 

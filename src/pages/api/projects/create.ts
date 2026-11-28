@@ -1,9 +1,10 @@
 import { withAuth } from "@/db/middleware/auth";
-import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import type { IOrganizationMember } from "@/db/schemas/organizations";
+import { Organization } from "@/db/schemas/organizations";
 import { readProjectStorage } from "@/db/projectStorage";
 import { Page } from "@/db/schemas/pages";
 import { Project } from "@/db/schemas/projects";
-import { DEFAULT_PAGE_COLOR } from "@/editor/core/factory";
+import { DEFAULT_PAGE_COLOR } from "@/editor/document";
 import { sanitizeInput } from "@/utils/sanitize";
 import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -38,11 +39,9 @@ async function handler(
   }
 
   try {
-    // Obtener organización
     const org = await Organization.findById(organization);
     if (!org) return res.status(404).json({ error: "Organization not found" });
 
-    // Verificar que el usuario sea owner o admin
     const actingMember = org.members.find(
       (m: IOrganizationMember) =>
         m.user.toString() === req.userId && ["owner", "admin"].includes(m.role),

@@ -1,5 +1,5 @@
-import { IUser } from "@/db/schemas/types";
-import { AxiosResponse } from "axios";
+import type { IUser } from "@/db/schemas/types";
+import type { AxiosResponse } from "axios";
 import Cookies from "js-cookie";
 import { api } from "./axios";
 

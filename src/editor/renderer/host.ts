@@ -12,7 +12,6 @@ interface HostCell {
 export function createRendererHost(
   post: (message: FromWorkerMessage) => void,
 ): RendererHost {
-  // Único punto mutable del anfitrión: el renderer vigente.
   const cell: HostCell = { renderer: null };
 
   const reportFault = (error: unknown) =>

@@ -1,8 +1,9 @@
-import { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/schemas/types";
 import { fetchProjectById } from "@/services/projects";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import type { DocumentState } from "../core/document";
-import { loadProjectJson } from "../core/serializer";
+import { loadProjectJson } from "../bridge/pure-core";
+import { NEVER_STALE_TIME } from "../constants/cache";
 
 export type ProjectSummary = Omit<IProject, "data">;
 
@@ -33,7 +34,7 @@ export function useProject(projectId: string | null) {
     queryKey: [PROJECT_QUERY_KEY, projectId],
     queryFn:
       projectId === null ? skipToken : () => loadProjectDetail(projectId),
-    staleTime: Infinity,
+    staleTime: NEVER_STALE_TIME,
     refetchOnWindowFocus: false,
     structuralSharing: false,
   });

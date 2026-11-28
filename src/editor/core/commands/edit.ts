@@ -38,10 +38,13 @@ export function putNodes(
   edit: PageEdit,
   records: readonly NodeRecord[],
 ): PageEdit {
-  const stored = records.map((record): [string, StoredNode] => [
-    record.id,
-    { ...record, version: editNode(edit, record.id)?.version ?? 0 },
-  ]);
+  const stored = records.map((record): [string, StoredNode] => {
+    const existing = editNode(edit, record.id);
+    return [
+      record.id,
+      { ...record, version: existing === null ? 0 : existing.version },
+    ];
+  });
   return {
     ...edit,
     records: { ...edit.records, ...Object.fromEntries(stored) },

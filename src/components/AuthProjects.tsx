@@ -1,5 +1,5 @@
 import { useTabs } from "@/hooks/useTabs";
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 export const AuthProjects = ({ children }: { children: ReactNode }) => {
   const { tabs } = useTabs();

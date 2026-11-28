@@ -6,8 +6,7 @@ type TExtendBrowser = Navigator & {
   };
 };
 
-const isBrave = () => {
+export const isBrave = () => {
   const broswer: TExtendBrowser = window.navigator;
-  return broswer?.brave?.isBrave?.name == "isBrave";
+  return broswer?.brave?.isBrave?.name === "isBrave";
 };
-export default isBrave;
