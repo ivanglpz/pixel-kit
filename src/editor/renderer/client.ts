@@ -21,6 +21,7 @@ interface PendingExport {
 }
 
 interface ClientCell {
+  isDisposed: boolean;
   viewport: Viewport;
   isViewportScheduled: boolean;
   frameHandle: number;
@@ -38,6 +39,7 @@ export function createRendererClient(
   content: HTMLCanvasElement,
   overlay: HTMLCanvasElement,
   size: RendererSize,
+  onCrash: () => void,
 ): RendererClient {
   const worker = new Worker(new URL("./worker.ts", import.meta.url), {
     type: "module",
@@ -45,6 +47,7 @@ export function createRendererClient(
 
   // Único punto mutable del cliente: el viewport pendiente y los pedidos en vuelo.
   const cell: ClientCell = {
+    isDisposed: false,
     viewport: INITIAL_VIEWPORT,
     isViewportScheduled: false,
     frameHandle: 0,
@@ -53,8 +56,10 @@ export function createRendererClient(
     pendingExports: {},
   };
 
-  const post = (message: ToWorkerMessage, transfer: Transferable[] = []) =>
+  const post = (message: ToWorkerMessage, transfer: Transferable[] = []) => {
+    if (cell.isDisposed) return;
     worker.postMessage(message, transfer);
+  };
 
   const handleMessage = (event: MessageEvent<FromWorkerMessage>) => {
     const message = event.data;
@@ -73,12 +78,25 @@ export function createRendererClient(
     pending.resolve(message.blob);
   };
 
-  const handleError = (event: ErrorEvent) => {
-    console.error("Renderer worker failed", event.message);
+  const rejectPendingExports = (reason: string) => {
+    Object.values(cell.pendingExports).forEach((pending) =>
+      pending.reject(new Error(reason)),
+    );
+    cell.pendingExports = {};
+  };
+
+  const handleCrash = () => {
+    if (cell.isDisposed) return;
+    cell.isDisposed = true;
+    cancelAnimationFrame(cell.frameHandle);
+    rejectPendingExports("The renderer stopped unexpectedly");
+    worker.terminate();
+    onCrash();
   };
 
   worker.addEventListener("message", handleMessage);
-  worker.addEventListener("error", handleError);
+  worker.addEventListener("error", handleCrash);
+  worker.addEventListener("messageerror", handleCrash);
 
   const offscreenContent = content.transferControlToOffscreen();
   const offscreenOverlay = overlay.transferControlToOffscreen();
@@ -95,12 +113,16 @@ export function createRendererClient(
   const requestIcon = (source: string, width: number, height: number) => {
     if (cell.requestedIcons.includes(source)) return;
     cell.requestedIcons = [...cell.requestedIcons, source];
-    rasterizeIcon(source, width, height).then((bitmap) =>
+    rasterizeIcon(source, width, height).then((bitmap) => {
+      if (cell.isDisposed) {
+        bitmap?.close();
+        return;
+      }
       post(
         { kind: "icon-bitmap", source, bitmap },
         bitmap === null ? [] : [bitmap],
-      ),
-    );
+      );
+    });
   };
 
   const applyDiff = (diff: SceneDiff) => {
@@ -126,6 +148,10 @@ export function createRendererClient(
 
   const rasterize = (request: RasterizeRequest) =>
     new Promise<Blob>((resolve, reject) => {
+      if (cell.isDisposed) {
+        reject(new Error("The renderer is not running"));
+        return;
+      }
       const requestId = cell.nextRequestId;
       cell.nextRequestId = requestId + 1;
       cell.pendingExports = {
@@ -136,12 +162,11 @@ export function createRendererClient(
     });
 
   const dispose = () => {
-    cancelAnimationFrame(cell.frameHandle);
-    Object.values(cell.pendingExports).forEach((pending) =>
-      pending.reject(new Error("The renderer was disposed")),
-    );
-    cell.pendingExports = {};
+    if (cell.isDisposed) return;
     post({ kind: "dispose" });
+    cell.isDisposed = true;
+    cancelAnimationFrame(cell.frameHandle);
+    rejectPendingExports("The renderer was disposed");
     worker.terminate();
   };
 

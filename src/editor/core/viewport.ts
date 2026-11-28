@@ -48,6 +48,20 @@ export function zoomViewportAt(
   };
 }
 
+const LINE_HEIGHT_PX = 16;
+const DOM_DELTA_LINE = 1;
+const DOM_DELTA_PAGE = 2;
+
+export function toPixelDelta(
+  delta: number,
+  deltaMode: number,
+  pageSize: number,
+): number {
+  if (deltaMode === DOM_DELTA_LINE) return delta * LINE_HEIGHT_PX;
+  if (deltaMode === DOM_DELTA_PAGE) return delta * pageSize;
+  return delta;
+}
+
 export function applyWheel(viewport: Viewport, wheel: WheelInput): Viewport {
   if (wheel.isZoom) {
     return zoomViewportAt(
