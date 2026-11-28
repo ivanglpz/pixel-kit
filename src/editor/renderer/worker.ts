@@ -1,17 +1,15 @@
 import { createCanvasRenderer, type CanvasRenderer } from "./canvas-renderer";
 import type { FromWorkerMessage, ToWorkerMessage } from "./protocol";
 
-interface WorkerScope {
-  postMessage: (message: FromWorkerMessage) => void;
-  onmessage: ((event: MessageEvent<ToWorkerMessage>) => void) | null;
-}
-
 interface WorkerCell {
   renderer: CanvasRenderer | null;
 }
 
-const scope = self as unknown as WorkerScope;
 const cell: WorkerCell = { renderer: null };
+
+function post(message: FromWorkerMessage) {
+  self.postMessage(message);
+}
 
 function handleMessage(message: ToWorkerMessage) {
   if (message.kind === "init") {
@@ -20,7 +18,7 @@ function handleMessage(message: ToWorkerMessage) {
       message.overlay,
       message.size,
     );
-    scope.postMessage({ kind: "ready" });
+    post({ kind: "ready" });
     return;
   }
   const renderer = cell.renderer;
@@ -42,14 +40,14 @@ function handleMessage(message: ToWorkerMessage) {
       renderer
         .rasterize(message.request)
         .then((blob) =>
-          scope.postMessage({
+          post({
             kind: "export-done",
             requestId: message.requestId,
             blob,
           }),
         )
         .catch(() =>
-          scope.postMessage({
+          post({
             kind: "export-done",
             requestId: message.requestId,
             blob: null,
@@ -63,4 +61,6 @@ function handleMessage(message: ToWorkerMessage) {
   }
 }
 
-scope.onmessage = (event) => handleMessage(event.data);
+self.addEventListener("message", (event: MessageEvent<ToWorkerMessage>) =>
+  handleMessage(event.data),
+);

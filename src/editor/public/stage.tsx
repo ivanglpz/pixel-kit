@@ -3,7 +3,6 @@ import { Input } from "@/components/ui/input";
 import { copyToClipboard } from "@/utils/clipboard";
 import { Clipboard } from "lucide-react";
 import { useRouter } from "next/router";
-import { NativeStage } from "../canvas/NativeStage";
 import { usePublicProject } from "../hooks/usePublicProject";
 
 export const PixelKitStagePublic = () => {
@@ -87,7 +86,9 @@ export const PixelKitStagePublic = () => {
         </div>
       </section>
       <div className="flex flex-col items-center justify-center relative">
-        <NativeStage />
+        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          The public viewer is being rebuilt and will be back soon.
+        </p>
       </div>
     </section>
   );

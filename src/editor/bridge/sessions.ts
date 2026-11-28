@@ -13,7 +13,8 @@ export interface SessionsSnapshot {
 }
 
 export type OpenResult =
-  | { readonly kind: "opened"; readonly core: EditorCore }
+  | { readonly kind: "created"; readonly core: EditorCore }
+  | { readonly kind: "reused"; readonly core: EditorCore }
   | { readonly kind: "restore-failed"; readonly reason: InvalidReason };
 
 export interface SessionRegistry {
@@ -132,7 +133,10 @@ export function createSessionRegistry(limit: number): SessionRegistry {
       ),
     };
     publish([...others.slice(overflow), session], projectId);
-    return { kind: "opened", core: session.core };
+    return {
+      kind: existing === null ? "created" : "reused",
+      core: session.core,
+    };
   };
 
   const close = (projectId: string) => {
