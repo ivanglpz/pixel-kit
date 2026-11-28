@@ -111,7 +111,7 @@ case "$cmd" in
     case "$tipo" in
       pregunta|exprés|expres|git) model=sonnet; effort=medium ;;
       fix|auditoría|auditoria|limpieza) model=sonnet; effort=high ;;
-      *) model="opus[1m]"; effort=high ;;
+      *) model=sonnet; effort=high ;;
     esac
     argv=$(jq -cn --arg l "$log" --arg m "$model" --arg e "$effort" \
       '["env", "CLAUDE_TASK_LOG=" + $l, "claude", "--model", $m, "--effort", $e]')

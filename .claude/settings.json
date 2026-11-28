@@ -135,16 +135,21 @@
     { "serverName": "claude.ai Meta Ads" },
     { "serverName": "claude.ai Granola" },
     { "serverName": "claude.ai Linear" },
-    { "serverName": "claude.ai Cloudflare Developer Platform" }
+    { "serverName": "claude.ai Cloudflare Developer Platform" },
+    { "serverName": "claude.ai Gmail" },
+    { "serverName": "claude.ai Google Calendar" },
+    { "serverName": "claude.ai Google Drive" },
+    { "serverName": "claude.ai Claude Docs" },
+    { "serverName": "browse" }
   ],
-  "model": "opus",
+  "model": "sonnet",
+  "autoCompactWindow": 200000,
   "modelSettings": {
     "claude-sonnet-5-5": {
-      "effortLevel": "low"
+      "effortLevel": "medium"
     },
     "claude-opus-5-5": {
-      "effortLevel": "high",
-      "autoCompactWindow": 400000
+      "effortLevel": "high"
     }
   },
   "env": {
