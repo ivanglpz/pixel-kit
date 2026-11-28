@@ -11,15 +11,19 @@ export function SidebarRight() {
   const selectedCount = useSelectedCount();
 
   return (
-    <aside className="p-3 bg-bg border-l [border-left-style:solid] border-l-line overflow-hidden overflow-y-scroll gap-3 flex flex-col">
+    <aside className="flex min-h-0 flex-col overflow-hidden border-l border-edge bg-panel">
       <Valid isValid={tool === "MOVE" && selectedCount === 0}>
-        <SidebarRightColorBg />
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <SidebarRightColorBg />
+        </div>
       </Valid>
       <Valid isValid={tool === "MOVE" && selectedCount > 0}>
         <ShapePanel />
       </Valid>
       <Valid isValid={tool === "DRAW"}>
-        <Drawing />
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <Drawing />
+        </div>
       </Valid>
     </aside>
   );

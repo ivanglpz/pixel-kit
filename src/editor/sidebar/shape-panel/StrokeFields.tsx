@@ -48,16 +48,19 @@ export function StrokeFields({
         <div className="items-end grid grid-cols-3">
           <IconToggleButton
             icon={Brush}
+            label="Round stroke"
             isActive={isRound}
             onClick={() => onChange({ lineJoin: "round", lineCap: "round" })}
           />
           <IconToggleButton
             icon={PenTool}
+            label="Pen stroke"
             isActive={isPen}
             onClick={() => onChange({ lineJoin: "miter", lineCap: "round" })}
           />
           <IconToggleButton
             icon={Ruler}
+            label="Flat stroke"
             isActive={isRuler}
             onClick={() => onChange({ lineJoin: "miter", lineCap: "butt" })}
           />

@@ -1,7 +1,7 @@
 import { Clipboard, DropletOff } from "lucide-react";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "../../components/input";
-import { constants } from "../../constants/color";
 
 interface ColorFieldProps {
   id: string;
@@ -39,13 +39,21 @@ export function ColorField({ id, value, onChange }: ColorFieldProps) {
             <Input.Label text={formatColorLabel(value)} />
           </label>
           <div className="flex flex-row justify-between items-center gap-2">
-            <button type="button" onClick={handleCopy}>
-              <Clipboard size={constants.icon.size} />
-            </button>
+            <IconButton
+              aria-label="Copy color"
+              size="icon-xs"
+              onClick={handleCopy}
+            >
+              <Clipboard />
+            </IconButton>
 
-            <button type="button" onClick={() => onChange("transparent")}>
-              <DropletOff size={constants.icon.size} />
-            </button>
+            <IconButton
+              aria-label="Set transparent"
+              size="icon-xs"
+              onClick={() => onChange("transparent")}
+            >
+              <DropletOff />
+            </IconButton>
           </div>
         </section>
       </Input.Grid>

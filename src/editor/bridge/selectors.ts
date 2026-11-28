@@ -9,9 +9,42 @@ import { dragDelta, toLocalDelta } from "../core/interaction/drag";
 import { planTransform } from "../core/interaction/transform";
 import type { Command, SetPropsCommand } from "../core/commands/types";
 import type { EditorSnapshot } from "../core/session";
-import type { NodeKind, NodeProps, Point } from "../core/types";
+import { displayLabel, KIND_LABELS } from "../core/labels";
+import {
+  NODE_KINDS,
+  type NodeKind,
+  type NodeProps,
+  type Point,
+} from "../core/types";
+import { roundTo } from "../utils/format-number";
 
 const NO_IDS: readonly string[] = [];
+const LIVE_BOUNDS_PRECISION = 2;
+const NO_PATCH: Partial<NodeProps> = {};
+const ZERO_POINT: Point = { x: 0, y: 0 };
+
+export const MIXED: unique symbol = Symbol("mixed");
+
+export type MaybeMixed<Value> = Value | typeof MIXED;
+
+export type PrimitivePropKey = {
+  [Key in keyof NodeProps]: NodeProps[Key] extends
+    | string
+    | number
+    | boolean
+    | null
+    ? Key
+    : never;
+}[keyof NodeProps];
+
+export type LiveBoundsKey = "x" | "y" | "width" | "height";
+
+interface LiveBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
 
 export function selectPages(snapshot: EditorSnapshot): readonly PageState[] {
   return snapshot.doc.pages;
@@ -106,6 +139,26 @@ function selectFirstSelectedNode(snapshot: EditorSnapshot): StoredNode | null {
   return firstId === null ? null : selectNodeById(snapshot, firstId);
 }
 
+function selectedNodesOf(snapshot: EditorSnapshot): readonly StoredNode[] {
+  const page = getCurrentPage(snapshot.doc);
+  if (page === null) return [];
+  return snapshot.selectedIds.flatMap((nodeId) => {
+    const node = getNode(page, nodeId);
+    return node === null ? [] : [node];
+  });
+}
+
+function commonValue<Value>(
+  nodes: readonly StoredNode[],
+  read: (node: StoredNode) => Value,
+  fallback: Value,
+): MaybeMixed<Value> {
+  const [firstNode, ...otherNodes] = nodes;
+  if (firstNode === undefined) return fallback;
+  const first = read(firstNode);
+  return otherNodes.every((node) => read(node) === first) ? first : MIXED;
+}
+
 export function selectSelectedProps(snapshot: EditorSnapshot): NodeProps {
   return selectFirstSelectedNode(snapshot)?.props ?? DEFAULT_NODE_PROPS;
 }
@@ -122,57 +175,110 @@ function isSetProps(command: Command): command is SetPropsCommand {
   return command.kind === "setProps";
 }
 
-function liveTransformProps(snapshot: EditorSnapshot): Partial<NodeProps> {
+function transformPatches(
+  snapshot: EditorSnapshot,
+  page: PageState,
+): readonly SetPropsCommand[] {
   const { interaction } = snapshot;
-  const node = selectFirstSelectedNode(snapshot);
-  const page = getCurrentPage(snapshot.doc);
-  if (interaction.kind !== "transform" || !interaction.hasMoved) return {};
-  if (node === null || page === null) return {};
-  const command = planTransform(page, interaction)
-    .filter(isSetProps)
-    .find((candidate) => candidate.nodeIds.includes(node.id));
-  return command === undefined ? {} : command.props;
+  if (interaction.kind !== "transform" || !interaction.hasMoved) return [];
+  return planTransform(page, interaction).filter(isSetProps);
 }
 
-function livePosition(snapshot: EditorSnapshot): Point {
+function dragOffset(
+  snapshot: EditorSnapshot,
+  page: PageState,
+  node: StoredNode,
+): Point {
   const { interaction } = snapshot;
-  const node = selectFirstSelectedNode(snapshot);
+  if (interaction.kind !== "drag" || !interaction.hasMoved) return ZERO_POINT;
+  if (interaction.isCopy || !interaction.nodeIds.includes(node.id)) {
+    return ZERO_POINT;
+  }
+  return toLocalDelta(page, node.parentId, dragDelta(interaction));
+}
+
+function liveBoundsOf(
+  snapshot: EditorSnapshot,
+  page: PageState,
+  node: StoredNode,
+  patches: readonly SetPropsCommand[],
+): LiveBounds {
+  const patch =
+    patches.find((command) => command.nodeIds.includes(node.id))?.props ??
+    NO_PATCH;
+  const offset = dragOffset(snapshot, page, node);
+  return {
+    x: patch.x ?? node.props.x + offset.x,
+    y: patch.y ?? node.props.y + offset.y,
+    width: patch.width ?? node.props.width,
+    height: patch.height ?? node.props.height,
+  };
+}
+
+function selectLiveBound(
+  snapshot: EditorSnapshot,
+  key: LiveBoundsKey,
+): MaybeMixed<number> {
   const page = getCurrentPage(snapshot.doc);
-  const base = selectSelectedProps(snapshot);
-  const transformed = liveTransformProps(snapshot);
-  if (interaction.kind === "transform") {
-    return { x: transformed.x ?? base.x, y: transformed.y ?? base.y };
-  }
-  const isDragging =
-    interaction.kind === "drag" &&
-    interaction.hasMoved &&
-    !interaction.isCopy &&
-    node !== null &&
-    page !== null &&
-    interaction.nodeIds.includes(node.id);
-  if (!isDragging || node === null || page === null) {
-    return { x: base.x, y: base.y };
-  }
-  const local = toLocalDelta(page, node.parentId, dragDelta(interaction));
-  return { x: base.x + local.x, y: base.y + local.y };
-}
-
-export function selectSelectedX(snapshot: EditorSnapshot): number {
-  return Math.round(livePosition(snapshot).x * 100) / 100;
-}
-
-export function selectSelectedY(snapshot: EditorSnapshot): number {
-  return Math.round(livePosition(snapshot).y * 100) / 100;
-}
-
-export function selectSelectedWidth(snapshot: EditorSnapshot): number {
-  return (
-    liveTransformProps(snapshot).width ?? selectSelectedProps(snapshot).width
+  const nodes = selectedNodesOf(snapshot);
+  if (page === null || nodes.length === 0) return DEFAULT_NODE_PROPS[key];
+  const patches = transformPatches(snapshot, page);
+  return commonValue(
+    nodes,
+    (node) =>
+      roundTo(
+        liveBoundsOf(snapshot, page, node, patches)[key],
+        LIVE_BOUNDS_PRECISION,
+      ),
+    DEFAULT_NODE_PROPS[key],
   );
 }
 
-export function selectSelectedHeight(snapshot: EditorSnapshot): number {
-  return (
-    liveTransformProps(snapshot).height ?? selectSelectedProps(snapshot).height
+export function selectSelectedLiveX(
+  snapshot: EditorSnapshot,
+): MaybeMixed<number> {
+  return selectLiveBound(snapshot, "x");
+}
+
+export function selectSelectedLiveY(
+  snapshot: EditorSnapshot,
+): MaybeMixed<number> {
+  return selectLiveBound(snapshot, "y");
+}
+
+export function selectSelectedLiveWidth(
+  snapshot: EditorSnapshot,
+): MaybeMixed<number> {
+  return selectLiveBound(snapshot, "width");
+}
+
+export function selectSelectedLiveHeight(
+  snapshot: EditorSnapshot,
+): MaybeMixed<number> {
+  return selectLiveBound(snapshot, "height");
+}
+
+export function selectSelectedValue<Key extends PrimitivePropKey>(
+  snapshot: EditorSnapshot,
+  key: Key,
+): MaybeMixed<NodeProps[Key]> {
+  return commonValue(
+    selectedNodesOf(snapshot),
+    (node) => node.props[key],
+    DEFAULT_NODE_PROPS[key],
   );
+}
+
+export function selectSelectedKindsKey(snapshot: EditorSnapshot): string {
+  const nodes = selectedNodesOf(snapshot);
+  return NODE_KINDS.filter((kind) =>
+    nodes.some((node) => node.kind === kind),
+  ).join(",");
+}
+
+export function selectSelectionTitle(snapshot: EditorSnapshot): string | null {
+  const node = selectFirstSelectedNode(snapshot);
+  if (node === null) return null;
+  const label = displayLabel(node.props.label).trim();
+  return label === "" ? KIND_LABELS[node.kind] : label;
 }

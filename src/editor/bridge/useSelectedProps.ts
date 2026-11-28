@@ -1,42 +1,66 @@
+import type { EditorSnapshot } from "../core/session";
 import type { NodeKind, NodeProps } from "../core/types";
+import { splitKindsKey } from "../utils/inspector";
 import {
   selectSelectedCount,
-  selectSelectedHeight,
   selectSelectedKind,
+  selectSelectedKindsKey,
+  selectSelectedLiveHeight,
+  selectSelectedLiveWidth,
+  selectSelectedLiveX,
+  selectSelectedLiveY,
   selectSelectedProps,
-  selectSelectedWidth,
-  selectSelectedX,
-  selectSelectedY,
+  selectSelectedValue,
+  selectSelectionTitle,
+  type LiveBoundsKey,
+  type MaybeMixed,
+  type PrimitivePropKey,
 } from "./selectors";
 import { useCoreSelector } from "./useCoreSelector";
 
 const SELECTED_NODE_TOPICS = ["doc", "selection"] as const;
-const LIVE_POSITION_TOPICS = ["doc", "selection", "interaction"] as const;
+const LIVE_BOUNDS_TOPICS = ["doc", "selection", "interaction"] as const;
+const LIVE_BOUND_SELECTORS: Readonly<
+  Record<LiveBoundsKey, (snapshot: EditorSnapshot) => MaybeMixed<number>>
+> = {
+  x: selectSelectedLiveX,
+  y: selectSelectedLiveY,
+  width: selectSelectedLiveWidth,
+  height: selectSelectedLiveHeight,
+};
 
 export function useSelectedProps(): NodeProps {
   return useCoreSelector(SELECTED_NODE_TOPICS, selectSelectedProps);
+}
+
+export function useSelectedValue<Key extends PrimitivePropKey>(
+  key: Key,
+): MaybeMixed<NodeProps[Key]> {
+  return useCoreSelector(SELECTED_NODE_TOPICS, (snapshot) =>
+    selectSelectedValue(snapshot, key),
+  );
 }
 
 export function useSelectedKind(): NodeKind | null {
   return useCoreSelector(SELECTED_NODE_TOPICS, selectSelectedKind);
 }
 
+export function useSelectedKinds(): readonly NodeKind[] {
+  const kindsKey = useCoreSelector(
+    SELECTED_NODE_TOPICS,
+    selectSelectedKindsKey,
+  );
+  return splitKindsKey(kindsKey);
+}
+
+export function useSelectionTitle(): string | null {
+  return useCoreSelector(SELECTED_NODE_TOPICS, selectSelectionTitle);
+}
+
 export function useSelectedCount(): number {
   return useCoreSelector("selection", selectSelectedCount);
 }
 
-export function useSelectedX(): number {
-  return useCoreSelector(LIVE_POSITION_TOPICS, selectSelectedX);
-}
-
-export function useSelectedY(): number {
-  return useCoreSelector(LIVE_POSITION_TOPICS, selectSelectedY);
-}
-
-export function useSelectedWidth(): number {
-  return useCoreSelector(LIVE_POSITION_TOPICS, selectSelectedWidth);
-}
-
-export function useSelectedHeight(): number {
-  return useCoreSelector(LIVE_POSITION_TOPICS, selectSelectedHeight);
+export function useSelectedLiveBound(key: LiveBoundsKey): MaybeMixed<number> {
+  return useCoreSelector(LIVE_BOUNDS_TOPICS, LIVE_BOUND_SELECTORS[key]);
 }
