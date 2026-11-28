@@ -1,5 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
 import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import { findUnsharedPublicIds } from "@/db/photoAssets";
 import { PhotoSchema } from "@/db/schemas/photos";
 import { Project } from "@/db/schemas/projects";
 import { v2 as cloudinary } from "cloudinary";
@@ -22,7 +23,7 @@ type ResponseData =
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -48,7 +49,7 @@ async function handler(
     const authorized = org.members.some(
       (m: IOrganizationMember) =>
         m.user.toString() === req.userId &&
-        (m.role === "owner" || m.role === "admin")
+        (m.role === "owner" || m.role === "admin"),
     );
 
     if (!authorized) {
@@ -62,14 +63,14 @@ async function handler(
       },
       {
         cloudinaryPublicId: 1,
-      }
+      },
     );
 
     if (photos.length === 0) {
       return res.status(404).json({ error: "No photos found" });
     }
 
-    const publicIds = photos.map((p) => p.cloudinaryPublicId).filter(Boolean);
+    const publicIds = await findUnsharedPublicIds(photos);
 
     if (publicIds.length > 0) {
       try {
