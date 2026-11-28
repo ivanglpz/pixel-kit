@@ -4,71 +4,89 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import {
-  Nodes,
-  ROOT_LOCK_INHERITANCE,
-} from "@/editor/sidebar/sidebar-left-nodes";
-import { Reorder, useDragControls } from "framer-motion";
+import { LayerRow } from "@/editor/sidebar/sidebar-left-nodes";
 import { Trash } from "lucide-react";
-import { selectCurrentPageId, selectRootIds } from "../bridge/selectors";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { selectCurrentPage, selectSelectedIds } from "../bridge/selectors";
 import { useCoreSelector } from "../bridge/useCoreSelector";
 import { useDispatch } from "../bridge/useDispatch";
-import { useReorderDraft } from "../hooks/useReorderDraft";
+import { useLayerDrag } from "../hooks/useLayerDrag";
+import { useVirtualRows } from "../hooks/useVirtualRows";
+import {
+  flattenLayers,
+  LAYER_INDENT_PX,
+  LAYER_ROW_HEIGHT,
+  selectionAncestorIds,
+  type FlatLayer,
+} from "../utils/layer-tree";
 
-interface RootNodeRowProps {
-  nodeId: string;
-  onDragEnd: () => void;
-}
+const OVERSCAN_ROWS = 8;
+const DROP_LINE_INSET = 30;
+const NO_IDS: readonly string[] = [];
+const NO_ROWS: readonly FlatLayer[] = [];
 
-function RootNodeRow({ nodeId, onDragEnd }: RootNodeRowProps) {
-  const rootDragControls = useDragControls();
-
-  return (
-    <Reorder.Item
-      value={nodeId}
-      dragListener={false}
-      dragControls={rootDragControls}
-      onDragEnd={onDragEnd}
-      style={{
-        borderRadius: "4px",
-        userSelect: "none",
-      }}
-      whileDrag={{
-        scale: 1.02,
-        boxShadow: "0px 5px 15px rgba(0,0,0,0.2)",
-        zIndex: 1000,
-      }}
-    >
-      <Nodes
-        nodeId={nodeId}
-        depth={0}
-        options={ROOT_LOCK_INHERITANCE}
-        dragControls={rootDragControls}
-      />
-    </Reorder.Item>
-  );
+function toggledIn(
+  ids: readonly string[],
+  id: string,
+  shouldContain: boolean,
+): readonly string[] {
+  const others = ids.filter((candidate) => candidate !== id);
+  return shouldContain ? [...others, id] : others;
 }
 
 export function SidebarLeftShapes() {
   const dispatch = useDispatch();
 
-  const pageId = useCoreSelector("doc", selectCurrentPageId);
-  const rootIds = useCoreSelector("doc", selectRootIds);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const previousSelectionRef = useRef<readonly string[]>(NO_IDS);
+  const [collapsedIds, setCollapsedIds] = useState<readonly string[]>(NO_IDS);
 
-  const reorder = useReorderDraft(rootIds, (moved) => {
-    if (pageId === null) return;
-    dispatch({
-      kind: "reorder",
-      pageId,
-      nodeId: moved.id,
-      index: moved.index,
-    });
+  const page = useCoreSelector("doc", selectCurrentPage);
+  const selectedIds = useCoreSelector("selection", selectSelectedIds);
+
+  const forcedOpenIds =
+    page === null ? NO_IDS : selectionAncestorIds(page, selectedIds);
+  const rows =
+    page === null ? NO_ROWS : flattenLayers(page, collapsedIds, forcedOpenIds);
+
+  const virtual = useVirtualRows(
+    containerRef,
+    rows.length,
+    LAYER_ROW_HEIGHT,
+    OVERSCAN_ROWS,
+  );
+  const drag = useLayerDrag(rows, containerRef, (nodeId, index) => {
+    if (page === null) return;
+    dispatch({ kind: "reorder", pageId: page.id, nodeId, index });
   });
 
-  const handleDeleteAll = () => {
-    if (pageId === null || rootIds.length === 0) return;
-    dispatch({ kind: "deleteNodes", pageId, nodeIds: rootIds });
+  const revealAddedSelection = useEffectEvent(
+    (previousIds: readonly string[]) => {
+      const addedId = selectedIds.findLast((id) => !previousIds.includes(id));
+      const index = rows.findIndex((row) => row.id === addedId);
+      if (index !== -1) virtual.scrollToIndex(index);
+    },
+  );
+
+  useEffect(() => {
+    const previousIds = previousSelectionRef.current;
+    previousSelectionRef.current = selectedIds;
+    const frame = requestAnimationFrame(() =>
+      revealAddedSelection(previousIds),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [selectedIds]);
+
+  const handleToggleExpand = (nodeId: string, isExpanded: boolean) => {
+    setCollapsedIds((current) => toggledIn(current, nodeId, isExpanded));
   };
+
+  const handleDeleteAll = () => {
+    if (page === null || page.rootIds.length === 0) return;
+    dispatch({ kind: "deleteNodes", pageId: page.id, nodeIds: page.rootIds });
+  };
+
+  const visibleRows = rows.slice(virtual.start, virtual.end);
 
   return (
     <section className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -85,21 +103,47 @@ export function SidebarLeftShapes() {
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-      <Reorder.Group
-        axis="y"
-        values={[...reorder.orderedIds]}
-        onReorder={reorder.handleReorder}
-        layoutScroll
-        className="m-0 flex min-h-0 flex-1 list-none flex-col overflow-x-hidden overflow-y-auto p-0"
+      <div
+        ref={containerRef}
+        onScroll={virtual.handleScroll}
+        role="tree"
+        aria-label="Layers"
+        className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
       >
-        {reorder.orderedIds.map((nodeId) => (
-          <RootNodeRow
-            key={nodeId}
-            nodeId={nodeId}
-            onDragEnd={reorder.handleDragEnd}
-          />
-        ))}
-      </Reorder.Group>
+        <div className="relative" style={{ height: virtual.totalHeight }}>
+          {visibleRows.map((row, offset) => (
+            <div
+              key={row.id}
+              className="absolute inset-x-0 top-0"
+              style={{
+                height: LAYER_ROW_HEIGHT,
+                transform: `translateY(${(virtual.start + offset) * LAYER_ROW_HEIGHT}px)`,
+              }}
+            >
+              <LayerRow
+                nodeId={row.id}
+                depth={row.depth}
+                hasChildren={row.hasChildren}
+                isExpanded={row.isExpanded}
+                isLockedByParent={row.isLockedByParent}
+                isHiddenByParent={row.isHiddenByParent}
+                isDragging={drag.draggedId === row.id}
+                onToggleExpand={handleToggleExpand}
+                onDragStart={drag.startDrag}
+              />
+            </div>
+          ))}
+          {drag.drop !== null && !drag.drop.isCurrent ? (
+            <div
+              className="pointer-events-none absolute right-1 top-0 h-0.5 rounded-full bg-brand"
+              style={{
+                left: drag.drop.depth * LAYER_INDENT_PX + DROP_LINE_INSET,
+                transform: `translateY(${drag.drop.top - 1}px)`,
+              }}
+            />
+          ) : null}
+        </div>
+      </div>
     </section>
   );
 }
