@@ -47,7 +47,9 @@ async function handler(
       {
         data: 0,
       },
-    );
+    )
+      .sort({ updatedAt: -1 })
+      .lean<IProject[]>();
 
     return res.status(200).json({
       message: "Projects retrieved successfully",

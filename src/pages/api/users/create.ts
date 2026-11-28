@@ -5,6 +5,7 @@ import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
 import { IProject } from "@/db/schemas/types";
 import { UserSchema } from "@/db/schemas/users";
+import { DEFAULT_AVATAR_URL } from "@/db/userAccount";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken"; // Importa jsonwebtoken
 import { Types } from "mongoose";
@@ -63,8 +64,7 @@ export default async function handler(
       email,
       password: hashedPassword,
       fullName,
-      photoUrl:
-        "https://res.cloudinary.com/whil/image/upload/v1759465443/app/pixelkit/profile/i5aos6iqnm6eifuryrls.jpg",
+      photoUrl: DEFAULT_AVATAR_URL,
     });
 
     await newUser.save();
