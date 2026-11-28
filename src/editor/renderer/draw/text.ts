@@ -1,9 +1,30 @@
 import type { TextRenderNode } from "../../core/scene";
-import { layoutText, type TextLine } from "../text-layout";
+import { LINE_HEIGHT, layoutText, type TextLine } from "../text-layout";
 import type { DrawEnv } from "./env";
 import { applyShadow, clearShadow } from "./paint";
 
 const FALLBACK_FAMILY = "sans-serif";
+const MIN_READABLE_TEXT_PX = 4;
+const BAR_HEIGHT_RATIO = 0.5;
+const BAR_WIDTH_RATIO = 0.9;
+const BAR_ALPHA = 0.45;
+
+function drawTextBars(env: DrawEnv, node: TextRenderNode, fill: string) {
+  const { ctx } = env;
+  const lineHeight = node.fontSize * LINE_HEIGHT;
+  const lineCount = Math.max(1, Math.floor(node.height / lineHeight));
+  const barHeight = node.fontSize * BAR_HEIGHT_RATIO;
+  ctx.globalAlpha = node.opacity * BAR_ALPHA;
+  ctx.fillStyle = fill;
+  Array.from({ length: lineCount }, (_, index) =>
+    ctx.fillRect(
+      0,
+      index * lineHeight + (lineHeight - barHeight) / 2,
+      node.width * BAR_WIDTH_RATIO,
+      barHeight,
+    ),
+  );
+}
 
 function layoutFor(env: DrawEnv, node: TextRenderNode): readonly TextLine[] {
   const cached = env.layouts.get(node) ?? null;
@@ -16,6 +37,11 @@ function layoutFor(env: DrawEnv, node: TextRenderNode): readonly TextLine[] {
 export function drawText(env: DrawEnv, node: TextRenderNode) {
   const { ctx } = env;
   if (node.fill === null) return;
+
+  if (node.fontSize * env.deviceScale < MIN_READABLE_TEXT_PX) {
+    drawTextBars(env, node, node.fill);
+    return;
+  }
 
   ctx.font = `${node.fontWeight} ${node.fontSize}px ${node.fontFamily}, ${FALLBACK_FAMILY}`;
   ctx.textBaseline = "middle";
