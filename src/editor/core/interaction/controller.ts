@@ -11,9 +11,10 @@ import type { EditorCore } from "../session";
 import type { NodeTree } from "../types";
 import {
   captureClipboard,
+  createClipboardToken,
   planPaste,
-  type ClipboardEntry,
   type ClipboardMode,
+  type ClipboardStore,
 } from "./clipboard";
 import { advanceCreate, buildCreatedNode, type CreateDefaults } from "./create";
 import {
@@ -48,10 +49,7 @@ export interface InputControllerOptions {
   readonly createId: () => string;
   readonly defaults: CreateDefaults;
   readonly isReadOnly: boolean;
-}
-
-interface ControllerCell {
-  clipboard: ClipboardEntry | null;
+  readonly clipboard: ClipboardStore;
 }
 
 export interface InputController {
@@ -70,8 +68,6 @@ export function createInputController(
   core: EditorCore,
   options: InputControllerOptions,
 ): InputController {
-  // Único punto mutable del controlador: lo último copiado o cortado.
-  const cell: ControllerCell = { clipboard: null };
   const indexes = new WeakMap<PageState["nodes"], SpatialIndex>();
 
   const indexFor = (page: PageState): SpatialIndex => {
@@ -325,9 +321,14 @@ export function createInputController(
     const { doc, selectedIds } = core.getSnapshot();
     const page = getCurrentPage(doc);
     if (page === null) return null;
-    const entry = captureClipboard(page, selectedIds, mode, options.createId());
+    const entry = captureClipboard(
+      page,
+      selectedIds,
+      mode,
+      createClipboardToken(options.createId()),
+    );
     if (entry === null) return null;
-    cell.clipboard = entry;
+    options.clipboard.set(entry);
     return entry.token;
   };
 
@@ -340,14 +341,14 @@ export function createInputController(
   };
 
   const paste = (token: string): boolean => {
-    const entry = cell.clipboard;
+    const entry = options.clipboard.get();
     const page = getCurrentPage(core.getSnapshot().doc);
     if (entry === null || entry.token !== token || page === null) return false;
     const plan = planPaste(page, entry, options.createId);
     const result = core.transaction(plan.commands);
     if (result.kind !== "ok") return false;
     core.select(plan.resultIds);
-    cell.clipboard = { ...entry, mode: "COPY" };
+    options.clipboard.set({ ...entry, mode: "COPY" });
     return true;
   };
 

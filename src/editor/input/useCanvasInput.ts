@@ -1,6 +1,7 @@
 import { useContext, useEffect, useEffectEvent, type RefObject } from "react";
 import { v4 as createId } from "uuid";
 import { CoreContext } from "../bridge/CoreContext";
+import { editorClipboard } from "../bridge/registry";
 import { createInputController } from "../core/interaction/controller";
 import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import { useUploadPhoto } from "../hooks/useUploadPhoto";
@@ -31,6 +32,7 @@ export function useCanvasInput(
       createId,
       defaults: CREATE_DEFAULTS,
       isReadOnly: isPanDraggable,
+      clipboard: editorClipboard,
     });
 
     const detachPointer = attachPointerInput(

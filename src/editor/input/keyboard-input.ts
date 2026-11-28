@@ -6,6 +6,7 @@ import {
   buildPastedText,
   buildUploadedImage,
 } from "../core/interaction/external";
+import { isClipboardToken } from "../core/interaction/clipboard";
 import type { KeyInput } from "../core/interaction/shortcuts";
 import type { EditorCore } from "../core/session";
 import type { ImageRef, Point } from "../core/types";
@@ -116,8 +117,13 @@ export function attachKeyboardInput(
     }
     const text = clipboardData.getData("text").trim();
     if (text === "") return;
+    if (isClipboardToken(text)) {
+      event.preventDefault();
+      controller.paste(text);
+      return;
+    }
+    if (core.getSnapshot().selectedIds.length > 0) return;
     event.preventDefault();
-    if (controller.paste(text)) return;
     insertText(text, viewCenter());
   };
 
