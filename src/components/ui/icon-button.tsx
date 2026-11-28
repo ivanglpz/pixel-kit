@@ -1,0 +1,51 @@
+import * as React from "react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+
+type IconButtonProps = Omit<
+  React.ComponentProps<typeof Button>,
+  "aria-label" | "aria-pressed" | "asChild" | "variant"
+> & {
+  "aria-label": string;
+  pressed?: boolean;
+  tooltipSide?: React.ComponentProps<typeof TooltipContent>["side"];
+};
+
+function IconButton({
+  "aria-label": label,
+  pressed,
+  tooltipSide,
+  size = "icon-sm",
+  className,
+  ...props
+}: IconButtonProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size={size}
+          aria-label={label}
+          aria-pressed={pressed}
+          className={cn(
+            "rounded-md text-subtle transition-colors duration-100 hover:bg-field-hover hover:text-text focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none dark:hover:bg-field-hover [&_svg:not([class*='size-'])]:size-3.5",
+            pressed &&
+              "bg-brand-soft text-brand hover:bg-brand-soft hover:text-brand dark:hover:bg-brand-soft",
+            className,
+          )}
+          {...props}
+        />
+      </TooltipTrigger>
+      <TooltipContent side={tooltipSide}>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+export { IconButton };

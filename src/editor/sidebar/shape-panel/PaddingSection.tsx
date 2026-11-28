@@ -63,6 +63,7 @@ export function PaddingSection() {
           </Input.Container>
           <IconToggleButton
             icon={Sliders}
+            label="Individual padding"
             isActive={isAllPadding}
             onClick={() => updateSelected({ isAllPadding: !isAllPadding })}
           />
