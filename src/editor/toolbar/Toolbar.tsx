@@ -1,0 +1,86 @@
+import { Fragment, useState } from "react";
+import type { FocusEvent, KeyboardEvent } from "react";
+import { IconButton } from "@/components/ui/icon-button";
+import { Separator } from "@/components/ui/separator";
+import { selectTool } from "../bridge/selectors";
+import { useCoreActions } from "../bridge/useCoreActions";
+import { useCoreSelector } from "../bridge/useCoreSelector";
+import { TOOL_BUTTONS } from "../constants/tools";
+import type { Tool } from "../core/types";
+
+function resolveNextIndex(
+  key: string,
+  currentIndex: number,
+  count: number,
+): number | null {
+  if (key === "ArrowDown") return (currentIndex + 1) % count;
+  if (key === "ArrowUp") return (currentIndex - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return null;
+}
+
+export function Toolbar() {
+  const { setTool } = useCoreActions();
+
+  const [focusedTool, setFocusedTool] = useState<Tool | null>(null);
+
+  const activeTool = useCoreSelector("tool", selectTool);
+
+  const tabStopTool = focusedTool ?? activeTool;
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const buttons = event.currentTarget.querySelectorAll("button");
+    const currentIndex = TOOL_BUTTONS.findIndex(
+      (button) => button.tool === tabStopTool,
+    );
+    const nextIndex = resolveNextIndex(
+      event.key,
+      currentIndex,
+      TOOL_BUTTONS.length,
+    );
+    if (nextIndex === null) return;
+
+    event.preventDefault();
+    buttons[nextIndex]?.focus();
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget)) return;
+    setFocusedTool(null);
+  };
+
+  return (
+    <div
+      aria-label="Tools"
+      role="toolbar"
+      aria-orientation="vertical"
+      className="flex h-full w-10 flex-col items-center gap-1 border-r border-edge bg-panel py-2"
+      onKeyDown={handleKeyDown}
+      onBlur={handleBlur}
+    >
+      {TOOL_BUTTONS.map((button, index) => {
+        const startsGroup =
+          index > 0 && TOOL_BUTTONS[index - 1].group !== button.group;
+
+        return (
+          <Fragment key={button.tool}>
+            {startsGroup && <Separator className="my-1 w-5 bg-edge" />}
+            <IconButton
+              aria-label={button.label}
+              shortcut={button.shortcut}
+              tooltipSide="right"
+              size="icon-md"
+              pressed={button.tool === activeTool}
+              tabIndex={button.tool === tabStopTool ? 0 : -1}
+              onFocus={() => setFocusedTool(button.tool)}
+              onClick={() => setTool(button.tool)}
+            >
+              {button.icon}
+            </IconButton>
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}

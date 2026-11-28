@@ -138,12 +138,6 @@ body {
   max-height: fit-content;
 }
 
-.tool-stroke-active {
-  svg {
-    stroke: white;
-  }
-}
-
 /* ✅ THEME LIGHT / DARK AUTOMÁTICO */
 :root {
   --bg: #ffffff;

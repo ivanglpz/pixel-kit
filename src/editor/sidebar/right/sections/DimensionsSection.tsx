@@ -31,6 +31,9 @@ function FillContainerToggle({ propKey, label }: FillContainerToggleProps) {
 }
 
 export function DimensionsSection() {
+  const isWidthFilled = useSelectedValue("fillContainerWidth") === true;
+  const isHeightFilled = useSelectedValue("fillContainerHeight") === true;
+
   return (
     <PropertySection
       title="Dimensions"
@@ -48,8 +51,18 @@ export function DimensionsSection() {
       }
     >
       <PropertyRow>
-        <LiveBoundInput bound="width" label="W" aria-label="Width" />
-        <LiveBoundInput bound="height" label="H" aria-label="Height" />
+        <LiveBoundInput
+          bound="width"
+          label="W"
+          aria-label="Width"
+          isFilled={isWidthFilled}
+        />
+        <LiveBoundInput
+          bound="height"
+          label="H"
+          aria-label="Height"
+          isFilled={isHeightFilled}
+        />
       </PropertyRow>
     </PropertySection>
   );

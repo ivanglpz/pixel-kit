@@ -1,9 +1,9 @@
 import dynamic from "next/dynamic";
-import { Dialog } from "../../components/dialog";
+import { Dialog } from "../../../components/dialog";
 
 const ListIcons = dynamic(
   () =>
-    import("../../components/list-icons").then((module) => module.ListIcons),
+    import("../../../components/list-icons").then((module) => module.ListIcons),
   { ssr: false },
 );
 
@@ -22,7 +22,7 @@ export function IconPickerDialog({
     <Dialog.Provider visible={isOpen} onClose={onClose}>
       <Dialog.Container fullWidth fullHeight>
         <Dialog.Header>
-          <p className="font-bold">Lucide Icons</p>
+          <p className="text-sm font-semibold">Lucide Icons</p>
           <Dialog.Close onClose={onClose} />
         </Dialog.Header>
         <ListIcons onCreate={onPick} />

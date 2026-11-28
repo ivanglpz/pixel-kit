@@ -9,7 +9,6 @@ import {
   selectSelectedLiveWidth,
   selectSelectedLiveX,
   selectSelectedLiveY,
-  selectSelectedProps,
   selectSelectedValue,
   selectSelectionTitle,
   type LiveBoundsKey,
@@ -28,10 +27,6 @@ const LIVE_BOUND_SELECTORS: Readonly<
   width: selectSelectedLiveWidth,
   height: selectSelectedLiveHeight,
 };
-
-export function useSelectedProps(): NodeProps {
-  return useCoreSelector(SELECTED_NODE_TOPICS, selectSelectedProps);
-}
 
 export function useSelectedValue<Key extends PrimitivePropKey>(
   key: Key,

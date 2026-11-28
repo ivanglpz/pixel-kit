@@ -14,12 +14,14 @@ type IconButtonProps = Omit<
 > & {
   "aria-label": string;
   pressed?: boolean;
+  shortcut?: string;
   tooltipSide?: React.ComponentProps<typeof TooltipContent>["side"];
 };
 
 function IconButton({
   "aria-label": label,
   pressed,
+  shortcut,
   tooltipSide,
   size = "icon-sm",
   className,
@@ -43,7 +45,10 @@ function IconButton({
           {...props}
         />
       </TooltipTrigger>
-      <TooltipContent side={tooltipSide}>{label}</TooltipContent>
+      <TooltipContent side={tooltipSide} className="flex items-center gap-2">
+        {label}
+        {shortcut && <kbd className="font-sans opacity-60">{shortcut}</kbd>}
+      </TooltipContent>
     </Tooltip>
   );
 }

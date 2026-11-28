@@ -8,12 +8,14 @@ interface LiveBoundInputProps {
   bound: LiveBoundsKey;
   label: string;
   "aria-label": string;
+  isFilled: boolean;
 }
 
 export function LiveBoundInput({
   bound,
   label,
   "aria-label": ariaLabel,
+  isFilled,
 }: LiveBoundInputProps) {
   const updateSelected = useUpdateSelected();
 
@@ -29,6 +31,7 @@ export function LiveBoundInput({
       step={1}
       precision={DEFAULT_PRECISION}
       unit={null}
+      disabledLabel={isFilled ? "Fill" : null}
       onCommit={(next) => updateSelected({ [bound]: next })}
     />
   );
