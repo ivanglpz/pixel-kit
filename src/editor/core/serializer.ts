@@ -8,6 +8,7 @@ import {
 import { PROJECT_MODE } from "./migrations";
 import {
   parseProjectDocument,
+  parseProjectJson,
   type DroppedNode,
   type InvalidReason,
 } from "./schema";
@@ -47,6 +48,16 @@ export type LoadResult =
 
 export function loadProject(raw: unknown): LoadResult {
   const parsed = parseProjectDocument(raw);
+  if (parsed.kind === "invalid") return parsed;
+  return {
+    kind: "ok",
+    doc: createDocumentState(parsed.project),
+    dropped: parsed.dropped,
+  };
+}
+
+export function loadProjectJson(text: string): LoadResult {
+  const parsed = parseProjectJson(text);
   if (parsed.kind === "invalid") return parsed;
   return {
     kind: "ok",

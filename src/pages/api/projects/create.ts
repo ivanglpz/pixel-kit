@@ -1,7 +1,7 @@
 import { withAuth } from "@/db/middleware/auth";
 import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
-import { canvasTheme } from "@/editor/states/canvas";
+import { DEFAULT_PAGE_COLOR } from "@/editor/core/factory";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { v4 as uuidv4 } from "uuid";
@@ -49,7 +49,7 @@ async function handler(
             {
               id: uuidv4(),
               name: "Page 1",
-              color: canvasTheme.dark,
+              color: DEFAULT_PAGE_COLOR,
               isVisible: true,
               SHAPES: {
                 LIST: [],

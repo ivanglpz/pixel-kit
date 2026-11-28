@@ -8,9 +8,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Dialog } from "@/editor/components/dialog";
 
-import { PROJECTS_ATOM } from "@/editor/states/projects";
+import { editorSessions } from "@/editor/bridge/registry";
 import { userAtom } from "@/jotai/user";
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom } from "jotai";
 import Cookies from "js-cookie";
 import { LogOut, Settings, Twitter } from "lucide-react";
 import Link from "next/link";
@@ -21,11 +21,10 @@ import { SettingsSection } from "./settings-section";
 export const Profile = () => {
   const router = useRouter();
   const [user] = useAtom(userAtom);
-  const CLEAR_PROJECTS = useSetAtom(PROJECTS_ATOM);
   const [dialogSettings, setDialogSettings] = useState(false);
 
   const handleLogout = () => {
-    CLEAR_PROJECTS([]);
+    editorSessions.clear();
     Cookies.remove("accessToken");
     router.replace("/");
   };
