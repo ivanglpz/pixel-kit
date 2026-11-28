@@ -4,6 +4,7 @@ import { drawIcon, drawImage } from "./bitmap";
 import { drawStroke } from "./drawing";
 import type { DrawEnv } from "./env";
 import { drawFrame } from "./frame";
+import { drawCachedShadow } from "./shadow-sprite";
 import { drawText } from "./text";
 
 function drawSelf(env: DrawEnv, node: RenderNode) {
@@ -28,9 +29,10 @@ function drawNode(env: DrawEnv, nodeId: string) {
   const { ctx } = env;
   const matrix = multiplyMatrix(env.base, node.world);
 
+  const hasShadowSprite = drawCachedShadow(env, node, drawSelf);
   ctx.save();
   ctx.setTransform(...matrix);
-  drawSelf(env, node);
+  drawSelf(hasShadowSprite ? { ...env, isShadowEnabled: false } : env, node);
   ctx.restore();
 
   if (node.children.length === 0) return;
