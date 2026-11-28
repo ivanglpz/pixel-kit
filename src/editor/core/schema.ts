@@ -47,7 +47,7 @@ export type InvalidReason =
 export type ParseResult =
   | {
       readonly kind: "ok";
-      readonly document: ProjectDocument;
+      readonly project: ProjectDocument;
       readonly dropped: readonly DroppedNode[];
     }
   | { readonly kind: "invalid"; readonly reason: InvalidReason };
@@ -383,7 +383,7 @@ export function parseProjectDocument(raw: unknown): ParseResult {
 
   return {
     kind: "ok",
-    document: {
+    project: {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       pages,
       currentPageId: hasSelected ? selectedId : (pages[0]?.id ?? null),
