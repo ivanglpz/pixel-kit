@@ -66,6 +66,7 @@ function resolveStatus(health: RendererHealth): NativeRendererStatus {
 
 export function useNativeRenderer(
   containerRef: RefObject<HTMLDivElement | null>,
+  isReadOnly: boolean,
 ) {
   const core = useContext(CoreContext);
 
@@ -97,7 +98,7 @@ export function useNativeRenderer(
         setHealth((previous) => registerCrash(previous, reason, Date.now())),
     );
 
-    const stopCore = connectCore(core, client);
+    const stopCore = connectCore(core, client, isReadOnly);
 
     const resizeToContainer = () =>
       client.resize(readSize(container.clientWidth, container.clientHeight));
@@ -114,7 +115,14 @@ export function useNativeRenderer(
       content.remove();
       overlay.remove();
     };
-  }, [containerRef, core, status, health.attempt, health.isWorkerAllowed]);
+  }, [
+    containerRef,
+    core,
+    isReadOnly,
+    status,
+    health.attempt,
+    health.isWorkerAllowed,
+  ]);
 
   return { status, retry };
 }

@@ -25,6 +25,11 @@ import {
 } from "./transform";
 import type { CreateInteraction, DragInteraction } from "./types";
 
+export interface OverlayContext {
+  readonly scene: Scene | null;
+  readonly isReadOnly: boolean;
+}
+
 const NO_OFFSET: Point = { x: 0, y: 0 };
 
 function nodeBox(
@@ -160,7 +165,10 @@ function transformerOf(
     interaction.kind === "transform"
       ? interaction.nodeIds
       : pickTransformableIds(page, selectedIds);
-  const box = preview?.box ?? resolveTransformBox(page, nodeIds);
+  const box =
+    preview !== null && nodeIds.length > 1
+      ? preview.box
+      : resolveTransformBox(page, nodeIds);
   if (box === null) return null;
   return {
     world: box.world,
@@ -200,20 +208,22 @@ function overlayPreviewOf(
 
 export function buildOverlay(
   snapshot: EditorSnapshot,
-  scene: Scene | null,
+  context: OverlayContext,
 ): OverlayScene {
   const page = getCurrentPage(snapshot.doc);
   const preview = page === null ? null : transformPreviewOf(snapshot, page);
   const shownPage = preview === null ? page : preview.page;
   const transformer =
-    shownPage === null ? null : transformerOf(snapshot, shownPage, preview);
+    shownPage === null || context.isReadOnly
+      ? null
+      : transformerOf(snapshot, shownPage, preview);
   return {
     boxes:
       shownPage === null
         ? []
         : interactionBoxes(snapshot, shownPage, transformer),
     dragged: draggedContent(snapshot),
-    preview: overlayPreviewOf(preview, scene),
+    preview: overlayPreviewOf(preview, context.scene),
     transformer,
     editingId:
       snapshot.interaction.kind === "text-edit"
