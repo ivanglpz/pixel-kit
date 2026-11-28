@@ -1,16 +1,33 @@
 import { ProjectConflictError } from "@/services/projects";
-import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useEffectEvent } from "react";
+import { editorSessions } from "../bridge/registry";
 import { useCore } from "../bridge/CoreContext";
 import { useCoreSelector } from "../bridge/useCoreSelector";
-import { useProject } from "../hooks/useProject";
+import {
+  useProject,
+  type ProjectDetail,
+  PROJECT_QUERY_KEY,
+} from "../hooks/useProject";
 import { useRouteProjectId } from "../hooks/useRouteProjectId";
+import type { EditorCore } from "../core/session";
 import { useSaveChanges } from "../hooks/useSaveChanges";
 import { createIdleDebounce } from "../utils/idle";
 
 const AUTOSAVE_DELAY_MS = 3000;
 const AUTOSAVE_RETRY_DELAY_MS = 15000;
 
+function hasAnyUnsavedChanges(): boolean {
+  return editorSessions
+    .getSnapshot()
+    .liveIds.some(
+      (projectId) =>
+        editorSessions.get(projectId)?.hasUnsavedChanges() ?? false,
+    );
+}
+
 export function Autosave() {
+  const queryClient = useQueryClient();
   const core = useCore();
   const projectId = useRouteProjectId();
 
@@ -33,6 +50,31 @@ export function Autosave() {
     ? AUTOSAVE_RETRY_DELAY_MS
     : AUTOSAVE_DELAY_MS;
   const { mutate } = saveChanges;
+
+  const flushPending = useEffectEvent(
+    (leftId: string, leftCore: EditorCore) => {
+      if (!leftCore.hasUnsavedChanges() || hasConflict) return;
+      const saved = queryClient.getQueryData<ProjectDetail>([
+        PROJECT_QUERY_KEY,
+        leftId,
+      ]);
+      if (saved === undefined || saved.droppedCount > 0) return;
+      mutate({ projectId: leftId, core: leftCore });
+    },
+  );
+
+  useEffect(() => {
+    if (projectId === null) return;
+    return () => flushPending(projectId, core);
+  }, [projectId, core]);
+
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (hasAnyUnsavedChanges()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, []);
 
   useEffect(() => {
     if (!canSave) return;
