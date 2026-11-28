@@ -1,0 +1,99 @@
+import type { RenderNode } from "../core/scene";
+
+export interface ShadowSprite {
+  readonly node: RenderNode;
+  readonly scale: number;
+  readonly canvas: OffscreenCanvas;
+  readonly lastUsed: number;
+}
+
+export interface ShadowCache {
+  readonly get: (node: RenderNode, scale: number) => ShadowSprite | null;
+  readonly put: (
+    node: RenderNode,
+    scale: number,
+    canvas: OffscreenCanvas,
+  ) => ShadowSprite;
+  readonly touch: (nodeIds: readonly string[]) => void;
+  readonly endFrame: () => void;
+  readonly clear: () => void;
+}
+
+interface CacheCell {
+  sprites: Readonly<Record<string, ShadowSprite>>;
+  generation: number;
+}
+
+const MAX_BYTES = 64 * 1024 * 1024;
+const BYTES_PER_PIXEL = 4;
+
+function spriteBytes(sprite: ShadowSprite): number {
+  return sprite.canvas.width * sprite.canvas.height * BYTES_PER_PIXEL;
+}
+
+export function createShadowCache(): ShadowCache {
+  // Único punto mutable de la caché: los sprites por nodo y la generación del LRU.
+  const cell: CacheCell = { sprites: {}, generation: 0 };
+
+  const get = (node: RenderNode, scale: number): ShadowSprite | null => {
+    if (!Object.hasOwn(cell.sprites, node.id)) return null;
+    const sprite = cell.sprites[node.id];
+    return sprite.node === node && sprite.scale === scale ? sprite : null;
+  };
+
+  const put = (node: RenderNode, scale: number, canvas: OffscreenCanvas) => {
+    const sprite: ShadowSprite = {
+      node,
+      scale,
+      canvas,
+      lastUsed: cell.generation,
+    };
+    cell.sprites = { ...cell.sprites, [node.id]: sprite };
+    return sprite;
+  };
+
+  const touch = (nodeIds: readonly string[]) => {
+    cell.sprites = {
+      ...cell.sprites,
+      ...Object.fromEntries(
+        nodeIds.flatMap((id) =>
+          Object.hasOwn(cell.sprites, id)
+            ? [[id, { ...cell.sprites[id], lastUsed: cell.generation }]]
+            : [],
+        ),
+      ),
+    };
+  };
+
+  const endFrame = () => {
+    cell.generation = cell.generation + 1;
+    const entries = Object.entries(cell.sprites);
+    const total = entries.reduce(
+      (sum, [, sprite]) => sum + spriteBytes(sprite),
+      0,
+    );
+    if (total <= MAX_BYTES) return;
+    const kept = entries
+      .toSorted(([, left], [, right]) => right.lastUsed - left.lastUsed)
+      .reduce<{
+        readonly entries: readonly (readonly [string, ShadowSprite])[];
+        readonly bytes: number;
+      }>(
+        (state, entry) =>
+          state.bytes + spriteBytes(entry[1]) > MAX_BYTES
+            ? state
+            : {
+                entries: [...state.entries, entry],
+                bytes: state.bytes + spriteBytes(entry[1]),
+              },
+        { entries: [], bytes: 0 },
+      );
+    cell.sprites = Object.fromEntries(kept.entries);
+  };
+
+  const clear = () => {
+    cell.sprites = {};
+  };
+
+  return { get, put, touch, endFrame, clear };
+}

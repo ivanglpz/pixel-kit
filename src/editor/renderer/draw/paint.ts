@@ -4,11 +4,11 @@ import type { DrawContext, DrawEnv } from "./env";
 const NO_SHADOW_COLOR = "rgba(0, 0, 0, 0)";
 
 export function applyShadow(env: DrawEnv, shadow: ShadowStyle | null) {
-  if (shadow === null) return;
+  if (shadow === null || !env.isShadowEnabled) return;
   const { ctx, deviceScale } = env;
   ctx.shadowColor = shadow.color;
   ctx.shadowBlur = shadow.blur * deviceScale;
-  ctx.shadowOffsetX = shadow.offsetX * deviceScale;
+  ctx.shadowOffsetX = shadow.offsetX * deviceScale + env.shadowShift;
   ctx.shadowOffsetY = shadow.offsetY * deviceScale;
 }
 

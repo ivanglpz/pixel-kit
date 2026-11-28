@@ -33,7 +33,7 @@ function strokePadding(node: RenderNode): number {
   return node.stroke === null ? 0 : node.strokeWidth * STROKE_REACH;
 }
 
-function shadowPadding(node: RenderNode): number {
+export function shadowPadding(node: RenderNode): number {
   if (node.shadow === null) return 0;
   const { blur, offsetX, offsetY } = node.shadow;
   return (
@@ -41,7 +41,7 @@ function shadowPadding(node: RenderNode): number {
   );
 }
 
-function localExtent(node: RenderNode): Bounds {
+export function localExtent(node: RenderNode): Bounds {
   if (node.kind !== "DRAW") {
     return { left: 0, top: 0, right: node.width, bottom: node.height };
   }

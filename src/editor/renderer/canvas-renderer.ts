@@ -13,6 +13,7 @@ import {
   type RenderIndex,
   type VisibleIds,
 } from "./render-index";
+import { createShadowCache, type ShadowCache } from "./shadow-cache";
 import type { TextLine } from "./text-layout";
 import { createTileStore, type Tile } from "./tile-store";
 import {
@@ -135,6 +136,7 @@ export function createCanvasRenderer(
   };
 
   const tiles = createTileStore();
+  const shadows = createShadowCache();
 
   const resizeCanvases = () => {
     const { width, height, dpr } = cell.size;
@@ -167,6 +169,7 @@ export function createCanvasRenderer(
     context: OffscreenCanvasRenderingContext2D,
     base: Matrix,
     visible: VisibleIds | null,
+    shadowCache: ShadowCache | null,
   ): DrawEnv => ({
     ctx: context,
     nodes: cell.nodes,
@@ -174,6 +177,9 @@ export function createCanvasRenderer(
     deviceScale: Math.hypot(base[0], base[1]),
     images,
     visible,
+    shadows: shadowCache,
+    isShadowEnabled: true,
+    shadowShift: 0,
     layouts: cell.layouts,
   });
 
@@ -196,7 +202,11 @@ export function createCanvasRenderer(
     context.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
     const visible = queryRenderIndex(getIndex(), tileWorldBounds(coord));
     images.touch(imageKeysOf(visible));
-    drawScene(createEnv(context, tileBaseMatrix(coord), visible), cell.rootIds);
+    shadows.touch(Object.keys(visible));
+    drawScene(
+      createEnv(context, tileBaseMatrix(coord), visible, shadows),
+      cell.rootIds,
+    );
     tiles.put(coord, canvas);
   };
 
@@ -255,6 +265,7 @@ export function createCanvasRenderer(
     compose(context, wanted, tier, hasGaps);
     tiles.touch(wanted);
     images.endFrame();
+    shadows.endFrame();
     tiles.evict(Math.max(MAX_TILES, Math.ceil(wanted.length * EVICT_MARGIN)));
 
     const overlayContext = overlay.getContext("2d");
@@ -274,6 +285,7 @@ export function createCanvasRenderer(
   scheduleFrame();
   loadFonts().then(() => {
     cell.layouts = new WeakMap();
+    shadows.clear();
     tiles.invalidateAll();
     scheduleFrame();
   });
@@ -288,6 +300,7 @@ export function createCanvasRenderer(
 
     if (diff.kind === "reset") {
       tiles.clear();
+      shadows.clear();
     } else if (diff.rootIds !== null || diff.background !== null) {
       tiles.invalidateAll();
     } else {
@@ -329,6 +342,7 @@ export function createCanvasRenderer(
         context,
         [ratio, 0, 0, ratio, -bounds.left * ratio, -bounds.top * ratio],
         null,
+        null,
       ),
       roots,
     );
@@ -339,6 +353,7 @@ export function createCanvasRenderer(
     cancelFrame(cell.frameHandle);
     cell.isFrameScheduled = false;
     tiles.clear();
+    shadows.clear();
     images.dispose();
   };
 
