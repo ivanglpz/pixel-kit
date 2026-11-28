@@ -1,8 +1,8 @@
 @layer reset, base, tokens, recipes, utilities;
 @import "tailwindcss";
-@import url("./fonts.css");
-@import url("./editor/fonts.css");
-@import url("./effects.css");
+@import "./fonts.css";
+@import "./editor/fonts.css";
+@import "./effects.css";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
