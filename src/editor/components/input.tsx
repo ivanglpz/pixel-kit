@@ -1,150 +1,5 @@
-import { SetStateAction, useAtom, useSetAtom } from "jotai";
-import React, {
-  CSSProperties,
-  FocusEvent,
-  JSX,
-  KeyboardEvent,
-  PointerEvent,
-  ReactElement,
-  ReactNode,
-  useEffect,
-  useState,
-} from "react";
-import { ShapeBase } from "../shapes/types/shape.base";
-import { ShapeState } from "../shapes/types/shape.state";
-import { useShapeUpdateScheduler } from "../sidebar/sidebar-right-shape";
-import type { UpdatableKeys } from "../states/shape";
-import { PAUSE_MODE_ATOM } from "../states/tool";
-
-// HOC para inyectar pausa
-
-type PauseWrapperProps = {
-  children: JSX.Element;
-};
-
-type ChangeWrapperProps = {
-  children: JSX.Element;
-  shape: Omit<ShapeState, "children">;
-  type: UpdatableKeys;
-  isGlobalUpdate?: boolean;
-};
-
-interface FocusableChildProps {
-  onFocus?: (event: FocusEvent<HTMLElement>) => void;
-  onBlur?: (event: FocusEvent<HTMLElement>) => void;
-}
-
-interface EditableChildProps extends FocusableChildProps {
-  onPointerUp?: (event: PointerEvent<HTMLElement>) => void;
-  onMouseUp?: (event: React.MouseEvent<HTMLElement>) => void;
-  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
-  value?: unknown;
-  onChange?: (value: never) => void;
-}
-
-type SetActionVariants<T> = {
-  [K in keyof T]: SetStateAction<T[K]>;
-}[keyof T];
-
-export const ChangeWrapper = <K extends UpdatableKeys>(
-  props: ChangeWrapperProps,
-): ReactElement => {
-  const { children, shape, type, isGlobalUpdate = true } = props;
-  if (!shape[type]) return children;
-  const atom = shape[type];
-
-  if (!atom) return children;
-  const setPause = useSetAtom(PAUSE_MODE_ATOM);
-
-  const [shapeValue, setShapeValue] = useAtom(atom);
-
-  const scheduler = useShapeUpdateScheduler();
-  const [draftValue, setDraftValue] = useState(shapeValue);
-
-  useEffect(() => {
-    setDraftValue(shapeValue);
-  }, [shapeValue]);
-
-  const enhanceChild = (child: ReactNode): ReactNode => {
-    if (!React.isValidElement<EditableChildProps>(child)) return child;
-
-    const originalOnFocus = child.props.onFocus;
-    const originalOnBlur = child.props.onBlur;
-    const originalOnPointerUp = child.props.onPointerUp;
-    const originalOnMouseUp = child.props.onMouseUp;
-    const originalOnKeyDown = child.props.onKeyDown;
-
-    return React.cloneElement(child, {
-      onFocus: (event: FocusEvent<HTMLElement>) => {
-        setPause(true);
-        originalOnFocus?.(event);
-      },
-      onBlur: (event: FocusEvent<HTMLElement>) => {
-        scheduler.flush();
-        setPause(false);
-        originalOnBlur?.(event);
-      },
-      onPointerUp: (event: PointerEvent<HTMLElement>) => {
-        scheduler.flush();
-        originalOnPointerUp?.(event);
-      },
-      onMouseUp: (event: React.MouseEvent<HTMLElement>) => {
-        scheduler.flush();
-        originalOnMouseUp?.(event);
-      },
-      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-        if (event.key === "Enter") {
-          scheduler.flush();
-        }
-        originalOnKeyDown?.(event);
-      },
-      value: isGlobalUpdate ? draftValue : shapeValue,
-      onChange: (value: ShapeBase[K]) => {
-        if (isGlobalUpdate) {
-          setDraftValue(value as SetStateAction<typeof shapeValue>);
-          scheduler.schedule({ type, value });
-          return;
-        }
-        setShapeValue(value as SetActionVariants<typeof shapeValue>);
-      },
-    });
-  };
-
-  return <>{React.Children.map(children, enhanceChild)}</>;
-};
-export const PauseWrapper = ({ children }: PauseWrapperProps): ReactElement => {
-  const setPause = useSetAtom(PAUSE_MODE_ATOM);
-
-  const handleFocus = (
-    event: FocusEvent<HTMLElement>,
-    original?: (e: FocusEvent<HTMLElement>) => void,
-  ) => {
-    setPause(true);
-    original?.(event);
-  };
-
-  const handleBlur = (
-    event: FocusEvent<HTMLElement>,
-    original?: (e: FocusEvent<HTMLElement>) => void,
-  ) => {
-    setPause(false);
-    original?.(event);
-  };
-
-  const enhanceChild = (child: ReactNode): ReactNode => {
-    if (!React.isValidElement<FocusableChildProps>(child)) return child;
-
-    const originalOnFocus = child.props.onFocus;
-    const originalOnBlur = child.props.onBlur;
-
-    return React.cloneElement(child, {
-      onFocus: (e: FocusEvent<HTMLElement>) => handleFocus(e, originalOnFocus),
-      onBlur: (e: FocusEvent<HTMLElement>) => handleBlur(e, originalOnBlur),
-    });
-  };
-
-  return <>{React.Children.map(children, enhanceChild)}</>;
-};
+import React, { CSSProperties, ReactNode } from "react";
+import { useDraftValue } from "./useDraftValue";
 
 const Label = ({ text }: { text: string }) => {
   return (
@@ -184,6 +39,8 @@ const IconContainer = ({ children }: { children: ReactNode }) => {
   );
 };
 
+const COMMIT_KEYS = ["Enter", "ArrowUp", "ArrowDown"];
+
 type InputNumberProps = {
   value?: number;
   onChange?: (value: number) => void;
@@ -199,13 +56,15 @@ const NumberComponent = ({
   step,
   ...rest
 }: InputNumberProps) => {
-  // const setPause = useSetAtom(PAUSE_MODE_ATOM);
-  const handleNumberChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = Number(event.target.value);
-    if (!isNaN(newValue)) {
-      onChange?.(newValue);
-    }
+  const draft = useDraftValue(String(value ?? ""), (committed) => {
+    const nextValue = Number(committed);
+    if (committed.trim() !== "" && !isNaN(nextValue)) onChange?.(nextValue);
+  });
+
+  const handleKeyUp = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (COMMIT_KEYS.includes(event.key)) draft.commit();
   };
+
   return (
     <input
       {...rest}
@@ -213,8 +72,11 @@ const NumberComponent = ({
       min={min}
       max={max}
       step={step}
-      value={value}
-      onChange={handleNumberChange}
+      value={draft.displayed}
+      onChange={(event) => draft.change(event.target.value)}
+      onBlur={draft.commit}
+      onPointerUp={draft.commit}
+      onKeyUp={handleKeyUp}
       className="text-text bg-transparent flex-1 outline-none box-border whitespace-nowrap text-ellipsis w-full p-[0_4px] text-[length:x-small]"
     />
   );
@@ -229,12 +91,22 @@ type InputTextProps = {
 };
 
 const TextComponent = ({ onChange, value, style, ...rest }: InputTextProps) => {
+  const draft = useDraftValue(value ?? "", (committed) =>
+    onChange?.(committed),
+  );
+
+  const handleKeyUp = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") draft.commit();
+  };
+
   return (
     <input
       {...rest}
       type="text"
-      value={value}
-      onChange={(event) => onChange?.(event.target.value)}
+      value={draft.displayed}
+      onChange={(event) => draft.change(event.target.value)}
+      onBlur={draft.commit}
+      onKeyUp={handleKeyUp}
       className="w-auto border border-gray-150 dark:border dark:border-gray-650 bg-transparent text-text p-1 h-7.5 rounded-[6px] text-[length:small]"
       style={style}
     />
@@ -248,15 +120,16 @@ export const TextArea = ({
   placeholder,
   ...rest
 }: InputTextProps) => {
-  // const setPause = useSetAtom(PAUSE_MODE_ATOM);
+  const draft = useDraftValue(value ?? "", (committed) =>
+    onChange?.(committed),
+  );
 
   return (
     <textarea
       {...rest}
-      value={value}
-      onChange={(event) => onChange?.(event.target.value)}
-      // onFocus={() => setPause(true)} // Inicia pausa al entrar en el input
-      // onBlur={() => setPause(false)} // Quita pausa al salir del input
+      value={draft.displayed}
+      onChange={(event) => draft.change(event.target.value)}
+      onBlur={draft.commit}
       placeholder={placeholder}
       className="w-full h-full bg-transparent text-text p-1 rounded-[6px] text-[length:small] resize-y"
       style={style}
@@ -296,21 +169,34 @@ const ColorComponent = ({
   value,
   id,
 }: InputTextProps & { id: string }) => {
+  const draft = useDraftValue(value ?? "#ffffff", (committed) =>
+    onChange?.(committed),
+  );
+
+  const bindCommitOnClose = (element: HTMLInputElement | null) => {
+    if (element === null) return;
+    const handleClose = () => draft.commit();
+    element.addEventListener("change", handleClose);
+    return () => element.removeEventListener("change", handleClose);
+  };
+
   return (
     <>
       <label
         htmlFor={id}
         className="h-5 w-5 rounded-[6px] flex p-1 cursor-pointer border border-solid border-line-muted items-center justify-center"
         style={{
-          backgroundColor: value ?? "#ffffff",
+          backgroundColor: draft.displayed,
         }}
       >
         <input
+          ref={bindCommitOnClose}
           type="color"
           id={id}
           className="m-0 outline-none p-0 border-none opacity-0 h-0 w-0"
-          value={value}
-          onChange={(event) => onChange?.(event.target.value)}
+          value={draft.displayed}
+          onChange={(event) => draft.change(event.target.value)}
+          onBlur={draft.commit}
         />
       </label>
     </>
@@ -327,6 +213,4 @@ export const Input = {
   IconContainer,
   TextArea,
   Select,
-  withPause: PauseWrapper, // <- aquí
-  withChange: ChangeWrapper,
 };
