@@ -1,7 +1,8 @@
 import { withAuth } from "@/db/middleware/auth";
-import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import type { IOrganizationMember } from "@/db/schemas/organizations";
+import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
-import { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/schemas/types";
 import { sanitizeInput } from "@/utils/sanitize";
 import { Types } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -22,13 +23,11 @@ async function handler(
   }
 
   try {
-    // Obtener la organización
     const org = await Organization.findById(organizationId);
     if (!org) {
       return res.status(404).json({ error: "Organization not found" });
     }
 
-    // Verificar que el usuario sea miembro de la organización
     const isMember = org.members.some(
       (m: IOrganizationMember) => m.user.toString() === req.userId,
     );
@@ -39,7 +38,6 @@ async function handler(
       });
     }
 
-    // Obtener los proyectos de la organización
     const projects = await Project.find(
       {
         organization: new Types.ObjectId(organizationId),

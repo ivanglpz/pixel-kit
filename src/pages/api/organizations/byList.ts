@@ -1,6 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
 import { Organization } from "@/db/schemas/organizations";
-import { IOrganization } from "@/db/schemas/types";
+import type { IOrganization } from "@/db/schemas/types";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
@@ -18,7 +18,7 @@ async function handler(
   try {
     const organizations = await Organization.find(
       { "members.user": req.userId },
-      { members: 0 } // 0 significa excluir esta propiedad
+      { members: 0 }
     );
     return res.status(200).json({
       message: "Organizations fetched successfully",

@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+/* eslint-disable @next/next/no-img-element -- photo URLs come from Cloudinary and user uploads, hosts that next.config does not allow-list for next/image */
 import {
   ContextMenu,
   ContextMenuContent,
@@ -6,16 +6,13 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { Button } from "@/editor/components/button";
-import { Dialog } from "@/editor/components/dialog";
-import { Input } from "@/editor/components/input";
-import { Loading } from "@/editor/components/loading";
-import { constants } from "@/editor/constants/color";
 import {
+  editorSessions,
   PROJECT_QUERY_KEY,
   PROJECTS_ORGS_QUERY_KEY,
-} from "@/editor/hooks/useProject";
-import { editorSessions } from "@/editor/bridge/registry";
+} from "@/editor/projects";
+import { Button, constants, Dialog, Input, Loading } from "@/editor/ui";
+import { useRunOnMount } from "@/hooks/useRunOnMount";
 import { useTabs } from "@/hooks/useTabs";
 import { fetchListOrgs } from "@/services/organizations";
 import {
@@ -27,9 +24,9 @@ import { getTimeAgoString } from "@/utils/edited";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpenIcon, LayoutDashboard, Plus, Trash } from "lucide-react";
 import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { NextPageWithLayout } from "../_app";
+import type { NextPageWithLayout } from "../_app";
 
 const App: NextPageWithLayout = () => {
   const [orgId, setOrgId] = useState<string | null>(null);
@@ -68,9 +65,9 @@ const App: NextPageWithLayout = () => {
       });
     },
     onSuccess: (data) => {
-      QueryProjects.refetch();
+      void QueryProjects.refetch();
       addTab(data);
-      router.push(`/app/project/${data._id}`);
+      void router.push(`/app/project/${data._id}`);
       toast.success("Project created successfully", {
         description: `The project "${data.name}" was added to your organization.`,
       });
@@ -92,7 +89,7 @@ const App: NextPageWithLayout = () => {
       removeTab(data);
       editorSessions.close(data);
       queryClient.removeQueries({ queryKey: [PROJECT_QUERY_KEY, data] });
-      QueryProjects.refetch();
+      void QueryProjects.refetch();
       toast.success("Project deleted successfully");
       setDeleteDialog(null);
     },
@@ -104,9 +101,7 @@ const App: NextPageWithLayout = () => {
       });
     },
   });
-  useEffect(() => {
-    mutateOrgs.mutate();
-  }, []);
+  useRunOnMount(() => mutateOrgs.mutate());
 
   return (
     <section className="dark:bg-gray-700 bg-gray-100 p-3 gap-4.5 flex flex-col overflow-hidden">
@@ -158,7 +153,7 @@ const App: NextPageWithLayout = () => {
                   };
                 }) || []
               }
-              value={orgId ?? ""}
+              value={orgId}
               onChange={(e) => {
                 setOrgId(e);
               }}
@@ -198,7 +193,7 @@ const App: NextPageWithLayout = () => {
                     <button
                       onClick={() => {
                         addTab(project);
-                        router.push(`/app/project/${project._id}`);
+                        void router.push(`/app/project/${project._id}`);
                       }}
                       className="p-0 flex flex-row items-start hover:underline cursor-pointer"
                     >
@@ -216,7 +211,7 @@ const App: NextPageWithLayout = () => {
                 <ContextMenuItem
                   onClick={() => {
                     addTab(project);
-                    router.push(`/app/project/${project._id}`);
+                    void router.push(`/app/project/${project._id}`);
                   }}
                 >
                   <BookOpenIcon

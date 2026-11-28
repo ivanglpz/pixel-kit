@@ -30,7 +30,7 @@ export function AppBar() {
     removeTab(projectId);
     editorSessions.close(projectId);
     if (selectedId !== projectId) return;
-    router.push(
+    void router.push(
       remainingTabs.length > 0
         ? `/app/project/${remainingTabs[0]._id}`
         : "/app",
@@ -41,7 +41,7 @@ export function AppBar() {
     editorSessions.clear();
     queryClient.clear();
     Cookies.remove("accessToken");
-    router.replace("/");
+    void router.replace("/");
   };
 
   const handleCloseTab = async (projectId: string) => {

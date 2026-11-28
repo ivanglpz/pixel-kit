@@ -1,4 +1,3 @@
-// Next.js API route: update fullName and photoUrl
 
 import { withAuth } from "@/db/middleware/auth";
 import { UserSchema } from "@/db/schemas/users";

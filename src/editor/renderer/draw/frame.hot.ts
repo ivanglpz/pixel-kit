@@ -1,7 +1,7 @@
 import type { FrameRenderNode } from "../../core/scene";
 import type { DrawEnv } from "./env";
-import { traceRoundedRect } from "./path";
-import { fillCurrentPath, strokeCurrentPath } from "./paint";
+import { traceRoundedRect } from "./path.hot";
+import { fillCurrentPath, strokeCurrentPath } from "./paint.hot";
 
 export function drawFrame(env: DrawEnv, node: FrameRenderNode) {
   const { ctx } = env;

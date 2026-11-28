@@ -1,4 +1,4 @@
-import { IOrganization } from "@/db/schemas/types";
+import type { IOrganization } from "@/db/schemas/types";
 import { api } from "./axios";
 
 export const fetchListOrgs = async (): Promise<

@@ -1,0 +1,28 @@
+import { cachePolicyConstant } from "./rules/cache-policy-constant.mjs";
+import { effectsInHooks } from "./rules/effects-in-hooks.mjs";
+import { importBoundaries } from "./rules/import-boundaries.mjs";
+import { noAllocInHot } from "./rules/no-alloc-in-hot.mjs";
+import { noComments } from "./rules/no-comments.mjs";
+import { noDefaultExport } from "./rules/no-default-export.mjs";
+import { noManualMemoization } from "./rules/no-manual-memoization.mjs";
+import { noMutatingArrayMethods } from "./rules/no-mutating-array-methods.mjs";
+import { queryKeyConstant } from "./rules/query-key-constant.mjs";
+import { requireDisableReason } from "./rules/require-disable-reason.mjs";
+import { restrictTimers } from "./rules/restrict-timers.mjs";
+
+export const pixelKitPlugin = {
+  meta: { name: "pixel-kit" },
+  rules: {
+    "cache-policy-constant": cachePolicyConstant,
+    "effects-in-hooks": effectsInHooks,
+    "import-boundaries": importBoundaries,
+    "no-alloc-in-hot": noAllocInHot,
+    "no-comments": noComments,
+    "no-default-export": noDefaultExport,
+    "no-manual-memoization": noManualMemoization,
+    "no-mutating-array-methods": noMutatingArrayMethods,
+    "query-key-constant": queryKeyConstant,
+    "require-disable-reason": requireDisableReason,
+    "restrict-timers": restrictTimers,
+  },
+};

@@ -27,16 +27,15 @@ async function handler(
   }
 
   try {
-    // Buscar al usuario en la base de datos
-    const user = await UserSchema.findById(
-      req.userId,
-      { password: 0, passwordUpdatedAt: 0, userId: 0 }, // 0 significa excluir esta propiedad
-    );
+    const user = await UserSchema.findById(req.userId, {
+      password: 0,
+      passwordUpdatedAt: 0,
+      userId: 0,
+    });
     if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
 
-    // Retornar la información del usuario
     return res.status(200).json({
       message: "User retrieved successfully",
       user: {
@@ -49,7 +48,6 @@ async function handler(
   } catch (error) {
     console.error("Error while verifying token:", error);
 
-    // Manejar errores de validación del token
     if (error instanceof jwt.JsonWebTokenError) {
       return res.status(401).json({ error: "Invalid token" });
     }

@@ -5,10 +5,7 @@ import { selectCurrentPage, selectEditingTextId } from "../bridge/selectors";
 import { useCoreSelector } from "../bridge/useCoreSelector";
 import { useNode } from "../bridge/useNode";
 import type { VerticalAlign } from "../core/types";
-import {
-  commitTextEdit,
-  resolveScreenMatrix,
-} from "../core/interaction/text-edit";
+import { commitTextEdit, resolveScreenMatrix } from "../bridge/pure-core";
 
 const PAGE_TOPICS = ["doc", "viewport"] as const;
 const LINE_HEIGHT = 1.45;

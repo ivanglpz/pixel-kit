@@ -44,7 +44,9 @@ function sanitizeSvg(svg: Element) {
 }
 
 function readDimension(svg: Element, name: string): number {
-  const value = Number.parseFloat(svg.getAttribute(name) ?? "");
+  const attribute = svg.getAttribute(name);
+  if (attribute === null) return DEFAULT_SVG_SIZE;
+  const value = Number.parseFloat(attribute);
   return Number.isFinite(value) && value > 0 ? value : DEFAULT_SVG_SIZE;
 }
 

@@ -38,7 +38,6 @@ function tileBytes(tile: Tile): number {
 }
 
 export function createTileStore(): TileStore {
-  // Único punto mutable del almacén: los tiles por clave y el reloj del LRU.
   const cell: StoreCell = { tiles: {}, clock: 0 };
 
   const tick = () => {

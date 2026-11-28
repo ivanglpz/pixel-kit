@@ -32,7 +32,6 @@ export interface PastePlan {
 }
 
 export function createClipboardStore(): ClipboardStore {
-  // Único punto mutable: lo último copiado o cortado, compartido entre sesiones.
   const cell: { entry: ClipboardEntry | null } = { entry: null };
   return {
     get: () => cell.entry,

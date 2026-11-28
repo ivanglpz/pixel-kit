@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- photo URLs come from Cloudinary and user uploads, hosts that next.config does not allow-list for next/image */
 import { Copy, Grid3X3, Layout, Palette } from "lucide-react";
 
 const customizationFeatures = [
@@ -32,7 +33,6 @@ export function Customization() {
     <section className="border-t border-border py-20 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          {/* Content */}
           <div className="flex flex-col justify-center">
             <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
               Complete Design Freedom
@@ -62,18 +62,17 @@ export function Customization() {
             </div>
           </div>
 
-          {/* Image Placeholders */}
           <div className="flex flex-col gap-6">
-            {/* RED PLACEHOLDER: Replace with customization panel screenshot */}
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl ">
               <img
+                alt=""
                 src="https://res.cloudinary.com/whil/image/upload/v1770013406/f6kwffkheod2heuqqraw.jpg"
                 className="flex h-full w-full object-contain"
               />
             </div>
-            {/* RED PLACEHOLDER: Replace with icon library screenshot */}
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl ">
               <img
+                alt=""
                 src="https://res.cloudinary.com/whil/image/upload/v1770013002/o5bafk6qrb1najjm6c8f.jpg"
                 className="flex h-full w-full object-contain"
               />

@@ -1,18 +1,15 @@
-/* eslint-disable @next/next/no-img-element */
+/* eslint-disable @next/next/no-img-element -- photo URLs come from Cloudinary and user uploads, hosts that next.config does not allow-list for next/image */
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/editor/components/button";
-import { Loading } from "@/editor/components/loading";
-import { constants } from "@/editor/constants/color";
+import { Button, constants, Loading } from "@/editor/ui";
 import { useUser } from "@/hooks/useUser";
-import { NextPageWithLayout } from "@/pages/_app";
 import { updateUserProfile, uploadUserPhoto } from "@/services/users";
 import { base64ToFile } from "@/utils/base64toFile";
 import { useMutation } from "@tanstack/react-query";
 import { useFormik } from "formik";
 import { useRef } from "react";
 import { toast } from "sonner";
-export const AccountSettings: NextPageWithLayout = () => {
+export const AccountSettings = () => {
   const user = useUser();
   const inputRef = useRef<HTMLInputElement>(null);
   const handleFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -20,7 +17,7 @@ export const AccountSettings: NextPageWithLayout = () => {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        formik.setFieldValue("photoUrl", reader.result);
+        void formik.setFieldValue("photoUrl", reader.result);
       };
       reader.readAsDataURL(file);
     }
@@ -40,7 +37,7 @@ export const AccountSettings: NextPageWithLayout = () => {
       }
 
       const formData = new FormData();
-      formData.append("image", base64ToFile(values.photoUrl, "preview.png")); // usar el mismo nombre 'images'
+      formData.append("image", base64ToFile(values.photoUrl, "preview.png"));
       const newPhotoUrl = await uploadUserPhoto(formData);
 
       await updateUserProfile({
@@ -49,7 +46,7 @@ export const AccountSettings: NextPageWithLayout = () => {
       });
     },
     onSuccess: () => {
-      user.refetch();
+      void user.refetch();
       toast.success("Profile updated successfully");
     },
     onError: (err: { response: { data: { error: string } } }) => {
@@ -59,6 +56,7 @@ export const AccountSettings: NextPageWithLayout = () => {
   const formik = useFormik({
     initialValues: {
       photoUrl: "" as string | null,
+      // eslint-disable-next-line no-restricted-syntax -- formik needs a string initial value while the profile query is still loading
       fullName: user?.data?.user?.fullName || "",
     },
     enableReinitialize: true,
@@ -102,6 +100,7 @@ export const AccountSettings: NextPageWithLayout = () => {
             id="username"
             type="text"
             placeholder="Your username"
+            // eslint-disable-next-line no-restricted-syntax -- the controlled input needs a string while the profile query is still loading
             value={user?.data?.user?.email || ""}
             onChange={formik.handleChange}
             name="fullName"
@@ -124,9 +123,8 @@ export const AccountSettings: NextPageWithLayout = () => {
       </div>
       <footer>
         <Button.Primary
-          // className="mt-4"
           onClick={() => {
-            formik.submitForm();
+            void formik.submitForm();
           }}
         >
           {mutate.isPending ? (

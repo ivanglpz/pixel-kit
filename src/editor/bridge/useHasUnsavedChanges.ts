@@ -8,7 +8,6 @@ function subscribeToDoc(projectId: string, listener: () => void) {
 
 export function useHasUnsavedChanges(projectId: string): boolean {
   const subscribe = (listener: () => void) => {
-    // Punto mutable de la suscripción: se re-engancha al core cuando cambian las sesiones.
     const docSubscription = {
       unsubscribe: subscribeToDoc(projectId, listener),
     };

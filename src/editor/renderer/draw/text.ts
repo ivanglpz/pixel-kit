@@ -1,7 +1,7 @@
 import type { TextRenderNode } from "../../core/scene";
 import { LINE_HEIGHT, layoutText, type TextLine } from "../text-layout";
 import type { DrawEnv } from "./env";
-import { applyShadow, clearShadow } from "./paint";
+import { applyShadow, clearShadow } from "./paint.hot";
 
 const FALLBACK_FAMILY = "sans-serif";
 const MIN_READABLE_TEXT_PX = 4;

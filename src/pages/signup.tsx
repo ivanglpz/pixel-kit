@@ -1,4 +1,4 @@
-import { Loading } from "@/editor/components/loading";
+import { Loading } from "@/editor/ui";
 import { createUser } from "@/services/users";
 import { cn } from "@/lib/utils";
 import { useMutation } from "@tanstack/react-query";
@@ -22,11 +22,11 @@ const LoginPage = () => {
   const mutation = useMutation({
     mutationFn: createUser,
     onSuccess: (e) => {
-      Cookies.set("accessToken", e?.data?.token); // Expira en 7 días
+      Cookies.set("accessToken", e?.data?.token);
       toast.success("Registration Successful!", {
         description: "Your account has been created successfully.",
       });
-      router.push("/app");
+      void router.push("/app");
     },
     onError: (error) => {
       if (error instanceof AxiosError) {

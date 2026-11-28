@@ -7,15 +7,15 @@ import {
 import { iconsWithTools } from "@/editor/icons/tool-icons";
 import { cn } from "@/lib/utils";
 import * as Lucide from "lucide-react";
-import { ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { isNodeSelected } from "../../bridge/selectors";
 import { useCoreActions } from "../../bridge/useCoreActions";
 import { useCoreSelector } from "../../bridge/useCoreSelector";
 import { useDeleteSelected } from "../../bridge/useDeleteSelected";
 import { useNode } from "../../bridge/useNode";
 import { useUpdateNode } from "../../bridge/useUpdateNodes";
-import { withStableMemo } from "../../components/withStableMemo";
-import { displayLabel } from "../../core/labels";
+import { displayLabel } from "../../bridge/pure-core";
 import { LAYER_INDENT_PX } from "../../utils/layer-tree";
 import { InlineRenameInput } from "../../components/InlineRenameInput";
 
@@ -303,11 +303,11 @@ function LayerToggle({
   );
 }
 
-const ChevronDown = withStableMemo(Lucide.ChevronDown);
-const ChevronRight = withStableMemo(Lucide.ChevronRight);
-const DotIcon = withStableMemo(Lucide.Circle);
-const Eye = withStableMemo(Lucide.Eye);
-const EyeClosed = withStableMemo(Lucide.EyeOff);
-const GripVertical = withStableMemo(Lucide.GripVertical);
-const Lock = withStableMemo(Lucide.Lock);
-const Unlock = withStableMemo(Lucide.Unlock);
+const ChevronDown = Lucide.ChevronDown;
+const ChevronRight = Lucide.ChevronRight;
+const DotIcon = Lucide.Circle;
+const Eye = Lucide.Eye;
+const EyeClosed = Lucide.EyeOff;
+const GripVertical = Lucide.GripVertical;
+const Lock = Lucide.Lock;
+const Unlock = Lucide.Unlock;

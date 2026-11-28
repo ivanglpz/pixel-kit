@@ -24,7 +24,6 @@ export function CTA() {
               design needs. Professional, powerful, and completely free.
             </p>
 
-            {/* Benefits List */}
             <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
               {benefits.map((benefit) => (
                 <li
@@ -37,7 +36,6 @@ export function CTA() {
               ))}
             </ul>
 
-            {/* CTA Buttons */}
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Button
                 size="lg"
@@ -58,7 +56,6 @@ export function CTA() {
             </div>
           </div>
 
-          {/* Background decoration */}
           <div className="absolute inset-0 -z-10 overflow-hidden">
             <div className="absolute -top-1/2 left-1/2 h-[800px] w-[800px] -translate-x-1/2 rounded-full bg-primary/5" />
           </div>

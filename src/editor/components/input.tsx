@@ -1,4 +1,5 @@
-import React, { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import type React from "react";
 import { useDraftValue } from "./useDraftValue";
 
 const Label = ({ text }: { text: string }) => {
@@ -39,51 +40,8 @@ const IconContainer = ({ children }: { children: ReactNode }) => {
   );
 };
 
-const COMMIT_KEYS = ["Enter", "ArrowUp", "ArrowDown"];
-
-type InputNumberProps = {
-  value?: number;
-  onChange?: (value: number) => void;
-  min?: number;
-  max?: number;
-  step?: number;
-};
-const NumberComponent = ({
-  onChange,
-  value,
-  max,
-  min,
-  step,
-  ...rest
-}: InputNumberProps) => {
-  const draft = useDraftValue(String(value ?? ""), (committed) => {
-    const nextValue = Number(committed);
-    if (committed.trim() !== "" && !isNaN(nextValue)) onChange?.(nextValue);
-  });
-
-  const handleKeyUp = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (COMMIT_KEYS.includes(event.key)) draft.commit();
-  };
-
-  return (
-    <input
-      {...rest}
-      type="number"
-      min={min}
-      max={max}
-      step={step}
-      value={draft.displayed}
-      onChange={(event) => draft.change(event.target.value)}
-      onBlur={draft.commit}
-      onPointerUp={draft.commit}
-      onKeyUp={handleKeyUp}
-      className="text-text bg-transparent flex-1 outline-none box-border whitespace-nowrap text-ellipsis w-full p-[0_4px] text-[length:x-small]"
-    />
-  );
-};
-
 type InputTextProps = {
-  value?: string;
+  value: string;
   onChange?: (value: string) => void;
   style?: CSSProperties;
   placeholder?: string;
@@ -91,9 +49,7 @@ type InputTextProps = {
 };
 
 const TextComponent = ({ onChange, value, style, ...rest }: InputTextProps) => {
-  const draft = useDraftValue(value ?? "", (committed) =>
-    onChange?.(committed),
-  );
+  const draft = useDraftValue(value, (committed) => onChange?.(committed));
 
   const handleKeyUp = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") draft.commit();
@@ -113,32 +69,8 @@ const TextComponent = ({ onChange, value, style, ...rest }: InputTextProps) => {
   );
 };
 
-export const TextArea = ({
-  onChange,
-  value,
-  style,
-  placeholder,
-  ...rest
-}: InputTextProps) => {
-  const draft = useDraftValue(value ?? "", (committed) =>
-    onChange?.(committed),
-  );
-
-  return (
-    <textarea
-      {...rest}
-      value={draft.displayed}
-      onChange={(event) => draft.change(event.target.value)}
-      onBlur={draft.commit}
-      placeholder={placeholder}
-      className="w-full h-full bg-transparent text-text p-1 rounded-[6px] text-[length:small] resize-y"
-      style={style}
-    />
-  );
-};
-
 type Props<T> = {
-  value?: T;
+  value: T | null;
   options: {
     id: string | number;
     label: string;
@@ -151,7 +83,7 @@ const Select = <T,>({ options, value, onChange, ...rest }: Props<T>) => {
   return (
     <select
       {...rest}
-      value={`${value}`}
+      value={value === null ? "" : `${value}`}
       className="w-full text-text text-[length:small] bg-transparent"
       onChange={(event) => onChange?.(event.target.value as T)}
     >
@@ -169,9 +101,7 @@ const ColorComponent = ({
   value,
   id,
 }: InputTextProps & { id: string }) => {
-  const draft = useDraftValue(value ?? "#ffffff", (committed) =>
-    onChange?.(committed),
-  );
+  const draft = useDraftValue(value, (committed) => onChange?.(committed));
 
   const bindCommitOnClose = (element: HTMLInputElement | null) => {
     if (element === null) return;
@@ -207,10 +137,8 @@ export const Input = {
   Grid: GridComponent,
   Container,
   Label,
-  Number: NumberComponent,
   Text: TextComponent,
   Color: ColorComponent,
   IconContainer,
-  TextArea,
   Select,
 };

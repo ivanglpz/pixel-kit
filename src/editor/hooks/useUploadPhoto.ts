@@ -17,7 +17,7 @@ export function useUploadPhoto(projectId: string | null) {
       return uploadPhoto(formData);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [PROJECT_PHOTOS_QUERY_KEY, projectId],
       });
     },

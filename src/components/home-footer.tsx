@@ -5,7 +5,6 @@ export function Footer() {
     <footer className="border-t border-border bg-background">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-8 sm:flex-row sm:justify-between">
-          {/* Brand */}
           <div className="flex flex-col items-center sm:items-start">
             <div className="flex items-center gap-2">
               <div className="bg-gray-900 flex items-center justify-center w-[25px] h-[25px]">
@@ -55,7 +54,6 @@ export function Footer() {
             </p>
           </div>
 
-          {/* Links */}
           <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start sm:gap-12">
             <div className="flex flex-col items-center sm:items-start gap-3">
               <a
@@ -72,7 +70,6 @@ export function Footer() {
               </a>
             </div>
 
-            {/* Social Links */}
             <div className="flex gap-4">
               <a
                 href="https://x.com/ivanglpz"
@@ -94,7 +91,6 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom */}
         <div className="mt-8 border-t border-border pt-8">
           <p className="text-center text-sm text-muted-foreground">
             © {new Date().getFullYear()} Pixel Kit. Built with passion.

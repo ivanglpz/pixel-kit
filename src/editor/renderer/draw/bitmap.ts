@@ -2,13 +2,13 @@ import type { IconRenderNode, ImageRenderNode } from "../../core/scene";
 import type { ImageEntry } from "../image-cache";
 import { calculateCoverCrop } from "./cover";
 import type { DrawEnv } from "./env";
-import { traceRoundedRect } from "./path";
+import { traceRoundedRect } from "./path.hot";
 import {
   applyShadow,
   clearShadow,
   fillCurrentPath,
   strokeCurrentPath,
-} from "./paint";
+} from "./paint.hot";
 
 const PLACEHOLDER_FILL = "#d4d4d8";
 const PLACEHOLDER_LINE = "#a1a1aa";

@@ -74,6 +74,7 @@ Application
 
 - **Export:** `rasterize` waits until the images and fonts of the exported subtree are ready (30 s cap), then draws at the requested `pixelRatio`. PNG export is one file per selected shape.
 - **Thumbnail:** rendered by the same renderer and uploaded by `ThumbnailSync`, apart from the autosave.
+- **Hot files (`*.hot.ts`):** files that run on every frame are named `<name>.hot.ts` (today `draw/paint.hot.ts`, `draw/path.hot.ts`, `draw/frame.hot.ts`). ESLint (`pixel-kit/no-alloc-in-hot`) forbids inside their functions `new`, object and array literals, spread, closures and `map`/`filter`/`slice`/`concat`/`toSorted`, so a frame never creates garbage. Buffers and constants are preallocated at module level and reused; code that must allocate stays out of the `.hot.ts` file, or carries a `// eslint-disable-next-line pixel-kit/no-alloc-in-hot -- <reason>`. When a draw file is made allocation-free, rename it to `.hot.ts`.
 
 ## Persistence
 
