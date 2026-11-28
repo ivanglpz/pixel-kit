@@ -1,4 +1,6 @@
+import type { Command } from "../commands/types";
 import { getCurrentPage, type PageState } from "../document";
+import { fitViewport, type ViewSize } from "../viewport";
 import {
   buildSpatialIndex,
   hitTest,
@@ -6,6 +8,13 @@ import {
   type SpatialIndex,
 } from "../spatial-index";
 import type { EditorCore } from "../session";
+import type { NodeTree } from "../types";
+import {
+  captureClipboard,
+  planPaste,
+  type ClipboardEntry,
+  type ClipboardMode,
+} from "./clipboard";
 import { advanceCreate, buildCreatedNode, type CreateDefaults } from "./create";
 import {
   hasCrossedThreshold,
@@ -14,7 +23,12 @@ import {
   planMove,
 } from "./drag";
 import type { PointerInput } from "./input";
-import { rectFromPoints } from "./rect";
+import { rectFromPoints, unionRects } from "./rect";
+import {
+  resolveShortcut,
+  type KeyInput,
+  type ShortcutAction,
+} from "./shortcuts";
 import {
   pickRootsInRect,
   resolveClickSelection,
@@ -33,6 +47,11 @@ const MIN_MARQUEE_PIXELS = 3;
 export interface InputControllerOptions {
   readonly createId: () => string;
   readonly defaults: CreateDefaults;
+  readonly isReadOnly: boolean;
+}
+
+interface ControllerCell {
+  clipboard: ClipboardEntry | null;
 }
 
 export interface InputController {
@@ -40,12 +59,19 @@ export interface InputController {
   readonly pointerMove: (input: PointerInput) => void;
   readonly pointerUp: (input: PointerInput) => void;
   readonly cancel: () => void;
+  readonly keyDown: (input: KeyInput, size: ViewSize) => boolean;
+  readonly copy: () => string | null;
+  readonly cut: () => string | null;
+  readonly paste: (token: string) => boolean;
+  readonly insertNodes: (nodes: readonly NodeTree[]) => void;
 }
 
 export function createInputController(
   core: EditorCore,
   options: InputControllerOptions,
 ): InputController {
+  // Único punto mutable del controlador: lo último copiado o cortado.
+  const cell: ControllerCell = { clipboard: null };
   const indexes = new WeakMap<PageState["nodes"], SpatialIndex>();
 
   const indexFor = (page: PageState): SpatialIndex => {
@@ -224,5 +250,134 @@ export function createInputController(
 
   const cancel = () => core.setInteraction(IDLE_INTERACTION);
 
-  return { pointerDown, pointerMove, pointerUp, cancel };
+  const fitToContent = (size: ViewSize) => {
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (page === null) return;
+    const bounds = unionRects(
+      indexFor(page)
+        .entries.filter((entry) => entry.depth === 0)
+        .map((entry) => entry.bounds),
+    );
+    if (bounds !== null) core.setViewport(fitViewport(bounds, size));
+  };
+
+  const deleteSelection = () => {
+    const { doc, selectedIds } = core.getSnapshot();
+    if (doc.currentPageId === null || selectedIds.length === 0) return;
+    core.dispatch({
+      kind: "deleteNodes",
+      pageId: doc.currentPageId,
+      nodeIds: selectedIds,
+    });
+    core.setTool("MOVE");
+  };
+
+  const groupSelection = () => {
+    const { doc, selectedIds } = core.getSnapshot();
+    if (doc.currentPageId === null || selectedIds.length === 0) return;
+    const groupId = options.createId();
+    const result = core.dispatch({
+      kind: "groupInLayout",
+      pageId: doc.currentPageId,
+      nodeIds: selectedIds,
+      groupId,
+    });
+    if (result.kind === "ok") core.select([groupId]);
+  };
+
+  const escape = () => {
+    core.setInteraction(IDLE_INTERACTION);
+    core.setTool("MOVE");
+    core.select([]);
+  };
+
+  const runShortcut = (action: ShortcutAction, size: ViewSize) => {
+    switch (action.kind) {
+      case "setTool":
+        core.setTool(action.tool);
+        return;
+      case "delete":
+        deleteSelection();
+        return;
+      case "group":
+        groupSelection();
+        return;
+      case "fit":
+        fitToContent(size);
+        return;
+      case "escape":
+        escape();
+        return;
+    }
+  };
+
+  const keyDown = (input: KeyInput, size: ViewSize): boolean => {
+    const action = resolveShortcut(input, {
+      hasSelection: core.getSnapshot().selectedIds.length > 0,
+      isReadOnly: options.isReadOnly,
+    });
+    if (action === null) return false;
+    runShortcut(action, size);
+    return true;
+  };
+
+  const capture = (mode: ClipboardMode): string | null => {
+    const { doc, selectedIds } = core.getSnapshot();
+    const page = getCurrentPage(doc);
+    if (page === null) return null;
+    const entry = captureClipboard(page, selectedIds, mode, options.createId());
+    if (entry === null) return null;
+    cell.clipboard = entry;
+    return entry.token;
+  };
+
+  const copy = () => capture("COPY");
+
+  const cut = (): string | null => {
+    const token = capture("CUT");
+    if (token !== null) deleteSelection();
+    return token;
+  };
+
+  const paste = (token: string): boolean => {
+    const entry = cell.clipboard;
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (entry === null || entry.token !== token || page === null) return false;
+    const plan = planPaste(page, entry, options.createId);
+    const result = core.transaction(plan.commands);
+    if (result.kind !== "ok") return false;
+    core.select(plan.resultIds);
+    cell.clipboard = { ...entry, mode: "COPY" };
+    return true;
+  };
+
+  const insertNodes = (nodes: readonly NodeTree[]) => {
+    const { doc } = core.getSnapshot();
+    if (doc.currentPageId === null || nodes.length === 0) return;
+    const pageId = doc.currentPageId;
+    const result = core.transaction(
+      nodes.map(
+        (node): Command => ({
+          kind: "createNode",
+          pageId,
+          parentId: null,
+          index: null,
+          node,
+        }),
+      ),
+    );
+    if (result.kind === "ok") core.select(nodes.map((node) => node.id));
+  };
+
+  return {
+    pointerDown,
+    pointerMove,
+    pointerUp,
+    cancel,
+    keyDown,
+    copy,
+    cut,
+    paste,
+    insertNodes,
+  };
 }

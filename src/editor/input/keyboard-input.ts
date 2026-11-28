@@ -1,0 +1,137 @@
+import { v4 as createId } from "uuid";
+import { getCurrentPage } from "../core/document";
+import type { InputController } from "../core/interaction/controller";
+import {
+  buildPastedSvg,
+  buildPastedText,
+  buildUploadedImage,
+} from "../core/interaction/external";
+import type { KeyInput } from "../core/interaction/shortcuts";
+import type { EditorCore } from "../core/session";
+import type { ImageRef, Point } from "../core/types";
+import { screenToWorld } from "../core/viewport";
+import { parsePastedSvg } from "./paste";
+
+interface KeyboardOptions {
+  readonly isReadOnly: boolean;
+  readonly uploadImage: (file: File) => Promise<ImageRef | null>;
+}
+
+const IGNORED_ANCESTORS = '[role="dialog"], [role="menu"], [role="listbox"]';
+
+function isIgnoredTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    target.closest(IGNORED_ANCESTORS) !== null
+  );
+}
+
+function toKeyInput(event: KeyboardEvent): KeyInput {
+  return {
+    key: event.key,
+    code: event.code,
+    shiftKey: event.shiftKey,
+    altKey: event.altKey,
+    isModifier: event.metaKey || event.ctrlKey,
+  };
+}
+
+function hasTextSelection(): boolean {
+  return (document.getSelection()?.toString() ?? "") !== "";
+}
+
+export function attachKeyboardInput(
+  container: HTMLElement,
+  core: EditorCore,
+  controller: InputController,
+  options: KeyboardOptions,
+): () => void {
+  const viewSize = () => ({
+    width: container.clientWidth,
+    height: container.clientHeight,
+  });
+
+  const viewCenter = (): Point => {
+    const page = getCurrentPage(core.getSnapshot().doc);
+    const size = viewSize();
+    if (page === null) return { x: 0, y: 0 };
+    return screenToWorld(page.viewport, {
+      x: size.width / 2,
+      y: size.height / 2,
+    });
+  };
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (isIgnoredTarget(event.target)) return;
+    if (controller.keyDown(toKeyInput(event), viewSize())) {
+      event.preventDefault();
+    }
+  };
+
+  const writeClipboard = (event: ClipboardEvent, token: string | null) => {
+    if (token === null || event.clipboardData === null) return;
+    event.clipboardData.setData("text/plain", token);
+    event.preventDefault();
+  };
+
+  const handleCopy = (event: ClipboardEvent) => {
+    if (isIgnoredTarget(event.target) || hasTextSelection()) return;
+    writeClipboard(event, controller.copy());
+  };
+
+  const handleCut = (event: ClipboardEvent) => {
+    if (isIgnoredTarget(event.target) || hasTextSelection()) return;
+    writeClipboard(event, controller.cut());
+  };
+
+  const insertUploadedImage = async (file: File, at: Point) => {
+    const image = await options.uploadImage(file);
+    if (image !== null) {
+      controller.insertNodes([buildUploadedImage(createId(), image, at)]);
+    }
+  };
+
+  const insertText = (text: string, at: Point) => {
+    const id = createId();
+    const svg = parsePastedSvg(text);
+    controller.insertNodes([
+      svg === null
+        ? buildPastedText(id, text, at)
+        : buildPastedSvg(id, { ...svg, name: `svg ${id.slice(0, 2)}` }, at),
+    ]);
+  };
+
+  const handlePaste = (event: ClipboardEvent) => {
+    const { clipboardData } = event;
+    if (isIgnoredTarget(event.target) || clipboardData === null) return;
+    const file = clipboardData.files[0] ?? null;
+    if (file !== null) {
+      event.preventDefault();
+      insertUploadedImage(file, viewCenter());
+      return;
+    }
+    const text = clipboardData.getData("text").trim();
+    if (text === "") return;
+    event.preventDefault();
+    if (controller.paste(text)) return;
+    insertText(text, viewCenter());
+  };
+
+  document.addEventListener("keydown", handleKeyDown);
+  if (!options.isReadOnly) {
+    document.addEventListener("copy", handleCopy);
+    document.addEventListener("cut", handleCut);
+    document.addEventListener("paste", handlePaste);
+  }
+
+  return () => {
+    document.removeEventListener("keydown", handleKeyDown);
+    document.removeEventListener("copy", handleCopy);
+    document.removeEventListener("cut", handleCut);
+    document.removeEventListener("paste", handlePaste);
+  };
+}

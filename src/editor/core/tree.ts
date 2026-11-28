@@ -69,6 +69,21 @@ export function insertAllAt<T>(
   return [...items.slice(0, at), ...inserted, ...items.slice(at)];
 }
 
+export function nodeToTree(page: PageState, nodeId: string): NodeTree | null {
+  const node = getNode(page, nodeId);
+  if (node === null) return null;
+  return {
+    id: node.id,
+    kind: node.kind,
+    parentId: node.parentId,
+    props: node.props,
+    children: node.children.flatMap((childId) => {
+      const child = nodeToTree(page, childId);
+      return child === null ? [] : [child];
+    }),
+  };
+}
+
 export function treeToRecords(
   tree: NodeTree,
   parentId: string | null,
