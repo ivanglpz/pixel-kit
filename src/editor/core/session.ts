@@ -1,0 +1,230 @@
+import type { Command, RejectReason } from "./commands/types";
+import {
+  getCurrentPage,
+  getNode,
+  type DocumentState,
+  type PageState,
+} from "./document";
+import {
+  canRedo,
+  canUndo,
+  composePatches,
+  createHistory,
+  diffPatch,
+  recordPatch,
+  redo,
+  undo,
+  type HistoryState,
+  type HistoryStep,
+  type Patch,
+} from "./history";
+import { reduceCommand } from "./reducer";
+import { serializeProject, type SerializedProject } from "./serializer";
+import { createStore, nodeTopic, type Listener, type Topic } from "./store";
+
+export interface EditorSnapshot {
+  readonly doc: DocumentState;
+  readonly history: HistoryState;
+  readonly selectedIds: readonly string[];
+}
+
+export type DispatchResult =
+  | { readonly kind: "ok"; readonly changed: readonly string[] }
+  | {
+      readonly kind: "rejected";
+      readonly reason: RejectReason | "empty-history";
+    };
+
+export interface EditorCore {
+  readonly getSnapshot: () => EditorSnapshot;
+  readonly dispatch: (command: Command) => DispatchResult;
+  readonly transaction: (commands: readonly Command[]) => DispatchResult;
+  readonly select: (nodeIds: readonly string[]) => void;
+  readonly undo: () => DispatchResult;
+  readonly redo: () => DispatchResult;
+  readonly canUndo: () => boolean;
+  readonly canRedo: () => boolean;
+  readonly subscribe: (topic: Topic, listener: Listener) => () => void;
+  readonly serialize: () => SerializedProject;
+}
+
+interface TransactionStep {
+  readonly doc: DocumentState;
+  readonly changed: readonly string[];
+  readonly patch: Patch | null;
+}
+
+type TransactionOutcome =
+  | { readonly kind: "ok"; readonly step: TransactionStep }
+  | { readonly kind: "rejected"; readonly reason: RejectReason };
+
+type HistoryMove = (
+  history: HistoryState,
+  doc: DocumentState,
+  pageId: string,
+) => HistoryStep | null;
+
+type HistoryCheck = (history: HistoryState, pageId: string) => boolean;
+
+function mergePatches(first: Patch | null, second: Patch | null): Patch | null {
+  if (first === null) return second;
+  if (second === null) return first;
+  return first.pageId === second.pageId
+    ? composePatches(first, second)
+    : second;
+}
+
+function addIds(
+  current: readonly string[],
+  incoming: readonly string[],
+): readonly string[] {
+  return [...current, ...incoming.filter((id) => !current.includes(id))];
+}
+
+function runCommand(
+  step: TransactionStep,
+  command: Command,
+): TransactionOutcome {
+  const result = reduceCommand(step.doc, command);
+  if (result.kind === "rejected") return result;
+  return {
+    kind: "ok",
+    step: {
+      doc: result.doc,
+      changed: addIds(step.changed, result.changed),
+      patch: mergePatches(
+        step.patch,
+        diffPatch(step.doc, result.doc, command.pageId, result.changed),
+      ),
+    },
+  };
+}
+
+function runTransaction(
+  doc: DocumentState,
+  commands: readonly Command[],
+): TransactionOutcome {
+  const initial: TransactionOutcome = {
+    kind: "ok",
+    step: { doc, changed: [], patch: null },
+  };
+  return commands.reduce<TransactionOutcome>(
+    (outcome, command) =>
+      outcome.kind === "rejected" ? outcome : runCommand(outcome.step, command),
+    initial,
+  );
+}
+
+function keepExisting(
+  page: PageState | null,
+  nodeIds: readonly string[],
+): readonly string[] {
+  if (page === null) return [];
+  return nodeIds.filter(
+    (id, index) => nodeIds.indexOf(id) === index && getNode(page, id) !== null,
+  );
+}
+
+function hasSameIds(
+  left: readonly string[],
+  right: readonly string[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((id, index) => id === right[index])
+  );
+}
+
+export function createEditorCore(initial: DocumentState): EditorCore {
+  const store = createStore<EditorSnapshot>({
+    doc: initial,
+    history: createHistory(),
+    selectedIds: [],
+  });
+
+  const commit = (
+    next: EditorSnapshot,
+    changed: readonly string[],
+    extraTopics: readonly Topic[],
+  ) => {
+    const selectedIds = keepExisting(
+      getCurrentPage(next.doc),
+      next.selectedIds,
+    );
+    const hasSelectionChanged = !hasSameIds(
+      store.getState().selectedIds,
+      selectedIds,
+    );
+    const selectionTopics: readonly Topic[] = hasSelectionChanged
+      ? ["selection"]
+      : [];
+    store.setState({ ...next, selectedIds }, [
+      "doc",
+      ...changed.map(nodeTopic),
+      ...extraTopics,
+      ...selectionTopics,
+    ]);
+  };
+
+  const transaction = (commands: readonly Command[]): DispatchResult => {
+    const current = store.getState();
+    const outcome = runTransaction(current.doc, commands);
+    if (outcome.kind === "rejected") return outcome;
+
+    const { step } = outcome;
+    commit(
+      {
+        ...current,
+        doc: step.doc,
+        history:
+          step.patch === null
+            ? current.history
+            : recordPatch(current.history, step.patch),
+      },
+      step.changed,
+      ["history"],
+    );
+    return { kind: "ok", changed: step.changed };
+  };
+
+  const moveInHistory = (move: HistoryMove): DispatchResult => {
+    const { doc, history } = store.getState();
+    if (doc.currentPageId === null) {
+      return { kind: "rejected", reason: "unknown-page" };
+    }
+    const step = move(history, doc, doc.currentPageId);
+    if (step === null) return { kind: "rejected", reason: "empty-history" };
+
+    commit(
+      { ...store.getState(), doc: step.doc, history: step.history },
+      step.changed,
+      ["history"],
+    );
+    return { kind: "ok", changed: step.changed };
+  };
+
+  const hasHistory = (check: HistoryCheck): boolean => {
+    const { doc, history } = store.getState();
+    return doc.currentPageId !== null && check(history, doc.currentPageId);
+  };
+
+  const select = (nodeIds: readonly string[]) => {
+    const current = store.getState();
+    const selectedIds = keepExisting(getCurrentPage(current.doc), nodeIds);
+    if (hasSameIds(current.selectedIds, selectedIds)) return;
+    store.setState({ ...current, selectedIds }, ["selection"]);
+  };
+
+  return {
+    getSnapshot: store.getState,
+    dispatch: (command) => transaction([command]),
+    transaction,
+    select,
+    undo: () => moveInHistory(undo),
+    redo: () => moveInHistory(redo),
+    canUndo: () => hasHistory(canUndo),
+    canRedo: () => hasHistory(canRedo),
+    subscribe: store.subscribe,
+    serialize: () => serializeProject(store.getState().doc),
+  };
+}
