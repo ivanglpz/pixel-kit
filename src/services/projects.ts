@@ -37,16 +37,10 @@ export const fetchProjectById = async (id: string): Promise<IProject> => {
 
 export type UpdateProjectPayload = Pick<IProject, "_id" | "name" | "isPublic">;
 
-export const updateProject = async (payload: UpdateProjectPayload) => {
-  return api.put(`/projects/update`, payload).then((e) => e.data?.data);
-};
-export type UpdateProjectPreviewPayload = Pick<
-  IProject,
-  "_id" | "name" | "isPublic" | "previewUrl"
->;
+export type UpdateProjectPreviewPayload = Pick<IProject, "_id" | "previewUrl">;
 
-export const updateProjectPreview = async (
-  payload: UpdateProjectPreviewPayload,
+export const updateProject = async (
+  payload: UpdateProjectPayload | UpdateProjectPreviewPayload,
 ) => {
   return api.put(`/projects/update`, payload).then((e) => e.data?.data);
 };

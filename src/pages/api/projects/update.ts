@@ -49,7 +49,7 @@ async function handler(
       {
         ...(name && { name }),
         ...(previewUrl && { previewUrl }),
-        isPublic: Boolean(isPublic),
+        ...(typeof isPublic === "boolean" && { isPublic }),
       },
       { new: true, projection: { updatedAt: 1, rev: 1 } },
     ).lean<IProjectSaved>();

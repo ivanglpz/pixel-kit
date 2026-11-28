@@ -1,5 +1,5 @@
 import { uploadPhotoPreview } from "@/services/photo";
-import { updateProjectPreview } from "@/services/projects";
+import { updateProject } from "@/services/projects";
 import { optimizeImageFile } from "@/utils/opt-img";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getCurrentPage } from "../core/document";
@@ -26,14 +26,8 @@ export function useSaveThumbnail() {
   return useMutation({
     scope: { id: "project-thumbnail" },
     mutationFn: async ({ projectId, core }: SaveThumbnailVariables) => {
-      const saved = queryClient.getQueryData<ProjectDetail>([
-        PROJECT_QUERY_KEY,
-        projectId,
-      ]);
       const page = getCurrentPage(core.getSnapshot().doc);
-      if (saved === undefined || page === null || page.rootIds.length === 0) {
-        return null;
-      }
+      if (page === null || page.rootIds.length === 0) return null;
 
       const blob = await rasterizeActive({
         rootIds: page.rootIds,
@@ -51,12 +45,7 @@ export function useSaveThumbnail() {
       formData.append("projectId", projectId);
       const uploaded = await uploadPhotoPreview(formData);
 
-      await updateProjectPreview({
-        _id: projectId,
-        name: saved.summary.name,
-        isPublic: saved.summary.isPublic,
-        previewUrl: uploaded.url,
-      });
+      await updateProject({ _id: projectId, previewUrl: uploaded.url });
       return uploaded.url;
     },
     onSuccess: (previewUrl, { projectId }) => {
