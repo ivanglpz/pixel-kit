@@ -7,7 +7,6 @@ import {
   multiplyMatrix,
   type Matrix,
 } from "./matrix";
-import { getWorldMatrix } from "./tree";
 import type {
   LineCap,
   LineJoin,
@@ -318,24 +317,6 @@ export function buildScene(page: PageState, previous: Scene | null): Scene {
       built.map(({ render, inputs }) => [render.id, inputs]),
     ),
   };
-}
-
-export function buildPreviewNodes(
-  page: PageState,
-  rootIds: readonly string[],
-): readonly RenderNode[] {
-  return rootIds.flatMap((rootId) => {
-    const root = getNode(page, rootId);
-    if (root === null) return [];
-    return buildSubtree(
-      page,
-      null,
-      root,
-      getWorldMatrix(page, root.parentId),
-      "",
-      [],
-    ).map(({ render }) => render);
-  });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

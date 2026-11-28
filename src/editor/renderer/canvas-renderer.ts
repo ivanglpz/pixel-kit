@@ -439,7 +439,12 @@ export function createCanvasRenderer(
     cell.previewNodes =
       next.preview === null
         ? {}
-        : Object.fromEntries(next.preview.nodes.map((node) => [node.id, node]));
+        : {
+            ...cell.nodes,
+            ...Object.fromEntries(
+              next.preview.nodes.map((node) => [node.id, node]),
+            ),
+          };
     const hidden = hiddenIdsOf(cell.nodes, next);
     if (!hasSameIds(cell.hidden, hidden)) {
       const changedIds = [

@@ -1,8 +1,8 @@
 import { getCurrentPage, getNode, type PageState } from "../document";
-import { buildPreviewNodes } from "../scene";
+import { buildScene, diffScene, type RenderNode, type Scene } from "../scene";
 import type { EditorSnapshot } from "../session";
 import type { Rect } from "../spatial-index";
-import { getWorldMatrix, topLevelIds } from "../tree";
+import { getWorldMatrix } from "../tree";
 import type { Point } from "../types";
 import { dragDelta, hasSameParent, translateMatrix } from "./drag";
 import {
@@ -170,15 +170,38 @@ function transformerOf(
   };
 }
 
-function overlayPreviewOf(
-  preview: TransformPreview | null,
-): OverlayPreview | null {
-  if (preview === null) return null;
-  const ids = topLevelIds(preview.page, preview.changedIds);
-  return { ids, nodes: buildPreviewNodes(preview.page, ids) };
+function topChangedIds(
+  scene: Scene,
+  changed: Readonly<Record<string, true>>,
+  ids: readonly string[],
+): readonly string[] {
+  return ids.flatMap((id) => {
+    if (Object.hasOwn(changed, id)) return [id];
+    if (!Object.hasOwn(scene.nodes, id)) return [];
+    return topChangedIds(scene, changed, scene.nodes[id].children);
+  });
 }
 
-export function buildOverlay(snapshot: EditorSnapshot): OverlayScene {
+function overlayPreviewOf(
+  preview: TransformPreview | null,
+  scene: Scene | null,
+): OverlayPreview | null {
+  if (preview === null || scene === null) return null;
+  const previewScene = buildScene(preview.page, scene);
+  const nodes: readonly RenderNode[] = diffScene(scene, previewScene).upserts;
+  const changed = Object.fromEntries(
+    nodes.map((node): [string, true] => [node.id, true]),
+  );
+  return {
+    ids: topChangedIds(previewScene, changed, previewScene.rootIds),
+    nodes,
+  };
+}
+
+export function buildOverlay(
+  snapshot: EditorSnapshot,
+  scene: Scene | null,
+): OverlayScene {
   const page = getCurrentPage(snapshot.doc);
   const preview = page === null ? null : transformPreviewOf(snapshot, page);
   const shownPage = preview === null ? page : preview.page;
@@ -190,7 +213,7 @@ export function buildOverlay(snapshot: EditorSnapshot): OverlayScene {
         ? []
         : interactionBoxes(snapshot, shownPage, transformer),
     dragged: draggedContent(snapshot),
-    preview: overlayPreviewOf(preview),
+    preview: overlayPreviewOf(preview, scene),
     transformer,
     editingId:
       snapshot.interaction.kind === "text-edit"
