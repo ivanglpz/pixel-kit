@@ -1,5 +1,5 @@
 import { iconsWithTools } from "@/editor/icons/tool-icons";
-import { css } from "@stylespixelkit/css";
+import { cn } from "@/lib/utils";
 import { DragControls, Reorder, useDragControls } from "framer-motion";
 import { PrimitiveAtom, useAtom, useAtomValue, useSetAtom } from "jotai";
 
@@ -100,14 +100,7 @@ const NodeInput = ({
           />
         </Input.withPause>
       ) : (
-        <p
-          className={css({
-            fontSize: "x-small",
-            lineClamp: 1,
-          })}
-        >
-          {value}
-        </p>
+        <p className="text-[length:x-small] line-clamp-1">{value}</p>
       )}
     </div>
   );
@@ -123,7 +116,9 @@ export const NodesDefault = ({
   const setTool = useSetAtom(TOOL_ATOM);
   const [isExpanded, setIsExpanded] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
-  const [selectedShapes, setSelectedShapes] = useAtom(SELECTED_SHAPES_BY_IDS_ATOM);
+  const [selectedShapes, setSelectedShapes] = useAtom(
+    SELECTED_SHAPES_BY_IDS_ATOM,
+  );
   const rowRef = useRef<HTMLDivElement>(null);
 
   // const setUpdateUndoRedo = useSetAtom(UPDATE_UNDO_REDO);
@@ -242,34 +237,11 @@ export const NodesDefault = ({
             id={shape.id + ` ${tool}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
-            className={css({
-              color: "text",
-              height: 30,
-              fontSize: "sm",
-              listStyle: "none",
-              display: "grid",
-              padding: "md",
-              gridTemplateColumns: "15px 15px 15px 120px 50px",
-              gap: "4",
-              flexDirection: "row",
-              alignItems: "center",
-              borderRadius: "4",
-              _dark: {
-                backgroundColor: isSelected
-                  ? "gray.600"
-                  : "transparent",
-              },
-              backgroundColor: isSelected ? "gray.150" : "transparent",
-              _hover: {
-                backgroundColor: "gray.100",
-                _dark: {
-                  backgroundColor: "gray.800",
-                },
-              },
-              cursor: "pointer",
-              userSelect: "none",
-              width: 240,
-            })}
+            className={cn(
+              "text-text h-7.5 text-[length:small] list-none grid p-1.5 grid-cols-[15px_15px_15px_120px_50px] gap-1 flex-row items-center rounded-[4px] hover:bg-gray-100 hover:dark:bg-gray-800 cursor-pointer select-none w-60",
+              isSelected ? "dark:bg-gray-600" : "dark:bg-transparent",
+              isSelected ? "bg-gray-150" : "bg-transparent",
+            )}
             onClick={(e) => {
               e.preventDefault(); // puedes dejar esto si quieres
               e.stopPropagation();
@@ -281,15 +253,7 @@ export const NodesDefault = ({
             }}
           >
             <div
-              className={css({
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                cursor: "grab",
-                _active: {
-                  cursor: "grabbing",
-                },
-              })}
+              className="flex justify-center items-center cursor-grab active:cursor-grabbing"
               onPointerDown={handleDragStart}
             >
               <GripVertical size={14} opacity={isHovered ? 1 : 0.3} />
@@ -301,13 +265,7 @@ export const NodesDefault = ({
                   e.stopPropagation();
                   setIsExpanded((prev) => !prev);
                 }}
-                className={css({
-                  border: "none",
-                  color: "white",
-                  cursor: "pointer",
-                  fontSize: "sm",
-                  borderRadius: "2px",
-                })}
+                className="border-none text-white cursor-pointer text-[length:small] rounded-[2px]"
               >
                 {isExpanded ? (
                   <ChevronDown size={14} />
@@ -322,21 +280,8 @@ export const NodesDefault = ({
             {iconsWithTools[tool]}
             <NodeInput atomo={shape.label} />
 
-            <div
-              className={css({
-                display: "grid",
-                gridTemplateColumns: "2",
-                justifyContent: "center",
-                alignItems: "center",
-              })}
-            >
-              <div
-                className={css({
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                })}
-              >
+            <div className="grid grid-cols-2 justify-center items-center">
+              <div className="flex justify-center items-center">
                 {isLockedByParent ? (
                   <DotIcon
                     strokeWidth={8}
@@ -365,13 +310,7 @@ export const NodesDefault = ({
                 )}
               </div>
 
-              <div
-                className={css({
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                })}
-              >
+              <div className="flex justify-center items-center">
                 {isHiddenByParent ? (
                   <DotIcon
                     strokeWidth={8}

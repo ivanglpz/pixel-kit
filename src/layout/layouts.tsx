@@ -1,6 +1,5 @@
 import { TabsProjects } from "@/components/tabs";
 
-import { css } from "@stylespixelkit/css";
 import { User } from "lucide-react";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useRouter } from "next/router";
@@ -18,14 +17,7 @@ interface LayoutProps {
 
 const App: React.FC<LayoutProps> = ({ children }) => (
   <main
-    className={`${jkrt.className} ${css({
-      backgroundColor: "bg",
-      height: "100dvh",
-      width: "100%",
-      overflow: "hidden",
-      display: "flex",
-      flexDirection: "column",
-    })}`}
+    className={`${jkrt.className} bg-bg h-dvh w-full overflow-hidden flex flex-col`}
   >
     <TabsProjects />
     <div className="grid grid-cols-1 h-full overflow-hidden">{children}</div>
@@ -33,14 +25,7 @@ const App: React.FC<LayoutProps> = ({ children }) => (
 );
 const Editor: React.FC<LayoutProps> = ({ children }) => (
   <header
-    className={`${jkrt.className} ${css({
-      backgroundColor: "bg",
-      height: "100dvh",
-      width: "100%",
-      overflow: "hidden",
-      display: "flex",
-      flexDirection: "column",
-    })}`}
+    className={`${jkrt.className} bg-bg h-dvh w-full overflow-hidden flex flex-col`}
   >
     <TabsProjects />
 
@@ -51,26 +36,10 @@ const Settings: React.FC<LayoutProps> = ({ children }) => {
   const router = useRouter();
   return (
     <header
-      className={`${jkrt.className} ${css({
-        backgroundColor: "bg",
-        height: "100dvh",
-        width: "100%",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-      })}`}
+      className={`${jkrt.className} bg-bg h-dvh w-full overflow-hidden flex flex-col`}
     >
       <TabsProjects />
-      <section
-        className={css({
-          padding: "lg",
-          gap: "xlg",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-          height: "100%",
-        })}
-      >
+      <section className="p-3 gap-4.5 flex flex-col overflow-hidden h-full">
         <div className="grid grid-cols-[220px_1fr] h-full overflow-hidden">
           <aside className="h-full w-full border-r flex flex-col items-start p-2">
             <p className="pb-4">

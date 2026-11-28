@@ -7,7 +7,6 @@ import {
 } from "@/editor/states/projects";
 import { GET_TABS_BY_USER, TABS_PERSIST_ATOM } from "@/editor/states/tabs";
 import { userAtom } from "@/jotai/user";
-import { css } from "@stylespixelkit/css";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { Home, Plus } from "lucide-react";
 import { useRouter } from "next/router";
@@ -37,17 +36,7 @@ export const TabsProjects = () => {
             router.push("/app");
           }}
           // className=" w-full h-full flex items-center justify-center  bg-blue-400 p-2 rounded-sm cursor-pointer "
-          className={css({
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "primary",
-            padding: "5px",
-            cursor: "pointer",
-            borderRadius: "md",
-          })}
+          className="w-full h-full flex items-center justify-center bg-brand p-[5px] cursor-pointer rounded-[6px]"
         >
           <Home
             size={constants.icon.size + 6}
@@ -80,12 +69,7 @@ export const TabsProjects = () => {
           onClick={() => {
             router.push("/app/project/create");
           }}
-          className={css({
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            padding: "lg",
-          })}
+          className="flex justify-center items-center p-3"
         >
           <Plus size={16} />
         </button>

@@ -1,5 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
-import { css } from "@stylespixelkit/css";
+ 
 import dynamic from "next/dynamic";
 import useBrowser from "./hooks/useBrowser";
 import useStopZoom from "./hooks/useStopZoom";
@@ -17,31 +16,12 @@ const PixelKitPublic = () => {
   return (
     <div
       id="pixel-app"
-      className={css({
-        backgroundColor: "bg",
-        height: "100%",
-        width: "100%",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-        zIndex: 100,
-      })}
+      className="bg-bg h-full w-full overflow-hidden flex flex-col z-100"
       style={{
         borderRadius: 12,
       }}
     >
-      <div
-        className={css({
-          display: "grid",
-          gridTemplateColumns: "1fr",
-          backgroundColor: "black",
-          width: "100%",
-          overflow: "hidden",
-          position: "relative",
-          height: "100%",
-          borderRadius: 12,
-        })}
-      >
+      <div className="grid grid-cols-[1fr] bg-black w-full overflow-hidden relative h-full rounded-[12px]">
         <PixelKitStagePublic>
           <LayerPublicShapes />
         </PixelKitStagePublic>
@@ -60,26 +40,9 @@ const PixelEditor = () => {
   return (
     <div
       id="pixel-app"
-      className={css({
-        backgroundColor: "bg",
-        height: "100%",
-        width: "100%",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-      })}
+      className="bg-bg h-full w-full overflow-hidden flex flex-col"
     >
-      <div
-        className={css({
-          display: "grid",
-          gridTemplateColumns: "240px 1fr 240px",
-          backgroundColor: "black",
-          width: "100%",
-          overflow: "hidden",
-          position: "relative",
-          height: "100%",
-        })}
-      >
+      <div className="grid grid-cols-[240px_1fr_240px] bg-black w-full overflow-hidden relative h-full">
         <SidebarLeft />
         <PxStage>
           <AllLayers />

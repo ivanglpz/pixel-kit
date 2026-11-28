@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchProjectPublicById } from "@/services/projects";
 import { copyToClipboard } from "@/utils/clipboard";
-import { css } from "@stylespixelkit/css";
 import { useQuery } from "@tanstack/react-query";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import Konva from "konva";
@@ -131,14 +130,7 @@ export const PixelKitStagePublic = ({ children }: { children: ReactNode }) => {
   }, [project?.data]);
 
   return (
-    <section
-      className={css({
-        display: "grid",
-        gridTemplateColumns: " 1fr",
-        position: "relative",
-        overflow: "hidden",
-      })}
-    >
+    <section className="grid grid-cols-[1fr] relative overflow-hidden">
       <section className="absolute rounded-lg bg-white dark:bg-neutral-900 w-[260px] h-auto top-4 left-4 z-10 p-4 flex flex-col gap-3">
         <header className="flex flex-row items-center gap-2">
           <svg
@@ -194,14 +186,7 @@ export const PixelKitStagePublic = ({ children }: { children: ReactNode }) => {
           </p>
         </div>
         <div className="flex flex-col gap-1">
-          <p
-            className={css({
-              fontSize: "sm",
-              fontWeight: 600,
-            })}
-          >
-            URL
-          </p>
+          <p className="text-[length:small] font-semibold">URL</p>
           <div className="flex flex-row gap-2">
             <Input value={`${window.location.host}/project/${ID}`} />
             <Button
@@ -220,13 +205,7 @@ export const PixelKitStagePublic = ({ children }: { children: ReactNode }) => {
       </section>
       <div
         ref={containerRef}
-        className={`${cursor_event[event]} ${css({
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "relative",
-        })}`}
+        className={`${cursor_event[event]} flex flex-col items-center justify-center relative`}
       >
         <Stage
           id="pixel-kit-stage"

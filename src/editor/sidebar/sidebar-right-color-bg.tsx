@@ -1,5 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import { css } from "@stylespixelkit/css";
+ 
 import { useAtom, useSetAtom } from "jotai";
 import { FC } from "react";
 import { Input } from "../components/input";
@@ -11,13 +10,7 @@ export const SidebarRightColorBg: FC = () => {
   const START = useSetAtom(START_TIMER_ATOM);
 
   return (
-    <section
-      className={css({
-        display: "flex",
-        flexDirection: "column",
-        gap: "md",
-      })}
-    >
+    <section className="flex flex-col gap-1.5">
       <Input.Label text="Color" />
       <Input.Container id={`pixel-kit-canvas-color`}>
         <Input.Grid>

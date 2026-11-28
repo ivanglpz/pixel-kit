@@ -11,7 +11,7 @@ import {
   PAGE_ID_ATOM,
   PAGES_ATOM,
 } from "@/editor/states/pages";
-import { css } from "@stylespixelkit/css";
+import { cn } from "@/lib/utils";
 import { Reorder, useDragControls } from "framer-motion";
 import { useAtom, useSetAtom } from "jotai";
 import { File, FolderCog, GripVertical, Plus, Trash } from "lucide-react";
@@ -62,24 +62,11 @@ const DraggableRootItem = ({
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             key={`page-${page.id}`}
-            className={css({
-              padding: "md",
-              borderRadius: "md",
-              alignItems: "center",
-              gap: "md",
-              _dark: {
-                backgroundColor: isSelected ? "gray.800" : "transparent",
-              },
-              backgroundColor: isSelected ? "gray.150" : "transparent",
-              display: "grid",
-              gridTemplateColumns: "15px 15px 1fr",
-              _hover: {
-                backgroundColor: "gray.100",
-                _dark: {
-                  backgroundColor: "gray.800",
-                },
-              },
-            })}
+            className={cn(
+              "p-1.5 rounded-[6px] items-center gap-1.5 grid grid-cols-[15px_15px_1fr] hover:bg-gray-100 hover:dark:bg-gray-800",
+              isSelected ? "dark:bg-gray-800" : "dark:bg-transparent",
+              isSelected ? "bg-gray-150" : "bg-transparent",
+            )}
             onClick={onClick}
             onDoubleClick={() => {
               setShow(true);
@@ -91,15 +78,7 @@ const DraggableRootItem = ({
           >
             {/* ✅ Drag Handle mejorado */}
             <div
-              className={css({
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                cursor: "grab",
-                _active: {
-                  cursor: "grabbing",
-                },
-              })}
+              className="flex justify-center items-center cursor-grab active:cursor-grabbing"
               onPointerDown={handleDragStart} // ✅ Usar el handler mejorado
             >
               <GripVertical size={14} opacity={isHovered ? 1 : 0.3} />
@@ -127,13 +106,7 @@ const DraggableRootItem = ({
                 />
               </Input.withPause>
             ) : (
-              <span
-                className={css({
-                  fontSize: "x-small",
-                })}
-              >
-                {name}
-              </span>
+              <span className="text-[length:x-small]">{name}</span>
             )}
           </div>
         </ContextMenuTrigger>
@@ -176,28 +149,11 @@ export const SidebarLeftPages = () => {
   };
 
   return (
-    <section
-      className={css({
-        display: "flex",
-        flexDirection: "column",
-      })}
-    >
+    <section className="flex flex-col">
       <header className={"p-2 flex items-center justify-between"}>
-        <p
-          className={css({
-            fontSize: "sm",
-            fontWeight: 600,
-          })}
-        >
-          Pages
-        </p>
+        <p className="text-[length:small] font-semibold">Pages</p>
         <button
-          className={css({
-            display: "flex",
-            flexDirection: "row",
-            gap: "sm",
-            alignItems: "center",
-          })}
+          className="flex flex-row gap-1 items-center"
           onClick={() => {
             newPage();
             setTimeout(() => {

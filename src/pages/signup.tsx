@@ -1,6 +1,6 @@
 import { Loading } from "@/editor/components/loading";
 import { createUser } from "@/services/users";
-import { css } from "@stylespixelkit/css";
+import { cn } from "@/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { useFormik } from "formik";
@@ -49,39 +49,9 @@ const LoginPage = () => {
   });
 
   return (
-    <main
-      className={css({
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "center",
-        gap: "lg",
-        backgroundColor: "gray.150",
-
-        _dark: {
-          backgroundColor: "gray.800",
-        },
-      })}
-    >
-      <section
-        className={css({
-          display: "flex",
-          flexDirection: "row",
-          gap: "sm",
-          alignItems: "center",
-        })}
-      >
-        <div
-          className={css({
-            backgroundColor: "gray.800",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 25,
-            height: 25,
-          })}
-        >
+    <main className="h-full flex flex-col justify-center items-center gap-3 bg-gray-150 dark:bg-gray-800">
+      <section className="flex flex-row gap-1 items-center">
+        <div className="bg-gray-800 flex items-center justify-center w-[25px] h-[25px]">
           <svg
             width="15"
             height="15"
@@ -121,78 +91,18 @@ const LoginPage = () => {
             </defs>
           </svg>
         </div>
-        <p
-          className={css({
-            fontWeight: "bold",
-            fontSize: "sm",
-          })}
-        >
-          Pixel kit
-        </p>
+        <p className="font-bold text-[length:small]">Pixel kit</p>
       </section>
-      <section
-        className={css({
-          display: "flex",
-          flexDirection: "column",
-          // backgroundColor: "red",
-          padding: "xxlg",
-          borderWidth: 1,
-          borderColor: "gray.150",
-          backgroundColor: "gray.50",
-          _dark: {
-            borderColor: "gray.450",
-            backgroundColor: "gray.700",
-          },
-          borderRadius: "lg",
-          gap: "xxlg",
-        })}
-      >
-        <header
-          className={css({
-            display: "flex",
-            flexDirection: "column",
-            gap: "sm",
-            alignItems: "center",
-          })}
-        >
-          <p
-            className={css({
-              fontWeight: "bold",
-              fontSize: "md",
-            })}
-          >
-            Create your account
-          </p>
-          <p
-            className={css({
-              fontSize: "sm",
-            })}
-          >
+      <section className="flex flex-col p-5.5 border border-gray-150 bg-gray-50 dark:border-gray-450 dark:bg-gray-700 rounded-[8px] gap-5.5">
+        <header className="flex flex-col gap-1 items-center">
+          <p className="font-bold text-[length:medium]">Create your account</p>
+          <p className="text-[length:small]">
             Create and customize beautiful interfaces easily.
           </p>
         </header>
-        <div
-          className={css({
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            gap: "xxlg",
-          })}
-        >
-          <section
-            className={css({
-              display: "flex",
-              flexDirection: "column",
-              gap: "md",
-            })}
-          >
-            <label
-              htmlFor="fullName"
-              className={css({
-                fontSize: "sm",
-                fontWeight: 700,
-              })}
-            >
+        <div className="w-full flex flex-col gap-5.5">
+          <section className="flex flex-col gap-1.5">
+            <label htmlFor="fullName" className="text-[length:small] font-bold">
               Full Name
             </label>
             <input
@@ -203,54 +113,25 @@ const LoginPage = () => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               placeholder="whil"
-              className={css({
-                backgroundColor: "transparent",
-                color: "text",
-                padding: "md",
-                borderRadius: "md",
-                fontSize: "sm",
-                width: "100%",
-                borderWidth: 1,
-                borderColor:
-                  formik.touched.fullName && formik.errors.fullName
-                    ? "red"
-                    : "gray.150",
-                _dark: {
-                  borderColor:
-                    formik.touched.fullName && formik.errors.fullName
-                      ? "red"
-                      : "gray.450",
-                },
-              })}
+              className={cn(
+                "bg-transparent text-text p-1.5 rounded-[6px] text-[length:small] w-full border",
+                formik.touched.fullName && formik.errors.fullName
+                  ? "border-[color:red]"
+                  : "border-gray-150",
+                formik.touched.fullName && formik.errors.fullName
+                  ? "dark:border-[color:red]"
+                  : "dark:border-gray-450",
+              )}
             />
             {formik.touched.fullName && formik.errors.fullName && (
-              <span
-                className={css({
-                  color: "red",
-                  fontSize: "x-small",
-                  marginTop: "xs",
-                  fontWeight: "bold",
-                })}
-              >
+              <span className="text-[color:red] text-[length:x-small] font-bold">
                 {formik.errors.fullName}
               </span>
             )}
           </section>
 
-          <section
-            className={css({
-              display: "flex",
-              flexDirection: "column",
-              gap: "md",
-            })}
-          >
-            <label
-              htmlFor="email"
-              className={css({
-                fontSize: "sm",
-                fontWeight: 700,
-              })}
-            >
+          <section className="flex flex-col gap-1.5">
+            <label htmlFor="email" className="text-[length:small] font-bold">
               Email
             </label>
             <input
@@ -261,54 +142,25 @@ const LoginPage = () => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               placeholder="whil@example.com"
-              className={css({
-                backgroundColor: "transparent",
-                color: "text",
-                padding: "md",
-                borderRadius: "md",
-                fontSize: "sm",
-                width: "100%",
-                borderWidth: 1,
-                borderColor:
-                  formik.touched.email && formik.errors.email
-                    ? "red"
-                    : "gray.150",
-                _dark: {
-                  borderColor:
-                    formik.touched.email && formik.errors.email
-                      ? "red"
-                      : "gray.450",
-                },
-              })}
+              className={cn(
+                "bg-transparent text-text p-1.5 rounded-[6px] text-[length:small] w-full border",
+                formik.touched.email && formik.errors.email
+                  ? "border-[color:red]"
+                  : "border-gray-150",
+                formik.touched.email && formik.errors.email
+                  ? "dark:border-[color:red]"
+                  : "dark:border-gray-450",
+              )}
             />
             {formik.touched.email && formik.errors.email && (
-              <span
-                className={css({
-                  color: "red",
-                  fontSize: "x-small",
-                  marginTop: "xs",
-                  fontWeight: "bold",
-                })}
-              >
+              <span className="text-[color:red] text-[length:x-small] font-bold">
                 {formik.errors.email}
               </span>
             )}
           </section>
 
-          <section
-            className={css({
-              display: "flex",
-              flexDirection: "column",
-              gap: "md",
-            })}
-          >
-            <label
-              htmlFor="password"
-              className={css({
-                fontSize: "sm",
-                fontWeight: 700,
-              })}
-            >
+          <section className="flex flex-col gap-1.5">
+            <label htmlFor="password" className="text-[length:small] font-bold">
               Password
             </label>
             <input
@@ -318,36 +170,18 @@ const LoginPage = () => {
               value={formik.values.password}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              className={css({
-                border: "container",
-                backgroundColor: "transparent",
-                color: "text",
-                padding: "md",
-                borderRadius: "md",
-                width: "100%",
-                fontSize: "sm",
-                borderWidth: 1,
-                borderColor:
-                  formik.touched.password && formik.errors.password
-                    ? "red"
-                    : "gray.150",
-                _dark: {
-                  borderColor:
-                    formik.touched.password && formik.errors.password
-                      ? "red"
-                      : "gray.450",
-                },
-              })}
+              className={cn(
+                "bg-transparent text-text p-1.5 rounded-[6px] w-full text-[length:small] border",
+                formik.touched.password && formik.errors.password
+                  ? "border-[color:red]"
+                  : "border-gray-150",
+                formik.touched.password && formik.errors.password
+                  ? "dark:border-[color:red]"
+                  : "dark:border-gray-450",
+              )}
             />
             {formik.touched.password && formik.errors.password && (
-              <span
-                className={css({
-                  color: "red",
-                  fontSize: "x-small",
-                  marginTop: "xs",
-                  fontWeight: "bold",
-                })}
-              >
+              <span className="text-[color:red] text-[length:x-small] font-bold">
                 {formik.errors.password}
               </span>
             )}
@@ -356,57 +190,16 @@ const LoginPage = () => {
           <button
             className={
               "login-button " +
-              css({
-                backgroundColor: "gray.800",
-                color: "gray.50",
-                padding: "md",
-                borderRadius: "md",
-                fontSize: "sm",
-                fontWeight: "bold",
-                width: "100%",
-                cursor: "pointer",
-                marginTop: "lg",
-                borderWidth: 1,
-                borderColor: "gray.150",
-
-                _dark: {
-                  backgroundColor: "gray.50",
-                  color: "gray.800",
-                  borderColor: "gray.750",
-                },
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              })
+              "bg-gray-800 text-gray-50 p-1.5 rounded-[6px] text-[length:small] font-bold w-full cursor-pointer mt-3 border border-gray-150 dark:bg-gray-50 dark:text-gray-800 dark:border-gray-750 flex items-center justify-center"
             }
             onClick={() => formik.submitForm()}
           >
             {mutation.isPending ? <Loading color="black" /> : "Sign up"}
           </button>
         </div>
-        <footer
-          className={css({
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            gap: "sm",
-            justifyContent: "center",
-          })}
-        >
-          <p
-            className={css({
-              fontSize: "sm",
-            })}
-          >
-            You have an account?
-          </p>
-          <Link
-            href={"/login"}
-            className={css({
-              fontSize: "sm",
-              textDecoration: "underline",
-            })}
-          >
+        <footer className="flex flex-row items-center gap-1 justify-center">
+          <p className="text-[length:small]">You have an account?</p>
+          <Link href={"/login"} className="text-[length:small] underline">
             Login
           </Link>
         </footer>

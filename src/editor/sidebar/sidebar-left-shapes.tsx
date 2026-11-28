@@ -10,7 +10,6 @@ import ALL_SHAPES_ATOM, {
 } from "@/editor/states/shapes/store";
 import { ALL_SHAPES } from "@/editor/states/shapes/types";
 // import { UPDATE_UNDO_REDO } from "@/editor/states/undo-redo";
-import { css } from "@stylespixelkit/css";
 import { Reorder, useDragControls } from "framer-motion";
 import { useAtom, useSetAtom } from "jotai";
 import { Trash } from "lucide-react";
@@ -54,25 +53,11 @@ export const SidebarLeftShapes = () => {
   const clearAll = useSetAtom(DELETE_ALL_SHAPES_ATOM);
 
   return (
-    <section
-      className={css({
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-        height: "100%",
-      })}
-    >
+    <section className="flex flex-col overflow-hidden h-full">
       <ContextMenu>
         <ContextMenuTrigger>
           <header className={"p-2 flex items-center justify-between"}>
-            <p
-              className={css({
-                fontSize: "sm",
-                fontWeight: 600,
-              })}
-            >
-              Shapes
-            </p>
+            <p className="text-[length:small] font-semibold">Shapes</p>
           </header>
         </ContextMenuTrigger>
         <ContextMenuContent className="p-2 flex flex-col w-[210px] h-[260px] text-[12px]">
@@ -88,12 +73,7 @@ export const SidebarLeftShapes = () => {
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-      <div
-        className={css({
-          overflow: "scroll",
-          height: "100%",
-        })}
-      >
+      <div className="overflow-scroll h-full">
         <Reorder.Group
           axis="y"
           values={ALL_SHAPES}
