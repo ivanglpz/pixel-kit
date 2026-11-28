@@ -2,13 +2,11 @@ import dynamic from "next/dynamic";
 import { ActiveCoreProvider } from "./bridge/ActiveCoreProvider";
 import useBrowser from "./hooks/useBrowser";
 import useStopZoom from "./hooks/useStopZoom";
-import { useTimerAutoSave } from "./hooks/useTimerAutoSave";
-import { AllLayers } from "./layers/root.layers";
-import { LayerPublicShapes } from "./public/layers/shapes";
+import { NativeStage } from "./canvas/NativeStage";
 import { PixelKitStagePublic } from "./public/stage";
 import { SidebarLeft } from "./sidebar/sidebar.left";
 import SidebarRight from "./sidebar/sidebar.right";
-import PxStage from "./stage";
+import { Tools } from "./sidebar/Tools";
 
 const PixelKitPublic = () => {
   useStopZoom();
@@ -22,9 +20,7 @@ const PixelKitPublic = () => {
       }}
     >
       <div className="grid grid-cols-[1fr] bg-black w-full overflow-hidden relative h-full rounded-[12px]">
-        <PixelKitStagePublic>
-          <LayerPublicShapes />
-        </PixelKitStagePublic>
+        <PixelKitStagePublic />
       </div>
     </div>
   );
@@ -36,7 +32,6 @@ export const PixelKitPublicApp = dynamic(Promise.resolve(PixelKitPublic), {
 const PixelEditor = () => {
   useStopZoom();
   useBrowser();
-  useTimerAutoSave();
   return (
     <div
       id="pixel-app"
@@ -46,9 +41,12 @@ const PixelEditor = () => {
         <ActiveCoreProvider fallback={<div />}>
           <SidebarLeft />
         </ActiveCoreProvider>
-        <PxStage>
-          <AllLayers />
-        </PxStage>
+        <section className="grid grid-cols-[auto_1fr] relative overflow-hidden">
+          <div>
+            <Tools />
+          </div>
+          <NativeStage />
+        </section>
         <SidebarRight />
       </div>
     </div>

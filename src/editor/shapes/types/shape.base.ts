@@ -1,5 +1,5 @@
 // shape.base.ts
-import { LineCap, LineJoin } from "konva/lib/Shape";
+import type { LineCap, LineJoin } from "../../core/types";
 import { SHAPE_BASE_CHILDREN } from "../../states/shapes/types";
 import { IShapeTool } from "../../states/tool";
 import {
