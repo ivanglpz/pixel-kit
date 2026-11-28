@@ -5,9 +5,7 @@ import {
   CornerUpLeft,
   CornerUpRight,
   Expand,
-  Sliders,
 } from "lucide-react";
-import { IconButton } from "@/components/ui/icon-button";
 import { MIXED } from "../../../bridge/selectors";
 import {
   useSelectedKinds,
@@ -18,7 +16,7 @@ import { hasCornerRadius } from "../../../utils/inspector";
 import { NumberInput } from "../../primitives/NumberInput";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
-import { SelectedNumberInput } from "../fields/SelectedNumberInput";
+import { SideValuesField } from "../fields/SideValuesField";
 
 const MAX_RADIUS = 9999;
 
@@ -33,6 +31,7 @@ function OpacityInput() {
       label={<Blend />}
       value={opacity === MIXED ? MIXED : opacity * 100}
       unit="%"
+      disabledLabel={null}
       min={0}
       max={100}
       step={1}
@@ -42,87 +41,53 @@ function OpacityInput() {
   );
 }
 
-function CornerRadiusFields() {
-  return (
-    <>
-      <PropertyRow>
-        <SelectedNumberInput
-          propKey="borderTopLeftRadius"
-          label={<CornerUpLeft />}
-          aria-label="Top left radius"
-          min={0}
-          max={MAX_RADIUS}
-          step={1}
-        />
-        <SelectedNumberInput
-          propKey="borderTopRightRadius"
-          label={<CornerUpRight />}
-          aria-label="Top right radius"
-          min={0}
-          max={MAX_RADIUS}
-          step={1}
-        />
-      </PropertyRow>
-      <PropertyRow>
-        <SelectedNumberInput
-          propKey="borderBottomLeftRadius"
-          label={<CornerDownLeft />}
-          aria-label="Bottom left radius"
-          min={0}
-          max={MAX_RADIUS}
-          step={1}
-        />
-        <SelectedNumberInput
-          propKey="borderBottomRightRadius"
-          label={<CornerDownRight />}
-          aria-label="Bottom right radius"
-          min={0}
-          max={MAX_RADIUS}
-          step={1}
-        />
-      </PropertyRow>
-    </>
-  );
-}
+const RADIUS_SIDES = [
+  {
+    propKey: "borderTopLeftRadius",
+    label: <CornerUpLeft />,
+    ariaLabel: "Top left radius",
+  },
+  {
+    propKey: "borderTopRightRadius",
+    label: <CornerUpRight />,
+    ariaLabel: "Top right radius",
+  },
+  {
+    propKey: "borderBottomLeftRadius",
+    label: <CornerDownLeft />,
+    ariaLabel: "Bottom left radius",
+  },
+  {
+    propKey: "borderBottomRightRadius",
+    label: <CornerDownRight />,
+    ariaLabel: "Bottom right radius",
+  },
+] as const;
 
 export function AppearanceSection() {
-  const updateSelected = useUpdateSelected();
-
   const kinds = useSelectedKinds();
-  const isIndividual = useSelectedValue("isAllBorderRadius") === true;
 
   const hasRadius = hasCornerRadius(kinds);
 
   return (
-    <PropertySection
-      title="Appearance"
-      actions={
-        hasRadius ? (
-          <IconButton
-            aria-label="Individual corners"
-            size="icon-xs"
-            pressed={isIndividual}
-            onClick={() => updateSelected({ isAllBorderRadius: !isIndividual })}
-          >
-            <Sliders />
-          </IconButton>
-        ) : null
-      }
-    >
+    <PropertySection title="Appearance">
       <PropertyRow>
         <OpacityInput />
-        {hasRadius && !isIndividual ? (
-          <SelectedNumberInput
-            propKey="borderRadius"
-            label={<Expand />}
-            aria-label="Corner radius"
-            min={0}
-            max={MAX_RADIUS}
-            step={1}
-          />
-        ) : null}
       </PropertyRow>
-      {hasRadius && isIndividual ? <CornerRadiusFields /> : null}
+      {hasRadius ? (
+        <SideValuesField
+          modeKey="isAllBorderRadius"
+          modeLabel="Individual corners"
+          uniform={{
+            propKey: "borderRadius",
+            label: <Expand />,
+            ariaLabel: "Corner radius",
+          }}
+          sides={RADIUS_SIDES}
+          min={0}
+          max={MAX_RADIUS}
+        />
+      ) : null}
     </PropertySection>
   );
 }
