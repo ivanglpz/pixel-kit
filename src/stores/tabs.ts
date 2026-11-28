@@ -1,7 +1,7 @@
 import type { IProject } from "@/db/schemas/types";
 import { isRecord } from "@/editor/core/schema";
 
-export const TABS_STORAGE_KEY = "tabs_app";
+const TABS_STORAGE_KEY = "tabs_app";
 
 export interface TabsProps extends Pick<IProject, "_id" | "isPublic" | "mode"> {
   readonly userId: string;
@@ -17,21 +17,32 @@ interface TabsCell {
 
 const NO_TABS: readonly TabsProps[] = [];
 
-function isTab(value: unknown): value is TabsProps {
-  return (
-    isRecord(value) &&
-    typeof value._id === "string" &&
-    typeof value.userId === "string" &&
-    typeof value.isPublic === "boolean" &&
-    value.mode === "DESIGN_MODE"
-  );
+function parseTab(value: unknown): TabsProps | null {
+  if (
+    !isRecord(value) ||
+    typeof value._id !== "string" ||
+    typeof value.userId !== "string" ||
+    value.mode !== "DESIGN_MODE"
+  ) {
+    return null;
+  }
+  return {
+    _id: value._id,
+    userId: value.userId,
+    isPublic: value.isPublic === true,
+    mode: value.mode,
+  };
 }
 
 function parseTabs(raw: string | null): readonly TabsProps[] {
   if (raw === null) return NO_TABS;
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isTab) : NO_TABS;
+    if (!Array.isArray(parsed)) return NO_TABS;
+    return parsed.flatMap((value) => {
+      const tab = parseTab(value);
+      return tab === null ? [] : [tab];
+    });
   } catch {
     return NO_TABS;
   }
@@ -48,7 +59,7 @@ function readStorage(): string | null {
 function toTab(project: IProject, userId: string): TabsProps {
   return {
     _id: project._id,
-    isPublic: project.isPublic,
+    isPublic: project.isPublic === true,
     mode: project.mode,
     userId,
   };
