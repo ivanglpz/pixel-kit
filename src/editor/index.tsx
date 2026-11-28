@@ -12,7 +12,7 @@ import { Loading } from "./components/loading";
 import { ThumbnailSync } from "./components/ThumbnailSync";
 import { PixelKitStagePublic } from "./public/stage";
 import { SidebarLeft } from "./sidebar/sidebar.left";
-import { SidebarRight } from "./sidebar/sidebar.right";
+import { RightSidebar } from "./sidebar/right/RightSidebar";
 import { Tools } from "./sidebar/Tools";
 
 const PixelKitPublic = () => {
@@ -81,7 +81,7 @@ const PixelEditor = () => {
               </div>
               <NativeStage isPanDraggable={false} />
             </section>
-            <SidebarRight />
+            <RightSidebar />
           </div>
         </TooltipProvider>
       </ActiveCoreProvider>

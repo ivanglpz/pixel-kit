@@ -2,10 +2,9 @@ import type { ReactNode } from "react";
 import type { NodeProps } from "../../../core/types";
 import { useSelectedValue } from "../../../bridge/useSelectedProps";
 import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
-import { DEFAULT_PRECISION } from "../../../utils/format-number";
 import { NumberInput } from "../../primitives/NumberInput";
 
-type NumericPropKey = {
+export type NumericPropKey = {
   [Key in keyof NodeProps]: NodeProps[Key] extends number ? Key : never;
 }[keyof NodeProps];
 
@@ -16,6 +15,7 @@ interface SelectedNumberInputProps {
   min: number | null;
   max: number | null;
   step: number;
+  precision: number;
 }
 
 export function SelectedNumberInput({
@@ -25,6 +25,7 @@ export function SelectedNumberInput({
   min,
   max,
   step,
+  precision,
 }: SelectedNumberInputProps) {
   const updateSelected = useUpdateSelected();
 
@@ -38,8 +39,9 @@ export function SelectedNumberInput({
       min={min}
       max={max}
       step={step}
-      precision={DEFAULT_PRECISION}
+      precision={precision}
       unit={null}
+      disabledLabel={null}
       onCommit={(next) => updateSelected({ [propKey]: next })}
     />
   );
