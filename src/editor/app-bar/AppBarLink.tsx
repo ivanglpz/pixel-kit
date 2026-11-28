@@ -5,11 +5,12 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 interface AppBarLinkProps {
-  readonly href: string;
+  readonly href: Route;
   readonly label: string;
   readonly children: ReactNode;
 }
