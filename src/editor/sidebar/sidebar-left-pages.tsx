@@ -4,48 +4,66 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import {
-  DELETE_PAGE,
-  IPageState,
-  NEW_PAGE,
-  PAGE_ID_ATOM,
-  PAGES_ATOM,
-} from "@/editor/states/pages";
 import { cn } from "@/lib/utils";
 import { Reorder, useDragControls } from "framer-motion";
-import { useAtom, useSetAtom } from "jotai";
 import { File, FolderCog, GripVertical, Plus, Trash } from "lucide-react";
 import { useRef, useState } from "react";
+import { v4 as uuidv4 } from "uuid";
+import {
+  selectCurrentPageId,
+  selectPageById,
+  selectPages,
+} from "../bridge/selectors";
+import { useCoreSelector } from "../bridge/useCoreSelector";
+import { useDispatch } from "../bridge/useDispatch";
 import { Input } from "../components/input";
-import { START_TIMER_ATOM } from "../states/timer";
-const DraggableRootItem = ({
-  page,
-  isSelected,
-  onClick,
-  onDebounce,
-}: {
-  page: IPageState;
-  isSelected: boolean;
-  onClick: () => void;
-  onDebounce: VoidFunction;
-  lengthPage: number;
-}) => {
-  const [show, setShow] = useState(false);
-  const [name, setName] = useAtom(page.name);
+import { DEFAULT_PAGE_COLOR } from "../core/factory";
+import { useReorderDraft } from "../hooks/useReorderDraft";
+
+interface PageRowProps {
+  pageId: string;
+  onDragEnd: () => void;
+}
+
+function PageRow({ pageId, onDragEnd }: PageRowProps) {
+  const dispatch = useDispatch();
   const rootDragControls = useDragControls();
-  const SET = useSetAtom(DELETE_PAGE);
-  const handleDragStart = (e: React.PointerEvent) => {
-    e.stopPropagation(); // Prevenir que el evento se propague al padre
-    rootDragControls.start(e);
-  };
+
+  const [isRenaming, setIsRenaming] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+
+  const page = useCoreSelector("doc", (snapshot) =>
+    selectPageById(snapshot, pageId),
+  );
+  const currentPageId = useCoreSelector("doc", selectCurrentPageId);
+
+  if (page === null) return null;
+
+  const isSelected = currentPageId === pageId;
+
+  const handleSelect = () => {
+    dispatch({ kind: "setPage", pageId });
+  };
+
+  const handleRename = (name: string) => {
+    dispatch({ kind: "renamePage", pageId, name });
+  };
+
+  const handleDelete = () => {
+    dispatch({ kind: "deletePage", pageId });
+  };
+
+  const handleDragStart = (event: React.PointerEvent) => {
+    event.stopPropagation();
+    rootDragControls.start(event);
+  };
 
   return (
     <Reorder.Item
-      key={page.id}
-      value={page}
-      dragListener={false} // ✅ Deshabilitar listener automático
-      dragControls={rootDragControls} // ✅ Usar controles manuales
+      value={pageId}
+      dragListener={false}
+      dragControls={rootDragControls}
+      onDragEnd={onDragEnd}
       style={{
         borderRadius: "6px",
         userSelect: "none",
@@ -61,72 +79,55 @@ const DraggableRootItem = ({
           <div
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
-            key={`page-${page.id}`}
             className={cn(
               "p-1.5 rounded-[6px] items-center gap-1.5 grid grid-cols-[15px_15px_1fr] hover:bg-gray-100 hover:dark:bg-gray-800",
               isSelected ? "dark:bg-gray-800" : "dark:bg-transparent",
               isSelected ? "bg-gray-150" : "bg-transparent",
             )}
-            onClick={onClick}
+            onClick={handleSelect}
             onDoubleClick={() => {
-              setShow(true);
-              onClick();
+              setIsRenaming(true);
+              handleSelect();
             }}
-            onBlur={() => {
-              setShow(false);
-            }}
+            onBlur={() => setIsRenaming(false)}
           >
-            {/* ✅ Drag Handle mejorado */}
             <div
               className="flex justify-center items-center cursor-grab active:cursor-grabbing"
-              onPointerDown={handleDragStart} // ✅ Usar el handler mejorado
+              onPointerDown={handleDragStart}
             >
               <GripVertical size={14} opacity={isHovered ? 1 : 0.3} />
             </div>
             <File size={14} />
-            {show ? (
-              <Input.withPause>
-                <Input.Text
-                  value={name}
-                  onChange={(e) => {
-                    setName(e);
-                    onDebounce();
-                  }}
-                  style={{
-                    width: "auto",
-                    border: "none",
-                    backgroundColor: "transparent",
-                    color: "text",
-                    paddingLeft: "0px",
-                    padding: "sm",
-                    height: "15px",
-                    borderRadius: "0px",
-                    fontSize: "x-small",
-                  }}
-                />
-              </Input.withPause>
+            {isRenaming ? (
+              <Input.Text
+                value={page.name}
+                onChange={handleRename}
+                style={{
+                  width: "auto",
+                  border: "none",
+                  backgroundColor: "transparent",
+                  color: "text",
+                  paddingLeft: "0px",
+                  padding: "sm",
+                  height: "15px",
+                  borderRadius: "0px",
+                  fontSize: "x-small",
+                }}
+              />
             ) : (
-              <span className="text-[length:x-small]">{name}</span>
+              <span className="text-[length:x-small]">{page.name}</span>
             )}
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent className="p-2 flex flex-col w-[210px] h-[260px] text-[12px]">
           <ContextMenuItem
             className="text-[12px]"
-            onClick={() => {
-              setShow(true);
-            }}
+            onClick={() => setIsRenaming(true)}
           >
             <FolderCog size={14} />
             Rename
           </ContextMenuItem>
-          <ContextMenuItem
-            className="text-[12px]"
-            onClick={() => {
-              SET(page.id);
-              onDebounce();
-            }}
-          >
+          <ContextMenuItem className="text-[12px]" onClick={handleDelete}>
             <Trash size={14} />
             Delete
           </ContextMenuItem>
@@ -134,18 +135,30 @@ const DraggableRootItem = ({
       </ContextMenu>
     </Reorder.Item>
   );
-};
+}
 
-export const SidebarLeftPages = () => {
-  const [pages, setPages] = useAtom(PAGES_ATOM);
-  const newPage = useSetAtom(NEW_PAGE);
-  const [selectedPage, setSelectedPage] = useAtom(PAGE_ID_ATOM);
-  const ListRef = useRef<HTMLDivElement>(null);
-  const START = useSetAtom(START_TIMER_ATOM);
+export function SidebarLeftPages() {
+  const dispatch = useDispatch();
+  const listEndRef = useRef<HTMLDivElement>(null);
 
-  const handleReorder = (newOrder: typeof pages) => {
-    setPages(newOrder);
-    START();
+  const pages = useCoreSelector("doc", selectPages);
+
+  const pageIds = pages.map((page) => page.id);
+
+  const reorder = useReorderDraft(pageIds, (moved) =>
+    dispatch({ kind: "reorderPage", pageId: moved.id, index: moved.index }),
+  );
+
+  const handleAddPage = () => {
+    dispatch({
+      kind: "addPage",
+      pageId: uuidv4(),
+      name: `Page ${pages.length + 1}`,
+      color: DEFAULT_PAGE_COLOR,
+    });
+    setTimeout(() => {
+      listEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
   };
 
   return (
@@ -154,13 +167,7 @@ export const SidebarLeftPages = () => {
         <p className="text-[length:small] font-semibold">Pages</p>
         <button
           className="flex flex-row gap-1 items-center"
-          onClick={() => {
-            newPage();
-            setTimeout(() => {
-              ListRef.current?.scrollIntoView({ behavior: "smooth" });
-            }, 100);
-            START();
-          }}
+          onClick={handleAddPage}
         >
           <Plus size={14} />
         </button>
@@ -168,8 +175,8 @@ export const SidebarLeftPages = () => {
 
       <Reorder.Group
         axis="y"
-        values={pages}
-        onReorder={handleReorder}
+        values={[...reorder.orderedIds]}
+        onReorder={reorder.handleReorder}
         style={{
           display: "flex",
           flexDirection: "column",
@@ -181,18 +188,15 @@ export const SidebarLeftPages = () => {
           overflowX: "hidden",
         }}
       >
-        {pages.map((item) => (
-          <DraggableRootItem
-            key={item.id}
-            page={item}
-            isSelected={selectedPage === item.id}
-            onClick={() => setSelectedPage(item.id)}
-            onDebounce={() => START()}
-            lengthPage={pages.length}
+        {reorder.orderedIds.map((pageId) => (
+          <PageRow
+            key={pageId}
+            pageId={pageId}
+            onDragEnd={reorder.handleDragEnd}
           />
         ))}
-        <div ref={ListRef} />
+        <div ref={listEndRef} />
       </Reorder.Group>
     </section>
   );
-};
+}

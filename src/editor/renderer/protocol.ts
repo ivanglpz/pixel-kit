@@ -1,0 +1,49 @@
+import type { SceneDiff } from "../core/scene";
+import type { Viewport } from "../core/types";
+
+export interface RendererSize {
+  readonly width: number;
+  readonly height: number;
+  readonly dpr: number;
+}
+
+export interface RasterizeRequest {
+  readonly rootIds: readonly string[];
+  readonly pixelRatio: number;
+}
+
+export interface Renderer {
+  readonly applyDiff: (diff: SceneDiff) => void;
+  readonly setViewport: (viewport: Viewport) => void;
+  readonly rasterize: (request: RasterizeRequest) => Promise<Blob>;
+}
+
+export type ToWorkerMessage =
+  | {
+      readonly kind: "init";
+      readonly content: OffscreenCanvas;
+      readonly overlay: OffscreenCanvas;
+      readonly size: RendererSize;
+    }
+  | { readonly kind: "resize"; readonly size: RendererSize }
+  | { readonly kind: "diff"; readonly diff: SceneDiff }
+  | { readonly kind: "viewport"; readonly viewport: Viewport }
+  | {
+      readonly kind: "icon-bitmap";
+      readonly source: string;
+      readonly bitmap: ImageBitmap | null;
+    }
+  | {
+      readonly kind: "export";
+      readonly requestId: number;
+      readonly request: RasterizeRequest;
+    }
+  | { readonly kind: "dispose" };
+
+export type FromWorkerMessage =
+  | { readonly kind: "ready" }
+  | {
+      readonly kind: "export-done";
+      readonly requestId: number;
+      readonly blob: Blob | null;
+    };

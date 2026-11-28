@@ -1,6 +1,5 @@
 import { Input } from "@/editor/components/input";
-import { PROJECT_ID_ATOM } from "@/editor/states/projects";
-import { ADD_TAB_ATOM } from "@/editor/states/tabs";
+import { ADD_TAB_ATOM } from "@/jotai/tabs";
 import { NextPageWithLayout } from "@/pages/_app";
 import { fetchListOrgs } from "@/services/organizations";
 import { createProject } from "@/services/projects";
@@ -14,7 +13,6 @@ import { toast } from "sonner";
 const ProjectCreate: NextPageWithLayout = () => {
   const [orgId, setOrgId] = useState<string | null>(null);
   const router = useRouter();
-  const setSelected = useSetAtom(PROJECT_ID_ATOM);
   const setTabs = useSetAtom(ADD_TAB_ATOM);
   const mutateOrgs = useMutation({
     mutationKey: ["create_orgs"],
@@ -37,7 +35,6 @@ const ProjectCreate: NextPageWithLayout = () => {
     },
     onSuccess: (data) => {
       setTabs(data);
-      setSelected(data._id);
       router.push(`/app/project/${data._id}`);
       toast.success("Project created successfully", {
         description: `The project "${data.name}" was added to your organization.`,
