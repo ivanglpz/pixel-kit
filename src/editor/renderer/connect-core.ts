@@ -27,7 +27,7 @@ export function connectCore(core: EditorCore, renderer: Renderer): () => void {
     const page = getCurrentPage(doc);
     if (page === null) return;
 
-    const scene = buildScene(page);
+    const scene = buildScene(page, cell.scene);
     const diff = diffScene(cell.scene, scene);
     const isNewPage = cell.scene === null || cell.scene.pageId !== scene.pageId;
     cell.scene = scene;
