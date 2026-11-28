@@ -16,7 +16,7 @@ interface NativeStageProps {
 export function NativeStage({ isPanDraggable }: NativeStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { status, retry } = useNativeRenderer(containerRef);
+  const { status, retry } = useNativeRenderer(containerRef, isPanDraggable);
 
   const cursorClass = useCoreSelector(CURSOR_TOPICS, selectCursorClass);
 
