@@ -73,7 +73,7 @@ const PixelEditor = () => {
             <div>
               <Tools />
             </div>
-            <NativeStage />
+            <NativeStage isPanDraggable={false} />
           </section>
           <SidebarRight />
         </div>
