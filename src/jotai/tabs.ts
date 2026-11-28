@@ -1,8 +1,8 @@
 import { IProject } from "@/db/schemas/types";
-import { userAtom } from "@/jotai/user";
+import { editorSessions } from "@/editor/bridge/registry";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
-import { BUILD_PROJECS_FROM_TABS } from "./projects";
+import { userAtom } from "./user";
 
 export const TABS_ID = "tabs_app";
 
@@ -17,14 +17,21 @@ export const GET_TABS_BY_USER = atom((get) => {
 });
 
 export const ADD_TAB_ATOM = atom(null, (get, set, args: IProject) => {
-  const FIND_TAB = get(TABS_PERSIST_ATOM);
-  if (FIND_TAB.some((e) => e._id === args?._id)) return;
+  const tabs = get(TABS_PERSIST_ATOM);
+  if (tabs.some((tab) => tab._id === args?._id)) return;
 
   const user = get(userAtom);
 
   set(TABS_PERSIST_ATOM, [
-    ...FIND_TAB,
+    ...tabs,
     { ...args, userId: user?.data?.user?.userId || "" },
   ]);
-  set(BUILD_PROJECS_FROM_TABS);
+});
+
+export const REMOVE_TAB_ATOM = atom(null, (get, set, projectId: string) => {
+  set(
+    TABS_PERSIST_ATOM,
+    get(TABS_PERSIST_ATOM).filter((tab) => tab._id !== projectId),
+  );
+  editorSessions.close(projectId);
 });

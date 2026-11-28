@@ -1,21 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { fetchProjectPublicById } from "@/services/projects";
 import { copyToClipboard } from "@/utils/clipboard";
-import { useQuery } from "@tanstack/react-query";
 import { Clipboard } from "lucide-react";
 import { useRouter } from "next/router";
 import { NativeStage } from "../canvas/NativeStage";
+import { usePublicProject } from "../hooks/usePublicProject";
 
 export const PixelKitStagePublic = () => {
   const router = useRouter();
   const ID = router.query.id as string | undefined | null;
 
-  const project = useQuery({
-    enabled: Boolean(ID),
-    queryKey: [ID],
-    queryFn: async () => fetchProjectPublicById(ID),
-  });
+  const project = usePublicProject(ID ?? null);
 
   return (
     <section className="grid grid-cols-[1fr] relative overflow-hidden">

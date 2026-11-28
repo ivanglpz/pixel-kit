@@ -1,8 +1,11 @@
 import dynamic from "next/dynamic";
+import { useRouter } from "next/router";
 import { ActiveCoreProvider } from "./bridge/ActiveCoreProvider";
 import useBrowser from "./hooks/useBrowser";
+import { useProjectSession } from "./hooks/useProjectSession";
 import useStopZoom from "./hooks/useStopZoom";
 import { NativeStage } from "./canvas/NativeStage";
+import { Button } from "./components/button";
 import { Loading } from "./components/loading";
 import { PixelKitStagePublic } from "./public/stage";
 import { SidebarLeft } from "./sidebar/sidebar.left";
@@ -31,8 +34,29 @@ export const PixelKitPublicApp = dynamic(Promise.resolve(PixelKitPublic), {
 });
 
 const PixelEditor = () => {
+  const router = useRouter();
+
   useStopZoom();
   useBrowser();
+
+  const projectId =
+    typeof router.query.id === "string" ? router.query.id : null;
+  const project = useProjectSession(projectId);
+
+  if (project.isError) {
+    return (
+      <div
+        id="pixel-app"
+        className="bg-bg h-full w-full flex flex-col items-center justify-center gap-3"
+      >
+        <p className="text-[length:small]">
+          The project couldn&apos;t be loaded
+        </p>
+        <Button.Primary onClick={() => project.refetch()}>Retry</Button.Primary>
+      </div>
+    );
+  }
+
   return (
     <div
       id="pixel-app"

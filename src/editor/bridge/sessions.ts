@@ -20,6 +20,7 @@ export interface SessionRegistry {
   readonly open: (projectId: string, initial: DocumentState) => OpenResult;
   readonly close: (projectId: string) => void;
   readonly get: (projectId: string) => EditorCore | null;
+  readonly clear: () => void;
   readonly getSnapshot: () => SessionsSnapshot;
   readonly subscribe: (listener: Listener) => () => void;
 }
@@ -146,6 +147,11 @@ export function createSessionRegistry(limit: number): SessionRegistry {
     publish(remaining, activeId);
   };
 
+  const clear = () => {
+    cell.suspended = {};
+    publish([], null);
+  };
+
   const get = (projectId: string): EditorCore | null =>
     cell.live.find((session) => session.projectId === projectId)?.core ?? null;
 
@@ -158,5 +164,12 @@ export function createSessionRegistry(limit: number): SessionRegistry {
     };
   };
 
-  return { open, close, get, getSnapshot: () => cell.snapshot, subscribe };
+  return {
+    open,
+    close,
+    get,
+    clear,
+    getSnapshot: () => cell.snapshot,
+    subscribe,
+  };
 }
