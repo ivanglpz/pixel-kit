@@ -1,4 +1,4 @@
-import type { OverlayDrag } from "../core/interaction/overlay";
+import type { OverlayScene } from "../core/interaction/overlay-scene";
 import type { RenderNode } from "../core/scene";
 import type { VisibleIds } from "./render-index";
 
@@ -15,11 +15,15 @@ function subtreeIds(
 
 export function hiddenIdsOf(
   nodes: Readonly<Record<string, RenderNode>>,
-  dragged: OverlayDrag | null,
+  overlay: OverlayScene,
 ): VisibleIds | null {
-  if (dragged === null || !dragged.hidesSource) return null;
+  const { dragged, preview } = overlay;
+  const draggedIds = dragged !== null && dragged.hidesSource ? dragged.ids : [];
+  const previewIds = preview === null ? [] : preview.ids;
+  const sourceIds = [...draggedIds, ...previewIds];
+  if (sourceIds.length === 0) return null;
   return Object.fromEntries(
-    dragged.ids
+    sourceIds
       .flatMap((id) => subtreeIds(nodes, id))
       .map((id): [string, true] => [id, true]),
   );

@@ -21,6 +21,30 @@ export interface DragInteraction {
   readonly dropTargetId: string | null;
 }
 
+export const RESIZE_HANDLES = [
+  "n",
+  "ne",
+  "e",
+  "se",
+  "s",
+  "sw",
+  "w",
+  "nw",
+] as const;
+export type ResizeHandle = (typeof RESIZE_HANDLES)[number];
+export type TransformHandle = ResizeHandle | "rotate";
+
+export interface TransformInteraction {
+  readonly kind: "transform";
+  readonly handle: TransformHandle;
+  readonly origin: Point;
+  readonly current: Point;
+  readonly nodeIds: readonly string[];
+  readonly shiftKey: boolean;
+  readonly altKey: boolean;
+  readonly hasMoved: boolean;
+}
+
 export interface CreateInteraction {
   readonly kind: "create";
   readonly tool: CreateTool;
@@ -33,6 +57,7 @@ export type Interaction =
   | { readonly kind: "idle" }
   | MarqueeInteraction
   | DragInteraction
+  | TransformInteraction
   | CreateInteraction;
 
 export const IDLE_INTERACTION: Interaction = { kind: "idle" };

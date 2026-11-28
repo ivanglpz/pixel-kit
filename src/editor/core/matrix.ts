@@ -45,9 +45,18 @@ export function transformVector(
   return { x: a * dx + c * dy, y: b * dx + d * dy };
 }
 
+export function transformPoint(
+  matrix: Matrix,
+  x: number,
+  y: number,
+): { readonly x: number; readonly y: number } {
+  const [a, b, c, d, e, f] = matrix;
+  return { x: a * x + c * y + e, y: b * x + d * y + f };
+}
+
 const PLACEMENT_PRECISION = 1e6;
 
-function roundPlacement(value: number): number {
+export function roundPlacement(value: number): number {
   return Math.round(value * PLACEMENT_PRECISION) / PLACEMENT_PRECISION;
 }
 

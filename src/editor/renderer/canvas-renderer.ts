@@ -1,4 +1,7 @@
-import { EMPTY_OVERLAY, type OverlayScene } from "../core/interaction/overlay";
+import {
+  EMPTY_OVERLAY,
+  type OverlayScene,
+} from "../core/interaction/overlay-scene";
 import { multiplyMatrix, type Matrix } from "../core/matrix";
 import type { RenderNode, SceneDiff, TextRenderNode } from "../core/scene";
 import type { Viewport } from "../core/types";
@@ -49,6 +52,7 @@ interface RendererCell {
   viewport: Viewport;
   overlay: OverlayScene;
   hidden: VisibleIds | null;
+  previewNodes: Readonly<Record<string, RenderNode>>;
   background: string;
   rootIds: readonly string[];
   nodes: Readonly<Record<string, RenderNode>>;
@@ -149,6 +153,7 @@ export function createCanvasRenderer(
     viewport: INITIAL_VIEWPORT,
     overlay: EMPTY_OVERLAY,
     hidden: null,
+    previewNodes: {},
     background: "#ffffff",
     rootIds: [],
     nodes: {},
@@ -290,12 +295,32 @@ export function createCanvasRenderer(
     drawScene(createEnv(context, base, null, null, null), dragged.ids);
   };
 
+  const paintPreview = (context: SurfaceContext) => {
+    const { preview } = cell.overlay;
+    if (preview === null) return;
+    context.globalAlpha = 1;
+    drawScene(
+      {
+        ...createEnv(
+          context,
+          viewMatrix(cell.viewport, cell.size.dpr),
+          null,
+          null,
+          null,
+        ),
+        nodes: cell.previewNodes,
+      },
+      preview.ids,
+    );
+  };
+
   const paintOverlay = () => {
     const context = contextOf(overlay);
     if (context === null) return;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, overlay.width, overlay.height);
     paintDragged(context);
+    paintPreview(context);
     drawOverlay(context, cell.overlay, cell.viewport, cell.size.dpr);
   };
 
@@ -395,7 +420,11 @@ export function createCanvasRenderer(
 
   const setOverlay = (next: OverlayScene) => {
     cell.overlay = next;
-    const hidden = hiddenIdsOf(cell.nodes, next.dragged);
+    cell.previewNodes =
+      next.preview === null
+        ? {}
+        : Object.fromEntries(next.preview.nodes.map((node) => [node.id, node]));
+    const hidden = hiddenIdsOf(cell.nodes, next);
     if (!hasSameIds(cell.hidden, hidden)) {
       const changedIds = [
         ...Object.keys(cell.hidden ?? {}),
