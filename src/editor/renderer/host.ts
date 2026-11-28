@@ -15,7 +15,12 @@ export function createRendererHost(
   // Único punto mutable del anfitrión: el renderer vigente.
   const cell: HostCell = { renderer: null };
 
-  const reportFault = () => post({ kind: "fault" });
+  const reportFault = (error: unknown) =>
+    post({
+      kind: "fault",
+      detail:
+        error instanceof Error ? (error.stack ?? error.message) : String(error),
+    });
 
   const run = (message: ToWorkerMessage) => {
     if (message.kind === "init") {
@@ -74,8 +79,8 @@ export function createRendererHost(
   const handle = (message: ToWorkerMessage) => {
     try {
       run(message);
-    } catch {
-      reportFault();
+    } catch (error) {
+      reportFault(error);
     }
   };
 
