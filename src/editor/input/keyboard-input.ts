@@ -69,9 +69,15 @@ export function attachKeyboardInput(
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (isIgnoredTarget(event.target) || event.isComposing) return;
+    controller.setModifiers(event.shiftKey, event.altKey);
     if (controller.keyDown(toKeyInput(event), viewSize())) {
       event.preventDefault();
     }
+  };
+
+  const handleKeyUp = (event: KeyboardEvent) => {
+    if (isIgnoredTarget(event.target) || event.isComposing) return;
+    controller.setModifiers(event.shiftKey, event.altKey);
   };
 
   const writeClipboard = (event: ClipboardEvent, token: string | null) => {
@@ -129,6 +135,7 @@ export function attachKeyboardInput(
   };
 
   document.addEventListener("keydown", handleKeyDown);
+  document.addEventListener("keyup", handleKeyUp);
   if (!options.isReadOnly) {
     document.addEventListener("copy", handleCopy);
     document.addEventListener("cut", handleCut);
@@ -137,6 +144,7 @@ export function attachKeyboardInput(
 
   return () => {
     document.removeEventListener("keydown", handleKeyDown);
+    document.removeEventListener("keyup", handleKeyUp);
     document.removeEventListener("copy", handleCopy);
     document.removeEventListener("cut", handleCut);
     document.removeEventListener("paste", handlePaste);

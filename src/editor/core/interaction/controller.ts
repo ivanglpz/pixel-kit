@@ -66,9 +66,10 @@ export interface InputController {
   readonly pointerDown: (input: PointerInput) => boolean;
   readonly pointerMove: (input: PointerInput) => void;
   readonly pointerUp: (input: PointerInput) => void;
-  readonly doubleClick: (input: PointerInput) => boolean;
+  readonly doubleClick: (input: PointerInput) => void;
   readonly cancel: () => void;
   readonly keyDown: (input: KeyInput, size: ViewSize) => boolean;
+  readonly setModifiers: (shiftKey: boolean, altKey: boolean) => void;
   readonly copy: () => string | null;
   readonly cut: () => string | null;
   readonly paste: (token: string) => boolean;
@@ -318,11 +319,11 @@ export function createInputController(
     core.setInteraction(IDLE_INTERACTION);
   };
 
-  const doubleClick = (input: PointerInput): boolean => {
+  const doubleClick = (input: PointerInput) => {
     const page = getCurrentPage(core.getSnapshot().doc);
-    if (options.isReadOnly || page === null) return false;
+    if (options.isReadOnly || page === null) return;
     const hitId = hitTest(indexFor(page), input.point);
-    return hitId !== null && beginTextEdit(core, hitId);
+    if (hitId !== null) beginTextEdit(core, hitId);
   };
 
   const cancel = () => core.setInteraction(IDLE_INTERACTION);
@@ -408,6 +409,15 @@ export function createInputController(
     return true;
   };
 
+  const setModifiers = (shiftKey: boolean, altKey: boolean) => {
+    const { interaction } = core.getSnapshot();
+    if (interaction.kind !== "transform") return;
+    if (interaction.shiftKey === shiftKey && interaction.altKey === altKey) {
+      return;
+    }
+    core.setInteraction({ ...interaction, shiftKey, altKey });
+  };
+
   const capture = (mode: ClipboardMode): string | null => {
     const { doc, selectedIds } = core.getSnapshot();
     const page = getCurrentPage(doc);
@@ -468,6 +478,7 @@ export function createInputController(
     doubleClick,
     cancel,
     keyDown,
+    setModifiers,
     copy,
     cut,
     paste,

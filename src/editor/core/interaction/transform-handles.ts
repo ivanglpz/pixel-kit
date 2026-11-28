@@ -1,7 +1,7 @@
 import type { TransformHandle } from "./types";
 
 export const HANDLE_SIZE_PIXELS = 10;
-export const HANDLE_HIT_PIXELS = 8;
+export const HANDLE_HIT_PIXELS = 6;
 export const ROTATE_OFFSET_PIXELS = 28;
 
 export interface HandleAnchor {
