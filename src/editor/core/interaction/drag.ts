@@ -8,6 +8,7 @@ import {
 } from "../matrix";
 import { collectSubtreeIds, getWorldMatrix, topLevelIds } from "../tree";
 import type { Point } from "../types";
+import type { DragInteraction } from "./types";
 
 export const DRAG_THRESHOLD_PIXELS = 3;
 
@@ -36,6 +37,14 @@ export function hasCrossedThreshold(
   );
 }
 
+export function dragDelta(drag: DragInteraction): Point {
+  if (!drag.hasMoved) return { x: 0, y: 0 };
+  return {
+    x: drag.current.x - drag.origin.x,
+    y: drag.current.y - drag.origin.y,
+  };
+}
+
 export function translateMatrix(
   matrix: Matrix,
   dx: number,
@@ -45,7 +54,7 @@ export function translateMatrix(
   return [a, b, c, d, e + dx, f + dy];
 }
 
-function toLocalDelta(
+export function toLocalDelta(
   page: PageState,
   parentId: string | null,
   delta: Point,

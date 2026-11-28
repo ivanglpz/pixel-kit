@@ -15,6 +15,7 @@ export interface DrawEnv {
   readonly deviceScale: number;
   readonly images: ImageCache;
   readonly visible: VisibleIds | null;
+  readonly hidden: VisibleIds | null;
   readonly shadows: ShadowCache | null;
   readonly isShadowEnabled: boolean;
   readonly shadowShift: number;
