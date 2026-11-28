@@ -1,4 +1,3 @@
-import { css } from "@stylespixelkit/css";
 import { useAtom, useSetAtom } from "jotai";
 import { File } from "lucide-react";
 import Link from "next/link";
@@ -27,7 +26,7 @@ export const ExportShape = () => {
           <Link
             href="https://twitter.com/ivanglpz"
             target="_blank"
-            className={css({ textDecoration: "underline" })}
+            className="underline"
           >
             Twitter(X)
           </Link>
@@ -47,7 +46,7 @@ export const ExportShape = () => {
         <Dialog.Area>
           <section className="flex flex-col w-full h-full max-w-[320px] max-h-[250px] rounded-lg p-4 gap-3  bg-neutral-100 dark:bg-neutral-800">
             <Dialog.Header>
-              <p className={css({ fontWeight: "bold" })}>Export</p>
+              <p className="font-bold">Export</p>
               <Dialog.Close onClose={() => setShowExportDialog(false)} />
             </Dialog.Header>
             <section className="flex flex-col h-full">
@@ -64,14 +63,7 @@ export const ExportShape = () => {
                 />
               </Input.Container>
             </section>
-            <footer
-              className={css({
-                display: "flex",
-                flexDirection: "row",
-                gap: "lg",
-                justifyContent: "end",
-              })}
-            >
+            <footer className="flex flex-row gap-3 justify-end">
               <Button.Secondary onClick={() => setShowExportDialog(false)}>
                 Cancel
               </Button.Secondary>
@@ -89,16 +81,7 @@ export const ExportShape = () => {
         </Dialog.Area>
       </Dialog.Provider>
 
-      <p
-        className={css({
-          paddingBottom: "md",
-          paddingTop: "sm",
-          fontWeight: "bold",
-          fontSize: "sm",
-        })}
-      >
-        Export
-      </p>
+      <p className="pb-1.5 pt-1 font-bold text-[length:small]">Export</p>
 
       <Button.Secondary onClick={() => setShowExportDialog(true)}>
         <File size={constants.icon.size} /> Export

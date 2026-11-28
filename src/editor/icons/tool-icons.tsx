@@ -1,6 +1,5 @@
 /* eslint-disable jsx-a11y/alt-text */
 import { IShapeTool } from "@/editor/states/tool";
-import { css } from "@stylespixelkit/css";
 import {
   Circle,
   Frame,
@@ -19,27 +18,9 @@ const size = 14;
 
 export const icons = {
   cursor: (
-    <MousePointer2
-      size={size}
-      className={css({
-        stroke: "black",
-        _dark: {
-          stroke: "white",
-        },
-      })}
-    />
+    <MousePointer2 size={size} className="stroke-black dark:stroke-white" />
   ),
-  box: (
-    <Square
-      size={size}
-      className={css({
-        stroke: "black",
-        _dark: {
-          stroke: "white",
-        },
-      })}
-    />
-  ),
+  box: <Square size={size} className="stroke-black dark:stroke-white" />,
   frame: (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -71,61 +52,11 @@ export const icons = {
       />
     </svg>
   ),
-  circle: (
-    <Circle
-      size={size}
-      className={css({
-        stroke: "black",
-        _dark: {
-          stroke: "white",
-        },
-      })}
-    />
-  ),
-  line: (
-    <Slash
-      size={size}
-      className={css({
-        stroke: "black",
-        _dark: {
-          stroke: "white",
-        },
-      })}
-    />
-  ),
-  image: (
-    <Image
-      size={size}
-      className={css({
-        stroke: "black",
-        _dark: {
-          stroke: "white",
-        },
-      })}
-    />
-  ),
-  text: (
-    <Type
-      size={size}
-      className={css({
-        stroke: "black",
-        _dark: {
-          stroke: "white",
-        },
-      })}
-    />
-  ),
-  peentool: (
-    <Pencil
-      size={size}
-      className={css({
-        stroke: "black",
-        _dark: {
-          stroke: "white",
-        },
-      })}
-    />
-  ),
+  circle: <Circle size={size} className="stroke-black dark:stroke-white" />,
+  line: <Slash size={size} className="stroke-black dark:stroke-white" />,
+  image: <Image size={size} className="stroke-black dark:stroke-white" />,
+  text: <Type size={size} className="stroke-black dark:stroke-white" />,
+  peentool: <Pencil size={size} className="stroke-black dark:stroke-white" />,
   check: (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -188,17 +119,7 @@ export const icons = {
       />
     </svg>
   ),
-  group: (
-    <Group
-      size={size}
-      className={css({
-        stroke: "black",
-        _dark: {
-          stroke: "white",
-        },
-      })}
-    />
-  ),
+  group: <Group size={size} className="stroke-black dark:stroke-white" />,
   code: (
     <svg
       width={size}
@@ -227,28 +148,8 @@ export const icons = {
       />
     </svg>
   ),
-  clip: (
-    <Frame
-      size={size}
-      className={css({
-        stroke: "black",
-        _dark: {
-          stroke: "white",
-        },
-      })}
-    />
-  ),
-  icon: (
-    <Smile
-      size={size}
-      className={css({
-        stroke: "black",
-        _dark: {
-          stroke: "white",
-        },
-      })}
-    />
-  ),
+  clip: <Frame size={size} className="stroke-black dark:stroke-white" />,
+  icon: <Smile size={size} className="stroke-black dark:stroke-white" />,
 };
 
 export const iconsWithTools: { [key in IShapeTool]: JSX.Element } = {
