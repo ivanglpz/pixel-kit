@@ -1,6 +1,12 @@
-import type { RenderNode, SceneDiff } from "../core/scene";
+import type { Matrix } from "../core/matrix";
+import type { RenderNode, SceneDiff, TextRenderNode } from "../core/scene";
 import type { Viewport } from "../core/types";
+import type { DrawEnv } from "./draw/env";
+import { drawScene } from "./draw";
+import { loadFonts } from "./fonts";
+import { createImageStore } from "./image-store";
 import type { RasterizeRequest, Renderer, RendererSize } from "./protocol";
+import type { TextLine } from "./text-layout";
 
 export interface CanvasRenderer extends Renderer {
   readonly resize: (size: RendererSize) => void;
@@ -14,8 +20,16 @@ interface RendererCell {
   background: string;
   rootIds: readonly string[];
   nodes: Readonly<Record<string, RenderNode>>;
+  layouts: WeakMap<TextRenderNode, readonly TextLine[]>;
   isFrameScheduled: boolean;
   frameHandle: number;
+}
+
+interface Bounds {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
 }
 
 const INITIAL_VIEWPORT: Viewport = {
@@ -57,6 +71,43 @@ function mergeNodes(
   };
 }
 
+function toBaseMatrix(viewport: Viewport, dpr: number): Matrix {
+  return [
+    dpr * viewport.scale.x,
+    0,
+    0,
+    dpr * viewport.scale.y,
+    dpr * viewport.position.x,
+    dpr * viewport.position.y,
+  ];
+}
+
+function nodeBounds(node: RenderNode): Bounds {
+  const [a, b, c, d, e, f] = node.world;
+  const xs = [0, node.width].flatMap((x) =>
+    [0, node.height].map((y) => a * x + c * y + e),
+  );
+  const ys = [0, node.width].flatMap((x) =>
+    [0, node.height].map((y) => b * x + d * y + f),
+  );
+  return {
+    left: Math.min(...xs),
+    top: Math.min(...ys),
+    right: Math.max(...xs),
+    bottom: Math.max(...ys),
+  };
+}
+
+function unionBounds(boundsList: readonly Bounds[]): Bounds | null {
+  if (boundsList.length === 0) return null;
+  return {
+    left: Math.min(...boundsList.map((bounds) => bounds.left)),
+    top: Math.min(...boundsList.map((bounds) => bounds.top)),
+    right: Math.max(...boundsList.map((bounds) => bounds.right)),
+    bottom: Math.max(...boundsList.map((bounds) => bounds.bottom)),
+  };
+}
+
 export function createCanvasRenderer(
   content: OffscreenCanvas,
   overlay: OffscreenCanvas,
@@ -69,6 +120,7 @@ export function createCanvasRenderer(
     background: "#ffffff",
     rootIds: [],
     nodes: {},
+    layouts: new WeakMap(),
     isFrameScheduled: false,
     frameHandle: 0,
   };
@@ -81,13 +133,32 @@ export function createCanvasRenderer(
     overlay.height = content.height;
   };
 
+  const images = createImageStore(() => scheduleFrame());
+
+  const createEnv = (
+    context: OffscreenCanvasRenderingContext2D,
+    base: Matrix,
+  ): DrawEnv => ({
+    ctx: context,
+    nodes: cell.nodes,
+    base,
+    deviceScale: Math.hypot(base[0], base[1]),
+    images,
+    layouts: cell.layouts,
+  });
+
   const drawFrame = () => {
     cell.isFrameScheduled = false;
     const context = content.getContext("2d");
     if (context === null) return;
     context.setTransform(1, 0, 0, 1, 0, 0);
+    context.globalAlpha = 1;
     context.fillStyle = cell.background;
     context.fillRect(0, 0, content.width, content.height);
+
+    const base = toBaseMatrix(cell.viewport, cell.size.dpr);
+    drawScene(createEnv(context, base), cell.rootIds);
+
     const overlayContext = overlay.getContext("2d");
     if (overlayContext === null) return;
     overlayContext.clearRect(0, 0, overlay.width, overlay.height);
@@ -101,6 +172,10 @@ export function createCanvasRenderer(
 
   resizeCanvases();
   scheduleFrame();
+  loadFonts().then(() => {
+    cell.layouts = new WeakMap();
+    scheduleFrame();
+  });
 
   const applyDiff = (diff: SceneDiff) => {
     const base = diff.kind === "reset" ? {} : cell.nodes;
@@ -121,16 +196,39 @@ export function createCanvasRenderer(
     scheduleFrame();
   };
 
-  const registerIcon = () => scheduleFrame();
+  const registerIcon = (source: string, bitmap: ImageBitmap | null) =>
+    images.put(source, bitmap);
 
-  const rasterize = (request: RasterizeRequest): Promise<Blob> =>
-    Promise.reject(
-      new Error(`Nothing to export for ${request.rootIds.length} roots`),
+  const rasterize = async (request: RasterizeRequest): Promise<Blob> => {
+    const roots = request.rootIds.filter((id) => Object.hasOwn(cell.nodes, id));
+    const bounds = unionBounds(roots.map((id) => nodeBounds(cell.nodes[id])));
+    if (bounds === null) throw new Error("There is nothing to export");
+
+    const ratio = request.pixelRatio;
+    const canvas = new OffscreenCanvas(
+      Math.max(1, Math.ceil((bounds.right - bounds.left) * ratio)),
+      Math.max(1, Math.ceil((bounds.bottom - bounds.top) * ratio)),
     );
+    const context = canvas.getContext("2d");
+    if (context === null) throw new Error("The export canvas is unavailable");
+    drawScene(
+      createEnv(context, [
+        ratio,
+        0,
+        0,
+        ratio,
+        -bounds.left * ratio,
+        -bounds.top * ratio,
+      ]),
+      roots,
+    );
+    return canvas.convertToBlob({ type: "image/png" });
+  };
 
   const dispose = () => {
     cancelFrame(cell.frameHandle);
     cell.isFrameScheduled = false;
+    images.dispose();
   };
 
   return {
