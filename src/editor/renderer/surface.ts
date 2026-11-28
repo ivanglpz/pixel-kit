@@ -14,8 +14,12 @@ export function createSurface(width: number, height: number): Surface {
   return canvas;
 }
 
+const isHtmlCanvas = (surface: Surface): surface is HTMLCanvasElement =>
+  typeof HTMLCanvasElement !== "undefined" &&
+  surface instanceof HTMLCanvasElement;
+
 export function surfaceToBlob(surface: Surface): Promise<Blob> {
-  if (surface instanceof HTMLCanvasElement) {
+  if (isHtmlCanvas(surface)) {
     return new Promise((resolve, reject) =>
       surface.toBlob(
         (blob) =>
@@ -30,6 +34,6 @@ export function surfaceToBlob(surface: Surface): Promise<Blob> {
 }
 
 export function contextOf(surface: Surface): SurfaceContext | null {
-  if (surface instanceof HTMLCanvasElement) return surface.getContext("2d");
+  if (isHtmlCanvas(surface)) return surface.getContext("2d");
   return surface.getContext("2d");
 }

@@ -66,6 +66,7 @@ export function createRendererClient(
 
   const handleMessage = (message: FromWorkerMessage) => {
     if (message.kind === "fault") {
+      console.error("Renderer fault", message.detail);
       handleCrash();
       return;
     }

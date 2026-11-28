@@ -128,7 +128,7 @@ export function createCanvasRenderer(
   content: Surface,
   overlay: Surface,
   size: RendererSize,
-  onFault: () => void,
+  onFault: (error: unknown) => void,
 ): CanvasRenderer {
   // Único punto mutable del renderer: la escena espejo, el viewport y el frame pendiente.
   const cell: RendererCell = {
@@ -286,8 +286,8 @@ export function createCanvasRenderer(
   const runFrame = () => {
     try {
       drawFrame();
-    } catch {
-      onFault();
+    } catch (error) {
+      onFault(error);
     }
   };
 

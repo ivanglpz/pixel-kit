@@ -44,7 +44,7 @@ export type ToWorkerMessage =
 
 export type FromWorkerMessage =
   | { readonly kind: "ready" }
-  | { readonly kind: "fault" }
+  | { readonly kind: "fault"; readonly detail: string }
   | {
       readonly kind: "export-done";
       readonly requestId: number;

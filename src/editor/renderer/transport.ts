@@ -29,8 +29,19 @@ export function createWorkerTransport(
   worker.addEventListener("message", (event: MessageEvent<FromWorkerMessage>) =>
     onMessage(event.data),
   );
-  worker.addEventListener("error", onCrash);
-  worker.addEventListener("messageerror", onCrash);
+  worker.addEventListener("error", (event: ErrorEvent) => {
+    console.error(
+      "Renderer worker error",
+      event.message,
+      event.filename,
+      event.lineno,
+    );
+    onCrash();
+  });
+  worker.addEventListener("messageerror", (event: MessageEvent) => {
+    console.error("Renderer worker message error", event.data);
+    onCrash();
+  });
 
   const post = (message: ToWorkerMessage, transfer: Transferable[] = []) =>
     worker.postMessage(message, transfer);
