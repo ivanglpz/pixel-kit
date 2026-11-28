@@ -1,5 +1,6 @@
 import type { SceneDiff } from "../core/scene";
 import type { Viewport } from "../core/types";
+import type { Surface } from "./surface";
 
 export interface RendererSize {
   readonly width: number;
@@ -21,8 +22,8 @@ export interface Renderer {
 export type ToWorkerMessage =
   | {
       readonly kind: "init";
-      readonly content: OffscreenCanvas;
-      readonly overlay: OffscreenCanvas;
+      readonly content: Surface;
+      readonly overlay: Surface;
       readonly size: RendererSize;
     }
   | { readonly kind: "resize"; readonly size: RendererSize }
@@ -33,6 +34,7 @@ export type ToWorkerMessage =
       readonly source: string;
       readonly bitmap: ImageBitmap | null;
     }
+  | { readonly kind: "icon-release"; readonly sources: readonly string[] }
   | {
       readonly kind: "export";
       readonly requestId: number;
@@ -42,6 +44,7 @@ export type ToWorkerMessage =
 
 export type FromWorkerMessage =
   | { readonly kind: "ready" }
+  | { readonly kind: "fault"; readonly detail: string }
   | {
       readonly kind: "export-done";
       readonly requestId: number;

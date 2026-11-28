@@ -135,6 +135,19 @@ export function applyNodeChanges(
   };
 }
 
+export function setPageViewport(
+  doc: DocumentState,
+  pageId: string,
+  viewport: Viewport,
+): DocumentState {
+  return {
+    ...doc,
+    pages: doc.pages.map((page) =>
+      page.id === pageId ? { ...page, viewport } : page,
+    ),
+  };
+}
+
 export function hasUnsavedChanges(doc: DocumentState): boolean {
   return doc.version !== doc.savedVersion;
 }

@@ -4,6 +4,7 @@ import {
   getNode,
   hasUnsavedChanges,
   markSaved as markSavedDocument,
+  setPageViewport,
   type DocumentState,
   type PageState,
 } from "./document";
@@ -24,7 +25,7 @@ import { DEFAULT_NODE_PROPS } from "./factory";
 import { reduceCommand } from "./reducer";
 import { serializeProject, type SerializedProject } from "./serializer";
 import { createStore, nodeTopic, type Listener, type Topic } from "./store";
-import type { DrawConfig, Tool } from "./types";
+import type { DrawConfig, Tool, Viewport } from "./types";
 
 export interface EditorSnapshot {
   readonly doc: DocumentState;
@@ -61,6 +62,7 @@ export interface EditorCore {
   readonly select: (nodeIds: readonly string[]) => void;
   readonly setTool: (tool: Tool) => void;
   readonly setDrawConfig: (config: Partial<DrawConfig>) => void;
+  readonly setViewport: (viewport: Viewport) => void;
   readonly undo: () => DispatchResult;
   readonly redo: () => DispatchResult;
   readonly canUndo: () => boolean;
@@ -256,6 +258,19 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     );
   };
 
+  const setViewport = (viewport: Viewport) => {
+    const current = store.getState();
+    const { currentPageId } = current.doc;
+    if (currentPageId === null) return;
+    store.setState(
+      {
+        ...current,
+        doc: setPageViewport(current.doc, currentPageId, viewport),
+      },
+      ["viewport"],
+    );
+  };
+
   const markSaved = () => {
     const current = store.getState();
     const doc = markSavedDocument(current.doc);
@@ -270,6 +285,7 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     select,
     setTool,
     setDrawConfig,
+    setViewport,
     undo: () => moveInHistory(undo),
     redo: () => moveInHistory(redo),
     canUndo: () => hasHistory(canUndo),

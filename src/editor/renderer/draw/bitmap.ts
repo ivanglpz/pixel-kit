@@ -1,5 +1,5 @@
 import type { IconRenderNode, ImageRenderNode } from "../../core/scene";
-import type { ImageEntry } from "../image-store";
+import type { ImageEntry } from "../image-cache";
 import { calculateCoverCrop } from "./cover";
 import type { DrawEnv } from "./env";
 import { traceRoundedRect } from "./path";
@@ -54,22 +54,43 @@ function drawBitmap(
   clearShadow(ctx);
 }
 
-function drawEntry(
+interface EntryDrawing {
+  readonly node: ImageRenderNode | IconRenderNode;
+  readonly key: string;
+  readonly entry: ImageEntry | null;
+}
+
+function coverTargetWidth(
   env: DrawEnv,
   node: ImageRenderNode | IconRenderNode,
-  entry: ImageEntry | null,
-) {
+  source: ImageBitmap,
+): number {
+  const crop = calculateCoverCrop(
+    source.width,
+    source.height,
+    node.width,
+    node.height,
+  );
+  return (node.width * env.deviceScale * source.width) / crop.width;
+}
+
+function drawEntry(env: DrawEnv, { node, key, entry }: EntryDrawing) {
   if (entry === null) return;
-  if (entry.kind === "ready") {
-    drawBitmap(env, node, entry.bitmap);
+  const bitmap =
+    entry.kind === "ready"
+      ? env.images.bitmapFor(key, coverTargetWidth(env, node, entry.bitmap))
+      : null;
+  if (bitmap === null) {
+    drawPlaceholder(env, node);
     return;
   }
-  drawPlaceholder(env, node);
+  drawBitmap(env, node, bitmap);
 }
 
 function drawCovered(
   env: DrawEnv,
   node: ImageRenderNode | IconRenderNode,
+  key: string,
   entry: ImageEntry | null,
 ) {
   const { ctx } = env;
@@ -82,16 +103,16 @@ function drawCovered(
 
   ctx.save();
   if (hasRadius) ctx.clip();
-  drawEntry(env, node, entry);
+  drawEntry(env, { node, key, entry });
   ctx.restore();
 
   strokeCurrentPath(env, node);
 }
 
 export function drawImage(env: DrawEnv, node: ImageRenderNode) {
-  drawCovered(env, node, env.images.request(node.src));
+  drawCovered(env, node, node.src, env.images.request(node.src));
 }
 
 export function drawIcon(env: DrawEnv, node: IconRenderNode) {
-  drawCovered(env, node, env.images.peek(node.source));
+  drawCovered(env, node, node.source, env.images.peek(node.source));
 }
