@@ -240,7 +240,10 @@ async function commitRev(
 ): Promise<ApplyResult> {
   const saved = await Project.findOneAndUpdate(
     revFilter(projectId, changes.baseRev),
-    { $inc: { rev: 1 }, $set: fields },
+    {
+      $inc: { rev: 1 },
+      $set: { ...fields, lastChangeId: changes.changeId },
+    },
     { new: true, session, projection: { updatedAt: 1, rev: 1 } },
   ).lean<IProjectSaved>();
   if (saved !== null) return { kind: "applied", saved };
@@ -299,6 +302,22 @@ async function applyLegacyChanges(
   );
 }
 
+interface ChangeSource extends ProjectDataSource {
+  readonly rev?: number;
+  readonly lastChangeId?: string | null;
+  readonly updatedAt: string;
+}
+
+function isRepeatedChange(
+  source: ChangeSource,
+  changes: ProjectChanges,
+): boolean {
+  return (
+    source.lastChangeId === changes.changeId &&
+    (source.rev ?? 0) === changes.baseRev + 1
+  );
+}
+
 export async function applyProjectChanges(
   projectId: string,
   changes: ProjectChanges,
@@ -307,9 +326,20 @@ export async function applyProjectChanges(
     async (session): Promise<ApplyResult> => {
       const source = await Project.findById(projectId)
         .session(session)
-        .select("storage data")
-        .lean<ProjectDataSource>();
+        .select("storage data rev lastChangeId updatedAt")
+        .lean<ChangeSource>();
       if (source === null) return { kind: "not-found" };
+
+      if (isRepeatedChange(source, changes)) {
+        return {
+          kind: "applied",
+          saved: {
+            _id: String(source._id),
+            updatedAt: source.updatedAt,
+            rev: source.rev ?? 0,
+          },
+        };
+      }
 
       const writesNodes =
         source.storage === "nodes" || readProjectStorage() === "nodes";

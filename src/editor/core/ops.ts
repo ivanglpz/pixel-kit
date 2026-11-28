@@ -15,7 +15,8 @@ import {
 } from "./records";
 import { isRecord, readNullableString } from "./schema";
 
-export const MAX_OPS_PER_REQUEST = 1000;
+export const MAX_OPS_PER_REQUEST = 20000;
+export const MAX_CHANGE_ID_LENGTH = 128;
 
 export type ProjectOp =
   | { readonly kind: "upsertPage"; readonly page: PageRow }
@@ -29,6 +30,7 @@ export type ProjectOp =
 
 export interface ProjectChanges {
   readonly baseRev: number;
+  readonly changeId: string;
   readonly currentPageId: string | null;
   readonly ops: readonly ProjectOp[];
 }
@@ -58,12 +60,18 @@ function hasSamePageRow(
   );
 }
 
+interface PageDiff {
+  readonly pageOps: readonly ProjectOp[];
+  readonly upserts: readonly ProjectOp[];
+  readonly removals: readonly ProjectOp[];
+}
+
 function diffPage(
   saved: PageState | null,
   savedOrder: number,
   page: PageState,
   order: number,
-): readonly ProjectOp[] {
+): PageDiff {
   const pageOps: readonly ProjectOp[] =
     saved !== null && hasSamePageRow(saved, savedOrder, page, order)
       ? []
@@ -90,7 +98,7 @@ function diffPage(
             }),
           );
 
-  return [...pageOps, ...upserts, ...removals];
+  return { pageOps, upserts, removals };
 }
 
 export function diffDocuments(
@@ -100,7 +108,7 @@ export function diffDocuments(
   const deletedPages = saved.pages
     .filter((page) => getPage(current, page.id) === null)
     .map((page): ProjectOp => ({ kind: "deletePage", pageId: page.id }));
-  const pageOps = current.pages.flatMap((page, order) =>
+  const diffs = current.pages.map((page, order) =>
     diffPage(
       getPage(saved, page.id),
       saved.pages.findIndex((candidate) => candidate.id === page.id),
@@ -108,7 +116,12 @@ export function diffDocuments(
       order,
     ),
   );
-  return [...deletedPages, ...pageOps];
+  return [
+    ...diffs.flatMap((diff) => diff.upserts),
+    ...diffs.flatMap((diff) => diff.removals),
+    ...deletedPages,
+    ...diffs.flatMap((diff) => diff.pageOps),
+  ];
 }
 
 export function chunk<Item>(
@@ -188,8 +201,10 @@ function parseOp(raw: unknown): ProjectOp | null {
 
 export function parseProjectChanges(raw: unknown): ProjectChanges | null {
   if (!isRecord(raw)) return null;
-  const { baseRev, ops } = raw;
+  const { baseRev, changeId, ops } = raw;
   if (typeof baseRev !== "number" || !Number.isInteger(baseRev)) return null;
+  if (typeof changeId !== "string" || changeId.length === 0) return null;
+  if (changeId.length > MAX_CHANGE_ID_LENGTH) return null;
   if (baseRev < 0 || !Array.isArray(ops)) return null;
   if (ops.length > MAX_OPS_PER_REQUEST) return null;
 
@@ -199,6 +214,7 @@ export function parseProjectChanges(raw: unknown): ProjectChanges | null {
 
   return {
     baseRev,
+    changeId,
     currentPageId: readNullableString(raw.currentPageId),
     ops: valid,
   };
