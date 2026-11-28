@@ -20,6 +20,11 @@ export function planExport(
 ): readonly ExportJob[] {
   return selectedIds.map((id, index) => ({
     fileName: `shape-${index + 1}.png`,
-    request: { rootIds: [id], pixelRatio: formats[format], margin: 0 },
+    request: {
+      rootIds: [id],
+      pixelRatio: formats[format],
+      margin: 0,
+      maxSide: null,
+    },
   }));
 }

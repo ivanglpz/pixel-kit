@@ -121,7 +121,7 @@ Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only cli
 
 - Frontend: defensive guards + user alerts
 - Backend: structured error responses
-- No silent failures
+- Failures are reported to the user, except the thumbnail upload, which only logs to the console and retries on the next change
 
 ---
 
@@ -129,7 +129,7 @@ Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only cli
 
 - A new node kind needs a case in the scene builder (`core/scene.ts`) and a draw function in `renderer/draw`; the exhaustive switches make TypeScript flag a missing one
 - Rendering cost does not depend on React: pan, zoom and drag never render components
-- The document is stored per page and node, so a save writes only what changed
+- The document is stored per page and node, so a save writes only what changed with `PROJECT_STORAGE=nodes`; in `legacy` mode a save rewrites the whole `data` field
 
 ---
 

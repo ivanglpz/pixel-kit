@@ -13,6 +13,7 @@ import {
 
 const THUMBNAIL_PIXEL_RATIO = 0.3;
 const THUMBNAIL_MARGIN = 40;
+const THUMBNAIL_MAX_SIDE = 1024;
 const THUMBNAIL_QUALITY = 25;
 
 interface SaveThumbnailVariables {
@@ -29,10 +30,11 @@ export function useSaveThumbnail() {
       const page = getCurrentPage(core.getSnapshot().doc);
       if (page === null || page.rootIds.length === 0) return null;
 
-      const blob = await rasterizeActive({
+      const blob = await rasterizeActive(core, {
         rootIds: page.rootIds,
         pixelRatio: THUMBNAIL_PIXEL_RATIO,
         margin: THUMBNAIL_MARGIN,
+        maxSide: THUMBNAIL_MAX_SIDE,
       });
       const formData = new FormData();
       formData.append(
