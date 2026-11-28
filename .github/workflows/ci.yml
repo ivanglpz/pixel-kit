@@ -21,6 +21,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
       - run: pnpm lint
       - run: pnpm typecheck
