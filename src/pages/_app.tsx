@@ -2,7 +2,6 @@ import { Layout } from "@/layout/layouts";
 import "@/styles/globals.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Analytics } from "@vercel/analytics/react";
-import { Provider as JotaiProvider } from "jotai";
 import { NextPage } from "next";
 import { ThemeProvider } from "next-themes";
 import type { AppProps } from "next/app";
@@ -26,18 +25,16 @@ const App = ({ Component, pageProps }: AppPropsWithLayout) => {
 
   return (
     <>
-      <JotaiProvider>
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-            <Analytics />
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <Analytics />
 
-            <Toaster richColors expand={true} className="z-[99999999999999]" />
-            <LayoutProvider>
-              <Component {...pageProps} />
-            </LayoutProvider>
-          </ThemeProvider>
-        </QueryClientProvider>
-      </JotaiProvider>
+          <Toaster richColors expand={true} className="z-[99999999999999]" />
+          <LayoutProvider>
+            <Component {...pageProps} />
+          </LayoutProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
     </>
   );
 };

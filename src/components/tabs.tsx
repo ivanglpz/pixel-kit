@@ -1,7 +1,6 @@
 import { editorSessions } from "@/editor/bridge/registry";
 import { constants } from "@/editor/constants/color";
-import { GET_TABS_BY_USER, REMOVE_TAB_ATOM } from "@/jotai/tabs";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useTabs } from "@/hooks/useTabs";
 import { Home, Plus } from "lucide-react";
 import { useRouter } from "next/router";
 import { Profile } from "./Profile";
@@ -9,9 +8,8 @@ import { Tab } from "./tab";
 
 export const TabsProjects = () => {
   const router = useRouter();
-  const removeTab = useSetAtom(REMOVE_TAB_ATOM);
 
-  const tabs = useAtomValue(GET_TABS_BY_USER);
+  const { userTabs: tabs, removeTab } = useTabs();
 
   const selectedId =
     typeof router.query.id === "string" ? router.query.id : null;

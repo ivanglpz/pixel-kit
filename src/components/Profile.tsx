@@ -9,9 +9,8 @@ import {
 import { Dialog } from "@/editor/components/dialog";
 
 import { editorSessions } from "@/editor/bridge/registry";
-import { userAtom } from "@/jotai/user";
+import { useUser } from "@/hooks/useUser";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAtom } from "jotai";
 import Cookies from "js-cookie";
 import { LogOut, Settings, Twitter } from "lucide-react";
 import Link from "next/link";
@@ -22,7 +21,7 @@ import { SettingsSection } from "./settings-section";
 export const Profile = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [user] = useAtom(userAtom);
+  const user = useUser();
   const [dialogSettings, setDialogSettings] = useState(false);
 
   const handleLogout = () => {

@@ -4,17 +4,16 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/editor/components/button";
 import { Loading } from "@/editor/components/loading";
 import { constants } from "@/editor/constants/color";
-import { userAtom } from "@/jotai/user";
+import { useUser } from "@/hooks/useUser";
 import { NextPageWithLayout } from "@/pages/_app";
 import { updateUserProfile, uploadUserPhoto } from "@/services/users";
 import { base64ToFile } from "@/utils/base64toFile";
 import { useMutation } from "@tanstack/react-query";
 import { useFormik } from "formik";
-import { useAtomValue } from "jotai";
 import { useRef } from "react";
 import { toast } from "sonner";
 export const AccountSettings: NextPageWithLayout = () => {
-  const user = useAtomValue(userAtom);
+  const user = useUser();
   const inputRef = useRef<HTMLInputElement>(null);
   const handleFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

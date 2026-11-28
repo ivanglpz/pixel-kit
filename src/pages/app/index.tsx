@@ -16,7 +16,7 @@ import {
   PROJECTS_ORGS_QUERY_KEY,
 } from "@/editor/hooks/useProject";
 import { editorSessions } from "@/editor/bridge/registry";
-import { ADD_TAB_ATOM, REMOVE_TAB_ATOM } from "@/jotai/tabs";
+import { useTabs } from "@/hooks/useTabs";
 import { fetchListOrgs } from "@/services/organizations";
 import {
   createProject,
@@ -25,7 +25,6 @@ import {
 } from "@/services/projects";
 import { getTimeAgoString } from "@/utils/edited";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSetAtom } from "jotai";
 import { BookOpenIcon, LayoutDashboard, Plus, Trash } from "lucide-react";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
@@ -36,8 +35,7 @@ const App: NextPageWithLayout = () => {
   const [orgId, setOrgId] = useState<string | null>(null);
   const router = useRouter();
   const queryClient = useQueryClient();
-  const setTabs = useSetAtom(ADD_TAB_ATOM);
-  const handleDeleteProject = useSetAtom(REMOVE_TAB_ATOM);
+  const { addTab, removeTab } = useTabs();
   const [deleteDialog, setDeleteDialog] = useState<string | null>(null);
   const mutateOrgs = useMutation({
     mutationKey: ["orgs_user"],
@@ -71,7 +69,7 @@ const App: NextPageWithLayout = () => {
     },
     onSuccess: (data) => {
       QueryProjects.refetch();
-      setTabs(data);
+      addTab(data);
       router.push(`/app/project/${data._id}`);
       toast.success("Project created successfully", {
         description: `The project "${data.name}" was added to your organization.`,
@@ -91,7 +89,7 @@ const App: NextPageWithLayout = () => {
       return id;
     },
     onSuccess: (data) => {
-      handleDeleteProject(data);
+      removeTab(data);
       editorSessions.close(data);
       queryClient.removeQueries({ queryKey: [PROJECT_QUERY_KEY, data] });
       QueryProjects.refetch();
@@ -199,7 +197,7 @@ const App: NextPageWithLayout = () => {
                   <div className="flex flex-col">
                     <button
                       onClick={() => {
-                        setTabs(project);
+                        addTab(project);
                         router.push(`/app/project/${project._id}`);
                       }}
                       className="p-0 flex flex-row items-start hover:underline cursor-pointer"
@@ -217,7 +215,7 @@ const App: NextPageWithLayout = () => {
               <ContextMenuContent className="w-38">
                 <ContextMenuItem
                   onClick={() => {
-                    setTabs(project);
+                    addTab(project);
                     router.push(`/app/project/${project._id}`);
                   }}
                 >
