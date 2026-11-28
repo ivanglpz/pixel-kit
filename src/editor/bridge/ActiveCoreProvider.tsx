@@ -1,20 +1,22 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { CoreProvider } from "./CoreProvider";
 import { editorSessions } from "./registry";
-import { useActiveProjectId } from "./useActiveProjectId";
 
 interface ActiveCoreProviderProps {
+  projectId: string | null;
   fallback: ReactNode;
   children: ReactNode;
 }
 
 export function ActiveCoreProvider({
+  projectId,
   fallback,
   children,
 }: ActiveCoreProviderProps) {
-  const activeId = useActiveProjectId();
+  const getCore = () =>
+    projectId === null ? null : editorSessions.get(projectId);
 
-  const core = activeId === null ? null : editorSessions.get(activeId);
+  const core = useSyncExternalStore(editorSessions.subscribe, getCore, getCore);
 
   if (core === null) return fallback;
   return <CoreProvider core={core}>{children}</CoreProvider>;
