@@ -5,6 +5,7 @@ import { MOUSE } from "../constants/mouse";
 import { getCurrentPage } from "../core/document";
 import { createInputController } from "../core/interaction/controller";
 import { applyWheel, panViewport, toPixelDelta } from "../core/viewport";
+import { CREATE_DEFAULTS } from "./defaults";
 import { toContainerPoint, toPointerInput } from "./pointer";
 
 interface PanCell {
@@ -31,7 +32,10 @@ export function useCanvasInput(
     const container = containerRef.current;
     if (container === null || core === null) return;
 
-    const controller = createInputController(core, { createId });
+    const controller = createInputController(core, {
+      createId,
+      defaults: CREATE_DEFAULTS,
+    });
 
     // Puntos mutables del puntero: quién lo tiene capturado y la última posición del paneo.
     const pan: PanCell = { pointerId: null, x: 0, y: 0 };

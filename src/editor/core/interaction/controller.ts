@@ -6,6 +6,7 @@ import {
   type SpatialIndex,
 } from "../spatial-index";
 import type { EditorCore } from "../session";
+import { advanceCreate, buildCreatedNode, type CreateDefaults } from "./create";
 import {
   hasCrossedThreshold,
   pickDraggableIds,
@@ -21,6 +22,8 @@ import {
 } from "./selection";
 import {
   IDLE_INTERACTION,
+  type CreateInteraction,
+  type CreateTool,
   type DragInteraction,
   type MarqueeInteraction,
 } from "./types";
@@ -29,6 +32,7 @@ const MIN_MARQUEE_PIXELS = 3;
 
 export interface InputControllerOptions {
   readonly createId: () => string;
+  readonly defaults: CreateDefaults;
 }
 
 export interface InputController {
@@ -75,10 +79,25 @@ export function createInputController(
     });
   };
 
+  const startCreate = (tool: CreateTool, input: PointerInput) => {
+    core.select([]);
+    core.setInteraction({
+      kind: "create",
+      tool,
+      origin: input.point,
+      current: input.point,
+      points: [input.point.x, input.point.y, input.point.x, input.point.y],
+    });
+  };
+
   const pointerDown = (input: PointerInput): boolean => {
     const { doc, selectedIds, tool } = core.getSnapshot();
     const page = getCurrentPage(doc);
-    if (page === null || tool !== "MOVE") return false;
+    if (page === null) return false;
+    if (tool !== "MOVE") {
+      startCreate(tool, input);
+      return true;
+    }
 
     const hitId = hitTest(indexFor(page), input.point);
     core.select(resolveClickSelection(selectedIds, hitId, input.shiftKey));
@@ -115,8 +134,17 @@ export function createInputController(
     });
   };
 
+  const moveCreate = (create: CreateInteraction, input: PointerInput) => {
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (page === null) return;
+    core.setInteraction(
+      advanceCreate(create, input.point, page.viewport.scale.x),
+    );
+  };
+
   const pointerMove = (input: PointerInput) => {
     const { interaction } = core.getSnapshot();
+    if (interaction.kind === "create") moveCreate(interaction, input);
     if (interaction.kind === "marquee") {
       core.setInteraction({ ...interaction, current: input.point });
     }
@@ -164,8 +192,31 @@ export function createInputController(
     if (result.kind === "ok") core.select(plan.resultIds);
   };
 
+  const finishCreate = (create: CreateInteraction, input: PointerInput) => {
+    const { doc, drawConfig } = core.getSnapshot();
+    const page = getCurrentPage(doc);
+    if (page === null) return;
+    const node = buildCreatedNode(
+      advanceCreate(create, input.point, page.viewport.scale.x),
+      page.viewport.scale.x,
+      drawConfig,
+      options.defaults,
+      options.createId(),
+    );
+    const result = core.dispatch({
+      kind: "createNode",
+      pageId: page.id,
+      parentId: null,
+      index: null,
+      node,
+    });
+    if (result.kind === "ok") core.select([node.id]);
+    core.setTool("MOVE");
+  };
+
   const pointerUp = (input: PointerInput) => {
     const { interaction } = core.getSnapshot();
+    if (interaction.kind === "create") finishCreate(interaction, input);
     if (interaction.kind === "marquee") finishMarquee(interaction, input);
     if (interaction.kind === "drag") finishDrag(interaction, input);
     core.setInteraction(IDLE_INTERACTION);
