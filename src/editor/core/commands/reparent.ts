@@ -1,6 +1,12 @@
 import { getNode, getPage, type DocumentState } from "../document";
 import {
-  getAbsoluteOffset,
+  IDENTITY_MATRIX,
+  invertMatrix,
+  multiplyMatrix,
+  placementOf,
+} from "../matrix";
+import {
+  getWorldMatrix,
   insertAllAt,
   isSameOrDescendant,
   topLevelIds,
@@ -52,21 +58,20 @@ export function reparent(
   );
   if (movedIds.length === 0) return { kind: "ok", doc, changed: [] };
 
-  const targetOffset = getAbsoluteOffset(page, command.parentId);
+  const targetInverse =
+    invertMatrix(getWorldMatrix(page, command.parentId)) ?? IDENTITY_MATRIX;
 
   const detached = movedIds.reduce(detach, startEdit(page));
   const relocated = movedIds.reduce((current, id) => {
     const node = getNode(page, id);
     if (node === null) return current;
-    const sourceOffset = getAbsoluteOffset(page, node.parentId);
+    const placement = placementOf(
+      multiplyMatrix(targetInverse, getWorldMatrix(page, id)),
+    );
     return putNode(current, {
       ...node,
       parentId: command.parentId,
-      props: {
-        ...node.props,
-        x: node.props.x + sourceOffset.x - targetOffset.x,
-        y: node.props.y + sourceOffset.y - targetOffset.y,
-      },
+      props: { ...node.props, ...placement },
     });
   }, detached);
 

@@ -1,10 +1,12 @@
-import { getCurrentPage, getNode } from "../document";
+import { getCurrentPage, getNode, type PageState } from "../document";
 import type { Matrix } from "../matrix";
 import type { EditorSnapshot } from "../session";
 import type { Rect } from "../spatial-index";
 import { getWorldMatrix } from "../tree";
 import type { LineCap, LineJoin } from "../types";
+import { hasSameParent, translateMatrix } from "./drag";
 import { rectFromPoints } from "./rect";
+import type { DragInteraction } from "./types";
 
 export type OverlayBoxStyle = "selection" | "drop-target" | "ghost" | "draft";
 
@@ -35,21 +37,54 @@ export const EMPTY_OVERLAY: OverlayScene = {
   stroke: null,
 };
 
-function selectionBoxes(snapshot: EditorSnapshot): readonly OverlayBox[] {
+function nodeBox(
+  page: PageState,
+  nodeId: string,
+  style: OverlayBoxStyle,
+  offset: { readonly x: number; readonly y: number },
+): readonly OverlayBox[] {
+  const node = getNode(page, nodeId);
+  if (node === null) return [];
+  return [
+    {
+      style,
+      world: translateMatrix(getWorldMatrix(page, nodeId), offset.x, offset.y),
+      width: node.props.width,
+      height: node.props.height,
+    },
+  ];
+}
+
+function dragBoxes(
+  page: PageState,
+  drag: DragInteraction,
+): readonly OverlayBox[] {
+  if (!drag.hasMoved) return [];
+  const offset = {
+    x: drag.current.x - drag.origin.x,
+    y: drag.current.y - drag.origin.y,
+  };
+  const isNewParent =
+    drag.dropTargetId !== null &&
+    !hasSameParent(page, drag.nodeIds, drag.dropTargetId);
+  return [
+    ...(isNewParent && drag.dropTargetId !== null
+      ? nodeBox(page, drag.dropTargetId, "drop-target", { x: 0, y: 0 })
+      : []),
+    ...drag.nodeIds.flatMap((id) => nodeBox(page, id, "ghost", offset)),
+  ];
+}
+
+function interactionBoxes(snapshot: EditorSnapshot): readonly OverlayBox[] {
   const page = getCurrentPage(snapshot.doc);
   if (page === null) return [];
-  return snapshot.selectedIds.flatMap((id): readonly OverlayBox[] => {
-    const node = getNode(page, id);
-    if (node === null) return [];
-    return [
-      {
-        style: "selection",
-        world: getWorldMatrix(page, id),
-        width: node.props.width,
-        height: node.props.height,
-      },
-    ];
-  });
+  const selection = snapshot.selectedIds.flatMap((id) =>
+    nodeBox(page, id, "selection", { x: 0, y: 0 }),
+  );
+  const { interaction } = snapshot;
+  return interaction.kind === "drag"
+    ? [...selection, ...dragBoxes(page, interaction)]
+    : selection;
 }
 
 function marqueeRect(snapshot: EditorSnapshot): Rect | null {
@@ -60,7 +95,7 @@ function marqueeRect(snapshot: EditorSnapshot): Rect | null {
 
 export function buildOverlay(snapshot: EditorSnapshot): OverlayScene {
   return {
-    boxes: selectionBoxes(snapshot),
+    boxes: interactionBoxes(snapshot),
     marquee: marqueeRect(snapshot),
     stroke: null,
   };

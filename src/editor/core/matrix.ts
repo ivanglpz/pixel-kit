@@ -21,3 +21,47 @@ export function localMatrix(x: number, y: number, degrees: number): Matrix {
   const sin = Math.sin(radians);
   return [cos, sin, -sin, cos, x, y];
 }
+
+export function invertMatrix(matrix: Matrix): Matrix | null {
+  const [a, b, c, d, e, f] = matrix;
+  const determinant = a * d - b * c;
+  if (determinant === 0) return null;
+  return [
+    d / determinant,
+    -b / determinant,
+    -c / determinant,
+    a / determinant,
+    (c * f - d * e) / determinant,
+    (b * e - a * f) / determinant,
+  ];
+}
+
+export function transformVector(
+  matrix: Matrix,
+  dx: number,
+  dy: number,
+): { readonly x: number; readonly y: number } {
+  const [a, b, c, d] = matrix;
+  return { x: a * dx + c * dy, y: b * dx + d * dy };
+}
+
+const PLACEMENT_PRECISION = 1e6;
+
+function roundPlacement(value: number): number {
+  return Math.round(value * PLACEMENT_PRECISION) / PLACEMENT_PRECISION;
+}
+
+export interface Placement {
+  readonly x: number;
+  readonly y: number;
+  readonly rotation: number;
+}
+
+export function placementOf(matrix: Matrix): Placement {
+  const [a, b, , , e, f] = matrix;
+  return {
+    x: roundPlacement(e),
+    y: roundPlacement(f),
+    rotation: roundPlacement((Math.atan2(b, a) * 180) / Math.PI),
+  };
+}
