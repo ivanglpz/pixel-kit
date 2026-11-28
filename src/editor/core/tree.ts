@@ -5,9 +5,7 @@ import {
   multiplyMatrix,
   type Matrix,
 } from "./matrix";
-import type { NodeTree, Point } from "./types";
-
-const ORIGIN: Point = { x: 0, y: 0 };
+import type { NodeTree } from "./types";
 
 export function getSiblingIds(
   page: PageState,
@@ -38,20 +36,6 @@ export function isSameOrDescendant(
   const node = getNode(page, nodeId);
   if (node === null || node.parentId === null) return false;
   return isSameOrDescendant(page, node.parentId, ancestorId);
-}
-
-export function getAbsoluteOffset(
-  page: PageState,
-  nodeId: string | null,
-): Point {
-  if (nodeId === null) return ORIGIN;
-  const node = getNode(page, nodeId);
-  if (node === null) return ORIGIN;
-  const parentOffset = getAbsoluteOffset(page, node.parentId);
-  return {
-    x: parentOffset.x + node.props.x,
-    y: parentOffset.y + node.props.y,
-  };
 }
 
 export function getWorldMatrix(page: PageState, nodeId: string | null): Matrix {

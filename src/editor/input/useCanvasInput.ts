@@ -1,3 +1,4 @@
+import { v4 as createId } from "uuid";
 import { useContext, useEffect, type RefObject } from "react";
 import { CoreContext } from "../bridge/CoreContext";
 import { MOUSE } from "../constants/mouse";
@@ -30,7 +31,7 @@ export function useCanvasInput(
     const container = containerRef.current;
     if (container === null || core === null) return;
 
-    const controller = createInputController(core);
+    const controller = createInputController(core, { createId });
 
     // Puntos mutables del puntero: quién lo tiene capturado y la última posición del paneo.
     const pan: PanCell = { pointerId: null, x: 0, y: 0 };

@@ -2,9 +2,16 @@ import { getCurrentPage, type PageState } from "../document";
 import {
   buildSpatialIndex,
   hitTest,
+  resolveDropTarget,
   type SpatialIndex,
 } from "../spatial-index";
 import type { EditorCore } from "../session";
+import {
+  hasCrossedThreshold,
+  pickDraggableIds,
+  planCopy,
+  planMove,
+} from "./drag";
 import type { PointerInput } from "./input";
 import { rectFromPoints } from "./rect";
 import {
@@ -12,9 +19,17 @@ import {
   resolveClickSelection,
   resolveMarqueeSelection,
 } from "./selection";
-import { IDLE_INTERACTION } from "./types";
+import {
+  IDLE_INTERACTION,
+  type DragInteraction,
+  type MarqueeInteraction,
+} from "./types";
 
 const MIN_MARQUEE_PIXELS = 3;
+
+export interface InputControllerOptions {
+  readonly createId: () => string;
+}
 
 export interface InputController {
   readonly pointerDown: (input: PointerInput) => boolean;
@@ -23,7 +38,10 @@ export interface InputController {
   readonly cancel: () => void;
 }
 
-export function createInputController(core: EditorCore): InputController {
+export function createInputController(
+  core: EditorCore,
+  options: InputControllerOptions,
+): InputController {
   const indexes = new WeakMap<PageState["nodes"], SpatialIndex>();
 
   const indexFor = (page: PageState): SpatialIndex => {
@@ -34,6 +52,29 @@ export function createInputController(core: EditorCore): InputController {
     return built;
   };
 
+  const startDrag = (
+    page: PageState,
+    hitId: string,
+    wasSelected: boolean,
+    input: PointerInput,
+  ) => {
+    const { selectedIds } = core.getSnapshot();
+    const nodeIds = pickDraggableIds(page, selectedIds);
+    if (!selectedIds.includes(hitId) || nodeIds.length === 0) return;
+    core.setInteraction({
+      kind: "drag",
+      origin: input.point,
+      current: input.point,
+      hitId,
+      nodeIds,
+      isCopy: input.altKey,
+      collapsesOnClick:
+        wasSelected && !input.shiftKey && selectedIds.length > 1,
+      hasMoved: false,
+      dropTargetId: null,
+    });
+  };
+
   const pointerDown = (input: PointerInput): boolean => {
     const { doc, selectedIds, tool } = core.getSnapshot();
     const page = getCurrentPage(doc);
@@ -41,7 +82,10 @@ export function createInputController(core: EditorCore): InputController {
 
     const hitId = hitTest(indexFor(page), input.point);
     core.select(resolveClickSelection(selectedIds, hitId, input.shiftKey));
-    if (hitId !== null) return true;
+    if (hitId !== null) {
+      startDrag(page, hitId, selectedIds.includes(hitId), input);
+      return true;
+    }
 
     core.setInteraction({
       kind: "marquee",
@@ -52,40 +96,78 @@ export function createInputController(core: EditorCore): InputController {
     return true;
   };
 
+  const moveDrag = (drag: DragInteraction, input: PointerInput) => {
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (page === null) return;
+    const hasMoved =
+      drag.hasMoved ||
+      hasCrossedThreshold(drag.origin, input.point, page.viewport.scale.x);
+    if (!hasMoved) return;
+    core.setInteraction({
+      ...drag,
+      current: input.point,
+      hasMoved,
+      dropTargetId: resolveDropTarget(
+        indexFor(page),
+        input.point,
+        drag.nodeIds,
+      ),
+    });
+  };
+
   const pointerMove = (input: PointerInput) => {
     const { interaction } = core.getSnapshot();
     if (interaction.kind === "marquee") {
       core.setInteraction({ ...interaction, current: input.point });
     }
+    if (interaction.kind === "drag") moveDrag(interaction, input);
   };
 
-  const finishMarquee = (
-    origin: PointerInput["point"],
-    current: PointerInput["point"],
-    isAdditive: boolean,
-  ) => {
+  const finishMarquee = (marquee: MarqueeInteraction, input: PointerInput) => {
     const { doc, selectedIds } = core.getSnapshot();
     const page = getCurrentPage(doc);
     if (page === null) return;
-    const scale = page.viewport.scale.x;
-    const rect = rectFromPoints(origin, current);
+    const rect = rectFromPoints(marquee.origin, input.point);
     const isClick =
-      Math.max(rect.width, rect.height) * scale < MIN_MARQUEE_PIXELS;
+      Math.max(rect.width, rect.height) * page.viewport.scale.x <
+      MIN_MARQUEE_PIXELS;
     if (isClick) return;
     core.select(
       resolveMarqueeSelection(
         selectedIds,
         pickRootsInRect(indexFor(page), rect),
-        isAdditive,
+        marquee.isAdditive,
       ),
     );
   };
 
+  const finishDrag = (drag: DragInteraction, input: PointerInput) => {
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (page === null) return;
+    if (!drag.hasMoved) {
+      if (drag.collapsesOnClick) core.select([drag.hitId]);
+      return;
+    }
+    const delta = {
+      x: input.point.x - drag.origin.x,
+      y: input.point.y - drag.origin.y,
+    };
+    const dropTargetId = resolveDropTarget(
+      indexFor(page),
+      input.point,
+      drag.nodeIds,
+    );
+    const plan = drag.isCopy
+      ? planCopy(page, drag.nodeIds, delta, dropTargetId, options.createId)
+      : planMove(page, drag.nodeIds, delta, dropTargetId);
+    const result = core.transaction(plan.commands);
+    if (result.kind === "ok") core.select(plan.resultIds);
+  };
+
   const pointerUp = (input: PointerInput) => {
     const { interaction } = core.getSnapshot();
-    if (interaction.kind === "marquee") {
-      finishMarquee(interaction.origin, input.point, interaction.isAdditive);
-    }
+    if (interaction.kind === "marquee") finishMarquee(interaction, input);
+    if (interaction.kind === "drag") finishDrag(interaction, input);
     core.setInteraction(IDLE_INTERACTION);
   };
 
