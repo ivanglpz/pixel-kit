@@ -1,11 +1,10 @@
-import { TABS_PERSIST_ATOM } from "@/jotai/tabs";
-import { useAtomValue } from "jotai";
+import { useTabs } from "@/hooks/useTabs";
 import { ReactNode } from "react";
 
 export const AuthProjects = ({ children }: { children: ReactNode }) => {
-  const PROJECTS = useAtomValue(TABS_PERSIST_ATOM);
+  const { tabs } = useTabs();
 
-  if (!PROJECTS.length)
+  if (!tabs.length)
     return (
       <div className="p-3 h-full w-full flex justify-center items-center">
         <svg
