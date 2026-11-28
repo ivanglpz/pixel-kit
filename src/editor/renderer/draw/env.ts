@@ -2,10 +2,11 @@ import type { Matrix } from "../../core/matrix";
 import type { RenderNode, TextRenderNode } from "../../core/scene";
 import type { ImageCache } from "../image-cache";
 import type { VisibleIds } from "../render-index";
+import type { SurfaceContext } from "../surface";
 import type { ShadowCache } from "../shadow-cache";
 import type { TextLine } from "../text-layout";
 
-export type DrawContext = OffscreenCanvasRenderingContext2D;
+export type DrawContext = SurfaceContext;
 
 export interface DrawEnv {
   readonly ctx: DrawContext;

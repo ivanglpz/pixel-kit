@@ -63,6 +63,7 @@ export const PixelKitStagePublic = () => {
         <p className="font-bold text-sm">Created by</p>
         <div className="flex flex-row items-center gap-2">
           <img
+            alt=""
             src={summary?.createdBy.photoUrl ?? ""}
             className="h-8 w-8 rounded-full"
           />

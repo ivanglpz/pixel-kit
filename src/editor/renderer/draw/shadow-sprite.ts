@@ -1,6 +1,7 @@
 import { multiplyMatrix } from "../../core/matrix";
 import type { RenderNode } from "../../core/scene";
 import { localExtent, shadowPadding } from "../bounds";
+import { contextOf, createSurface, type Surface } from "../surface";
 import type { DrawEnv } from "./env";
 
 const MAX_SPRITE_SIDE = 2048;
@@ -36,9 +37,9 @@ function renderSprite(
   origin: { readonly x: number; readonly y: number },
   pixelWidth: number,
   pixelHeight: number,
-): OffscreenCanvas | null {
-  const canvas = new OffscreenCanvas(pixelWidth, pixelHeight);
-  const ctx = canvas.getContext("2d");
+): Surface | null {
+  const canvas = createSurface(pixelWidth, pixelHeight);
+  const ctx = contextOf(canvas);
   if (ctx === null || env.shadows === null) return null;
   const scale = env.deviceScale;
   const base = [
