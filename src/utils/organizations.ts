@@ -1,4 +1,10 @@
-import type { OrganizationSummary } from "@/services/organizations";
+import type { OrganizationRole } from "./organizationPermissions";
+
+export interface OrganizationSummary {
+  readonly _id: string;
+  readonly name: string;
+  readonly role: OrganizationRole;
+}
 
 export const ORGANIZATION_NAME_MAX_LENGTH = 60;
 

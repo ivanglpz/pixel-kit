@@ -1,8 +1,10 @@
 import { withAuth } from "@/db/middleware/auth";
+import { findMembership } from "@/db/organizationMembers";
 import { deleteProjectDocuments } from "@/db/projectDocument";
 import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
 import type { IOrganization } from "@/db/schemas/types";
+import { canDeleteOrganization } from "@/utils/organizationPermissions";
 import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -25,10 +27,11 @@ async function handler(
   }
 
   try {
-    const org = await Organization.findOne({
-      _id: id,
-      members: { $elemMatch: { user: req.userId, role: "owner" } },
-    });
+    const membership = await findMembership(req.userId, id);
+    const org =
+      membership !== null && canDeleteOrganization(membership.role)
+        ? await Organization.findById(membership.organizationId)
+        : null;
 
     if (!org) {
       return res

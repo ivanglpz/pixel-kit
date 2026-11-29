@@ -130,11 +130,11 @@ describe("decideAssetDeletion", () => {
 });
 
 describe("canWriteAssets", () => {
-  it.each(["owner", "admin", "member"])("lets %s write", (role) => {
+  it.each(["owner", "admin", "editor", "member"])("lets %s write", (role) => {
     expect(canWriteAssets(role)).toBe(true);
   });
 
-  it.each(["developer", "designer", "commenter"])(
+  it.each(["viewer", "developer", "designer", "commenter"])(
     "doesn't let %s write",
     (role) => {
       expect(canWriteAssets(role)).toBe(false);

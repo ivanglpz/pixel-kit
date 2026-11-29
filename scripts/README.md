@@ -54,3 +54,17 @@ Cutover order (main and the branch share the database):
 5. Optional: `--orphans`.
 
 Safe to run again: each photo is an upsert by `_id` with `$setOnInsert`, so existing assets are never changed. The `photos` collection stays in place.
+
+## migrate-organization-roles.ts
+
+Moves organization members and invitations to the roles owner, admin, editor and viewer: member becomes editor; developer, designer and commenter become viewer. It also stores invitation emails trimmed and in lowercase, and creates the invitation index `{ organization, email, status }`.
+
+Dry run by default (reads only, writes nothing): members by role, invitations by role, and invitation emails that are not normalized:
+
+    pnpm dlx tsx --env-file=.env.local scripts/migrate-organization-roles.ts
+
+Apply (one transaction for the role and email updates, then the indexes):
+
+    pnpm dlx tsx --env-file=.env.local scripts/migrate-organization-roles.ts --apply
+
+Run it after the members phase is deployed. Until then the server already reads the old roles with the same mapping (`normalizeRole`), so the order is safe. Safe to run again: nothing left to map means nothing is written. Unknown roles are reported and left alone; the server reads them as viewer.

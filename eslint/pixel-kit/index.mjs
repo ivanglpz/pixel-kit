@@ -12,6 +12,7 @@ import { noMutatingArrayMethods } from "./rules/no-mutating-array-methods.mjs";
 import { queryKeyConstant } from "./rules/query-key-constant.mjs";
 import { requireDisableReason } from "./rules/require-disable-reason.mjs";
 import { restrictTimers } from "./rules/restrict-timers.mjs";
+import { roleChecksThroughPermissions } from "./rules/role-checks-through-permissions.mjs";
 
 export const pixelKitPlugin = {
   meta: { name: "pixel-kit" },
@@ -30,5 +31,6 @@ export const pixelKitPlugin = {
     "query-key-constant": queryKeyConstant,
     "require-disable-reason": requireDisableReason,
     "restrict-timers": restrictTimers,
+    "role-checks-through-permissions": roleChecksThroughPermissions,
   },
 };

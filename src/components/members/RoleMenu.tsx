@@ -1,0 +1,92 @@
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import type { AssignableRole } from "@/utils/organizationPermissions";
+import {
+  ASSIGNABLE_ROLES,
+  readAssignableRole,
+  ROLE_DESCRIPTIONS,
+  ROLE_LABELS,
+} from "@/utils/organizationPermissions";
+import { ChevronDown, Loader2 } from "lucide-react";
+
+interface RoleMenuProps {
+  readonly value: AssignableRole;
+  readonly ariaLabel: string;
+  readonly isPending: boolean;
+  readonly isFullWidth: boolean;
+  readonly onValueChange: (role: AssignableRole) => void;
+}
+
+export function RoleMenu({
+  value,
+  ariaLabel,
+  isPending,
+  isFullWidth,
+  onValueChange,
+}: RoleMenuProps) {
+  const handleValueChange = (next: string) => {
+    const role = readAssignableRole(next);
+    if (role === null || role === value) return;
+    onValueChange(role);
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={ariaLabel}
+          aria-busy={isPending}
+          disabled={isPending}
+          className={cn(
+            "gap-1 text-xs",
+            isFullWidth && "w-full justify-between",
+          )}
+        >
+          {ROLE_LABELS[value]}
+          {isPending ? (
+            <Loader2
+              aria-hidden="true"
+              className="size-3.5 animate-spin motion-reduce:animate-none"
+            />
+          ) : (
+            <ChevronDown aria-hidden="true" className="size-3.5" />
+          )}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className={cn(
+          "w-64",
+          isFullWidth && "w-(--radix-dropdown-menu-trigger-width)",
+        )}
+      >
+        <DropdownMenuRadioGroup value={value} onValueChange={handleValueChange}>
+          {ASSIGNABLE_ROLES.map((role) => (
+            <DropdownMenuRadioItem
+              key={role}
+              value={role}
+              className="items-start"
+            >
+              <span className="flex flex-col gap-0.5">
+                <span className="text-xs">{ROLE_LABELS[role]}</span>
+                <span className="text-2xs text-subtle">
+                  {ROLE_DESCRIPTIONS[role]}
+                </span>
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
