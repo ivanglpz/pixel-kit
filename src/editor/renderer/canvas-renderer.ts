@@ -12,7 +12,7 @@ import { drawOverlay, viewMatrix } from "./draw/overlay";
 import type { FontFaceRequest } from "../core/fonts/types";
 import { exportSourcesOf, fontSourcesOf } from "./export-sources";
 import { hasSameIds, hiddenIdsOf } from "./hidden";
-import { fontFaceKey, loadFontFaces } from "./fonts";
+import { fontFaceKey, isFontUsable, loadFontFaces } from "./fonts";
 import { createImageCache } from "./image-cache";
 import type { RasterizeRequest, Renderer, RendererSize } from "./protocol";
 import { drawRaster, type RasterTarget } from "./raster";
@@ -244,6 +244,7 @@ export function createCanvasRenderer(
     isShadowEnabled: true,
     shadowShift: 0,
     layouts: cell.layouts,
+    isFontReady: isFontUsable,
   });
 
   const imageKeysOf = (visible: VisibleIds): readonly string[] =>
@@ -532,6 +533,7 @@ export function createCanvasRenderer(
       nodes: cell.nodes,
       images,
       layouts: new WeakMap(),
+      isFontReady: isFontUsable,
       request,
       background: null,
       createTarget: createExportTarget,

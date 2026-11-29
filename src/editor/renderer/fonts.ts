@@ -67,6 +67,11 @@ export function isFontFaceLoaded(request: FontFaceRequest): boolean {
   return loading.loaded.has(fontFaceKey(request));
 }
 
+export function isFontUsable(family: string, weight: number): boolean {
+  if (findFontEntry(family) === null) return true;
+  return loading.loaded.has(fontFaceKey({ family, weight }));
+}
+
 export async function loadFontFaces(
   requests: readonly FontFaceRequest[],
 ): Promise<readonly FontFaceRequest[]> {

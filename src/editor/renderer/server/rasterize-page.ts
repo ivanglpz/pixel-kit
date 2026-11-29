@@ -87,6 +87,7 @@ export async function rasterizePage(
     nodes: scene.nodes,
     images: loaded.images,
     layouts: new WeakMap<TextRenderNode, readonly TextLine[]>(),
+    isFontReady: () => true,
     request: screenshotRequestOf(rootIds, options),
     background:
       options.background ?? (options.nodeId === null ? scene.background : null),
