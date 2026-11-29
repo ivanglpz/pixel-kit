@@ -155,7 +155,10 @@ export function ImagePickerDialog({
             )}
             {status === "searching" && (
               <AssetsSearching
-                isError={projectAssets.isFetchNextPageError}
+                isError={
+                  projectAssets.isFetchNextPageError &&
+                  !projectAssets.isFetchingNextPage
+                }
                 onRetry={() => void projectAssets.fetchNextPage()}
               />
             )}
@@ -172,7 +175,10 @@ export function ImagePickerDialog({
                 {projectAssets.hasNextPage && (
                   <LoadMoreAssets
                     isFetching={projectAssets.isFetchingNextPage}
-                    isError={projectAssets.isFetchNextPageError}
+                    isError={
+                      projectAssets.isFetchNextPageError &&
+                      !projectAssets.isFetchingNextPage
+                    }
                     onLoadMore={() => void projectAssets.fetchNextPage()}
                   />
                 )}

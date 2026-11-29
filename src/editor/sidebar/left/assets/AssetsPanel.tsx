@@ -244,7 +244,10 @@ export function AssetsPanel() {
           )}
           {status === "searching" && (
             <AssetsSearching
-              isError={projectAssets.isFetchNextPageError}
+              isError={
+                projectAssets.isFetchNextPageError &&
+                !projectAssets.isFetchingNextPage
+              }
               onRetry={handleLoadMore}
             />
           )}
@@ -261,7 +264,10 @@ export function AssetsPanel() {
               {projectAssets.hasNextPage && (
                 <LoadMoreAssets
                   isFetching={projectAssets.isFetchingNextPage}
-                  isError={projectAssets.isFetchNextPageError}
+                  isError={
+                    projectAssets.isFetchNextPageError &&
+                    !projectAssets.isFetchingNextPage
+                  }
                   onLoadMore={handleLoadMore}
                 />
               )}

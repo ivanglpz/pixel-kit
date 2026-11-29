@@ -68,7 +68,7 @@ describe("findImageUsages", () => {
       page("page-2", [node("root", PHOTO_URL, null, [])]),
     ]);
 
-    const usages = findImageUsages(doc);
+    const usages = findImageUsages(doc.pages);
 
     expect(usages.get(PHOTO_URL)).toEqual({
       layerCount: 3,
@@ -87,7 +87,7 @@ describe("findImageUsages", () => {
       ]),
     ]);
 
-    expect(findImageUsages(doc).has(PHOTO_URL)).toBe(false);
+    expect(findImageUsages(doc.pages).has(PHOTO_URL)).toBe(false);
   });
 
   it("ignores empty sources and data URLs", () => {
@@ -99,7 +99,7 @@ describe("findImageUsages", () => {
       ]),
     ]);
 
-    expect(findImageUsages(doc).size).toBe(0);
+    expect(findImageUsages(doc.pages).size).toBe(0);
   });
 
   it("returns the same result without mutating the document", () => {
@@ -111,8 +111,8 @@ describe("findImageUsages", () => {
     ]);
     const snapshot = structuredClone(doc);
 
-    const first = findImageUsages(doc);
-    const second = findImageUsages(doc);
+    const first = findImageUsages(doc.pages);
+    const second = findImageUsages(doc.pages);
 
     expect(second).toEqual(first);
     expect(doc).toEqual(snapshot);
