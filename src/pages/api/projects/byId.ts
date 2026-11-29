@@ -2,13 +2,13 @@ import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { withResolvedData } from "@/db/projectDocument";
 import { Project } from "@/db/schemas/projects";
-import type { IProject } from "@/db/schemas/types";
+import type { IProject, IProjectWithData } from "@/db/schemas/types";
 import { sanitizeInput } from "@/utils/sanitize";
 import { createServerTiming } from "@/utils/server-timing";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
-  | { message: string; data: IProject | null }
+  | { message: string; data: IProjectWithData | null }
   | { error: string };
 
 async function handler(
@@ -44,10 +44,14 @@ async function handler(
       });
     }
 
-    const data = await withResolvedData(project, timing);
+    const resolved = await withResolvedData(project, timing);
+    if (resolved.kind === "unreadable") {
+      console.error(`The project data couldn't be read (${resolved.reason})`);
+      return res.status(500).json({ error: "Internal Server Error" });
+    }
     return res.status(200).json({
       message: "Project retrieved successfully",
-      data,
+      data: resolved.project,
     });
   } catch (error) {
     console.error("Error while fetching project:", error);

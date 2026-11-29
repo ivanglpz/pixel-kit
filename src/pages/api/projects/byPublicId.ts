@@ -1,7 +1,7 @@
 import { DB_CONNECT } from "@/db/mongodb";
 import { withResolvedData } from "@/db/projectDocument";
 import { Project } from "@/db/schemas/projects";
-import type { IProject } from "@/db/schemas/types";
+import type { IProject, IProjectWithData } from "@/db/schemas/types";
 import "@/db/schemas/users";
 import { sanitizeInput } from "@/utils/sanitize";
 import { PUBLIC_PAGE_CACHE_CONTROL } from "@/utils/cache-control";
@@ -10,7 +10,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 
 type SuccessResponse = {
   message: string;
-  data: IProject;
+  data: IProjectWithData;
 };
 
 type ErrorResponse = {
@@ -56,11 +56,16 @@ export default async function handler(
       return;
     }
 
-    const data = await withResolvedData(project, timing);
+    const resolved = await withResolvedData(project, timing);
+    if (resolved.kind === "unreadable") {
+      console.error(`The project data couldn't be read (${resolved.reason})`);
+      res.status(500).json({ error: "Internal Server Error" });
+      return;
+    }
     res.setHeader("Cache-Control", PUBLIC_PAGE_CACHE_CONTROL);
     res.status(200).json({
       message: "Public project retrieved successfully",
-      data,
+      data: resolved.project,
     });
   } catch {
     res.status(500).json({ error: "Internal Server Error" });
