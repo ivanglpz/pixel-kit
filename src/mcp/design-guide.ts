@@ -34,7 +34,7 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 4. TEXT fontFamily must be a family from search_fonts and fontWeight one of its weights; another weight draws as the nearest one.
 5. IMAGE layers need image.assetId from list_assets; ICON layers need icon.catalogId and icon.name from search_icons. Color an ICON with fillColor or strokeColor; strokeWidth sets the line width of outline icons.
 6. The batch is all or nothing. On rejected, the error names the operation index and why; fix that operation and send the batch again. On conflict, someone changed the project: read it again and retry with the new rev.
-7. create_page, update_page and delete_page manage pages; create_project and rename_project manage projects. Projects can't be deleted from here.
+7. create_page, update_page and delete_page manage pages; create_project, rename_project and delete_project manage projects. delete_project can't be undone: only call it when the user asked to delete that project, and pass its exact name as confirmName.
 - The user sees your changes in the open editor within seconds.
 
 ## Checking
