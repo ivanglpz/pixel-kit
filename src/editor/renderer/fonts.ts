@@ -1,9 +1,9 @@
-interface FontSource {
+export interface FontSource {
   readonly family: string;
   readonly url: string;
 }
 
-const FONT_SOURCES: readonly FontSource[] = [
+export const FONT_SOURCES: readonly FontSource[] = [
   { family: "Roboto", url: "/fonts/Roboto.ttf" },
   { family: "Open Sans", url: "/fonts/OpenSans.ttf" },
 ];

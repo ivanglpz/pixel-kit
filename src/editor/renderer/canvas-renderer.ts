@@ -5,7 +5,7 @@ import {
 import { multiplyMatrix, type Matrix } from "../core/matrix";
 import type { RenderNode, SceneDiff, TextRenderNode } from "../core/scene";
 import type { Viewport } from "../core/types";
-import { nodeBounds, unionBounds, type Bounds } from "./bounds";
+import { nodeBounds, type Bounds } from "./bounds";
 import type { DrawEnv } from "./draw/env";
 import { drawScene } from "./draw";
 import { drawOverlay, viewMatrix } from "./draw/overlay";
@@ -14,7 +14,7 @@ import { hasSameIds, hiddenIdsOf } from "./hidden";
 import { loadFonts } from "./fonts";
 import { createImageCache } from "./image-cache";
 import type { RasterizeRequest, Renderer, RendererSize } from "./protocol";
-import { planRasterFrame } from "./raster-frame";
+import { drawRaster, type RasterTarget } from "./raster";
 import {
   buildRenderIndex,
   queryRenderIndex,
@@ -115,6 +115,15 @@ function mergeNodes(
     ...nodes,
     ...Object.fromEntries(upserts.map((node) => [node.id, node])),
   };
+}
+
+function createExportTarget(
+  width: number,
+  height: number,
+): RasterTarget<Surface> | null {
+  const surface = createSurface(width, height);
+  const context = contextOf(surface);
+  return context === null ? null : { surface, context };
 }
 
 function isTextNode(node: RenderNode): boolean {
@@ -484,20 +493,19 @@ export function createCanvasRenderer(
 
     images.touch([...sources.images, ...sources.icons]);
 
-    const roots = request.rootIds.filter((id) => Object.hasOwn(cell.nodes, id));
-    const bounds = unionBounds(roots.map((id) => nodeBounds(cell.nodes[id])));
-    if (bounds === null) throw new Error("There is nothing to export");
-
-    const frame = planRasterFrame(bounds, request);
-    const canvas = createSurface(frame.width, frame.height);
-    const context = contextOf(canvas);
-    if (context === null) throw new Error("The export canvas is unavailable");
-    if (frame.background !== null) {
-      context.fillStyle = frame.background;
-      context.fillRect(0, 0, frame.width, frame.height);
+    const outcome = drawRaster({
+      nodes: cell.nodes,
+      images,
+      layouts: cell.layouts,
+      request,
+      background: null,
+      createTarget: createExportTarget,
+    });
+    if (outcome.kind === "empty") throw new Error("There is nothing to export");
+    if (outcome.kind === "unavailable") {
+      throw new Error("The export canvas is unavailable");
     }
-    drawScene(createEnv(context, frame.matrix, null, null, null), roots);
-    return surfaceToBlob(canvas);
+    return surfaceToBlob(outcome.surface);
   };
 
   const dispose = () => {

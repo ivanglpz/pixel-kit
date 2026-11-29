@@ -1,3 +1,4 @@
+import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { NO_RESOURCES, runAgentEdit } from "../agent-edit";
 import { AgentToolError, defineTool } from "../define-tool";
 import { toToon } from "../encode";
@@ -16,6 +17,7 @@ const NEW_PAGE_REF = "page";
 export const createPageTool = defineTool({
   name: "create_page",
   access: "write",
+  cost: DEFAULT_CALL_COST,
   title: "Create page",
   description:
     "Adds an empty page to a project and returns its pageId and the new rev. Fill it with apply_operations. The user's open page doesn't change.",
@@ -58,6 +60,7 @@ export const createPageTool = defineTool({
 export const updatePageTool = defineTool({
   name: "update_page",
   access: "write",
+  cost: DEFAULT_CALL_COST,
   title: "Update page",
   description:
     "Renames a page, changes its canvas color or moves it among the pages. Pass null for what stays the same.",
@@ -99,6 +102,7 @@ export const updatePageTool = defineTool({
 export const deletePageTool = defineTool({
   name: "delete_page",
   access: "destructive",
+  cost: DEFAULT_CALL_COST,
   title: "Delete page",
   description:
     "Deletes a page and every layer on it. A project always keeps at least one page.",

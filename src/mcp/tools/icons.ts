@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { loadAgentIconIndex, searchAgentIcons } from "@/editor/agent";
+import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { AgentToolError, defineTool } from "../define-tool";
 import { toToon } from "../encode";
 import {
@@ -14,6 +15,7 @@ const MAX_ICON_QUERY_LENGTH = 100;
 export const searchIconsTool = defineTool({
   name: "search_icons",
   access: "read",
+  cost: DEFAULT_CALL_COST,
   title: "Search icons",
   description:
     "Searches the icon catalogs (Lucide, Tabler, Phosphor, Material Design and more) by name, e.g. arrow-right or user. Returns catalogId, name and variants.",

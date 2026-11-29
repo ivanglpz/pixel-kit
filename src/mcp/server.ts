@@ -11,7 +11,7 @@ export function createMcpServer(ctx: AgentContext): McpServer {
   const server = new McpServer(SERVER_INFO, {
     instructions: SERVER_INSTRUCTIONS,
   });
-  AGENT_TOOLS.forEach((register) => register(server, ctx));
+  AGENT_TOOLS.forEach((tool) => tool.register(server, ctx));
   registerResources(server);
   registerPrompts(server);
   return server;

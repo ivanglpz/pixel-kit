@@ -9,6 +9,7 @@ import {
   type CompactTree,
   type NodeDraft,
 } from "@/editor/agent";
+import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { loadDraftResources, runAgentEdit } from "../agent-edit";
 import { AgentToolError, defineTool } from "../define-tool";
 import { toToon } from "../encode";
@@ -46,6 +47,7 @@ function describeCut(tree: CompactTree, maxNodes: number): string | null {
 export const getPageTreeTool = defineTool({
   name: "get_page_tree",
   access: "read",
+  cost: DEFAULT_CALL_COST,
   title: "Get page tree",
   description: [
     "Returns the layer tree of a page in TOON.",
@@ -101,6 +103,7 @@ export const getPageTreeTool = defineTool({
 export const getNodesTool = defineTool({
   name: "get_nodes",
   access: "read",
+  cost: DEFAULT_CALL_COST,
   title: "Get layers",
   description:
     "Returns every editable prop of the given layers plus their bounds in page (world) coordinates. Use it before changing a layer you only know from get_page_tree. Layers that don't fit in one response come back in skippedIds; ask for them in another call.",
@@ -180,6 +183,7 @@ function createdDrafts(
 export const applyOperationsTool = defineTool({
   name: "apply_operations",
   access: "destructive",
+  cost: DEFAULT_CALL_COST,
   title: "Apply operations",
   description: [
     `Changes a page with up to ${MAX_OPERATIONS} operations applied in order as one save: all of them land or none does.`,

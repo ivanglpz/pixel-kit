@@ -1,10 +1,12 @@
 import { listUserOrganizations } from "@/db/organizations";
+import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { defineTool } from "../define-tool";
 import { toToon } from "../encode";
 
 export const listOrganizationsTool = defineTool({
   name: "list_organizations",
   access: "read",
+  cost: DEFAULT_CALL_COST,
   title: "List organizations",
   description:
     "Lists the organizations you belong to, with your role in each. Start here to find an organizationId for list_projects.",
