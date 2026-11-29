@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 interface SegmentedOption<Value extends string> {
   readonly value: Value;
   readonly label: string;
-  readonly icon: ReactNode;
+  readonly icon: ReactNode | null;
 }
 
 interface SegmentedControlProps<Value extends string> {
@@ -33,6 +33,24 @@ export function SegmentedControl<Value extends string>({
     >
       {options.map((option) => {
         const isActive = option.value === value;
+        const className = cn(
+          "flex items-center justify-center rounded-[4px] text-subtle outline-none transition-colors duration-100 hover:text-text focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none [&_svg]:size-3.5",
+          isActive && "bg-panel text-text shadow-xs",
+        );
+        if (option.icon === null) {
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={isActive}
+              onClick={() => onChange(option.value)}
+              className={cn(className, "text-2xs font-medium")}
+            >
+              {option.label}
+            </button>
+          );
+        }
         return (
           <Tooltip key={option.value}>
             <TooltipTrigger asChild>
@@ -42,10 +60,7 @@ export function SegmentedControl<Value extends string>({
                 aria-checked={isActive}
                 aria-label={option.label}
                 onClick={() => onChange(option.value)}
-                className={cn(
-                  "flex items-center justify-center rounded-[4px] text-subtle outline-none transition-colors duration-100 hover:text-text focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none [&_svg]:size-3.5",
-                  isActive && "bg-panel text-text shadow-xs",
-                )}
+                className={className}
               >
                 {option.icon}
               </button>

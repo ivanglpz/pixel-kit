@@ -3,6 +3,7 @@ import type { NodeKind, NodeProps } from "../core/types";
 import { splitKindsKey } from "../utils/inspector";
 import {
   selectSelectedCount,
+  selectSelectedImageField,
   selectSelectedKind,
   selectSelectedKindsKey,
   selectSelectedLiveHeight,
@@ -11,6 +12,7 @@ import {
   selectSelectedLiveY,
   selectSelectedValue,
   selectSelectionTitle,
+  type ImageTextKey,
   type LiveBoundsKey,
   type MaybeMixed,
   type PrimitivePropKey,
@@ -58,4 +60,10 @@ export function useSelectedCount(): number {
 
 export function useSelectedLiveBound(key: LiveBoundsKey): MaybeMixed<number> {
   return useCoreSelector(LIVE_BOUNDS_TOPICS, LIVE_BOUND_SELECTORS[key]);
+}
+
+export function useSelectedImageField(key: ImageTextKey): MaybeMixed<string> {
+  return useCoreSelector(SELECTED_NODE_TOPICS, (snapshot) =>
+    selectSelectedImageField(snapshot, key),
+  );
 }
