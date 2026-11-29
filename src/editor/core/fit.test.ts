@@ -46,6 +46,7 @@ function page(boxes: readonly Box[]): PageState {
     color: "#242424",
     isVisible: true,
     viewport: SAVED_VIEWPORT,
+    variableModeId: null,
     rootIds: boxes.map((box) => box.id),
     nodes: Object.fromEntries(boxes.map((box) => [box.id, frame(box)])),
   };
