@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ActiveCoreProvider } from "../bridge/ActiveCoreProvider";
 import { NativeStage } from "../canvas/NativeStage";
-import { useBrowser } from "../hooks/useBrowser";
 import { useProjectSession } from "../hooks/useProjectSession";
 import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import { useStopZoom } from "../hooks/useStopZoom";
@@ -15,7 +14,6 @@ import { ThumbnailSync } from "./ThumbnailSync";
 
 export function EditorView() {
   useStopZoom();
-  useBrowser();
 
   const projectId = useRouteProjectId();
   const project = useProjectSession(projectId);
