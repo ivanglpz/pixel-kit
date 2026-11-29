@@ -1,6 +1,41 @@
 import type { Messages } from "./en";
 
 export const es: Messages = {
+  seo: {
+    project: {
+      title: "{name} de {author} · Pixel Kit",
+      titleNoAuthor: "{name} · Pixel Kit",
+      description:
+        "Explora {name}, un diseño de {author} hecho con Pixel Kit. Ábrelo para recorrer cada página del lienzo, directo en tu navegador.",
+      descriptionNoAuthor:
+        "Explora {name}, un diseño hecho con Pixel Kit. Ábrelo para recorrer cada página del lienzo, directo en tu navegador.",
+      imageAlt: "Vista previa de {name}",
+      untitled: "Diseño sin título",
+    },
+    projectMissing: {
+      title: "Diseño compartido · Pixel Kit",
+      description:
+        "Este diseño es privado o ya no existe. Pixel Kit es un editor de diseño gratis que corre en tu navegador.",
+    },
+    login: {
+      title: "Inicia sesión · Pixel Kit",
+      description:
+        "Inicia sesión en Pixel Kit y sigue diseñando en tu navegador, a mano o con IA por MCP.",
+    },
+    signup: {
+      title: "Crea tu cuenta · Pixel Kit",
+      description:
+        "Crea una cuenta gratis en Pixel Kit y diseña interfaces en tu navegador, a mano o con IA por MCP.",
+    },
+    app: {
+      title: "Pixel Kit",
+      description: "Tus proyectos, assets y equipos de Pixel Kit.",
+    },
+    editor: {
+      title: "{name} · Pixel Kit",
+      fallbackTitle: "Editor · Pixel Kit",
+    },
+  },
   common: {
     homeLink: "Inicio de Pixel kit",
     login: "Iniciar sesión",

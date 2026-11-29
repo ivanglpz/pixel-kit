@@ -8,22 +8,35 @@ import { HomeShare } from "@/components/home/HomeShare";
 import { HomeShowcase } from "@/components/home/HomeShowcase";
 import { HomeTeams } from "@/components/home/HomeTeams";
 import { HomeWorkflow } from "@/components/home/HomeWorkflow";
-import { SeoComponent } from "@/components/seo";
+import { Seo } from "@/components/seo";
+import { toLocale } from "@/i18n/config";
+import { SITE_URL, websiteJsonLd } from "@/utils/seo";
+import { useRouter } from "next/router";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { MotionConfig } from "framer-motion";
 import { useTranslations } from "next-intl";
 
 const HomePage: NextPageWithLayout = () => {
   const t = useTranslations("landing.seo");
+  const router = useRouter();
+  const locale = toLocale(router.locale);
 
   return (
     <MotionConfig reducedMotion="user">
-      <SeoComponent
-        image="https://res.cloudinary.com/whil/image/upload/v1712288225/app/pixel-kit/images/qvx8i84doj1fgfemx2th.png"
+      <Seo
         title={t("title")}
-        content={t("keywords")}
         description={t("description")}
-        url="https://pixel-kit.vercel.app/"
+        keywords={t("keywords")}
+        path="/"
+        image={null}
+        type="website"
+        noindex={false}
+        modifiedTime={null}
+        structuredData={websiteJsonLd({
+          description: t("description"),
+          locale,
+          siteUrl: SITE_URL,
+        })}
       />
       <div className="min-h-dvh shrink-0 bg-background text-foreground select-text">
         <HomeHeader />
