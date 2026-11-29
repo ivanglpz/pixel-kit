@@ -47,6 +47,28 @@ describe("parseVariableCollection", () => {
     ]);
   });
 
+  it("drops a number variable outside the 0..10000 range of spacing and radius", () => {
+    const result = parseVariableCollection(
+      rawCollection([
+        {
+          id: "gap-negative",
+          name: "space/gap",
+          type: "number",
+          values: {
+            [LIGHT_MODE_ID]: { kind: "number", value: -20 },
+            [DARK_MODE_ID]: { kind: "number", value: 8 },
+          },
+          deletedAt: null,
+        },
+      ]),
+    );
+
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") return;
+    expect(result.collection.variables).toEqual([]);
+    expect(result.dropped[0].reason).toBe("invalid-value");
+  });
+
   it("requires a value for every mode", () => {
     const result = parseVariableCollection(
       rawCollection([

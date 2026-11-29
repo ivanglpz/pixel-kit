@@ -95,7 +95,7 @@ function requireEditor(membership: Membership): Membership {
   if (!canManageProjects(membership.role)) {
     throw new AgentToolError(
       "forbidden",
-      `your role (${membership.role}) can't change this organization's variables. Ask an owner or admin.`,
+      `your role (${membership.role}) can't change this organization's variables. Ask an owner, admin or editor.`,
     );
   }
   return membership;

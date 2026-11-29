@@ -43,7 +43,10 @@ const VariableCollectionSchema = new Schema<VariableCollectionDocument>(
   { versionKey: false, timestamps: true },
 );
 
-VariableCollectionSchema.index({ organizationId: 1 });
+VariableCollectionSchema.index(
+  { organizationId: 1, name: 1 },
+  { unique: true },
+);
 VariableCollectionSchema.index({ collectionId: 1 }, { unique: true });
 
 export const VariableCollectionModel =

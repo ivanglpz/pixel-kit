@@ -1,4 +1,4 @@
-import { normalizeColor } from "../variables/parse";
+import { normalizeColor, readVariableNumber } from "../variables/parse";
 import type {
   VariableCollection,
   VariableIndex,
@@ -73,10 +73,10 @@ export function toVariableValue(
       const value = normalizeColor(raw);
       return value === null ? null : { kind: "color", value };
     }
-    case "number":
-      return typeof raw === "number" && Number.isFinite(raw)
-        ? { kind: "number", value: raw }
-        : null;
+    case "number": {
+      const value = readVariableNumber(raw);
+      return value === null ? null : { kind: "number", value };
+    }
     case "textStyle":
       return readTextStyle(raw);
   }
