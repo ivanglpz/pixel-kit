@@ -1,4 +1,5 @@
 import { editorSessions } from "@/editor/projects";
+import { resetUser } from "@/services/analytics";
 import {
   changePassword,
   removeUserPhoto,
@@ -36,6 +37,7 @@ function useExpireSession() {
   return () => {
     toast.error(t("sessionExpired"));
     Cookies.remove("accessToken");
+    resetUser();
     editorSessions.clear();
     queryClient.clear();
     void router.replace("/");

@@ -1,6 +1,8 @@
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useIdentifyAnalyticsUser } from "@/hooks/useIdentifyAnalyticsUser";
 import { useLastOrganization } from "@/hooks/useLastOrganization";
 import { useTabs } from "@/hooks/useTabs";
+import { resetUser } from "@/services/analytics";
 import { buildHomeHref, buildNewProjectHref } from "@/utils/organizationRoutes";
 import { buildProjectHref } from "@/utils/projectList";
 import { useQueryClient } from "@tanstack/react-query";
@@ -51,6 +53,7 @@ export function AppBar() {
     editorSessions.clear();
     queryClient.clear();
     Cookies.remove("accessToken");
+    resetUser();
     void router.replace("/");
   };
 
@@ -62,6 +65,8 @@ export function AppBar() {
 
   const handleLogout = () =>
     unsavedGuard.guard(editorSessions.getSnapshot().liveIds, logout);
+
+  useIdentifyAnalyticsUser();
 
   return (
     <TooltipProvider>
