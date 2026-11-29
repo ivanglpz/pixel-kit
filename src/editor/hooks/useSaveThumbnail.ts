@@ -1,4 +1,4 @@
-import { uploadPhotoPreview } from "@/services/photo";
+import { uploadProjectThumbnail } from "@/services/assets";
 import { updateProject } from "@/services/projects";
 import { optimizeImageFile } from "@/utils/opt-img";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -37,16 +37,13 @@ export function useSaveThumbnail() {
         margin: THUMBNAIL_MARGIN,
         maxSide: THUMBNAIL_MAX_SIDE,
       });
-      const formData = new FormData();
-      formData.append(
-        "image",
-        await optimizeImageFile({
+      const uploaded = await uploadProjectThumbnail({
+        projectId,
+        file: await optimizeImageFile({
           file: new File([blob], "preview.png", { type: blob.type }),
           quality: THUMBNAIL_QUALITY,
         }),
-      );
-      formData.append("projectId", projectId);
-      const uploaded = await uploadPhotoPreview(formData);
+      });
 
       await updateProject({ _id: projectId, previewUrl: uploaded.url });
       return uploaded.url;

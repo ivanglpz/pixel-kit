@@ -1,7 +1,12 @@
-import { uploadPhoto } from "@/services/photo";
+import {
+  ASSET_FACETS_QUERY_KEY,
+  ASSETS_QUERY_KEY,
+  AssetUploadError,
+  uploadAsset,
+} from "@/services/assets";
+import { ASSET_UPLOAD_ERROR_MESSAGES } from "@/utils/assets";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { PROJECT_PHOTOS_QUERY_KEY } from "./usePhotos";
 
 export function useUploadPhoto(projectId: string | null) {
   const queryClient = useQueryClient();
@@ -11,19 +16,19 @@ export function useUploadPhoto(projectId: string | null) {
       if (projectId === null) {
         throw new Error("A project is required to upload a photo");
       }
-      const formData = new FormData();
-      formData.append("image", photo);
-      formData.append("projectId", projectId);
-      return uploadPhoto(formData);
+      return uploadAsset({ projectId, file: photo, onProgress: null });
     },
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
       void queryClient.invalidateQueries({
-        queryKey: [PROJECT_PHOTOS_QUERY_KEY, projectId],
+        queryKey: [ASSET_FACETS_QUERY_KEY],
       });
     },
-    onError: (error: { response?: { data?: { error?: string } } }) => {
+    onError: (error) => {
       toast.error(
-        error.response?.data?.error ?? "The image couldn't be uploaded",
+        error instanceof AssetUploadError
+          ? ASSET_UPLOAD_ERROR_MESSAGES[error.reason]
+          : error.message,
       );
     },
   });
