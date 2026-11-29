@@ -8,7 +8,7 @@ import type { IconProvider, IconVariant } from "../types";
 export type IconifySet = Parameters<typeof getIconData>[0];
 
 const CURRENT_COLOR = /currentColor/g;
-const ICONIFY_VARIANTS: readonly IconVariant[] = ["default"];
+export const ICONIFY_VARIANTS: readonly IconVariant[] = ["default"];
 const NATURAL_SIZE = { height: "auto" } as const;
 
 function isIconifySet(value: unknown): value is IconifySet {

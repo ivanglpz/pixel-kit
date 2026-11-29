@@ -7,6 +7,7 @@ const SOURCE_FILES = ["src/**/*.{ts,tsx}", "scripts/**/*.ts"];
 const SERVER_FILES = [
   "src/pages/api/**/*.ts",
   "src/db/**/*.ts",
+  "src/mcp/**/*.ts",
   "scripts/**/*.ts",
 ];
 const HOOK_FILES = [
@@ -26,6 +27,7 @@ const ROLE_CHECK_FILES = [
   "src/db/**",
   "src/components/**",
   "src/hooks/**",
+  "src/mcp/**",
 ];
 const ROLE_SCHEMA_FILES = ["src/db/schemas/**"];
 const ROUTE_BUILDER_FILES = [
@@ -36,7 +38,7 @@ const ROUTE_BUILDER_FILES = [
 const FORBIDDEN_LIBRARIES =
   "^(jotai|jotai-tanstack-query|konva|react-konva)(/|$)";
 const EDITOR_PUBLIC_API_HINT =
-  "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/document`, `@/editor/shell`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
+  "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/document`, `@/editor/shell`, `@/editor/agent`, `@/editor/server-raster`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
 
 const ICON_REGISTRY_HINT =
   "Icon set imported outside the icon registry. Every catalog goes through catalogs.ts and a provider so it loads lazily, is searchable from the index, shows its license and is sanitized before insertion. Fix: add the set to src/editor/icon-catalogs/catalogs.ts (or a provider in providers/) and use useIconSets/useInsertIcon. See: planning/icon-catalogs/spec.md";
@@ -121,6 +123,41 @@ const IMPORT_BOUNDARIES = [
         source: "^src/editor/[^/]+/",
         allowTypeImports: false,
         message: EDITOR_PUBLIC_API_HINT,
+      },
+    ],
+  },
+  {
+    files: "^src/mcp/",
+    forbid: [
+      {
+        source:
+          "^src/db/schemas/|^mongoose(/|$)|^src/services/|^(react|react-dom)(/|$)|^@tanstack/",
+        allowTypeImports: false,
+        message:
+          "The MCP server reads and writes data only through the services in `src/db/*` (authorizeProject, loadAgentDocument, accessTokens…) and the editor only through `@/editor/agent` or `@/editor/server-raster`. Models, mongoose, client services, React and TanStack stay out of `src/mcp`. Fix: add the function you need to a service in `src/db/` and call it (planning/mcp-server/spec.md, Guardrails).",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/editor/renderer/server/)",
+    forbid: [
+      {
+        source: "^@napi-rs/canvas(/|$)",
+        allowTypeImports: false,
+        message:
+          "`@napi-rs/canvas` is a native binary that only runs on the server. Importing it elsewhere pulls it into the client bundle. Fix: rasterize through `@/editor/server-raster`, which wraps `src/editor/renderer/server/` (planning/mcp-server/spec.md, Guardrails).",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/mcp/|src/pages/api/mcp\\.ts$)",
+    forbid: [
+      {
+        source:
+          "^(src/editor/server-raster|@modelcontextprotocol/sdk|@toon-format/toon)(/|\\.|$)",
+        allowTypeImports: false,
+        message:
+          "The MCP SDK, TOON and the server rasterizer belong to the MCP server only, so they never reach the client bundle. Fix: move this code into `src/mcp/` and expose what the app needs through a `src/db` service or an API route (planning/mcp-server/spec.md, Guardrails).",
       },
     ],
   },
