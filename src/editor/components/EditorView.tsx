@@ -1,4 +1,5 @@
 import { Loader2 } from "lucide-react";
+import { PrivatePageHead } from "@/components/seo";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ActiveCoreProvider } from "../bridge/ActiveCoreProvider";
@@ -17,8 +18,14 @@ import { useTranslations } from "next-intl";
 
 export function EditorView() {
   const t = useTranslations("editor.load");
+  const tSeo = useTranslations("seo.editor");
   const projectId = useRouteProjectId();
   const project = useProjectSession(projectId);
+  const projectName = project.data?.summary.name ?? null;
+  const pageTitle =
+    projectName === null || projectName.trim() === ""
+      ? tSeo("fallbackTitle")
+      : tSeo("title", { name: projectName });
 
   useStopZoom();
 
@@ -42,6 +49,7 @@ export function EditorView() {
       id="pixel-app"
       className="flex h-full w-full flex-col overflow-hidden bg-bg"
     >
+      <PrivatePageHead title={pageTitle} />
       <ActiveCoreProvider
         projectId={projectId}
         fallback={

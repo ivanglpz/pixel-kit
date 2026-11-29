@@ -1,122 +1,220 @@
-import { DEFAULT_LOCALE, LOCALES, type Locale, toLocale } from "@/i18n/config";
+import { LOCALES, toLocale } from "@/i18n/config";
+import {
+  absoluteUrl,
+  alternateUrls,
+  DEFAULT_OG_IMAGE_URL,
+  DESCRIPTION_MAX_LENGTH,
+  localizedPath,
+  OG_LOCALES,
+  readOptionalEnv,
+  serializeJsonLd,
+  SITE_NAME,
+  SITE_URL,
+  truncateDescription,
+  type JsonLd,
+  type SeoImage,
+} from "@/utils/seo";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import Script from "next/script";
-import type { FC } from "react";
 
-type Props = {
-  title: string;
-  description: string;
-  url: string;
-  image: string;
-  content: string;
+type SeoProps = {
+  readonly title: string;
+  readonly description: string;
+  readonly path: string;
+  readonly image: SeoImage | null;
+  readonly type: "website" | "article";
+  readonly noindex: boolean;
+  readonly keywords: string | null;
+  readonly modifiedTime: string | null;
+  readonly structuredData: JsonLd | null;
 };
 
-const googleAnalytics = `${process.env.NEXT_PUBLIC_GOOGLE_ANALYTIS}`;
+const GOOGLE_ANALYTICS_ID = readOptionalEnv(
+  process.env.NEXT_PUBLIC_GOOGLE_ANALYTIS,
+);
 
-const googleVerification = `${process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION}`;
+const GOOGLE_VERIFICATION = readOptionalEnv(
+  process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION,
+);
 
-const urlAnalytics = `https://www.googletagmanager.com/gtag/js?id=${googleAnalytics}`;
+const INDEX_ROBOTS =
+  "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
 
-const OG_LOCALES = { en: "en_US", es: "es_ES" } as const satisfies Record<
-  Locale,
-  string
->;
+const NOINDEX_ROBOTS = "noindex, nofollow";
 
-function localizedUrl(url: string, locale: Locale): string {
-  if (locale === DEFAULT_LOCALE) return url;
-  const localized = new URL(url);
-  localized.pathname = `/${locale}${localized.pathname === "/" ? "" : localized.pathname}`;
-  return localized.toString();
+function GoogleAnalytics({ id }: { readonly id: string }) {
+  return (
+    <>
+      <Script
+        src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`}
+        strategy="afterInteractive"
+      />
+      <Script id="google-analytics" strategy="afterInteractive">
+        {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', ${JSON.stringify(id)});`}
+      </Script>
+    </>
+  );
 }
 
-export const SeoComponent: FC<Props> = ({
+export function Seo({
   title,
-  content,
   description,
-  url,
+  path,
   image,
-}) => {
+  type,
+  noindex,
+  keywords,
+  modifiedTime,
+  structuredData,
+}: SeoProps) {
   const router = useRouter();
-
   const locale = toLocale(router.locale);
-  const canonicalUrl = localizedUrl(url, locale);
-  const structuredData = JSON.stringify({
-    "@context": "http://schema.org",
-    "@type": "WebSite",
-    name: title,
-    url: canonicalUrl,
-    description,
-    image,
-    inLanguage: locale,
-  });
+  const canonicalUrl = absoluteUrl(localizedPath(path, locale), SITE_URL);
+  const summary = truncateDescription(description, DESCRIPTION_MAX_LENGTH);
+  const ogImage: SeoImage = image ?? {
+    url: DEFAULT_OG_IMAGE_URL,
+    alt: title,
+    width: null,
+    height: null,
+  };
+  const ogImageUrl = absoluteUrl(ogImage.url, SITE_URL);
 
   return (
     <>
-      <Script src={urlAnalytics} />
-      <Script id="google-analytics">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-
-          gtag('config', '${googleAnalytics}');
-        `}
-      </Script>
+      {GOOGLE_ANALYTICS_ID !== null && (
+        <GoogleAnalytics id={GOOGLE_ANALYTICS_ID} />
+      )}
       <Head>
-        <title>{title}</title>
-        <meta charSet="UTF-8" />
-
-        <link rel="icon" type="image/png" href={`/icon-pixel-kit.png`} />
-        <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta httpEquiv="Content-Type" content="text/html;charset=UTF-8" />
-        <meta httpEquiv="X-UA-Compatible" content="IE=7" />
-        <meta httpEquiv="X-UA-Compatible" content="ie=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="description" content={description} />
-        <link rel="canonical" href={canonicalUrl} />
-        {LOCALES.map((alternate) => (
-          <link
-            key={alternate}
-            rel="alternate"
-            hrefLang={alternate}
-            href={localizedUrl(url, alternate)}
+        <title key="title">{title}</title>
+        <meta key="description" name="description" content={summary} />
+        <meta
+          key="robots"
+          name="robots"
+          content={noindex ? NOINDEX_ROBOTS : INDEX_ROBOTS}
+        />
+        {keywords !== null && (
+          <meta key="keywords" name="keywords" content={keywords} />
+        )}
+        {GOOGLE_VERIFICATION !== null && (
+          <meta
+            key="google-site-verification"
+            name="google-site-verification"
+            content={GOOGLE_VERIFICATION}
           />
-        ))}
-        <link rel="alternate" hrefLang="x-default" href={url} />
-        <meta name="keywords" content={content} />
-        <meta name="googlebot" content="index,follow" />
-        <meta name="google-site-verification" content={googleVerification} />
+        )}
+        {!noindex && (
+          <link key="canonical" rel="canonical" href={canonicalUrl} />
+        )}
+        {!noindex &&
+          alternateUrls(path, SITE_URL).map((alternate) => (
+            <link
+              key={`alternate-${alternate.hrefLang}`}
+              rel="alternate"
+              hrefLang={alternate.hrefLang}
+              href={alternate.href}
+            />
+          ))}
 
-        <meta property="og:locale" content={OG_LOCALES[locale]} />
+        <meta key="og:site_name" property="og:site_name" content={SITE_NAME} />
+        <meta key="og:type" property="og:type" content={type} />
+        <meta key="og:title" property="og:title" content={title} />
+        <meta
+          key="og:description"
+          property="og:description"
+          content={summary}
+        />
+        <meta key="og:url" property="og:url" content={canonicalUrl} />
+        <meta
+          key="og:locale"
+          property="og:locale"
+          content={OG_LOCALES[locale]}
+        />
         {LOCALES.filter((alternate) => alternate !== locale).map(
           (alternate) => (
             <meta
-              key={alternate}
+              key={`og:locale:alternate-${alternate}`}
               property="og:locale:alternate"
               content={OG_LOCALES[alternate]}
             />
           ),
         )}
-        <meta property="og:type" content="website" />
-        <meta property="og:title" content={title} />
-        <meta property="og:description" content={description} />
-        <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:site_name" content={title} />
-        <meta property="og:image" content={image} />
-        <meta property="og:image:secure_url" content={image} />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content={title} />
+        <meta key="og:image" property="og:image" content={ogImageUrl} />
+        {ogImageUrl.startsWith("https://") && (
+          <meta
+            key="og:image:secure_url"
+            property="og:image:secure_url"
+            content={ogImageUrl}
+          />
+        )}
+        {ogImage.width !== null && (
+          <meta
+            key="og:image:width"
+            property="og:image:width"
+            content={String(ogImage.width)}
+          />
+        )}
+        {ogImage.height !== null && (
+          <meta
+            key="og:image:height"
+            property="og:image:height"
+            content={String(ogImage.height)}
+          />
+        )}
+        <meta
+          key="og:image:alt"
+          property="og:image:alt"
+          content={ogImage.alt}
+        />
+        {modifiedTime !== null && type === "article" && (
+          <meta
+            key="article:modified_time"
+            property="article:modified_time"
+            content={modifiedTime}
+          />
+        )}
 
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:description" content={description} />
-        <meta name="twitter:title" content={title} />
-        <meta name="twitter:image" content={image} />
+        <meta
+          key="twitter:card"
+          name="twitter:card"
+          content="summary_large_image"
+        />
+        <meta key="twitter:title" name="twitter:title" content={title} />
+        <meta
+          key="twitter:description"
+          name="twitter:description"
+          content={summary}
+        />
+        <meta key="twitter:image" name="twitter:image" content={ogImageUrl} />
+        <meta
+          key="twitter:image:alt"
+          name="twitter:image:alt"
+          content={ogImage.alt}
+        />
 
-        <script type="application/ld+json">{structuredData}</script>
+        {structuredData !== null && (
+          <script
+            key="structured-data"
+            type="application/ld+json"
+            // eslint-disable-next-line react/no-danger -- JSON-LD must reach the HTML unescaped; serializeJsonLd escapes <, > and & so a project name cannot close the tag
+            dangerouslySetInnerHTML={{
+              __html: serializeJsonLd(structuredData),
+            }}
+          />
+        )}
       </Head>
     </>
   );
-};
+}
+
+export function PrivatePageHead({ title }: { readonly title: string }) {
+  return (
+    <Head>
+      <title key="title">{title}</title>
+      <meta key="robots" name="robots" content={NOINDEX_ROBOTS} />
+    </Head>
+  );
+}
