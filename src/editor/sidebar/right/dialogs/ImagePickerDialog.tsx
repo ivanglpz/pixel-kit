@@ -8,7 +8,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAssetUploads } from "@/hooks/useAssetUploads";
+import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
 import { useProjectAssets } from "@/hooks/useProjectAssets";
+import { useRecentUploadHighlight } from "@/hooks/useRecentUploadHighlight";
 import {
   filterAssets,
   mergeAssetPages,
@@ -28,6 +30,7 @@ import {
   AssetsEmpty,
   AssetsLoadError,
   AssetsNoResults,
+  AssetsSearching,
   LoadMoreAssets,
 } from "../../left/assets/AssetListStates";
 import { AssetSearch } from "../../left/assets/AssetSearch";
@@ -48,18 +51,20 @@ export function ImagePickerDialog({
   onClose,
   onPick,
 }: ImagePickerDialogProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const projectId = useRouteProjectId();
+  const canEdit = useCanEditProject(projectId);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const projectId = useRouteProjectId();
-  const canEdit = useCanEditProject(projectId);
   const projectAssets = useProjectAssets(
     isOpen ? projectId : null,
     PICKER_SORT,
   );
+  useLoadRemainingPages(projectAssets, query.trim() !== "");
   const { uploads, enqueue, retry, dismiss } = useAssetUploads(projectId);
+  const recentAssetIds = useRecentUploadHighlight(projectId);
 
   const pages = projectAssets.data?.pages ?? [];
   const loadedAssets = mergeAssetPages(pages);
@@ -71,6 +76,7 @@ export function ImagePickerDialog({
     isError: projectAssets.isError,
     loadedCount: loadedAssets.length,
     visibleCount: visibleAssets.length,
+    hasMorePages: projectAssets.hasNextPage,
   });
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -104,6 +110,7 @@ export function ImagePickerDialog({
       sizeBytes={asset.sizeBytes}
       label={asset.name}
       isPressed={asset._id === selectedId}
+      isHighlighted={recentAssetIds.includes(asset._id)}
       onActivate={() => setSelectedId(asset._id)}
       onDoubleActivate={() => handlePick(asset)}
       onDragStart={null}
@@ -144,6 +151,12 @@ export function ImagePickerDialog({
               <AssetsEmpty
                 canUpload={canEdit}
                 onUpload={handleOpenFilePicker}
+              />
+            )}
+            {status === "searching" && (
+              <AssetsSearching
+                isError={projectAssets.isFetchNextPageError}
+                onRetry={() => void projectAssets.fetchNextPage()}
               />
             )}
             {status === "no-results" && (

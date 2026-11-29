@@ -8,7 +8,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
 import { useAssetUploads } from "@/hooks/useAssetUploads";
+import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
 import { useProjectAssets } from "@/hooks/useProjectAssets";
+import { useRecentUploadHighlight } from "@/hooks/useRecentUploadHighlight";
 import {
   ASSET_SORT_LABELS,
   ASSET_SORT_OPTIONS,
@@ -38,6 +40,7 @@ import {
   AssetsEmpty,
   AssetsLoadError,
   AssetsNoResults,
+  AssetsSearching,
   LoadMoreAssets,
 } from "./AssetListStates";
 import { AssetSearch } from "./AssetSearch";
@@ -85,16 +88,18 @@ function ProjectAssetDeleteDialog({
 }
 
 export function AssetsPanel() {
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const projectId = useRouteProjectId();
+  const canEdit = useCanEditProject(projectId);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [assetToDelete, setAssetToDelete] = useState<AssetSummary | null>(null);
 
-  const projectId = useRouteProjectId();
-  const canEdit = useCanEditProject(projectId);
   const { assetSort, setAssetSort } = useLeftSidebarTab();
   const projectAssets = useProjectAssets(projectId, assetSort);
+  useLoadRemainingPages(projectAssets, query.trim() !== "");
   const { uploads, enqueue, retry, dismiss } = useAssetUploads(projectId);
+  const recentAssetIds = useRecentUploadHighlight(projectId);
   const { insertAtCenter, applyFill } = useInsertImage();
   const selectedKinds = useSelectedKinds();
 
@@ -107,6 +112,7 @@ export function AssetsPanel() {
     isError: projectAssets.isError,
     loadedCount: loadedAssets.length,
     visibleCount: visibleAssets.length,
+    hasMorePages: projectAssets.hasNextPage,
   });
   const canUseAsFill = inspectorSectionsFor(selectedKinds).fill === "image";
 
@@ -141,6 +147,7 @@ export function AssetsPanel() {
         sizeBytes={asset.sizeBytes}
         label={canEdit ? `Insert ${asset.name}` : asset.name}
         isPressed={null}
+        isHighlighted={recentAssetIds.includes(asset._id)}
         onActivate={
           canEdit ? () => insertAtCenter(toAssetImageRef(asset)) : null
         }
@@ -234,6 +241,12 @@ export function AssetsPanel() {
           {status === "error" && <AssetsLoadError onRetry={handleRetryLoad} />}
           {status === "empty" && (
             <AssetsEmpty canUpload={canEdit} onUpload={handleOpenFilePicker} />
+          )}
+          {status === "searching" && (
+            <AssetsSearching
+              isError={projectAssets.isFetchNextPageError}
+              onRetry={handleLoadMore}
+            />
           )}
           {status === "no-results" && (
             <AssetsNoResults query={query} onClear={handleClearQuery} />

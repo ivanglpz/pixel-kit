@@ -2,7 +2,7 @@
 import { IconButton } from "@/components/ui/icon-button";
 import type { AssetUploadsSnapshot } from "@/stores/assetUploads";
 import {
-  countUploadsInProgress,
+  describeUploadQueue,
   UPLOAD_FAILURE_MESSAGES,
   type UploadQueueItem,
 } from "@/utils/assetUploads";
@@ -19,15 +19,6 @@ interface UploadRowProps {
   readonly previewUrl: string | null;
   readonly onRetry: (uploadId: string) => void;
   readonly onDismiss: (uploadId: string) => void;
-}
-
-function queueTitle(items: readonly UploadQueueItem[]): string {
-  const inProgress = countUploadsInProgress({ items });
-  const failed = items.length - inProgress;
-  if (inProgress === 0) {
-    return `${failed} ${failed === 1 ? "upload" : "uploads"} failed`;
-  }
-  return `Uploading ${inProgress} ${inProgress === 1 ? "image" : "images"}`;
 }
 
 function UploadRowStatus({ item, onRetry, onDismiss }: UploadRowProps) {
@@ -128,7 +119,7 @@ export function UploadQueue({ uploads, onRetry, onDismiss }: UploadQueueProps) {
       className="flex shrink-0 flex-col border-y border-edge py-1"
     >
       <h3 className="px-2 py-1 text-2xs font-medium text-subtle tabular-nums">
-        {queueTitle(items)}
+        {describeUploadQueue(uploads.queue)}
       </h3>
       <ul className="flex max-h-40 flex-col overflow-y-auto">
         {items.map((item) => (

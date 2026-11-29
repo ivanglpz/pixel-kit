@@ -29,6 +29,7 @@ export interface UploadHandlers {
 export interface AssetUploadsSnapshot {
   readonly queue: UploadQueueState;
   readonly previews: Readonly<Record<string, string>>;
+  readonly recentAssetIds: readonly string[];
 }
 
 export interface AssetUploadsDeps {
@@ -60,6 +61,7 @@ type PreparedFile =
 const EMPTY_SNAPSHOT: AssetUploadsSnapshot = {
   queue: EMPTY_UPLOAD_QUEUE,
   previews: {},
+  recentAssetIds: [],
 };
 
 function omitKey<Value>(
@@ -123,6 +125,11 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
     if (entry === undefined) return;
     dispatch(entry.projectId, { kind: "succeeded", id });
     forget(entry.projectId, id);
+    const current = getSnapshot(entry.projectId);
+    write(entry.projectId, {
+      ...current,
+      recentAssetIds: [...current.recentAssetIds, asset._id],
+    });
     entry.handlers.onUploaded(asset, entry.file);
   };
 
@@ -188,6 +195,7 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
     };
     const current = getSnapshot(projectId);
     write(projectId, {
+      ...current,
       queue: uploadQueueReducer(current.queue, { kind: "enqueue", uploads }),
       previews: {
         ...current.previews,
@@ -215,6 +223,15 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
     forget(projectId, id);
   };
 
+  const clearRecent = (projectId: string, assetIds: readonly string[]) => {
+    const current = getSnapshot(projectId);
+    const recentAssetIds = current.recentAssetIds.filter(
+      (assetId) => !assetIds.includes(assetId),
+    );
+    if (recentAssetIds.length === current.recentAssetIds.length) return;
+    write(projectId, { ...current, recentAssetIds });
+  };
+
   const subscribe = (listener: Listener) => {
     cell.listeners = [...cell.listeners, listener];
     return () => {
@@ -231,6 +248,7 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
     enqueue,
     retry,
     dismiss,
+    clearRecent,
   };
 }
 

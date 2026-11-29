@@ -30,9 +30,12 @@ export function findImageUsages(
       .filter(isAssetSource)
       .map((src) => ({ src, pageId: page.id })),
   );
-  const usages = new Map<string, ImageUsage>();
-  sources.forEach(({ src, pageId }) => {
-    usages.set(src, addUsage(usages.get(src), pageId));
-  });
-  return usages;
+  const usages = sources.reduce<Readonly<Record<string, ImageUsage>>>(
+    (record, { src, pageId }) => ({
+      ...record,
+      [src]: addUsage(record[src], pageId),
+    }),
+    {},
+  );
+  return new Map(Object.entries(usages));
 }

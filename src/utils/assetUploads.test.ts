@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  describeUploadQueue,
   EMPTY_UPLOAD_QUEUE,
   MAX_PARALLEL_UPLOADS,
   selectUploadsToStart,
@@ -167,6 +168,31 @@ describe("uploadQueueReducer", () => {
     ]);
 
     expect(state.items.map((item) => item.id)).toEqual(["b"]);
+  });
+
+  it("titles the queue with the position in the batch and resets it when the batch ends", () => {
+    const started = reduce([
+      enqueueIds(["a", "b", "c"]),
+      { kind: "upload", id: "a" },
+    ]);
+    expect(describeUploadQueue(started)).toBe("Uploading 1 of 3");
+
+    const second = reduce([{ kind: "succeeded", id: "a" }], started);
+    expect(describeUploadQueue(second)).toBe("Uploading 2 of 3");
+
+    const failedLast = reduce(
+      [
+        { kind: "succeeded", id: "b" },
+        { kind: "upload", id: "c" },
+        { kind: "failed", id: "c", reason: "server" },
+      ],
+      second,
+    );
+    expect(failedLast.completed).toBe(0);
+    expect(describeUploadQueue(failedLast)).toBe("1 upload failed");
+    expect(
+      describeUploadQueue(reduce([{ kind: "retry", id: "c" }], failedLast)),
+    ).toBe("Uploading 1 of 1");
   });
 
   it("keeps the reason when the upload fails", () => {

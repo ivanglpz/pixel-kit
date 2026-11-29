@@ -109,28 +109,29 @@ export function removeAssetsFromPages<Data extends AssetPages>(
   assetIds: readonly string[],
 ): Data {
   if (assetIds.length === 0) return data;
+  const removed = mergeAssetPages(data.pages).filter((item) =>
+    assetIds.includes(item._id),
+  );
+  const removedBytes = removed.reduce((sum, item) => sum + item.sizeBytes, 0);
   return {
     ...data,
-    pages: data.pages.map((page) => {
-      const removed = page.items.filter((item) => assetIds.includes(item._id));
-      return {
-        ...page,
-        items: page.items.filter((item) => !assetIds.includes(item._id)),
-        total: Math.max(0, page.total - removed.length),
-        totalBytes: Math.max(
-          0,
-          page.totalBytes -
-            removed.reduce((sum, item) => sum + item.sizeBytes, 0),
-        ),
-      };
-    }),
+    pages: data.pages.map((page) => ({
+      ...page,
+      items: page.items.filter((item) => !assetIds.includes(item._id)),
+      total: Math.max(0, page.total - removed.length),
+      totalBytes: Math.max(0, page.totalBytes - removedBytes),
+    })),
   };
+}
+
+export function uniqueIds(ids: readonly string[]): readonly string[] {
+  return ids.filter((id, index) => ids.indexOf(id) === index);
 }
 
 export function toAssetIdBatches(
   assetIds: readonly string[],
 ): readonly (readonly string[])[] {
-  const unique = [...new Set(assetIds)];
+  const unique = uniqueIds(assetIds);
   return Array.from(
     { length: Math.ceil(unique.length / ASSET_IDS_MAX) },
     (_, index) =>
@@ -142,6 +143,7 @@ export type AssetListStatus =
   | "loading"
   | "error"
   | "empty"
+  | "searching"
   | "no-results"
   | "data";
 
@@ -150,10 +152,13 @@ export function resolveAssetListStatus(input: {
   readonly isError: boolean;
   readonly loadedCount: number;
   readonly visibleCount: number;
+  readonly hasMorePages: boolean;
 }): AssetListStatus {
   if (input.isPending) return "loading";
   if (input.isError && input.loadedCount === 0) return "error";
   if (input.loadedCount === 0) return "empty";
-  if (input.visibleCount === 0) return "no-results";
+  if (input.visibleCount === 0) {
+    return input.hasMorePages ? "searching" : "no-results";
+  }
   return "data";
 }

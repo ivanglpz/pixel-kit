@@ -71,6 +71,31 @@ export function AssetsNoResults({ query, onClear }: AssetsNoResultsProps) {
   );
 }
 
+interface AssetsSearchingProps {
+  readonly isError: boolean;
+  readonly onRetry: () => void;
+}
+
+export function AssetsSearching({ isError, onRetry }: AssetsSearchingProps) {
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-center gap-2 px-4 py-8 text-center"
+    >
+      <p className="text-xs text-subtle">
+        {isError
+          ? "We couldn't load the rest of the images to search them."
+          : "Searching all images..."}
+      </p>
+      {isError && (
+        <Button type="button" variant="ghost" size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
+    </div>
+  );
+}
+
 interface LoadMoreAssetsProps {
   readonly isFetching: boolean;
   readonly isError: boolean;
