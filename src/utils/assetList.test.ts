@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  assetSelectionReducer,
+  buildAssetListUrl,
+  DEFAULT_ASSET_LIST_FILTERS,
+  EMPTY_ASSET_SELECTION,
   filterAssets,
+  formatAssetTotals,
+  keepVisibleSelection,
   mergeAssetPages,
+  parseAssetListUrl,
+  resolveAssetTotals,
+  resolveOrganizationAssetLookup,
+  resolveOrganizationGate,
+  resolveOrganizationAssetsStatus,
   prependAssetToPages,
   removeAssetsFromPages,
   resolveAssetListStatus,
@@ -112,6 +123,14 @@ describe("mergeAssetPages", () => {
     ]);
     expect(ids(merged)).toEqual(["new", "a", "b"]);
   });
+
+  it("leaves out the deleted ids once they are removed from the pages", () => {
+    const data = {
+      pages: [page([asset("new"), asset("a")]), page([asset("a"), asset("b")])],
+    };
+    const merged = mergeAssetPages(removeAssetsFromPages(data, ["a"]).pages);
+    expect(ids(merged)).toEqual(["new", "b"]);
+  });
 });
 
 describe("prependAssetToPages", () => {
@@ -199,5 +218,283 @@ describe("resolveAssetListStatus", () => {
 
   it("keeps showing loaded assets when a later page fails", () => {
     expect(resolveAssetListStatus({ ...base, isError: true })).toBe("data");
+  });
+});
+
+const PROJECT_ID = "64b7f0c2a1b2c3d4e5f60718";
+const USER_ID = "64b7f0c2a1b2c3d4e5f60719";
+
+describe("parseAssetListUrl and buildAssetListUrl", () => {
+  it("round-trips every filter through the URL query", () => {
+    const filters = {
+      q: "hero",
+      projectId: PROJECT_ID,
+      type: "png" as const,
+      uploadedBy: USER_ID,
+      usage: "unused" as const,
+      sort: "largest" as const,
+      view: "list" as const,
+    };
+    const query = buildAssetListUrl(filters);
+
+    expect(query).toEqual({
+      q: "hero",
+      project: PROJECT_ID,
+      type: "png",
+      by: USER_ID,
+      usage: "unused",
+      sort: "largest",
+      view: "list",
+    });
+    expect(parseAssetListUrl(query)).toEqual(filters);
+  });
+
+  it("does not write default values", () => {
+    expect(buildAssetListUrl(DEFAULT_ASSET_LIST_FILTERS)).toEqual({});
+    expect(
+      buildAssetListUrl({ ...DEFAULT_ASSET_LIST_FILTERS, q: "  " }),
+    ).toEqual({});
+  });
+
+  it("falls back to the default for invalid values", () => {
+    expect(
+      parseAssetListUrl({
+        sort: "foo",
+        usage: "maybe",
+        project: "not-an-id",
+        by: "42",
+        type: "svg",
+        view: "table",
+      }),
+    ).toEqual(DEFAULT_ASSET_LIST_FILTERS);
+  });
+
+  it("falls back to the default for repeated params", () => {
+    expect(
+      parseAssetListUrl({
+        q: ["a", "b"],
+        project: [PROJECT_ID, PROJECT_ID],
+        sort: ["name", "oldest"],
+      }),
+    ).toEqual(DEFAULT_ASSET_LIST_FILTERS);
+  });
+
+  it("reads an empty query as the defaults", () => {
+    expect(parseAssetListUrl({})).toEqual(DEFAULT_ASSET_LIST_FILTERS);
+  });
+});
+
+describe("assetSelectionReducer", () => {
+  const ordered = ["a", "b", "c", "d", "e"];
+
+  it("toggles one id and moves the anchor to it", () => {
+    const selected = assetSelectionReducer(EMPTY_ASSET_SELECTION, {
+      kind: "toggle",
+      id: "b",
+    });
+    expect(selected).toEqual({ ids: ["b"], anchorId: "b" });
+    expect(
+      assetSelectionReducer(selected, { kind: "toggle", id: "b" }).ids,
+    ).toEqual([]);
+  });
+
+  it("selects the range between the anchor and the clicked id in both directions", () => {
+    const anchored = assetSelectionReducer(EMPTY_ASSET_SELECTION, {
+      kind: "toggle",
+      id: "b",
+    });
+    expect(
+      assetSelectionReducer(anchored, {
+        kind: "select-range",
+        id: "d",
+        orderedIds: ordered,
+      }).ids,
+    ).toEqual(["b", "c", "d"]);
+
+    const fromEnd = assetSelectionReducer(EMPTY_ASSET_SELECTION, {
+      kind: "toggle",
+      id: "e",
+    });
+    expect(
+      assetSelectionReducer(fromEnd, {
+        kind: "select-range",
+        id: "c",
+        orderedIds: ordered,
+      }).ids,
+    ).toEqual(["e", "c", "d"]);
+  });
+
+  it("behaves like a toggle when there is no anchor in the list", () => {
+    expect(
+      assetSelectionReducer(EMPTY_ASSET_SELECTION, {
+        kind: "select-range",
+        id: "c",
+        orderedIds: ordered,
+      }),
+    ).toEqual({ ids: ["c"], anchorId: "c" });
+  });
+
+  it("selects all, replaces and clears", () => {
+    const all = assetSelectionReducer(EMPTY_ASSET_SELECTION, {
+      kind: "select-all",
+      ids: ordered,
+    });
+    expect(all.ids).toEqual(ordered);
+    expect(
+      assetSelectionReducer(all, { kind: "replace", ids: ["c", "c", "a"] }),
+    ).toEqual({ ids: ["c", "a"], anchorId: null });
+    expect(assetSelectionReducer(all, { kind: "clear" })).toEqual(
+      EMPTY_ASSET_SELECTION,
+    );
+  });
+
+  it("does not mutate the previous state", () => {
+    const state = { ids: ["a"], anchorId: "a" };
+    assetSelectionReducer(state, { kind: "toggle", id: "b" });
+    expect(state).toEqual({ ids: ["a"], anchorId: "a" });
+  });
+});
+
+describe("keepVisibleSelection", () => {
+  it("keeps only the selected ids that are still listed", () => {
+    expect(keepVisibleSelection(["a", "x", "c"], ["a", "b", "c"])).toEqual([
+      "a",
+      "c",
+    ]);
+  });
+});
+
+describe("resolveOrganizationGate", () => {
+  const base = { isReady: true, isPending: false, isError: false };
+
+  it("waits for the route and the organizations before deciding", () => {
+    expect(
+      resolveOrganizationGate({ ...base, isReady: false, isFound: false }),
+    ).toBe("loading");
+    expect(
+      resolveOrganizationGate({ ...base, isPending: true, isFound: false }),
+    ).toBe("loading");
+  });
+
+  it("[B1] reports an unknown or foreign organization as not found", () => {
+    expect(resolveOrganizationGate({ ...base, isFound: false })).toBe(
+      "not-found",
+    );
+    expect(
+      resolveOrganizationGate({ ...base, isError: true, isFound: false }),
+    ).toBe("error");
+    expect(resolveOrganizationGate({ ...base, isFound: true })).toBe("ready");
+  });
+});
+
+describe("resolveOrganizationAssetsStatus", () => {
+  const base = {
+    isPending: false,
+    isError: false,
+    loadedCount: 0,
+    visibleCount: 0,
+    hasMorePages: false,
+    hasFilters: false,
+  };
+
+  it("tells an empty organization from filters without results", () => {
+    expect(resolveOrganizationAssetsStatus(base)).toBe("empty");
+    expect(resolveOrganizationAssetsStatus({ ...base, hasFilters: true })).toBe(
+      "no-results",
+    );
+  });
+});
+
+describe("resolveAssetTotals", () => {
+  const listed = {
+    ...page([asset("a"), asset("b")]),
+    total: 10,
+    totalBytes: 9000,
+  };
+
+  it("uses the server totals without a search", () => {
+    expect(
+      resolveAssetTotals({ pages: [listed], visibleAssets: [], query: " " }),
+    ).toEqual({ count: 10, bytes: 9000 });
+  });
+
+  it("counts the visible assets while searching", () => {
+    expect(
+      resolveAssetTotals({
+        pages: [listed],
+        visibleAssets: [asset("a", { sizeBytes: 300 })],
+        query: "a",
+      }),
+    ).toEqual({ count: 1, bytes: 300 });
+  });
+
+  it("returns null before the first page", () => {
+    expect(
+      resolveAssetTotals({ pages: [], visibleAssets: [], query: "" }),
+    ).toBeNull();
+  });
+
+  it("formats the summary line", () => {
+    expect(formatAssetTotals({ count: 1, bytes: 245760 })).toBe(
+      "1 asset · 240 KB",
+    );
+    expect(formatAssetTotals({ count: 248, bytes: 1258291 })).toBe(
+      "248 assets · 1.2 MB",
+    );
+  });
+});
+
+describe("resolveOrganizationAssetLookup", () => {
+  const found = { kind: "found" as const, asset: asset("a") };
+
+  it("finds an asset whose project belongs to the organization", () => {
+    expect(
+      resolveOrganizationAssetLookup({
+        fetched: found,
+        isError: false,
+        projectIds: ["p1"],
+      }),
+    ).toEqual(found);
+  });
+
+  it("hides an asset from a project of another organization as not found", () => {
+    expect(
+      resolveOrganizationAssetLookup({
+        fetched: found,
+        isError: false,
+        projectIds: ["p2"],
+      }),
+    ).toEqual({ kind: "not-found" });
+  });
+
+  it("waits for both requests and reports errors", () => {
+    expect(
+      resolveOrganizationAssetLookup({
+        fetched: null,
+        isError: false,
+        projectIds: ["p1"],
+      }),
+    ).toEqual({ kind: "loading" });
+    expect(
+      resolveOrganizationAssetLookup({
+        fetched: found,
+        isError: false,
+        projectIds: null,
+      }),
+    ).toEqual({ kind: "loading" });
+    expect(
+      resolveOrganizationAssetLookup({
+        fetched: null,
+        isError: true,
+        projectIds: null,
+      }),
+    ).toEqual({ kind: "error" });
+    expect(
+      resolveOrganizationAssetLookup({
+        fetched: { kind: "not-found" },
+        isError: false,
+        projectIds: null,
+      }),
+    ).toEqual({ kind: "not-found" });
   });
 });
