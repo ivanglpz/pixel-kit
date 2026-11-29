@@ -1,5 +1,4 @@
 import mongoose, { Types, type AnyBulkWriteOperation } from "mongoose";
-import { resolveStoredData } from "../src/db/projectDocument";
 import { Asset, type AssetDocument } from "../src/db/schemas/assets";
 import { Node } from "../src/db/schemas/nodes";
 import { Project } from "../src/db/schemas/projects";
@@ -14,8 +13,17 @@ import {
 interface StoredProject {
   readonly _id: Types.ObjectId;
   readonly organization: Types.ObjectId;
+}
+
+interface LegacyProject {
+  readonly _id: Types.ObjectId;
   readonly storage?: string;
   readonly data?: string;
+}
+
+function resolveStoredData(source: LegacyProject): string {
+  // eslint-disable-next-line no-restricted-syntax -- documents with no `data` stored an empty project, so the empty string is what the parser expects
+  return source.data ?? "";
 }
 
 interface StoredImageNode {
@@ -219,9 +227,13 @@ async function readImageSources(): Promise<{
     Node.find({ kind: IMAGE_LAYER_KIND })
       .select({ projectId: 1, "props.image.src": 1 })
       .lean<StoredImageNode[]>(),
-    Project.find({ storage: { $ne: "nodes" } })
-      .select("storage data")
-      .lean<StoredProject[]>(),
+    mongoose.connection
+      .collection<LegacyProject>("projects")
+      .find(
+        { storage: { $ne: "nodes" } },
+        { projection: { storage: 1, data: 1 } },
+      )
+      .toArray(),
   ]);
   const legacySources = legacyProjects.map((project) => {
     const loaded = loadProjectJson(resolveStoredData(project));

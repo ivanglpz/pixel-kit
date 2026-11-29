@@ -1,4 +1,4 @@
-import type { IProject } from "@/db/schemas/types";
+import type { IProject, IProjectWithData } from "@/db/schemas/types";
 import { isRecord, type ProjectChanges } from "@/editor/document";
 import { isAxiosError } from "axios";
 import { api } from "./axios";
@@ -14,7 +14,7 @@ export interface SavedChanges {
 
 export interface ProjectDocumentPayload {
   readonly rev: number;
-  readonly summary: Omit<IProject, "data">;
+  readonly summary: IProject;
   readonly document: unknown;
   readonly droppedCount: number;
 }
@@ -80,7 +80,7 @@ export const deleteProject = async (id: string) => {
 };
 export const fetchProjectPublicById = async (
   id: string | undefined | null,
-): Promise<IProject> => {
+): Promise<IProjectWithData> => {
   return api.get(`/projects/byPublicId?id=${id}`).then((e) => e.data?.data);
 };
 

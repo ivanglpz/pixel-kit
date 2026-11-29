@@ -8,7 +8,6 @@ import {
 } from "@/editor/core/serializer";
 import type { NodeKind } from "@/editor/core/types";
 import {
-  jsonToRowsRead,
   rowsToDocumentState,
   rowsToWireProject,
   wirePageToPageData,
@@ -144,35 +143,5 @@ describe("wirePageToPageData", () => {
 
     expect(wirePageToPageData(page)).toEqual(rowsToPages(ROWS)[1]);
     expect(wirePageToPageData({ nodes: [] })).toBeNull();
-  });
-});
-
-describe("jsonToRowsRead", () => {
-  it("opens a legacy project like the client parse, dropped count included", () => {
-    const json = serializeProjectJson(rowsToDocumentState(ROWS, "p2")).replace(
-      '"SHAPES":{"LIST":[',
-      '"SHAPES":{"LIST":[{"state":{"tool":"FRAME"}},',
-    );
-    const legacy = loadProjectJson(json);
-    const read = jsonToRowsRead(json);
-
-    expect(legacy.kind).toBe("ok");
-    expect(read.kind).toBe("ok");
-    if (legacy.kind !== "ok" || read.kind !== "ok") return;
-    expect(legacy.dropped).toHaveLength(1);
-    expect(read.droppedCount).toBe(1);
-    const loaded = wireToDocument(
-      throughJson(rowsToWireProject(read.rows, read.currentPageId)),
-    );
-    expect(loaded.kind).toBe("ok");
-    if (loaded.kind !== "ok") return;
-    expect(read.droppedCount + loaded.dropped.length).toBe(
-      legacy.dropped.length,
-    );
-    expect(loaded.doc).toEqual(legacy.doc);
-  });
-
-  it("reports unreadable JSON", () => {
-    expect(jsonToRowsRead("{").kind).toBe("unreadable");
   });
 });

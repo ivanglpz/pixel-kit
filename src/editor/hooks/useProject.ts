@@ -1,12 +1,12 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
-import type { IProject } from "@/db/schemas/types";
+import type { IProject, IProjectWithData } from "@/db/schemas/types";
 import { fetchProjectDocument } from "@/services/projects";
 import type { DocumentState } from "../core/document";
 import type { LoadResult } from "../core/serializer";
 import { loadProjectJson, wireToDocument } from "../bridge/pure-core";
 import { NEVER_STALE_TIME } from "../constants/cache";
 
-export type ProjectSummary = Omit<IProject, "data">;
+export type ProjectSummary = IProject;
 
 export interface ProjectDetail {
   readonly summary: ProjectSummary;
@@ -32,7 +32,7 @@ function toLoadedDetail(
   };
 }
 
-export function toProjectDetail(project: IProject): ProjectDetail {
+export function toProjectDetail(project: IProjectWithData): ProjectDetail {
   const { data, ...summary } = project;
   return toLoadedDetail(summary, loadProjectJson(data), 0);
 }
