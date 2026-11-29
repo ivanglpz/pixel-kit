@@ -1,3 +1,4 @@
+import { track } from "@/services/analytics";
 import { createUser, loginUser } from "@/services/users";
 import { buildHomeHref } from "@/utils/organizationRoutes";
 import { useMutation } from "@tanstack/react-query";
@@ -16,10 +17,22 @@ function useEnterApp() {
 
 export function useLogin() {
   const enterApp = useEnterApp();
-  return useMutation({ mutationFn: loginUser, onSuccess: enterApp });
+  return useMutation({
+    mutationFn: loginUser,
+    onSuccess: (response) => {
+      track("logged_in");
+      enterApp(response);
+    },
+  });
 }
 
 export function useSignup() {
   const enterApp = useEnterApp();
-  return useMutation({ mutationFn: createUser, onSuccess: enterApp });
+  return useMutation({
+    mutationFn: createUser,
+    onSuccess: (response) => {
+      track("signed_up");
+      enterApp(response);
+    },
+  });
 }

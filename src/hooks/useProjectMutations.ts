@@ -3,6 +3,7 @@ import {
   PROJECT_QUERY_KEY,
   PROJECTS_ORGS_QUERY_KEY,
 } from "@/editor/projects";
+import { track } from "@/services/analytics";
 import { ASSET_FACETS_QUERY_KEY, ASSETS_QUERY_KEY } from "@/services/assets";
 import {
   createProject,
@@ -25,6 +26,7 @@ export function useCreateProject() {
   return useMutation({
     mutationFn: createProject,
     onSuccess: (project) => {
+      track("project_created");
       void queryClient.invalidateQueries({
         queryKey: [PROJECTS_ORGS_QUERY_KEY],
       });
@@ -44,6 +46,7 @@ export function useDuplicateProject() {
   return useMutation({
     mutationFn: duplicateProject,
     onSuccess: (copy) => {
+      track("project_duplicated");
       void queryClient.invalidateQueries({
         queryKey: [PROJECTS_ORGS_QUERY_KEY],
       });

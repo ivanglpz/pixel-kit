@@ -10,6 +10,7 @@ import { ThemeProvider } from "next-themes";
 import type { AppProps } from "next/app";
 import Head from "next/head";
 import { useRouter } from "next/router";
+import { useInitAnalytics } from "@/hooks/useInitAnalytics";
 import { Toaster } from "sonner";
 import { SITE_NAME } from "@/utils/seo";
 
@@ -34,6 +35,8 @@ const App = ({ Component, pageProps }: AppPropsWithLayout) => {
   const locale = toLocale(router.locale);
   const LayoutProvider =
     Layout[Component.layout ?? "Default"] || Layout.Default;
+
+  useInitAnalytics();
 
   return (
     <NextIntlClientProvider
