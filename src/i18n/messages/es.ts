@@ -699,6 +699,12 @@ export const es: Messages = {
       failed: "No pudimos guardar los ajustes. Inténtalo otra vez.",
     },
   },
+  ogCard: {
+    projectBadge: "Diseño compartido",
+    organizationBadge: "Galería pública",
+    madeWith: "Diseño hecho con Pixel Kit",
+    galleryMadeWith: "Diseños hechos con Pixel Kit",
+  },
   publicGallery: {
     homeLink: "Inicio de Pixel Kit",
     eyebrow: "Diseños públicos",

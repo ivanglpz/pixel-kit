@@ -124,7 +124,7 @@ export function organizationGalleryPath(slug: string): string {
   return `/o/${encodeURIComponent(slug)}`;
 }
 
-const CARD_DESIGN = "canvas-1";
+const CARD_DESIGN = "black-1";
 
 const ORGANIZATION_CARD_PROJECTS = 4;
 
@@ -152,8 +152,9 @@ export function projectCardVersion(share: ProjectCardShare): string {
 
 export function projectCardPath(
   share: ProjectCardShare & Pick<PublicProjectShare, "id">,
+  locale: Locale,
 ): string {
-  return `/api/og/project/${encodeURIComponent(share.id)}?v=${projectCardVersion(share)}`;
+  return `/api/og/project/${encodeURIComponent(share.id)}?v=${projectCardVersion(share)}&locale=${locale}`;
 }
 
 export function organizationCardProjects(
@@ -230,7 +231,7 @@ export function projectJsonLd(input: {
       localizedPath(projectSharePath(share.id), input.locale),
       siteUrl,
     ),
-    image: absoluteUrl(projectCardPath(share), siteUrl),
+    image: absoluteUrl(projectCardPath(share, input.locale), siteUrl),
     inLanguage: input.locale,
     ...(share.updatedAt === null ? {} : { dateModified: share.updatedAt }),
     ...(share.authorName === null

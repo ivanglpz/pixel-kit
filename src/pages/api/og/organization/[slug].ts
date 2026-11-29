@@ -5,10 +5,12 @@ import { MESSAGES } from "@/i18n/messages";
 import { readOrganizationSlugParam } from "@/utils/organizationSlug";
 import { reportError } from "@/utils/report-error";
 import { sanitizeInput } from "@/utils/sanitize";
+import { siteHost } from "@/utils/ogCard";
 import {
   organizationCardPath,
   organizationCardProjects,
   organizationCardVersion,
+  SITE_URL,
 } from "@/utils/seo";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createTranslator } from "next-intl";
@@ -57,6 +59,11 @@ export default async function handler(
       messages: MESSAGES[locale],
       namespace: "publicGallery",
     });
+    const tCard = createTranslator({
+      locale,
+      messages: MESSAGES[locale],
+      namespace: "ogCard",
+    });
     const png = await renderOrganizationCard({
       name: gallery.name,
       description: gallery.description,
@@ -65,6 +72,9 @@ export default async function handler(
         name: project.name.trim() === "" ? t("untitled") : project.name,
         previewUrl: project.previewUrl,
       })),
+      badge: tCard("organizationBadge"),
+      madeWith: tCard("galleryMadeWith"),
+      site: siteHost(SITE_URL),
     });
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Content-Length", png.length);
