@@ -1,5 +1,5 @@
 import { Organization } from "@/db/schemas/organizations";
-import type { OrganizationSummary } from "@/services/organizations";
+import type { OrganizationSummary } from "@/utils/organizations";
 import { Types } from "mongoose";
 
 export async function createOrganization(

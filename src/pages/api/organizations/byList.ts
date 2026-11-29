@@ -1,15 +1,12 @@
 import { withAuth } from "@/db/middleware/auth";
 import type { IOrganizationMember } from "@/db/schemas/organizations";
 import { Organization } from "@/db/schemas/organizations";
-import type { IOrganization } from "@/db/schemas/types";
+import { normalizeRole } from "@/utils/organizationPermissions";
+import type { OrganizationSummary } from "@/utils/organizations";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-type OrganizationSummary = Pick<IOrganization, "_id" | "name"> & {
-  role: string;
-};
-
 type ResponseData =
-  | { message: string; data: OrganizationSummary[] }
+  | { message: string; data: readonly OrganizationSummary[] }
   | { error: string };
 
 async function handler(
@@ -34,7 +31,7 @@ async function handler(
             {
               _id: String(organization._id),
               name: organization.name,
-              role: member.role,
+              role: normalizeRole(member.role),
             },
           ]
         : [];

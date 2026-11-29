@@ -1,6 +1,5 @@
 import { withAuth } from "@/db/middleware/auth";
-import type { IOrganizationMember } from "@/db/schemas/organizations";
-import { Organization } from "@/db/schemas/organizations";
+import { findMembership } from "@/db/organizationMembers";
 import { withResolvedData } from "@/db/projectDocument";
 import { Project } from "@/db/schemas/projects";
 import type { IProject } from "@/db/schemas/types";
@@ -32,16 +31,11 @@ async function handler(
       return res.status(404).json({ error: "Project not found" });
     }
 
-    const org = await Organization.findById(project.organization);
-    if (!org) {
-      return res.status(404).json({ error: "Organization not found" });
-    }
-
-    const isMember = org.members.some(
-      (m: IOrganizationMember) => m.user.toString() === req.userId,
+    const membership = await findMembership(
+      req.userId,
+      String(project.organization),
     );
-
-    if (!isMember) {
+    if (membership === null) {
       return res.status(403).json({
         error: "Not authorized to view this project",
       });

@@ -2,7 +2,7 @@ import type { IProject } from "@/db/schemas/types";
 import { InlineRenameInput } from "@/editor/ui";
 import { useUpdateProject } from "@/editor/projects";
 import { useTabs } from "@/hooks/useTabs";
-import type { OrganizationRole } from "@/services/organizations";
+import type { OrganizationRole } from "@/utils/organizationPermissions";
 import { formatEditedAt } from "@/utils/edited";
 import { buildProjectHref } from "@/utils/projectList";
 import Link from "next/link";

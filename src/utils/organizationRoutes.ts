@@ -1,4 +1,4 @@
-import type { OrganizationSummary } from "@/services/organizations";
+import type { OrganizationSummary } from "./organizations";
 import type { Route } from "next";
 
 const ORGANIZATION_ID_PATTERN = /^[0-9a-f]{24}$/i;
@@ -33,4 +33,8 @@ export function buildOrganizationHref(organizationId: string): Route {
 
 export function buildNewProjectHref(organizationId: string): Route {
   return `/app/${organizationId}/projects/new` as Route;
+}
+
+export function buildMembersHref(organizationId: string): Route {
+  return `/app/${organizationId}/settings/members` as Route;
 }

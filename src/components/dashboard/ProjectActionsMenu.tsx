@@ -18,7 +18,7 @@ import { useDuplicateProject } from "@/hooks/useProjectMutations";
 import { useTabs } from "@/hooks/useTabs";
 import { useUpdateProject } from "@/editor/projects";
 import { cn } from "@/lib/utils";
-import type { OrganizationRole } from "@/services/organizations";
+import type { OrganizationRole } from "@/utils/organizationPermissions";
 import {
   buildProjectActions,
   buildProjectHref,
