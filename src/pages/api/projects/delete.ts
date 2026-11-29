@@ -1,11 +1,9 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
-import { deleteProjectDocuments } from "@/db/projectDocument";
-import { deleteProjectAssets } from "@/db/assets";
+import { deleteProjectWithDocuments } from "@/db/projectDeletion";
 import { Project } from "@/db/schemas/projects";
 import { canManageProjects } from "@/utils/organizationPermissions";
 import { sanitizeInput } from "@/utils/sanitize";
-import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
@@ -41,18 +39,11 @@ async function handler(
         .json({ error: "Not authorized to delete this project" });
     }
 
-    await deleteProjectAssets(id);
-
-    const deletedProject = await mongoose.connection.transaction(
-      async (session) => {
-        await deleteProjectDocuments([project._id], session);
-        return Project.findByIdAndDelete(id, { session });
-      },
-    );
+    await deleteProjectWithDocuments(project._id.toString());
 
     return res.status(200).json({
       message: "Project deleted successfully",
-      data: deletedProject,
+      data: { id: project._id.toString() },
     });
   } catch (error) {
     console.error("Error while deleting project:", error);
