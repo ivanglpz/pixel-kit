@@ -1,7 +1,15 @@
+import {
+  MAX_SCREENSHOT_SCALE,
+  MAX_SCREENSHOT_SIDE,
+  MIN_SCREENSHOT_SCALE,
+} from "@/editor/server-raster";
+import { SCREENSHOT_CALL_COST } from "@/utils/rateLimit";
+
 export const SERVER_INSTRUCTIONS = [
   "pixel-kit is a design canvas. Projects belong to organizations and hold pages; each page is a tree of layers (FRAME, TEXT, IMAGE, ICON, DRAW).",
   "Read flow: list_organizations → list_projects → get_project → get_page_tree → get_nodes.",
   "Write flow: create_project or create_page when needed, then apply_operations with the rev you read as expectedRev. Every write returns the new rev; use it on the next call.",
+  "Check flow: screenshot returns a PNG of a page or a layer, drawn like the editor's export. Look at it after each section you build.",
   "Read pixelkit://docs/design-guide before designing and pixelkit://docs/node-schema for every prop, its range and its default.",
 ].join("\n");
 
@@ -27,6 +35,11 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 6. create_page, update_page and delete_page manage pages; create_project and rename_project manage projects. Projects can't be deleted from here.
 - The user sees your changes in the open editor within seconds.
 
+## Checking
+- screenshot returns a PNG of the page (nodeId null) or of one layer, with the same fonts, images and icons as the editor's export.
+- scale goes from ${MIN_SCREENSHOT_SCALE} to ${MAX_SCREENSHOT_SCALE} and the longest side is capped at maxSide (${MAX_SCREENSHOT_SIDE} at most). Use a small maxSide for a quick look and nodeId for details.
+- Images that can't be loaded are drawn as gray placeholders and listed in warnings.
+
 ## Auto layout
 - A FRAME with isLayout true places its children itself: flexDirection (row or column), gap, padding (or paddingTop/Right/Bottom/Left with isAllPadding true), justifyContent and alignItems. Children x and y are ignored.
 - fillContainerWidth and fillContainerHeight stretch a child to its auto layout parent.
@@ -40,6 +53,6 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 ## Limits
 - get_page_tree returns at most 1500 layers per call; get_nodes at most 100 ids and lists the ones that didn't fit in skippedIds.
 - apply_operations takes at most 200 operations and creates at most 5000 layers per call.
-- 120 calls per minute per token. On rate_limited, wait the seconds it says.
+- 120 calls per minute per token; a screenshot counts as ${SCREENSHOT_CALL_COST}. On rate_limited, wait the seconds it says.
 - Errors read "<code>: <what happened>. <what to do>". Follow the second part.
 `;

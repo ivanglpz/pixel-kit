@@ -1,7 +1,6 @@
 import type { IconRenderNode, ImageRenderNode } from "../../core/scene";
-import type { ImageEntry } from "../image-cache";
 import { calculateCoverCrop } from "./cover";
-import type { DrawEnv } from "./env";
+import type { DrawableImage, DrawEnv, DrawImageEntry } from "./env";
 import { traceRoundedRect } from "./path.hot";
 import {
   applyShadow,
@@ -30,7 +29,7 @@ function drawPlaceholder(env: DrawEnv, node: ImageRenderNode | IconRenderNode) {
 function drawBitmap(
   env: DrawEnv,
   node: ImageRenderNode | IconRenderNode,
-  bitmap: ImageBitmap,
+  bitmap: DrawableImage,
 ) {
   const { ctx } = env;
   const crop = calculateCoverCrop(
@@ -57,13 +56,13 @@ function drawBitmap(
 interface EntryDrawing {
   readonly node: ImageRenderNode | IconRenderNode;
   readonly key: string;
-  readonly entry: ImageEntry | null;
+  readonly entry: DrawImageEntry | null;
 }
 
 function coverTargetWidth(
   env: DrawEnv,
   node: ImageRenderNode | IconRenderNode,
-  source: ImageBitmap,
+  source: DrawableImage,
 ): number {
   const crop = calculateCoverCrop(
     source.width,
@@ -91,7 +90,7 @@ function drawCovered(
   env: DrawEnv,
   node: ImageRenderNode | IconRenderNode,
   key: string,
-  entry: ImageEntry | null,
+  entry: DrawImageEntry | null,
 ) {
   const { ctx } = env;
   const hasRadius = node.radii.some((radius) => radius > 0);
