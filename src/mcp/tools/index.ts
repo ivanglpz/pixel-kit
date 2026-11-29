@@ -7,6 +7,12 @@ import { listOrganizationsTool } from "./organizations";
 import { createPageTool, deletePageTool, updatePageTool } from "./pages";
 import { screenshotTool } from "./screenshot";
 import {
+  createVariableTool,
+  deleteVariableTool,
+  listVariablesTool,
+  updateVariableTool,
+} from "./variables";
+import {
   createProjectTool,
   getProjectTool,
   listProjectsTool,
@@ -22,12 +28,16 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   listAssetsTool,
   searchIconsTool,
   searchFontsTool,
+  listVariablesTool,
   createProjectTool,
   renameProjectTool,
   createPageTool,
   updatePageTool,
   deletePageTool,
   applyOperationsTool,
+  createVariableTool,
+  updateVariableTool,
+  deleteVariableTool,
   screenshotTool,
 ];
 

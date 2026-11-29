@@ -1,7 +1,9 @@
 import { getNode, type PageState, type StoredNode } from "../document";
 import { DEFAULT_NODE_PROPS } from "../factory";
 import type { NodeKind } from "../types";
+import type { VariableIndex } from "../variables/types";
 import { AGENT_PROP_KEYS, type AgentPropKey } from "./prop-rules";
+import { boundVariableName } from "./variable-refs";
 
 const COORDINATE_DECIMALS = 100;
 export const MAX_TREE_TEXT_LENGTH = 200;
@@ -25,6 +27,7 @@ export interface CompactPropRow {
   readonly id: string;
   readonly prop: AgentPropKey;
   readonly value: string | number | boolean;
+  readonly var: string | null;
 }
 
 export type TreeCut = "maxNodes" | "maxChars";
@@ -96,36 +99,42 @@ function shortenText(text: string): string {
     : text;
 }
 
-function toPropRows(node: StoredNode): readonly CompactPropRow[] {
+function toPropRows(
+  node: StoredNode,
+  variables: VariableIndex,
+): readonly CompactPropRow[] {
   return AGENT_PROP_KEYS.flatMap((prop) => {
     if (isNodeRowKey(prop)) return [];
     const value = node.props[prop];
-    if (value === DEFAULT_NODE_PROPS[prop]) return [];
+    const variable = boundVariableName(node.props, prop, variables);
+    if (value === DEFAULT_NODE_PROPS[prop] && variable === null) return [];
     return [
       {
         id: node.id,
         prop,
         value: typeof value === "string" ? shortenText(value) : value,
+        var: variable,
       },
     ];
   });
 }
 
-function estimateChars(node: StoredNode): number {
+function estimateChars(node: StoredNode, variables: VariableIndex): number {
   return (
     JSON.stringify(toNodeRow(node, new Set())).length +
-    JSON.stringify(toPropRows(node)).length
+    JSON.stringify(toPropRows(node, variables)).length
   );
 }
 
 function countWithinBudget(
   nodes: readonly StoredNode[],
   maxChars: number,
+  variables: VariableIndex,
 ): number {
   const fill = nodes.reduce<BudgetFill>(
     (current, node) => {
       if (current.isFull) return current;
-      const totalChars = current.totalChars + estimateChars(node);
+      const totalChars = current.totalChars + estimateChars(node, variables);
       return totalChars > maxChars
         ? { ...current, isFull: true }
         : { totalChars, count: current.count + 1, isFull: false };
@@ -149,6 +158,7 @@ export function toCompactTree(
   page: PageState,
   rootId: string | null,
   limits: CompactTreeLimits,
+  variables: VariableIndex,
 ): CompactTree | null {
   if (rootId !== null && getNode(page, rootId) === null) return null;
   const startIds = rootId === null ? page.rootIds : [rootId];
@@ -156,12 +166,12 @@ export function toCompactTree(
   const candidates = visited.slice(0, limits.maxNodes);
   const kept = candidates.slice(
     0,
-    countWithinBudget(candidates, limits.maxChars),
+    countWithinBudget(candidates, limits.maxChars, variables),
   );
   const included = new Set(kept.map((node) => node.id));
   return {
     nodes: kept.map((node) => toNodeRow(node, included)),
-    props: kept.flatMap(toPropRows),
+    props: kept.flatMap((node) => toPropRows(node, variables)),
     cutBy: resolveCut(visited.length, kept.length, limits.maxNodes),
   };
 }

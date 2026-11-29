@@ -11,6 +11,7 @@ export const SERVER_INSTRUCTIONS = [
   "Write flow: create_project or create_page when needed, then apply_operations with the rev you read as expectedRev. Every write returns the new rev; use it on the next call.",
   "Check flow: screenshot returns a PNG of a page or a layer, drawn like the editor's export. Look at it after each section you build.",
   "Read pixelkit://docs/design-guide before designing and pixelkit://docs/node-schema for every prop, its range and its default.",
+  'Design tokens: list_variables shows the organization\'s variables; bind them in apply_operations with { "var": "<id or name>" } and manage them with create_variable, update_variable and delete_variable.',
 ].join("\n");
 
 export const DESIGN_GUIDE = `# Designing in pixel-kit
@@ -40,6 +41,14 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 - screenshot returns a PNG of the page (nodeId null) or of one layer, with the same fonts, images and icons as the editor's export.
 - scale goes from ${MIN_SCREENSHOT_SCALE} to ${MAX_SCREENSHOT_SCALE} and the longest side is capped at maxSide (${MAX_SCREENSHOT_SIDE} at most). Use a small maxSide for a quick look and nodeId for details.
 - Images that can't be loaded are drawn as gray placeholders and listed in warnings, like fonts outside the catalog.
+
+## Variables
+- Variables are the organization's design tokens: colors, numbers (radius, gap, padding) and text styles, each with a value per mode (Light, Dark). Every project of the organization shares them.
+- Call list_variables before designing. When it has a variable for a brand color, a radius, a spacing step or a text style, bind it with { "var": "<id or folder/name>" } instead of repeating the literal, so a later change of the variable restyles every layer.
+- Bindable props: fillColor and strokeColor (color), borderRadius and the corner radii, gap, padding and the side paddings (number), and textStyle on TEXT (textStyle). pixelkit://docs/node-schema marks them with bindable.
+- Create a variable with create_variable when a value repeats across screens and there is none yet; use folder names such as brand/primary or space/md.
+- Each page shows one mode: update_page with variableMode "Dark" switches that page's bound layers; "default" goes back. Put Light and Dark versions on separate pages to compare them.
+- get_nodes returns bindings with status; missing means the variable was deleted and the layer kept its last value.
 
 ## Auto layout
 - A FRAME with isLayout true places its children itself: flexDirection (row or column), gap, padding (or paddingTop/Right/Bottom/Left with isAllPadding true), justifyContent and alignItems. Children x and y are ignored.

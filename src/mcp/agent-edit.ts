@@ -57,6 +57,8 @@ const REASON_HINTS: Readonly<Record<OperationErrorReason, string>> = {
   "cross-page-transaction":
     "every operation must stay on the same page. Split the batch per page",
   "unknown-variable": "call list_variables and use its id or name",
+  "unknown-variable-mode":
+    'that mode doesn\'t exist. Call list_variables to see the modes, or pass "default"',
   "incompatible-variable":
     "that variable's type doesn't fit this prop; colors go to fillColor and strokeColor, numbers to radius, gap and padding, text styles to textStyle",
   "unknown-ref":

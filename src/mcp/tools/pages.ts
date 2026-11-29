@@ -10,6 +10,7 @@ import {
   nameSchema,
   pageIdSchema,
   projectIdSchema,
+  variableModeSchema,
 } from "../schemas";
 
 const NEW_PAGE_REF = "page";
@@ -63,20 +64,26 @@ export const updatePageTool = defineTool({
   cost: DEFAULT_CALL_COST,
   title: "Update page",
   description:
-    "Renames a page, changes its canvas color or moves it among the pages. Pass null for what stays the same.",
+    "Renames a page, changes its canvas color, moves it among the pages or switches the variable mode its layers use (Light, Dark…). Pass null for what stays the same.",
   input: {
     projectId: projectIdSchema,
     pageId: pageIdSchema,
     name: nameSchema.nullable().default(null).describe("New name, or null"),
     color: colorSchema.nullable().default(null),
     index: indexSchema.describe("New position among the pages, or null"),
+    variableMode: variableModeSchema,
     expectedRev: expectedRevSchema,
   },
   run: async (ctx, input) => {
-    if (input.name === null && input.color === null && input.index === null) {
+    if (
+      input.name === null &&
+      input.color === null &&
+      input.index === null &&
+      input.variableMode === null
+    ) {
       throw new AgentToolError(
         "invalid_input",
-        "nothing to change. Pass name, color or index.",
+        "nothing to change. Pass name, color, index or variableMode.",
       );
     }
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
@@ -90,6 +97,7 @@ export const updatePageTool = defineTool({
           name: input.name,
           color: input.color,
           index: input.index,
+          variableMode: input.variableMode,
         },
       ],
       resources: NO_RESOURCES,

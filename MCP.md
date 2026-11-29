@@ -125,15 +125,45 @@ Point it at `<pixel-kit-url>/api/mcp` as a Streamable HTTP server and send the h
 | `create_project`     | New project with one empty page                                                                           |
 | `rename_project`     | Changes a project's name                                                                                  |
 | `create_page`        | Adds a page to a project                                                                                  |
-| `update_page`        | Renames a page, changes its canvas color or reorders it                                                   |
+| `update_page`        | Renames a page, changes its canvas color, reorders it or switches its variable mode (`variableMode`)      |
 | `delete_page`        | Deletes a page and its layers                                                                             |
 | `get_page_tree`      | Compact layer tree of a page                                                                              |
 | `get_nodes`          | Full props of the layers you ask for                                                                      |
 | `apply_operations`   | Creates, updates, moves and deletes layers in one atomic batch (pass the `rev` you read as `expectedRev`) |
+| `list_variables`     | Design variables of an organization (colors, numbers, text styles) with their value per mode              |
+| `create_variable`    | New variable with a value per mode (Light, Dark)                                                          |
+| `update_variable`    | Renames a variable or changes its values; bound layers in every project follow                            |
+| `delete_variable`    | Deletes a variable; bound layers keep their look and show it as missing                                   |
 | `list_assets`        | Images uploaded to the project's organization                                                             |
 | `search_icons`       | Icons from Lucide, Tabler, Phosphor, Material Design and more                                             |
 | `search_fonts`       | Font families available on the canvas                                                                     |
 | `screenshot`         | PNG of a page or a layer, drawn like the editor's export                                                  |
+
+### Variables
+
+Variables are an organization's design tokens, shared by all its projects. Each one has a type (`color`, `number` or `textStyle`) and a value per mode.
+
+```jsonc
+// create_variable
+{ "organizationId": "<org>", "name": "brand/lime", "type": "color",
+  "values": { "Light": "#a3e635", "Dark": "#65a30d" } }
+
+// apply_operations: bind on create and on update
+{ "kind": "create", "ref": "cta", "parent": null, "index": null,
+  "node": { "kind": "FRAME", "props": { "fillColor": { "var": "brand/lime" }, "borderRadius": { "var": "radius/md" } } } }
+{ "kind": "update", "target": "<layer id>", "props": { "gap": { "var": "space/md" } } }
+{ "kind": "update", "target": "<text id>", "props": { "textStyle": { "var": "type/title" } } }
+{ "kind": "update", "target": "<layer id>", "props": { "fillColor": { "var": null } } } // unbind, keeps the color
+
+// update_page: show the page in Dark
+{ "projectId": "<project>", "pageId": "<page>", "variableMode": "Dark" }
+```
+
+- Bindable props: `fillColor`, `strokeColor` (color), `borderRadius` and the corner radii, `gap`, `padding` and the side paddings (number), `textStyle` on TEXT (sets `fontFamily`, `fontSize` and `fontWeight`).
+- An unknown variable or one of the wrong type rejects the whole batch and names the operation; call `list_variables` and use its id or name.
+- `get_nodes` returns `bindings` per layer (`prop`, `variableId`, `name`, `status: ok | missing`) next to the resolved values; `get_page_tree` adds a `var` column to its prop rows.
+- After `update_variable`, the next read, write or `screenshot` of any project of the organization already uses the new value, and an open editor shows it within about 15 seconds.
+- Viewers can list variables but get `forbidden` when they create, update or delete them.
 
 ### Prompts
 
@@ -143,7 +173,7 @@ Point it at `<pixel-kit-url>/api/mcp` as a Streamable HTTP server and send the h
 ### Resources
 
 - `pixelkit://docs/design-guide` — how to lay out pages with auto layout, spacing and type.
-- `pixelkit://docs/node-schema` — every layer prop with its range and default.
+- `pixelkit://docs/node-schema` — every layer prop with its range, its default and whether it can be bound to a variable (`bindable`).
 
 ### Limits
 
@@ -158,6 +188,7 @@ Point it at `<pixel-kit-url>/api/mcp` as a Streamable HTTP server and send the h
 - "Take a screenshot of the _Home_ page of my _Landing_ project and tell me what looks off."
 - "Use the `review_page` prompt on the _Pricing_ page and fix the spacing issues you find."
 - "Change every button on the _Home_ page to 8 px corner radius and Inter Semibold 14."
+- "Create a `brand/lime` color variable (Light `#a3e635`, Dark `#65a30d`), bind every primary button on _Home_ to it and show me the page in Dark."
 - "Add a three-column feature section below the hero with an icon, a title and a short text in each column, then screenshot it."
 
 ## Troubleshooting

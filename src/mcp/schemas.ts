@@ -3,9 +3,13 @@ import {
   AGENT_NODE_KINDS,
   AGENT_PROP_KEYS,
   AGENT_PROP_RULES,
+  BINDABLE_PROP_TYPES,
+  BINDABLE_PROPS,
   COLOR_PATTERN,
   DEFAULT_ICON_VARIANT,
   MAX_COLOR_LENGTH,
+  type AgentPropKey,
+  type BindableProp,
   type PropRule,
 } from "@/editor/agent";
 
@@ -18,6 +22,7 @@ export const MAX_TREE_CHARS = 60_000;
 export const MAX_NODE_IDS = 100;
 const MAX_ID_LENGTH = 64;
 const MAX_QUERY_LENGTH = 100;
+const MAX_VARIABLE_REF_LENGTH = 200;
 
 export const idSchema = z.string().trim().min(1).max(MAX_ID_LENGTH);
 
@@ -78,6 +83,17 @@ export const colorSchema = z
 
 export const indexSchema = z.number().int().min(0).nullable().default(null);
 
+export const variableModeSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_VARIABLE_REF_LENGTH)
+  .nullable()
+  .default(null)
+  .describe(
+    'Variable mode for this page\'s layers: a mode name or id from list_variables, "default" for the collection default, or null to keep it',
+  );
+
 export const refSchema = z
   .string()
   .regex(REF_PATTERN)
@@ -116,15 +132,46 @@ function ruleSchema(rule: PropRule) {
   }
 }
 
+export const variableRefSchema = z
+  .strictObject({
+    var: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_VARIABLE_REF_LENGTH)
+      .nullable()
+      .describe(
+        "Variable id or name (folder/name) from list_variables, or null to unbind",
+      ),
+  })
+  .describe("Binds the prop to a variable; the layer follows its value");
+
+function isBindableKey(key: AgentPropKey): key is AgentPropKey & BindableProp {
+  return BINDABLE_PROPS.some((prop) => prop === key);
+}
+
+function propSchema(key: AgentPropKey) {
+  const literal = ruleSchema(AGENT_PROP_RULES[key]);
+  return isBindableKey(key)
+    ? z
+        .union([literal, variableRefSchema])
+        .describe(
+          `${AGENT_PROP_RULES[key].description}, or { "var": ... } with a ${BINDABLE_PROP_TYPES[key]} variable`,
+        )
+    : literal;
+}
+
 export const agentPropsSchema = z
-  .strictObject(
-    Object.fromEntries(
-      AGENT_PROP_KEYS.map((key) => [
-        key,
-        ruleSchema(AGENT_PROP_RULES[key]).optional(),
-      ]),
+  .strictObject({
+    ...Object.fromEntries(
+      AGENT_PROP_KEYS.map((key) => [key, propSchema(key).optional()]),
     ),
-  )
+    textStyle: variableRefSchema
+      .optional()
+      .describe(
+        'TEXT only: { "var": ... } with a textStyle variable sets fontFamily, fontSize and fontWeight',
+      ),
+  })
   .describe("Only the props to set; see pixelkit://docs/node-schema");
 
 const imageSourceSchema = z

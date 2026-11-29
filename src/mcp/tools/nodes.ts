@@ -52,7 +52,7 @@ export const getPageTreeTool = defineTool({
   description: [
     "Returns the layer tree of a page in TOON.",
     "nodes: one row per layer (id, parent, kind, name, x, y, w, h, childCount). x and y are relative to the parent. childCount is set only when the layer's children were cut by depth or maxNodes.",
-    `props: one row per prop that differs from the default (see the pixelkit://docs/node-schema resource). Text longer than ${MAX_TREE_TEXT_LENGTH} characters ends with "…"; get_nodes returns it whole.`,
+    `props: one row per prop that differs from the default or is bound to a variable (see the pixelkit://docs/node-schema resource); var is the bound variable's name, or null. Text longer than ${MAX_TREE_TEXT_LENGTH} characters ends with "…"; get_nodes returns it whole.`,
     "When truncated is true, the hint says how to read the rest.",
     "For big pages, pass rootId and depth to read one branch at a time.",
   ].join(" "),
@@ -76,11 +76,16 @@ export const getPageTreeTool = defineTool({
   run: async (ctx, input) => {
     const project = await requireProject(ctx, input.projectId);
     const page = requirePage(project, input.pageId);
-    const tree = toCompactTree(page, input.rootId, {
-      depth: input.depth,
-      maxNodes: input.maxNodes,
-      maxChars: MAX_TREE_CHARS,
-    });
+    const tree = toCompactTree(
+      page,
+      input.rootId,
+      {
+        depth: input.depth,
+        maxNodes: input.maxNodes,
+        maxChars: MAX_TREE_CHARS,
+      },
+      project.doc.variables,
+    );
     if (tree === null) {
       throw new AgentToolError(
         "not_found",
@@ -106,7 +111,7 @@ export const getNodesTool = defineTool({
   cost: DEFAULT_CALL_COST,
   title: "Get layers",
   description:
-    "Returns every editable prop of the given layers plus their bounds in page (world) coordinates. Use it before changing a layer you only know from get_page_tree. Layers that don't fit in one response come back in skippedIds; ask for them in another call.",
+    "Returns every editable prop of the given layers (bound props hold the variable's current value) plus their bounds in page (world) coordinates and bindings (prop, variableId, name, status ok or missing; a missing variable keeps its last value). Use it before changing a layer you only know from get_page_tree. Layers that don't fit in one response come back in skippedIds; ask for them in another call.",
   input: {
     projectId: projectIdSchema,
     pageId: pageIdSchema,
@@ -119,9 +124,12 @@ export const getNodesTool = defineTool({
   run: async (ctx, input) => {
     const project = await requireProject(ctx, input.projectId);
     const page = requirePage(project, input.pageId);
-    const lookup = describeNodes(page, input.nodeIds, {
-      maxChars: MAX_TREE_CHARS,
-    });
+    const lookup = describeNodes(
+      page,
+      input.nodeIds,
+      { maxChars: MAX_TREE_CHARS },
+      project.doc.variables,
+    );
     return {
       text: toToon({
         rev: project.rev,
@@ -160,7 +168,11 @@ function toAgentOperation(
       if (patch.kind === "invalid") {
         throw invalidSpec(patch.path, patch.message);
       }
-      return { ...operation, props: patch.patch };
+      return {
+        ...operation,
+        props: patch.patch,
+        variables: patch.variables,
+      };
     }
     case "delete":
     case "move":
@@ -190,6 +202,7 @@ export const applyOperationsTool = defineTool({
     "Kinds: create (a layer tree from a NodeSpec), update (set props), delete, move (by dx, dy), reparent, reorder, duplicate and wrap_in_layout (wrap layers that share a parent in an auto layout FRAME).",
     'A target is a layer id from get_page_tree, or "$name" for a layer that an earlier operation in the same batch created with ref "name".',
     "Auto layout frames place their children and the result is relaid out like in the editor.",
+    'fillColor, strokeColor, radius, gap and padding props, and textStyle on TEXT, accept { "var": "<id or folder/name>" } from list_variables to bind a variable; { "var": null } unbinds and keeps the value. An unknown variable or one of the wrong type rejects the batch.',
     "Returns the new rev, created (ref → layer id) and changedCount. On error nothing is saved and the message names the failing operation.",
   ].join(" "),
   input: {
