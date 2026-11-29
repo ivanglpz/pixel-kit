@@ -1,64 +1,65 @@
+import { createInvitation } from "@/db/invitations";
 import { withAuth } from "@/db/middleware/auth";
-import { OrganizationInvitation } from "@/db/schemas/invitations";
-import { UserNotification } from "@/db/schemas/notifications";
-import { Organization } from "@/db/schemas/organizations";
-import type { IMembers, Role } from "@/db/schemas/types";
-import { Types } from "mongoose";
+import { findMembership } from "@/db/organizationMembers";
+import type {
+  InvitationConflictReason,
+  InvitationInvalidReason,
+  OrganizationInvitation,
+} from "@/utils/invitations";
+import { validateInvitation } from "@/utils/invitations";
+import { canManageMembers } from "@/utils/organizationPermissions";
+import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-type ResponseData = { message: string; data: unknown } | { error: string };
+type ResponseData =
+  | { data: OrganizationInvitation }
+  | {
+      error: string;
+      reason:
+        | InvitationInvalidReason
+        | InvitationConflictReason
+        | "not-manager";
+    }
+  | { error: string };
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { organizationId, email, role } = req.body;
-
-  if (!organizationId || !email || !role) {
-    return res.status(400).json({ error: "Missing required fields" });
-  }
-
-  if (!["admin", "member"].includes(role)) {
-    return res.status(400).json({ error: "Role must be 'admin' or 'member'" });
-  }
+  const { organizationId, email, role } = sanitizeInput(req.body ?? {});
 
   try {
-    const org = await Organization.findById(organizationId);
-    if (!org) return res.status(404).json({ error: "Organization not found" });
-
-    const actingMember = org.members.find(
-      (m: IMembers<Role>) => m.user.toString() === req.userId
-    );
-    if (!actingMember || !["owner", "admin"].includes(actingMember.role)) {
-      return res
-        .status(403)
-        .json({ error: "Not authorized to invite members" });
+    const membership = await findMembership(req.userId, organizationId);
+    if (membership === null || !canManageMembers(membership.role)) {
+      return res.status(403).json({
+        error: "Not allowed to invite members",
+        reason: "not-manager",
+      });
     }
 
-    const invitation = await OrganizationInvitation.create({
-      organization: organizationId,
-      email,
-      role,
-      invitedBy: req.userId,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    });
+    const validation = validateInvitation({ email, role });
+    if (validation.kind === "invalid") {
+      return res
+        .status(400)
+        .json({ error: "Invalid invitation", reason: validation.reason });
+    }
 
-    await UserNotification.create({
-      user: new Types.ObjectId(),
-      type: "organization_invite",
-      message: `You have been invited to join the organization "${org.name}" as ${role}.`,
-      referenceId: invitation._id,
-      read: false,
+    const result = await createInvitation({
+      membership,
+      email: validation.email,
+      role: validation.role,
+      now: new Date(),
     });
-
-    return res.status(201).json({
-      message: "Invitation created and notification sent successfully",
-      data: invitation,
-    });
+    if (result.kind === "conflict") {
+      return res
+        .status(409)
+        .json({ error: "Invitation not created", reason: result.reason });
+    }
+    return res.status(201).json({ data: result.invitation });
   } catch (error) {
     console.error("Error creating invitation:", error);
     return res.status(500).json({ error: "Internal Server Error" });

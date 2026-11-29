@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { OrganizationSummary } from "@/services/organizations";
+import type { OrganizationSummary } from "@/utils/organizations";
 import {
   ORGANIZATION_NAME_MAX_LENGTH,
   addOrganization,

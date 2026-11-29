@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { OrganizationSummary } from "@/services/organizations";
+import type { OrganizationSummary } from "@/utils/organizations";
 import { DEFAULT_ASSET_LIST_FILTERS } from "@/utils/assetList";
 import {
   buildHomeHref,
+  buildMembersHref,
   buildNewProjectHref,
   buildOrganizationAssetsHref,
   buildOrganizationHref,
@@ -56,6 +57,9 @@ describe("route builders", () => {
     expect(buildHomeHref()).toBe("/app");
     expect(buildOrganizationHref(FIRST_ID)).toBe(`/app/${FIRST_ID}`);
     expect(buildNewProjectHref(FIRST_ID)).toBe(`/app/${FIRST_ID}/projects/new`);
+    expect(buildMembersHref(FIRST_ID)).toBe(
+      `/app/${FIRST_ID}/settings/members`,
+    );
   });
 });
 

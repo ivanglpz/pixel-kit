@@ -1,9 +1,9 @@
 import { withAuth } from "@/db/middleware/auth";
-import type { IOrganizationMember } from "@/db/schemas/organizations";
-import { Organization } from "@/db/schemas/organizations";
+import { findMembership } from "@/db/organizationMembers";
 import { deleteProjectDocuments } from "@/db/projectDocument";
 import { deleteProjectAssets } from "@/db/assets";
 import { Project } from "@/db/schemas/projects";
+import { canManageProjects } from "@/utils/organizationPermissions";
 import { sanitizeInput } from "@/utils/sanitize";
 import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -31,17 +31,11 @@ async function handler(
       return res.status(404).json({ error: "Project not found" });
     }
 
-    const org = await Organization.findById(project.organization);
-    if (!org) {
-      return res.status(404).json({ error: "Organization not found" });
-    }
-
-    const actingMember = org.members.find(
-      (m: IOrganizationMember) =>
-        m.user.toString() === req.userId && ["owner", "admin"].includes(m.role),
+    const membership = await findMembership(
+      req.userId,
+      project.organization.toString(),
     );
-
-    if (!actingMember) {
+    if (membership === null || !canManageProjects(membership.role)) {
       return res
         .status(403)
         .json({ error: "Not authorized to delete this project" });

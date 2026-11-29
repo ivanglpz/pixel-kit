@@ -1,4 +1,4 @@
-import type { OrganizationSummary } from "@/services/organizations";
+import type { OrganizationSummary } from "./organizations";
 import type { Route } from "next";
 import { buildAssetListUrl, type AssetListFilters } from "./assetList";
 
@@ -34,6 +34,10 @@ export function buildOrganizationHref(organizationId: string): Route {
 
 export function buildNewProjectHref(organizationId: string): Route {
   return `/app/${organizationId}/projects/new` as Route;
+}
+
+export function buildMembersHref(organizationId: string): Route {
+  return `/app/${organizationId}/settings/members` as Route;
 }
 
 export function buildOrganizationAssetsHref(

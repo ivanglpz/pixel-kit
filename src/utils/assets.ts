@@ -1,3 +1,4 @@
+import { canManageProjects, normalizeRole } from "./organizationPermissions";
 export const STORAGE_PROVIDER_IDS = ["cloudinary"] as const;
 export type StorageProviderId = (typeof STORAGE_PROVIDER_IDS)[number];
 
@@ -37,8 +38,6 @@ export const ASSET_USAGE_FILTERS = ["all", "used", "unused"] as const;
 export type AssetUsageFilter = (typeof ASSET_USAGE_FILTERS)[number];
 
 export type AssetPurpose = "upload" | "thumbnail";
-
-const ASSET_WRITER_ROLES = ["owner", "admin", "member"] as const;
 
 export interface ImageTransform {
   readonly width: number;
@@ -224,7 +223,7 @@ const MIME_BY_FILE_TYPE: Readonly<Record<KnownAssetFileType, AssetMimeType>> = {
 };
 
 export function canWriteAssets(role: string): boolean {
-  return ASSET_WRITER_ROLES.some((writerRole) => writerRole === role);
+  return canManageProjects(normalizeRole(role));
 }
 
 export function isObjectIdString(value: unknown): value is string {

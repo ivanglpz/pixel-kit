@@ -1,52 +1,41 @@
+import { rejectInvitation } from "@/db/invitations";
 import { withAuth } from "@/db/middleware/auth";
-import { OrganizationInvitation } from "@/db/schemas/invitations";
-import { UserSchema } from "@/db/schemas/users";
+import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-type ResponseData = { message: string; data: unknown } | { error: string };
+type ResponseData =
+  | { data: { invitationId: string } }
+  | { error: string; reason: "invitation-invalid" }
+  | { error: string };
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { invitationId } = req.body;
-
-  if (!invitationId) {
-    return res
-      .status(400)
-      .json({ error: "Missing required field: invitationId" });
+  const { invitationId } = sanitizeInput(req.body ?? {});
+  if (typeof invitationId !== "string") {
+    return res.status(400).json({ error: "Invalid or missing invitationId" });
   }
 
   try {
-    const invitation = await OrganizationInvitation.findById(invitationId);
-    if (!invitation)
-      return res.status(404).json({ error: "Invitation not found" });
-
-    if (invitation.status !== "pending") {
-      return res.status(400).json({
-        error: `Cannot modify invitation with status "${invitation.status}"`,
-      });
+    const result = await rejectInvitation(req.userId, invitationId, new Date());
+    switch (result.kind) {
+      case "rejected":
+        return res.status(200).json({ data: { invitationId } });
+      case "not-found":
+        return res.status(404).json({ error: "Invitation not found" });
+      case "forbidden":
+        return res.status(403).json({ error: "Not authorized" });
+      case "invalid":
+        return res.status(410).json({
+          error: "The invitation is no longer pending",
+          reason: "invitation-invalid",
+        });
     }
-
-    const invitedUser = await UserSchema.findOne({ email: invitation.email });
-    if (!invitedUser)
-      return res.status(404).json({ error: "Invited user not registered" });
-
-    if (invitedUser._id.toString() !== req.userId) {
-      return res.status(403).json({ error: "Not authorized" });
-    }
-
-    invitation.status = "rejected";
-    await invitation.save();
-
-    return res.status(200).json({
-      message: "Invitation rejected successfully",
-      data: invitation,
-    });
   } catch (error) {
     console.error("Error rejecting invitation:", error);
     return res.status(500).json({ error: "Internal Server Error" });

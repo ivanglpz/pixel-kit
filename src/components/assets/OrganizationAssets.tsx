@@ -4,7 +4,7 @@ import { useLoadMoreWhenVisible } from "@/hooks/useLoadMoreWhenVisible";
 import { useOrganizationAssetList } from "@/hooks/useOrganizationAssetList";
 import { useUser } from "@/hooks/useUser";
 import { useWindowKeyDown } from "@/hooks/useWindowKeyDown";
-import type { OrganizationSummary } from "@/services/organizations";
+import type { OrganizationSummary } from "@/utils/organizations";
 import { clearAssetFilters, formatAssetTotals } from "@/utils/assetList";
 import {
   canWriteAssets,

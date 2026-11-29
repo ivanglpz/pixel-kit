@@ -1,0 +1,114 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { IconButton } from "@/components/ui/icon-button";
+import { useUpdateMemberRole } from "@/hooks/useMemberMutations";
+import type { OrganizationMember } from "@/utils/members";
+import type { AssignableRole } from "@/utils/organizationPermissions";
+import {
+  readAssignableRole,
+  ROLE_LABELS,
+} from "@/utils/organizationPermissions";
+import { MoreHorizontal } from "lucide-react";
+import { MemberAvatar } from "./MemberAvatar";
+import { RoleMenu } from "./RoleMenu";
+
+export const MEMBER_ROW_CLASS =
+  "grid h-14 grid-cols-[1fr_auto] items-center gap-3 border-b border-edge px-3 hover:bg-field-hover md:grid-cols-[1fr_minmax(0,14rem)_auto]";
+
+interface MemberRowProps {
+  readonly organizationId: string;
+  readonly member: OrganizationMember;
+  readonly isCurrentUser: boolean;
+  readonly isEditable: boolean;
+  readonly onRemove: (member: OrganizationMember) => void;
+}
+
+export function MemberRow({
+  organizationId,
+  member,
+  isCurrentUser,
+  isEditable,
+  onRemove,
+}: MemberRowProps) {
+  const updateRole = useUpdateMemberRole(organizationId);
+
+  const assignableRole = readAssignableRole(member.role);
+  const displayedRole = updateRole.isPending
+    ? updateRole.variables.role
+    : assignableRole;
+
+  const handleRoleChange = (role: AssignableRole) =>
+    updateRole.mutate({ memberId: member.userId, role });
+  const handleRemoveSelect = () => onRemove(member);
+
+  return (
+    <li className={MEMBER_ROW_CLASS}>
+      <div className="flex min-w-0 items-center gap-3">
+        <MemberAvatar fullName={member.fullName} photoUrl={member.photoUrl} />
+        <div className="flex min-w-0 flex-col">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span
+              className="truncate text-xs font-medium"
+              title={member.fullName}
+            >
+              {member.fullName}
+            </span>
+            {isCurrentUser && (
+              <span className="shrink-0 rounded-full bg-field px-1.5 text-2xs">
+                You
+              </span>
+            )}
+          </div>
+          <span
+            className="truncate text-2xs text-subtle md:hidden"
+            title={member.email}
+          >
+            {member.email}
+          </span>
+        </div>
+      </div>
+      <span
+        className="hidden truncate text-2xs text-subtle md:block"
+        title={member.email}
+      >
+        {member.email}
+      </span>
+      <div className="flex items-center justify-end gap-1">
+        {isEditable && displayedRole !== null ? (
+          <RoleMenu
+            value={displayedRole}
+            ariaLabel={`Role for ${member.fullName}: ${ROLE_LABELS[displayedRole]}`}
+            isPending={updateRole.isPending}
+            isFullWidth={false}
+            onValueChange={handleRoleChange}
+          />
+        ) : (
+          <span className="text-xs text-subtle">
+            {ROLE_LABELS[member.role]}
+          </span>
+        )}
+        {isEditable && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <IconButton aria-label={`More actions for ${member.fullName}`}>
+                <MoreHorizontal aria-hidden="true" />
+              </IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem
+                className="text-xs text-destructive focus:text-destructive"
+                onSelect={handleRemoveSelect}
+              >
+                Remove from organization
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    </li>
+  );
+}

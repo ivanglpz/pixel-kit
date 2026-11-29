@@ -1,6 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
 import { createOrganization } from "@/db/organizations";
-import type { OrganizationSummary } from "@/services/organizations";
+import type { OrganizationSummary } from "@/utils/organizations";
 import type { OrganizationNameInvalidReason } from "@/utils/organizations";
 import { validateOrganizationName } from "@/utils/organizations";
 import { sanitizeInput } from "@/utils/sanitize";

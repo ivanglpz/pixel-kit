@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { IProject } from "@/db/schemas/types";
-import type { OrganizationSummary } from "@/services/organizations";
 import { useDashboardPrefs } from "@/hooks/useDashboardPrefs";
 import type { OrganizationAvailability } from "@/hooks/useLastOrganization";
 import { useRememberOrganization } from "@/hooks/useLastOrganization";
@@ -12,8 +11,9 @@ import {
   buildNewProjectHref,
   buildOrganizationHref,
 } from "@/utils/organizationRoutes";
+import { canManageProjects } from "@/utils/organizationPermissions";
+import type { OrganizationSummary } from "@/utils/organizations";
 import {
-  canManageProjects,
   filterProjectsByName,
   findOrganization,
   resolveProjectsStatus,
@@ -25,6 +25,7 @@ import { useRouter } from "next/router";
 import { useState } from "react";
 import { CreateProjectDialog } from "./CreateProjectDialog";
 import { DeleteProjectDialog } from "./DeleteProjectDialog";
+import { InvitationsBanner } from "./InvitationsBanner";
 import { ProjectCard } from "./ProjectCard";
 import { PROJECT_ROW_GRID_CLASS, ProjectRow } from "./ProjectRow";
 import { ProjectsStates } from "./ProjectsStates";
@@ -75,7 +76,7 @@ export function ProjectsView({
   );
   const isOrganizationMissing =
     router.isReady && organizations.isSuccess && activeOrganization === null;
-  const role = activeOrganization?.role ?? "member";
+  const role = activeOrganization === null ? "viewer" : activeOrganization.role;
   const canCreate = canManageProjects(activeOrganization?.role ?? null);
   const allProjects: readonly IProject[] = projects.data ?? [];
   const visibleProjects = sortProjects(
@@ -141,6 +142,7 @@ export function ProjectsView({
                 </Button>
               )}
             </div>
+            <InvitationsBanner />
             <ProjectsToolbar
               activeOrganizationId={activeOrganization?._id ?? null}
               query={query}

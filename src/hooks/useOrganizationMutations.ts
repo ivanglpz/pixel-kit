@@ -1,10 +1,10 @@
-import type { OrganizationSummary } from "@/services/organizations";
 import {
   createOrganization,
   OrganizationNameRejectedError,
 } from "@/services/organizations";
 import { lastOrganizationStore } from "@/stores/lastOrganization";
 import { buildOrganizationHref } from "@/utils/organizationRoutes";
+import type { OrganizationSummary } from "@/utils/organizations";
 import { addOrganization } from "@/utils/organizations";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
