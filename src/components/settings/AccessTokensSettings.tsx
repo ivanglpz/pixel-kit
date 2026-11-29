@@ -87,8 +87,8 @@ export function AccessTokensSettings({
       <div className="flex flex-col gap-1 pr-8">
         <h2 className="text-sm font-semibold">Access tokens</h2>
         <p className="text-xs text-subtle">
-          Personal tokens let AI tools like Claude Code, Codex or Cursor read
-          and edit your projects. Treat them like a password.
+          Personal tokens let AI tools like Claude Code, Codex, Cursor or VS
+          Code read and edit your projects. Treat them like a password.
         </p>
       </div>
       <Card className={CARD_CLASS}>
@@ -125,7 +125,8 @@ export function AccessTokensSettings({
         )}
         {listStatus === "empty" && (
           <p role="status" className="text-xs text-subtle">
-            No tokens yet. Create one to connect Claude Code, Codex or Cursor.
+            No tokens yet. Create one to connect Claude Code, Codex, Cursor or
+            VS Code.
           </p>
         )}
         {listStatus === "ready" && (
