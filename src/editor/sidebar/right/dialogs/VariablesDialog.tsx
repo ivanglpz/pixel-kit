@@ -28,7 +28,6 @@ import {
   filterVariablesForNav,
   groupVariables,
   liveVariables,
-  VARIABLE_TYPE_LABELS,
   type VariableNavTarget,
 } from "../../../utils/variables";
 import type { Variable, VariableType } from "../../../variables";
@@ -43,14 +42,12 @@ import {
   VariablesTableRow,
   type VariablesTableContext,
 } from "./VariablesTableRow";
+import { useTranslations } from "next-intl";
 
-const NEW_VARIABLE_OPTIONS: readonly {
-  readonly type: VariableType;
-  readonly label: string;
-}[] = [
-  { type: "color", label: "Color" },
-  { type: "number", label: "Number" },
-  { type: "textStyle", label: "Text style" },
+const NEW_VARIABLE_TYPES: readonly VariableType[] = [
+  "color",
+  "number",
+  "textStyle",
 ];
 
 interface NavButtonProps {
@@ -97,16 +94,17 @@ function SaveStatus({
   readonly status: VariableChangeStatus;
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("editor.variables.dialog");
   return (
     <p
       aria-live="polite"
       className="flex h-5 items-center gap-1 text-2xs text-faint"
     >
-      {status === "pending" ? "Saving…" : null}
-      {status === "success" ? "Saved" : null}
+      {status === "pending" ? t("saving") : null}
+      {status === "success" ? t("saved") : null}
       {status === "error" ? (
         <>
-          Couldn&apos;t save ·
+          {t("saveFailed")}
           <Button
             type="button"
             variant="ghost"
@@ -114,7 +112,7 @@ function SaveStatus({
             className="h-5 px-1 text-2xs"
             onClick={onRetry}
           >
-            Retry
+            {t("retry")}
           </Button>
         </>
       ) : null}
@@ -127,22 +125,23 @@ function NewVariableMenu({
 }: {
   readonly onCreate: (type: VariableType) => void;
 }) {
+  const t = useTranslations("editor.variables");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" size="sm" className="h-7 gap-1 text-xs">
           <Plus aria-hidden="true" className="size-3.5" />
-          New
+          {t("dialog.new")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
-        {NEW_VARIABLE_OPTIONS.map((option) => (
+        {NEW_VARIABLE_TYPES.map((type) => (
           <DropdownMenuItem
-            key={option.type}
+            key={type}
             className="text-xs"
-            onSelect={() => onCreate(option.type)}
+            onSelect={() => onCreate(type)}
           >
-            {option.label}
+            {t(`type.${type}`)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -155,6 +154,8 @@ function VariablesDialogBody({
 }: {
   readonly initialFilter: VariablesDialogFilter;
 }) {
+  const t = useTranslations("editor.variables");
+  const tDialog = useTranslations("editor.variables.dialog");
   const { organizationName, canEdit, variables, changes, collection } =
     useEditorVariables();
   const actions = useVariableActions();
@@ -170,7 +171,6 @@ function VariablesDialogBody({
   const live = liveVariables(collection);
   const groups = groupVariables(live, "");
   const rows = filterVariablesForNav(live, nav, query);
-  const owner = organizationName ?? "this organization";
   const hasLoadError = variables.isError && variables.data === undefined;
   const context: VariablesTableContext | null =
     collection === null
@@ -224,7 +224,7 @@ function VariablesDialogBody({
               scope="col"
               className="sticky top-0 left-0 z-30 w-56 max-w-56 min-w-56 border-b border-edge bg-panel px-3 py-2 text-left text-2xs font-medium text-subtle"
             >
-              Name
+              {tDialog("name")}
             </th>
             {context.collection.modes.map((mode) => (
               <th
@@ -241,7 +241,7 @@ function VariablesDialogBody({
                 ) : (
                   <button
                     type="button"
-                    title={canEdit ? "Rename mode" : mode.name}
+                    title={canEdit ? tDialog("renameMode") : mode.name}
                     disabled={!canEdit}
                     onClick={() => setRenamingModeId(mode.id)}
                     className="max-w-full truncate rounded-sm text-left outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-brand/60 disabled:hover:text-subtle"
@@ -255,7 +255,7 @@ function VariablesDialogBody({
               scope="col"
               className="sticky top-0 z-20 w-10 border-b border-edge bg-panel"
             >
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{tDialog("actions")}</span>
             </th>
           </tr>
         </thead>
@@ -277,16 +277,18 @@ function VariablesDialogBody({
       <DialogHeader className="relative gap-1 border-b border-edge px-4 py-3 text-left">
         <DialogTitle className="truncate pr-8 text-sm">
           {organizationName === null
-            ? "Variables"
-            : `Variables · ${organizationName}`}
+            ? tDialog("title")
+            : tDialog("titleNamed", { name: organizationName })}
         </DialogTitle>
         <DialogDescription className="text-xs text-subtle">
-          Shared with every project in {owner}.
+          {organizationName === null
+            ? tDialog("shared")
+            : tDialog("sharedNamed", { name: organizationName })}
         </DialogDescription>
         <SaveStatus status={changes.status} onRetry={changes.retry} />
         <DialogClose asChild>
           <IconButton
-            aria-label="Close"
+            aria-label={tDialog("close")}
             size="icon-sm"
             className="absolute top-3 right-3"
           >
@@ -296,11 +298,11 @@ function VariablesDialogBody({
       </DialogHeader>
       <div className="grid min-h-0 flex-1 grid-cols-[180px_minmax(0,1fr)]">
         <nav
-          aria-label="Variable groups"
+          aria-label={tDialog("groups")}
           className="flex min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-edge p-2"
         >
           <NavButton
-            label="All"
+            label={tDialog("all")}
             count={live.length}
             isActive={isSameNav(nav, { type: "all", folder: null })}
             isNested={false}
@@ -311,7 +313,7 @@ function VariablesDialogBody({
             return (
               <div key={type} className="flex flex-col gap-0.5">
                 <NavButton
-                  label={VARIABLE_TYPE_LABELS[type]}
+                  label={t(`types.${type}`)}
                   count={group.count}
                   isActive={isSameNav(nav, { type, folder: null })}
                   isNested={false}
@@ -335,7 +337,7 @@ function VariablesDialogBody({
           <div className="flex items-center gap-2 border-b border-edge p-2">
             <div className="min-w-0 flex-1">
               <AssetSearch
-                label="Search variables"
+                label={t("search")}
                 query={query}
                 isDisabled={live.length === 0}
                 onQueryChange={setQuery}
@@ -346,14 +348,14 @@ function VariablesDialogBody({
           {hasLoadError ? (
             <Alert variant="destructive" className="m-2 w-auto">
               <AlertDescription className="flex items-center justify-between gap-2 text-xs">
-                We couldn&apos;t load the variables.
+                {t("loadError")}
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => variables.refetch()}
                 >
-                  Try again
+                  {t("tryAgain")}
                 </Button>
               </AlertDescription>
             </Alert>
@@ -379,11 +381,12 @@ function InlineModeRename({
   readonly onCommit: (name: string) => void;
   readonly onClose: () => void;
 }) {
+  const t = useTranslations("editor.variables.dialog");
   return (
     <div className="flex h-5 items-center">
       <InlineRenameInput
         label={name}
-        ariaLabel="Mode name"
+        ariaLabel={t("modeName")}
         onCommit={onCommit}
         onClose={onClose}
       />

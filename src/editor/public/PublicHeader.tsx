@@ -23,6 +23,8 @@ export function PublicHeader({
   isLoading,
   children,
 }: PublicHeaderProps) {
+  const tCommon = useTranslations("common");
+  const t = useTranslations("editor.public");
   const isMember = useIsOrganizationMember(summary?.organization ?? null);
   const { copy } = useCopyToClipboard();
   const tToasts = useTranslations("toasts");
@@ -39,7 +41,7 @@ export function PublicHeader({
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-edge bg-panel px-3 text-text">
       <Link
         href="/"
-        aria-label="Pixel kit home"
+        aria-label={tCommon("homeLink")}
         className="shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
       >
         <PixelKitLogo className="[&>span:last-child]:hidden sm:[&>span:last-child]:inline" />
@@ -62,7 +64,7 @@ export function PublicHeader({
               photoUrl={summary.createdBy.photoUrl}
             />
             <span title={summary.createdBy.fullName} className="truncate">
-              by {summary.createdBy.fullName}
+              {t("by", { name: summary.createdBy.fullName })}
             </span>
           </p>
         </div>
@@ -72,18 +74,18 @@ export function PublicHeader({
         <Button
           variant={isMember ? "outline" : "default"}
           size="sm"
-          aria-label="Copy link"
+          aria-label={t("copyLink")}
           disabled={projectId === null}
           onClick={handleCopyLink}
         >
           <LinkIcon />
-          <span className="hidden sm:inline">Copy link</span>
+          <span className="hidden sm:inline">{t("copyLink")}</span>
         </Button>
         {isMember && projectId !== null && (
-          <Button asChild size="sm" aria-label="Open in editor">
+          <Button asChild size="sm" aria-label={t("openInEditor")}>
             <Link href={buildProjectHref(projectId)}>
               <ExternalLink />
-              <span className="hidden sm:inline">Open in editor</span>
+              <span className="hidden sm:inline">{t("openInEditor")}</span>
             </Link>
           </Button>
         )}

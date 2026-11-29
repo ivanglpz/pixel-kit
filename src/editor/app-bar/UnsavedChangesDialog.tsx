@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
+import { useTranslations } from "next-intl";
 
 interface UnsavedChangesDialogProps {
   readonly open: boolean;
@@ -21,6 +22,7 @@ export function UnsavedChangesDialog({
   onCancel,
   onDiscard,
 }: UnsavedChangesDialogProps) {
+  const t = useTranslations("editor.unsaved");
   const handleOpenChange = (next: boolean) => {
     if (next) return;
     onCancel();
@@ -30,19 +32,16 @@ export function UnsavedChangesDialog({
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Some changes couldn&apos;t be saved. If you continue, they will be
-            lost.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("description")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onDiscard}
             className={buttonVariants({ variant: "destructive" })}
           >
-            Discard
+            {t("discard")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

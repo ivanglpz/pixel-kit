@@ -12,10 +12,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import {
-  BACKDROP_VARIANTS,
-  VARIANT_MENU_LABELS,
-} from "../../constants/icon-picker";
+import { BACKDROP_VARIANTS } from "../../constants/icon-picker";
 import {
   iconTitle,
   iconVariants,
@@ -29,6 +26,7 @@ import type {
 } from "../../icon-catalogs/types";
 import type { PickerItem } from "../../utils/virtual-grid";
 import { IconPreview } from "./IconPreview";
+import { useTranslations } from "next-intl";
 
 export type IconInsertHandler = (
   set: LoadedIconSet,
@@ -71,6 +69,7 @@ export function IconCell({
   onHover,
   onGridKeyDown,
 }: IconCellProps) {
+  const t = useTranslations("editor.icons");
   const variant = item.variant ?? themeVariant(set, item.name, theme);
   const variants = iconVariants(set, item.name);
   const title = iconTitle(set, item.name);
@@ -109,7 +108,7 @@ export function IconCell({
                 type="button"
                 data-item-index={index}
                 tabIndex={isTabStop ? 0 : -1}
-                aria-label={`${title}, ${catalogName}`}
+                aria-label={t("cellLabel", { title, catalog: catalogName })}
                 onClick={handleClick}
                 onKeyDown={handleKeyDown}
                 onFocus={() => onFocusIndex(index)}
@@ -143,7 +142,9 @@ export function IconCell({
               </button>
             </TooltipTrigger>
           </ContextMenuTrigger>
-          <TooltipContent>{`${title} · ${catalogName}`}</TooltipContent>
+          <TooltipContent>
+            {t("cellTooltip", { title, catalog: catalogName })}
+          </TooltipContent>
         </Tooltip>
         <ContextMenuContent className="w-48">
           {variants.map((option) => (
@@ -152,7 +153,7 @@ export function IconCell({
               className="text-xs"
               onSelect={() => onInsert(set, item.name, option, false)}
             >
-              {VARIANT_MENU_LABELS[option]}
+              {t(`variants.${option}`)}
             </ContextMenuItem>
           ))}
         </ContextMenuContent>

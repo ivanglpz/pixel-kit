@@ -5,19 +5,17 @@ import { VariableChip } from "./VariableChip";
 
 interface VariableBoundFieldProps {
   readonly prop: BindableProp;
-  readonly label: string;
   readonly children: ReactNode;
 }
 
 export function VariableBoundField({
   prop,
-  label,
   children,
 }: VariableBoundFieldProps) {
   const variableId = useSelectedBinding(prop);
 
   if (typeof variableId === "string") {
-    return <VariableChip prop={prop} label={label} variableId={variableId} />;
+    return <VariableChip prop={prop} variableId={variableId} />;
   }
   return children;
 }

@@ -11,8 +11,10 @@ import { ChevronDown } from "lucide-react";
 import { selectCurrentPage, selectPages } from "../bridge/selectors";
 import { useCoreSelector } from "../bridge/useCoreSelector";
 import { useDispatch } from "../bridge/useDispatch";
+import { useTranslations } from "next-intl";
 
 export function PublicPageSwitcher() {
+  const t = useTranslations("editor.public");
   const dispatch = useDispatch();
 
   const pages = useCoreSelector("doc", selectPages);
@@ -26,7 +28,7 @@ export function PublicPageSwitcher() {
         <Button
           variant="ghost"
           size="sm"
-          aria-label={`Page: ${currentPage.name}`}
+          aria-label={t("page", { name: currentPage.name })}
           className="min-w-0 max-w-28 gap-1 sm:max-w-48 text-xs text-text hover:bg-field-hover dark:hover:bg-field-hover"
         >
           <span className="truncate">{currentPage.name}</span>
@@ -35,7 +37,7 @@ export function PublicPageSwitcher() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56 rounded-lg">
         <DropdownMenuLabel className="text-2xs font-medium text-subtle">
-          Pages
+          {t("pages")}
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={currentPage.id}

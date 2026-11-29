@@ -5,6 +5,7 @@ import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
 import { LiveBoundInput } from "../fields/LiveBoundInput";
+import { useTranslations } from "next-intl";
 
 type FillContainerKey = "fillContainerWidth" | "fillContainerHeight";
 
@@ -31,21 +32,22 @@ function FillContainerToggle({ propKey, label }: FillContainerToggleProps) {
 }
 
 export function DimensionsSection() {
+  const t = useTranslations("editor.inspector");
   const isWidthFilled = useSelectedValue("fillContainerWidth") === true;
   const isHeightFilled = useSelectedValue("fillContainerHeight") === true;
 
   return (
     <PropertySection
-      title="Dimensions"
+      title={t("dimensions")}
       actions={
         <>
           <FillContainerToggle
             propKey="fillContainerWidth"
-            label="Fill container width"
+            label={t("fillWidth")}
           />
           <FillContainerToggle
             propKey="fillContainerHeight"
-            label="Fill container height"
+            label={t("fillHeight")}
           />
         </>
       }
@@ -54,13 +56,13 @@ export function DimensionsSection() {
         <LiveBoundInput
           bound="width"
           label="W"
-          aria-label="Width"
+          aria-label={t("width")}
           isFilled={isWidthFilled}
         />
         <LiveBoundInput
           bound="height"
           label="H"
-          aria-label="Height"
+          aria-label={t("height")}
           isFilled={isHeightFilled}
         />
       </PropertyRow>

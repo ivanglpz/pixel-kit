@@ -40,6 +40,7 @@ export function ProjectTab({
   isClosing,
   onClose,
 }: ProjectTabProps) {
+  const t = useTranslations("editor.tab");
   const tabRef = useRef<HTMLDivElement>(null);
 
   const [isRenaming, setIsRenaming] = useState(false);
@@ -81,10 +82,7 @@ export function ProjectTab({
   };
 
   const handleCopyLink = () =>
-    copy(
-      `${window.location.origin}/project/${tab._id}`,
-      tToasts("linkCopied"),
-    );
+    copy(`${window.location.origin}/project/${tab._id}`, tToasts("linkCopied"));
 
   const handleClose = () => {
     if (isClosing) return;
@@ -133,7 +131,7 @@ export function ProjectTab({
             {icon}
             <InlineRenameInput
               label={name}
-              ariaLabel="Project name"
+              ariaLabel={t("nameLabel")}
               onCommit={handleRename}
               onClose={handleEndRename}
               variant="underline"
@@ -163,13 +161,13 @@ export function ProjectTab({
         )}
         {isClosing ? (
           <Loader2
-            aria-label="Saving changes"
+            aria-label={t("saving")}
             role="img"
             className="mr-1 size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
           />
         ) : (
           <IconButton
-            aria-label={`Close ${displayName}`}
+            aria-label={t("close", { name: displayName })}
             size="icon-xs"
             className="size-5 shrink-0 [&_svg:not([class*='size-'])]:size-3"
             onClick={handleClose}
@@ -178,7 +176,7 @@ export function ProjectTab({
               {hasUnsavedChanges && (
                 <span
                   role="img"
-                  aria-label="Unsaved changes"
+                  aria-label={t("unsaved")}
                   className="size-1.5 rounded-full bg-brand [grid-area:1/1] group-focus-within:hidden group-hover:hidden"
                 />
               )}

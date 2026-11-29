@@ -1,19 +1,16 @@
 import type { IconSetState } from "../../hooks/useIconSets";
 import { findCatalog } from "../../icon-catalogs/catalog-lookup";
 import { iconTitle, themeVariant } from "../../icon-catalogs/registry";
-import type { IconLicense, PreviewTheme } from "../../icon-catalogs/types";
+import type { PreviewTheme } from "../../icon-catalogs/types";
 import type { PickerItem } from "../../utils/virtual-grid";
 import { IconPreview } from "./IconPreview";
+import { useTranslations } from "next-intl";
 
 interface PickerFooterProps {
   activeItem: PickerItem | null;
   sets: ReadonlyMap<string, IconSetState>;
   theme: PreviewTheme;
   summary: string;
-}
-
-function licenseLabel(license: IconLicense): string {
-  return license.isTrademark ? `${license.spdx} · Trademark` : license.spdx;
 }
 
 function ActiveItem({
@@ -25,6 +22,7 @@ function ActiveItem({
   state: IconSetState | null;
   theme: PreviewTheme;
 }) {
+  const t = useTranslations("editor.icons");
   const catalog = findCatalog(item.catalogId);
   const set = state !== null && state.kind === "ready" ? state.set : null;
   const variant =
@@ -45,7 +43,14 @@ function ActiveItem({
         {set === null ? item.name : iconTitle(set, item.name)}
       </span>
       {catalog === null ? null : (
-        <span className="shrink-0">{`${catalog.name} · ${licenseLabel(catalog.license)}`}</span>
+        <span className="shrink-0">
+          {t("catalogLicense", {
+            catalog: catalog.name,
+            license: catalog.license.isTrademark
+              ? t("trademark", { spdx: catalog.license.spdx })
+              : catalog.license.spdx,
+          })}
+        </span>
       )}
     </>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  describeUploadQueue,
+  summarizeUploadQueue,
   EMPTY_UPLOAD_QUEUE,
   MAX_PARALLEL_UPLOADS,
   selectUploadsToStart,
@@ -175,10 +175,18 @@ describe("uploadQueueReducer", () => {
       enqueueIds(["a", "b", "c"]),
       { kind: "upload", id: "a" },
     ]);
-    expect(describeUploadQueue(started)).toBe("Uploading 1 of 3");
+    expect(summarizeUploadQueue(started)).toEqual({
+      kind: "uploading",
+      current: 1,
+      total: 3,
+    });
 
     const second = reduce([{ kind: "succeeded", id: "a" }], started);
-    expect(describeUploadQueue(second)).toBe("Uploading 2 of 3");
+    expect(summarizeUploadQueue(second)).toEqual({
+      kind: "uploading",
+      current: 2,
+      total: 3,
+    });
 
     const failedLast = reduce(
       [
@@ -189,10 +197,13 @@ describe("uploadQueueReducer", () => {
       second,
     );
     expect(failedLast.completed).toBe(0);
-    expect(describeUploadQueue(failedLast)).toBe("1 upload failed");
+    expect(summarizeUploadQueue(failedLast)).toEqual({
+      kind: "failed",
+      count: 1,
+    });
     expect(
-      describeUploadQueue(reduce([{ kind: "retry", id: "c" }], failedLast)),
-    ).toBe("Uploading 1 of 1");
+      summarizeUploadQueue(reduce([{ kind: "retry", id: "c" }], failedLast)),
+    ).toEqual({ kind: "uploading", current: 1, total: 1 });
   });
 
   it("counts a failed upload in the batch total while the rest keep uploading", () => {
@@ -204,7 +215,11 @@ describe("uploadQueueReducer", () => {
       { kind: "failed", id: "b", reason: "server" },
       { kind: "upload", id: "c" },
     ]);
-    expect(describeUploadQueue(state)).toBe("Uploading 2 of 3");
+    expect(summarizeUploadQueue(state)).toEqual({
+      kind: "uploading",
+      current: 2,
+      total: 3,
+    });
   });
 
   it("keeps the reason when the upload fails", () => {

@@ -13,8 +13,10 @@ import { Toolbar } from "../toolbar/Toolbar";
 import { Autosave } from "./Autosave";
 import { ThumbnailSync } from "./ThumbnailSync";
 import { VariablesSync } from "./VariablesSync";
+import { useTranslations } from "next-intl";
 
 export function EditorView() {
+  const t = useTranslations("editor.load");
   const projectId = useRouteProjectId();
   const project = useProjectSession(projectId);
 
@@ -27,9 +29,9 @@ export function EditorView() {
         role="alert"
         className="flex h-full w-full flex-col items-center justify-center gap-3 bg-bg text-text"
       >
-        <p className="text-sm">The project couldn&apos;t be loaded</p>
+        <p className="text-sm">{t("error")}</p>
         <Button variant="outline" size="sm" onClick={() => project.refetch()}>
-          Retry
+          {t("retry")}
         </Button>
       </div>
     );
@@ -45,7 +47,7 @@ export function EditorView() {
         fallback={
           <div
             role="status"
-            aria-label="Loading project"
+            aria-label={t("loading")}
             className="flex h-full w-full items-center justify-center"
           >
             <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />

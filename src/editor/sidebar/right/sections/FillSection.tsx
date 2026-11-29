@@ -15,10 +15,13 @@ import { IconPickerPopover } from "../dialogs/IconPickerPopover";
 import { ImagePickerDialog } from "../dialogs/ImagePickerDialog";
 import { ApplyVariableButton } from "../fields/ApplyVariableButton";
 import { VariableBoundField } from "../fields/VariableBoundField";
+import { useTranslations } from "next-intl";
 
-const FILL_TARGETS = [{ prop: "fillColor", label: "Fill color" }] as const;
+const FILL_TARGETS = ["fillColor"] as const;
 
 export function FillSection() {
+  const t = useTranslations("editor.inspector");
+  const tProps = useTranslations("editor.props");
   const updateSelected = useUpdateSelected();
 
   const [isImageDialogOpen, setIsImageDialogOpen] = useState(false);
@@ -41,12 +44,12 @@ export function FillSection() {
 
   return (
     <PropertySection
-      title="Fill"
+      title={t("fill")}
       actions={
         <>
           {fill === "image" ? (
             <IconButton
-              aria-label="Choose image"
+              aria-label={t("chooseImage")}
               size="icon-xs"
               onClick={() => setIsImageDialogOpen(true)}
             >
@@ -68,9 +71,9 @@ export function FillSection() {
         />
       ) : null}
       {fill !== "icon" ? (
-        <VariableBoundField prop="fillColor" label="Fill color">
+        <VariableBoundField prop="fillColor">
           <ColorInput
-            aria-label="Fill color"
+            aria-label={tProps("fillColor")}
             value={fillColor}
             onCommit={(next) => updateSelected({ fillColor: next })}
           />
