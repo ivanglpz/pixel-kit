@@ -3,6 +3,7 @@ import type { MemberRef, OrganizationRole } from "./organizationPermissions";
 import {
   canDeleteProjectsByAgent,
   canManageMembers,
+  canManageOrganizationSettings,
   canManageProjects,
   decideMemberRemoval,
   decideRoleChange,
@@ -60,6 +61,21 @@ describe("canManageProjects and canManageMembers", () => {
   it("denies both without a role", () => {
     expect(canManageProjects(null)).toBe(false);
     expect(canManageMembers(null)).toBe(false);
+  });
+});
+
+describe("canManageOrganizationSettings", () => {
+  it.each([
+    ["owner", true],
+    ["admin", true],
+    ["editor", false],
+    ["viewer", false],
+  ] as const)("%s manages settings: %s", (role, expected) => {
+    expect(canManageOrganizationSettings(role)).toBe(expected);
+  });
+
+  it("denies without a role", () => {
+    expect(canManageOrganizationSettings(null)).toBe(false);
   });
 });
 

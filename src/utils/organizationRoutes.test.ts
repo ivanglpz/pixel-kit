@@ -7,6 +7,8 @@ import {
   buildNewProjectHref,
   buildOrganizationAssetsHref,
   buildOrganizationHref,
+  buildOrganizationSettingsHref,
+  buildPublicGalleryHref,
   readOrganizationIdParam,
   resolveHomeOrganization,
 } from "@/utils/organizationRoutes";
@@ -60,6 +62,10 @@ describe("route builders", () => {
     expect(buildMembersHref(FIRST_ID)).toBe(
       `/app/${FIRST_ID}/settings/members`,
     );
+    expect(buildOrganizationSettingsHref(FIRST_ID)).toBe(
+      `/app/${FIRST_ID}/settings/general`,
+    );
+    expect(buildPublicGalleryHref("acme")).toBe("/o/acme");
   });
 });
 

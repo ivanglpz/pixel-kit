@@ -2,6 +2,10 @@ import type { Document, Types } from "mongoose";
 import mongoose, { Schema } from "mongoose";
 import type { StoredOrganizationRole } from "@/utils/organizationPermissions";
 import { ORGANIZATION_ROLES } from "@/utils/organizationPermissions";
+import {
+  ORGANIZATION_DESCRIPTION_MAX_LENGTH,
+  ORGANIZATION_WEBSITE_MAX_LENGTH,
+} from "@/utils/organizationVisibility";
 
 export type Role = StoredOrganizationRole;
 
@@ -13,7 +17,13 @@ export interface IOrganizationMember {
 export interface IOrganization extends Document {
   name: string;
   members: IOrganizationMember[];
+  isPublic: boolean;
+  slug?: string;
+  description?: string;
+  websiteUrl?: string;
 }
+
+export const ORGANIZATION_SLUG_INDEX_NAME = "slug_unique_when_set";
 
 const OrganizationMemberSchema = new Schema<IOrganizationMember>({
   user: { type: Schema.Types.ObjectId, ref: "users", required: true },
@@ -27,9 +37,30 @@ const OrganizationMemberSchema = new Schema<IOrganizationMember>({
 const OrganizationSchema: Schema<IOrganization> = new Schema({
   name: { type: String, required: true },
   members: { type: [OrganizationMemberSchema], default: [] },
+  isPublic: { type: Boolean, default: false },
+  slug: { type: String, required: false },
+  description: {
+    type: String,
+    required: false,
+    trim: true,
+    maxlength: ORGANIZATION_DESCRIPTION_MAX_LENGTH,
+  },
+  websiteUrl: {
+    type: String,
+    required: false,
+    maxlength: ORGANIZATION_WEBSITE_MAX_LENGTH,
+  },
 });
 
 OrganizationSchema.index({ "members.user": 1 });
+OrganizationSchema.index(
+  { slug: 1 },
+  {
+    name: ORGANIZATION_SLUG_INDEX_NAME,
+    unique: true,
+    partialFilterExpression: { slug: { $type: "string" } },
+  },
+);
 
 export const Organization =
   mongoose.models.organizations ||

@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
+import type { PublicOrganizationGallery } from "./organizationVisibility";
 
 export const SITE_NAME = "Pixel Kit";
 
@@ -26,12 +27,18 @@ export const OG_LOCALES = {
   es: "es_ES",
 } as const satisfies Record<Locale, string>;
 
+export interface PublicOrganizationLink {
+  readonly name: string;
+  readonly slug: string;
+}
+
 export interface PublicProjectShare {
   readonly id: string;
   readonly name: string;
   readonly authorName: string | null;
   readonly previewUrl: string;
   readonly updatedAt: string | null;
+  readonly organization: PublicOrganizationLink | null;
 }
 
 export interface SeoImage {
@@ -113,18 +120,70 @@ export function projectSharePath(projectId: string): string {
   return `/project/${encodeURIComponent(projectId)}`;
 }
 
-export function projectCardVersion(
-  share: Pick<PublicProjectShare, "name" | "authorName" | "previewUrl">,
-): string {
+export function organizationGalleryPath(slug: string): string {
+  return `/o/${encodeURIComponent(slug)}`;
+}
+
+const CARD_DESIGN = "canvas-1";
+
+const ORGANIZATION_CARD_PROJECTS = 4;
+
+type ProjectCardShare = Pick<
+  PublicProjectShare,
+  "name" | "authorName" | "previewUrl" | "organization"
+>;
+
+type OrganizationCardGallery = Pick<
+  PublicOrganizationGallery,
+  "name" | "description" | "projectCount" | "projects"
+>;
+
+export function projectCardVersion(share: ProjectCardShare): string {
   return hashString(
-    JSON.stringify([share.name, share.authorName, share.previewUrl]),
+    JSON.stringify([
+      CARD_DESIGN,
+      share.name,
+      share.authorName,
+      share.previewUrl,
+      share.organization === null ? null : share.organization.name,
+    ]),
   );
 }
 
 export function projectCardPath(
-  share: Pick<PublicProjectShare, "id" | "name" | "authorName" | "previewUrl">,
+  share: ProjectCardShare & Pick<PublicProjectShare, "id">,
 ): string {
   return `/api/og/project/${encodeURIComponent(share.id)}?v=${projectCardVersion(share)}`;
+}
+
+export function organizationCardProjects(
+  gallery: Pick<PublicOrganizationGallery, "projects">,
+): PublicOrganizationGallery["projects"] {
+  return gallery.projects.slice(0, ORGANIZATION_CARD_PROJECTS);
+}
+
+export function organizationCardVersion(
+  gallery: OrganizationCardGallery,
+): string {
+  return hashString(
+    JSON.stringify([
+      CARD_DESIGN,
+      gallery.name,
+      gallery.description,
+      gallery.projectCount,
+      organizationCardProjects(gallery).map((project) => [
+        project.name,
+        project.previewUrl,
+      ]),
+    ]),
+  );
+}
+
+export function organizationCardPath(
+  gallery: OrganizationCardGallery & Pick<PublicOrganizationGallery, "slug">,
+  locale: Locale,
+): string {
+  return `/api/og/organization/${encodeURIComponent(gallery.slug)}?v=${organizationCardVersion(gallery)}&locale=${locale}`;
 }
 
 export function serializeJsonLd(data: JsonLd): string {
@@ -177,11 +236,78 @@ export function projectJsonLd(input: {
     ...(share.authorName === null
       ? {}
       : { author: { "@type": "Person", name: share.authorName } }),
+    ...(share.organization === null
+      ? {}
+      : {
+          sourceOrganization: {
+            "@type": "Organization",
+            name: share.organization.name,
+            url: absoluteUrl(
+              localizedPath(
+                organizationGalleryPath(share.organization.slug),
+                input.locale,
+              ),
+              siteUrl,
+            ),
+          },
+        }),
     isPartOf: { "@type": "WebSite", name: SITE_NAME, url: siteUrl },
   };
 }
 
-export const SITEMAP_PATHS = ["/", "/login", "/signup"] as const;
+export function organizationGalleryJsonLd(input: {
+  readonly gallery: PublicOrganizationGallery;
+  readonly name: string;
+  readonly description: string;
+  readonly locale: Locale;
+  readonly siteUrl: string;
+}): JsonLd {
+  const { gallery, siteUrl, locale } = input;
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: input.name,
+    description: input.description,
+    url: absoluteUrl(
+      localizedPath(organizationGalleryPath(gallery.slug), locale),
+      siteUrl,
+    ),
+    inLanguage: locale,
+    publisher: {
+      "@type": "Organization",
+      name: gallery.name,
+      ...(gallery.description === ""
+        ? {}
+        : { description: gallery.description }),
+      ...(gallery.websiteUrl === "" ? {} : { sameAs: [gallery.websiteUrl] }),
+    },
+    isPartOf: { "@type": "WebSite", name: SITE_NAME, url: siteUrl },
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: gallery.projectCount,
+      itemListElement: gallery.projects.map((project, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        url: absoluteUrl(
+          localizedPath(projectSharePath(project.id), locale),
+          siteUrl,
+        ),
+        name: project.name,
+      })),
+    },
+  };
+}
+
+const SITEMAP_PATHS = ["/", "/login", "/signup"] as const;
+
+export function sitemapPaths(
+  publicOrganizationSlugs: readonly string[],
+): readonly string[] {
+  return [
+    ...SITEMAP_PATHS,
+    ...publicOrganizationSlugs.map(organizationGalleryPath),
+  ];
+}
 
 const ROBOTS_ALLOW = ["/", "/api/og/"] as const;
 
