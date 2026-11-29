@@ -2,7 +2,7 @@ import { uploadProjectThumbnail } from "@/services/assets";
 import { updateProject } from "@/services/projects";
 import { optimizeImageFile } from "@/utils/opt-img";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getCurrentPage } from "../bridge/pure-core";
+import { getCurrentPage, selectThumbnailRoots } from "../bridge/pure-core";
 import type { EditorCore } from "../core/session";
 import { rasterizeActive } from "../canvas/activeRenderer";
 import {
@@ -12,10 +12,11 @@ import {
 } from "./useProject";
 import { reportError } from "@/utils/report-error";
 
-const THUMBNAIL_PIXEL_RATIO = 0.3;
-const THUMBNAIL_MARGIN = 40;
-const THUMBNAIL_MAX_SIDE = 1024;
-const THUMBNAIL_QUALITY = 25;
+const THUMBNAIL_WIDTH = 640;
+const THUMBNAIL_HEIGHT = 400;
+const THUMBNAIL_MAX_ZOOM = 2;
+const THUMBNAIL_MARGIN = 24;
+const THUMBNAIL_QUALITY = 82;
 
 interface SaveThumbnailVariables {
   readonly projectId: string;
@@ -29,13 +30,20 @@ export function useSaveThumbnail() {
     scope: { id: "project-thumbnail" },
     mutationFn: async ({ projectId, core }: SaveThumbnailVariables) => {
       const page = getCurrentPage(core.getSnapshot().doc);
-      if (page === null || page.rootIds.length === 0) return null;
+      if (page === null) return null;
+      const rootIds = selectThumbnailRoots(page);
+      if (rootIds.length === 0) return null;
 
       const blob = await rasterizeActive(core, {
-        rootIds: page.rootIds,
-        pixelRatio: THUMBNAIL_PIXEL_RATIO,
+        rootIds,
         margin: THUMBNAIL_MARGIN,
-        maxSide: THUMBNAIL_MAX_SIDE,
+        size: {
+          kind: "fit",
+          width: THUMBNAIL_WIDTH,
+          height: THUMBNAIL_HEIGHT,
+          maxZoom: THUMBNAIL_MAX_ZOOM,
+          background: page.color,
+        },
       });
       const uploaded = await uploadProjectThumbnail({
         projectId,

@@ -8,6 +8,7 @@ export {
   type ProjectChanges,
 } from "../core/ops";
 export { loadProjectJson } from "../core/serializer";
+export { selectThumbnailRoots, shouldSaveThumbnail } from "../core/thumbnail";
 export {
   commitTextEdit,
   resolveScreenMatrix,
