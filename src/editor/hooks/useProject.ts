@@ -1,8 +1,9 @@
-import type { IProject } from "@/db/schemas/types";
-import { fetchProjectById } from "@/services/projects";
 import { skipToken, useQuery } from "@tanstack/react-query";
+import type { IProject } from "@/db/schemas/types";
+import { fetchProjectDocument } from "@/services/projects";
 import type { DocumentState } from "../core/document";
-import { loadProjectJson } from "../bridge/pure-core";
+import type { LoadResult } from "../core/serializer";
+import { loadProjectJson, wireToDocument } from "../bridge/pure-core";
 import { NEVER_STALE_TIME } from "../constants/cache";
 
 export type ProjectSummary = Omit<IProject, "data">;
@@ -16,20 +17,36 @@ export interface ProjectDetail {
 export const PROJECT_QUERY_KEY = "project";
 export const PROJECTS_ORGS_QUERY_KEY = "projects_orgs";
 
-export function toProjectDetail(project: IProject): ProjectDetail {
-  const { data, ...summary } = project;
-  const loaded = loadProjectJson(data);
+function toLoadedDetail(
+  summary: ProjectSummary,
+  loaded: LoadResult,
+  serverDroppedCount: number,
+): ProjectDetail {
   if (loaded.kind === "invalid") {
     throw new Error(`The project data couldn't be read (${loaded.reason})`);
   }
-  return { summary, doc: loaded.doc, droppedCount: loaded.dropped.length };
+  return {
+    summary,
+    doc: loaded.doc,
+    droppedCount: serverDroppedCount + loaded.dropped.length,
+  };
+}
+
+export function toProjectDetail(project: IProject): ProjectDetail {
+  const { data, ...summary } = project;
+  return toLoadedDetail(summary, loadProjectJson(data), 0);
 }
 
 export async function loadProjectDetail(
   projectId: string,
   signal: AbortSignal | null,
 ): Promise<ProjectDetail> {
-  return toProjectDetail(await fetchProjectById(projectId, signal));
+  const payload = await fetchProjectDocument(projectId, signal);
+  return toLoadedDetail(
+    payload.summary,
+    wireToDocument(payload.document),
+    payload.droppedCount,
+  );
 }
 
 export function useProject(projectId: string | null) {

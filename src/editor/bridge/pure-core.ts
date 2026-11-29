@@ -14,3 +14,4 @@ export {
   resolveScreenMatrix,
 } from "../core/interaction/text-edit";
 export { carryViewState } from "../core/view-state";
+export { wireToDocument } from "../core/wire";
