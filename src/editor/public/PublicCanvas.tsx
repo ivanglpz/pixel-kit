@@ -25,7 +25,7 @@ export function PublicCanvas({ projectId, summary, doc }: PublicCanvasProps) {
         <PublicPageSwitcher />
       </PublicHeader>
       <main className="relative min-h-0 flex-1 overflow-hidden">
-        <NativeStage isPanDraggable />
+        <NativeStage isPanDraggable canEdit={false} />
         <PublicEmptyPage />
         <PublicZoomControls />
         <PublicAutoFit />

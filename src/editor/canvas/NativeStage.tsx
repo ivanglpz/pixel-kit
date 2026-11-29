@@ -13,9 +13,10 @@ const CURSOR_TOPICS = ["tool", "interaction"] as const;
 
 interface NativeStageProps {
   isPanDraggable: boolean;
+  canEdit: boolean;
 }
 
-export function NativeStage({ isPanDraggable }: NativeStageProps) {
+export function NativeStage({ isPanDraggable, canEdit }: NativeStageProps) {
   const t = useTranslations("editor.canvas");
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -23,7 +24,7 @@ export function NativeStage({ isPanDraggable }: NativeStageProps) {
 
   const cursorClass = useCoreSelector(CURSOR_TOPICS, selectCursorClass);
 
-  useCanvasInput(containerRef, isPanDraggable);
+  useCanvasInput(containerRef, isPanDraggable, canEdit);
 
   return (
     <div className={cn("relative h-full w-full overflow-hidden", cursorClass)}>
