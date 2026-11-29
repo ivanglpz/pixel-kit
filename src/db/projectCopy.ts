@@ -1,9 +1,11 @@
 import mongoose from "mongoose";
+import type { DocumentState } from "@/editor/document";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import { copyProjectAssets } from "./assets";
 import {
-  migrateLegacyProject,
+  readProjectDocumentState,
   withResolvedData,
+  writeDocumentRows,
   type ProjectDataSource,
 } from "./projectDocument";
 import { readProjectStorage } from "./projectStorage";
@@ -19,6 +21,10 @@ interface SourceProject extends ProjectDataSource {
   readonly mode?: string;
 }
 
+type CopySource =
+  | { readonly kind: "rows"; readonly doc: DocumentState }
+  | { readonly kind: "data"; readonly data: string };
+
 export type DuplicateResult =
   | { readonly kind: "duplicated"; readonly project: Record<string, unknown> }
   | { readonly kind: "not-found" };
@@ -32,6 +38,24 @@ function omitKeys(
   );
 }
 
+async function readCopySource(
+  source: SourceProject,
+  writesNodes: boolean,
+): Promise<CopySource> {
+  if (!writesNodes) {
+    const resolved = await withResolvedData(source, NO_SERVER_TIMING);
+    return { kind: "data", data: resolved.data };
+  }
+  const loaded = await readProjectDocumentState(source, NO_SERVER_TIMING);
+  if (loaded.kind === "invalid") {
+    throw new Error(`The project couldn't be copied (${loaded.reason})`);
+  }
+  if (loaded.dropped.length > 0) {
+    throw new Error("The project couldn't be copied (dropped-nodes)");
+  }
+  return { kind: "rows", doc: loaded.doc };
+}
+
 export async function duplicateProject(
   projectId: string,
   userId: string,
@@ -39,8 +63,8 @@ export async function duplicateProject(
   const source = await Project.findById(projectId).lean<SourceProject>();
   if (source === null) return { kind: "not-found" };
 
-  const resolved = await withResolvedData(source, NO_SERVER_TIMING);
   const writesNodes = readProjectStorage() === "nodes";
+  const copy = await readCopySource(source, writesNodes);
 
   return mongoose.connection.transaction(
     async (session): Promise<DuplicateResult> => {
@@ -50,7 +74,7 @@ export async function duplicateProject(
             name: `${source.name}${COPY_SUFFIX}`,
             organization: source.organization,
             createdBy: userId,
-            data: resolved.data,
+            ...(copy.kind === "data" ? { data: copy.data } : {}),
             previewUrl: source.previewUrl,
             version: source.version,
             mode: source.mode,
@@ -60,16 +84,8 @@ export async function duplicateProject(
         { session },
       );
 
-      if (writesNodes) {
-        const migration = await migrateLegacyProject(
-          { _id: project._id, data: resolved.data },
-          session,
-        );
-        if (migration.kind === "unreadable") {
-          throw new Error(
-            `The project couldn't be copied (${migration.reason})`,
-          );
-        }
+      if (copy.kind === "rows") {
+        await writeDocumentRows(project._id, copy.doc, session);
       }
 
       await copyProjectAssets({

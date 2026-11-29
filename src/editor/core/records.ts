@@ -99,7 +99,7 @@ function buildTree(
   };
 }
 
-function buildPage(page: PageRow, nodes: readonly NodeRow[]): PageData {
+export function buildPage(page: PageRow, nodes: readonly NodeRow[]): PageData {
   const rows = Object.fromEntries(
     nodes
       .filter((node) => node.pageId === page.pageId)

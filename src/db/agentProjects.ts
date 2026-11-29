@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { Types } from "mongoose";
-import { loadProjectJson } from "@/editor/document";
 import {
   planAgentEditFrom,
   type Command,
@@ -12,7 +11,11 @@ import { syncDocumentVariables } from "@/editor/variables";
 import { escapeRegExp } from "@/utils/regex";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import type { AllowedProjectAccess } from "./projectAccess";
-import { applyProjectChanges, withResolvedData } from "./projectDocument";
+import {
+  applyProjectChanges,
+  readProjectDocumentState,
+  resolveStoredRev,
+} from "./projectDocument";
 import { Project, type ProjectStorage } from "./schemas/projects";
 import { loadVariableIndex } from "./variables";
 
@@ -105,11 +108,10 @@ export async function loadAgentDocument(
     .select("name storage currentPageId rev")
     .lean<StoredProjectSource>();
   if (project === null) return { kind: "not-found" };
-  const [resolved, variables] = await Promise.all([
-    withResolvedData(project, NO_SERVER_TIMING),
+  const [loaded, variables] = await Promise.all([
+    readProjectDocumentState(project, NO_SERVER_TIMING),
     loadVariableIndex(access.organizationId),
   ]);
-  const loaded = loadProjectJson(resolved.data);
   if (loaded.kind === "invalid") {
     return { kind: "unreadable", reason: loaded.reason };
   }
@@ -118,7 +120,7 @@ export async function loadAgentDocument(
     kind: "loaded",
     doc: syncDocumentVariables(saved).doc,
     saved,
-    rev: resolved.rev,
+    rev: resolveStoredRev(project),
     name: project.name,
   };
 }

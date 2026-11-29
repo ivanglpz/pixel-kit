@@ -12,6 +12,17 @@ export interface SavedChanges {
   readonly updatedAt: string;
 }
 
+export interface ProjectDocumentPayload {
+  readonly rev: number;
+  readonly summary: Omit<IProject, "data">;
+  readonly document: unknown;
+  readonly droppedCount: number;
+}
+
+interface ProjectDocumentResponse {
+  readonly data: ProjectDocumentPayload;
+}
+
 export class ProjectConflictError extends Error {
   constructor() {
     super("The project was changed somewhere else");
@@ -41,16 +52,18 @@ export const createProject = async (
   return api.post(`/projects/create`, payload).then((e) => e.data?.data);
 };
 
-export const fetchProjectById = async (
+export const fetchProjectDocument = async (
   id: string,
   signal: AbortSignal | null,
-): Promise<IProject> => {
-  return api
-    .get(`/projects/byId?id=${id}`, {
+): Promise<ProjectDocumentPayload> => {
+  const response = await api.get<ProjectDocumentResponse>(
+    `/projects/${id}/document`,
+    {
       timeout: PROJECT_TIMEOUT_MS,
       ...(signal === null ? {} : { signal }),
-    })
-    .then((e) => e.data?.data);
+    },
+  );
+  return response.data.data;
 };
 
 export type UpdateProjectPayload = Pick<IProject, "_id" | "name" | "isPublic">;

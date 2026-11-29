@@ -1,4 +1,4 @@
-export { createDocumentState } from "./core/document";
+export { createDocumentState, type DocumentState } from "./core/document";
 export { DEFAULT_PAGE_COLOR } from "./core/factory";
 export { CURRENT_SCHEMA_VERSION } from "./core/migrations";
 export {
@@ -18,4 +18,15 @@ export {
   type ProjectRows,
 } from "./core/records";
 export { isRecord } from "./core/schema";
-export { loadProjectJson, serializeProjectJson } from "./core/serializer";
+export {
+  loadProjectJson,
+  serializeProjectJson,
+  type LoadResult,
+} from "./core/serializer";
+export {
+  jsonToRowsRead,
+  rowsToDocumentState,
+  rowsToWireProject,
+  type RowsRead,
+  type WireProject,
+} from "./core/wire";
