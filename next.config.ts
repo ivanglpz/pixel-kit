@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/config";
+import {
+  buildAnalyticsRewrites,
+  resolvePosthogRegion,
+} from "./src/utils/analytics";
 
 const HSTS_MAX_AGE_SECONDS = 63072000;
 
@@ -35,6 +39,11 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE },
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
+  skipTrailingSlashRedirect: true,
+  rewrites: async () =>
+    buildAnalyticsRewrites(
+      resolvePosthogRegion(process.env.NEXT_PUBLIC_POSTHOG_HOST),
+    ),
 };
 
 export default nextConfig;

@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ANALYTICS_NO_CAPTURE_CLASS } from "@/utils/analytics";
 import { useCoreSelector } from "../bridge/useCoreSelector";
 import { selectCursorClass } from "../input/cursor";
 import { useCanvasInput } from "../input/useCanvasInput";
@@ -26,7 +27,13 @@ export function NativeStage({ isPanDraggable }: NativeStageProps) {
 
   return (
     <div className={cn("relative h-full w-full overflow-hidden", cursorClass)}>
-      <div ref={containerRef} className="absolute inset-0 touch-none" />
+      <div
+        ref={containerRef}
+        className={cn(
+          "absolute inset-0 touch-none",
+          ANALYTICS_NO_CAPTURE_CLASS,
+        )}
+      />
       <TextEditor />
       {status === "failed" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm">
