@@ -2,13 +2,25 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   AGENT_PROP_KEYS,
   AGENT_PROP_RULES,
+  BINDABLE_PROP_TYPES,
+  BINDABLE_PROPS,
+  DEFAULT_MODE_REF,
   DEFAULT_NODE_PROPS,
   NODE_KINDS,
+  TEXT_STYLE_PROPS,
+  VARIABLE_TYPES,
+  type AgentPropKey,
+  type VariableType,
 } from "@/editor/agent";
 import { DESIGN_GUIDE } from "./design-guide";
 
 const NODE_SCHEMA_URI = "pixelkit://docs/node-schema";
 const DESIGN_GUIDE_URI = "pixelkit://docs/design-guide";
+
+function bindableType(key: AgentPropKey): VariableType | null {
+  const prop = BINDABLE_PROPS.find((candidate) => candidate === key);
+  return prop === undefined ? null : BINDABLE_PROP_TYPES[prop];
+}
 
 function buildNodeSchema(): string {
   return JSON.stringify({
@@ -17,9 +29,25 @@ function buildNodeSchema(): string {
     props: Object.fromEntries(
       AGENT_PROP_KEYS.map((key) => [
         key,
-        { ...AGENT_PROP_RULES[key], default: DEFAULT_NODE_PROPS[key] },
+        {
+          ...AGENT_PROP_RULES[key],
+          default: DEFAULT_NODE_PROPS[key],
+          bindable: bindableType(key),
+        },
       ]),
     ),
+    variables: {
+      types: VARIABLE_TYPES,
+      bind: 'In apply_operations, a prop with bindable set takes { "var": "<id or folder/name>" } from list_variables instead of a literal; the variable type must match bindable.',
+      unbind:
+        '{ "var": null } removes the binding and keeps the current value.',
+      textStyle: `TEXT only: textStyle { "var": ... } with a textStyle variable sets ${TEXT_STYLE_PROPS.join(", ")} together. Writing one of them by hand unbinds it.`,
+      literalOverride:
+        "Writing a literal to a bound prop unbinds it; reads always return the resolved value.",
+      modes: `A page shows the values of one mode (update_page variableMode: a mode name or id, or "${DEFAULT_MODE_REF}").`,
+      reading:
+        "get_nodes lists bindings (prop, variableId, name, status ok or missing); get_page_tree adds the var column with the variable name.",
+    },
   });
 }
 

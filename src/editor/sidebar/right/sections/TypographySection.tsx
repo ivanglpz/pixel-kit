@@ -4,6 +4,7 @@ import {
   useSelectedFontFamilies,
   useSelectedValue,
 } from "../../../bridge/useSelectedProps";
+import { useSelectedBinding } from "../../../bridge/useSelectedBindings";
 import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
 import { fontWeightSelect } from "../../../constants/fonts";
 import { PropertyRow } from "../../primitives/PropertyRow";
@@ -11,16 +12,21 @@ import { PropertySection } from "../../primitives/PropertySection";
 import { SelectInput } from "../../primitives/SelectInput";
 import { TextAreaInput } from "../../primitives/TextAreaInput";
 import { FontPickerPopover } from "../dialogs/FontPickerPopover";
+import { ApplyVariableButton } from "../fields/ApplyVariableButton";
 import { SelectedNumberInput } from "../fields/SelectedNumberInput";
+import { VariableChip } from "../fields/VariableChip";
 
 const TEXT_ROWS = 5;
+const TEXT_STYLE_LABEL = "Text style";
+const TEXT_STYLE_TARGETS = [
+  { prop: "textStyle", label: TEXT_STYLE_LABEL },
+] as const;
 
-export function TypographySection() {
+function TextStyleFields() {
   const updateSelected = useUpdateSelected();
 
   const fontFamilies = useSelectedFontFamilies();
   const fontWeight = useSelectedValue("fontWeight");
-  const text = useSelectedValue("text");
 
   const weightSelect = fontWeightSelect(
     fontFamilies,
@@ -28,7 +34,7 @@ export function TypographySection() {
   );
 
   return (
-    <PropertySection title="Typography">
+    <>
       <FontPickerPopover />
       <PropertyRow>
         <SelectInput
@@ -48,6 +54,30 @@ export function TypographySection() {
           precision={0}
         />
       </PropertyRow>
+    </>
+  );
+}
+
+export function TypographySection() {
+  const updateSelected = useUpdateSelected();
+
+  const text = useSelectedValue("text");
+  const textStyleId = useSelectedBinding("textStyle");
+
+  return (
+    <PropertySection
+      title="Typography"
+      actions={<ApplyVariableButton targets={TEXT_STYLE_TARGETS} />}
+    >
+      {typeof textStyleId === "string" ? (
+        <VariableChip
+          prop="textStyle"
+          label={TEXT_STYLE_LABEL}
+          variableId={textStyleId}
+        />
+      ) : (
+        <TextStyleFields />
+      )}
       <TextAreaInput
         aria-label="Text"
         value={text}

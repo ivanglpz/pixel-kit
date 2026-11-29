@@ -2,16 +2,18 @@ import { createHash } from "node:crypto";
 import { Types } from "mongoose";
 import { loadProjectJson } from "@/editor/document";
 import {
-  planAgentEdit,
+  planAgentEditFrom,
   type Command,
   type DocumentState,
   type ProjectChanges,
   type RejectReason,
 } from "@/editor/agent";
+import { syncDocumentVariables } from "@/editor/variables";
 import { escapeRegExp } from "@/utils/regex";
 import type { AllowedProjectAccess } from "./projectAccess";
 import { applyProjectChanges, withResolvedData } from "./projectDocument";
 import { Project, type ProjectStorage } from "./schemas/projects";
+import { loadVariableIndex } from "./variables";
 
 export interface AgentProjectSummary {
   readonly id: string;
@@ -36,6 +38,7 @@ export type AgentDocument =
   | {
       readonly kind: "loaded";
       readonly doc: DocumentState;
+      readonly saved: DocumentState;
       readonly rev: number;
       readonly name: string;
     }
@@ -101,14 +104,19 @@ export async function loadAgentDocument(
     .select("name storage currentPageId rev")
     .lean<StoredProjectSource>();
   if (project === null) return { kind: "not-found" };
-  const resolved = await withResolvedData(project);
+  const [resolved, variables] = await Promise.all([
+    withResolvedData(project),
+    loadVariableIndex(access.organizationId),
+  ]);
   const loaded = loadProjectJson(resolved.data);
   if (loaded.kind === "invalid") {
     return { kind: "unreadable", reason: loaded.reason };
   }
+  const saved = { ...loaded.doc, variables };
   return {
     kind: "loaded",
-    doc: loaded.doc,
+    doc: syncDocumentVariables(saved).doc,
+    saved,
     rev: resolved.rev,
     name: project.name,
   };
@@ -161,11 +169,11 @@ async function attemptAgentEdit<Value, Failure>(
 
   const built = build(loaded.doc);
   if (built.kind === "failed") return built;
-  const plan = planAgentEdit(loaded.doc, built.commands);
+  const plan = planAgentEditFrom(loaded.saved, loaded.doc, built.commands);
   if (plan.kind !== "planned") return plan;
   if (
     plan.ops.length === 0 &&
-    plan.currentPageId === loaded.doc.currentPageId
+    plan.currentPageId === loaded.saved.currentPageId
   ) {
     return {
       kind: "committed",

@@ -18,6 +18,7 @@ export function DrawInspector() {
         onChange={setDrawConfig}
         widthStep={DRAW_WIDTH_STEP}
         hasDash
+        canBindColor={false}
       />
       <ShadowFields values={drawConfig} onChange={setDrawConfig} />
     </>

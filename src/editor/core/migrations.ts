@@ -1,7 +1,7 @@
 import { NODE_KINDS } from "./types";
 
 export const PROJECT_MODE = "DESIGN_MODE";
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 type JsonRecord = Readonly<Record<string, unknown>>;
 
@@ -92,7 +92,14 @@ function migrateV1ToV2(raw: JsonRecord): JsonRecord {
   };
 }
 
-const MIGRATIONS: readonly Migration[] = [{ from: 1, migrate: migrateV1ToV2 }];
+function migrateV2ToV3(raw: JsonRecord): JsonRecord {
+  return raw;
+}
+
+const MIGRATIONS: readonly Migration[] = [
+  { from: 1, migrate: migrateV1ToV2 },
+  { from: 2, migrate: migrateV2ToV3 },
+];
 
 export function migrateProject(
   raw: JsonRecord,

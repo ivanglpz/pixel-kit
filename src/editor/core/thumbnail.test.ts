@@ -30,6 +30,7 @@ function page(nodes: readonly StoredNode[]): PageState {
     color: "#ffffff",
     isVisible: true,
     viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
+    variableModeId: null,
     rootIds: nodes
       .map((entry) => entry.id)
       .filter((id) => !childIds.includes(id)),

@@ -206,6 +206,39 @@ const IMPORT_BOUNDARIES = [
       },
     ],
   },
+  {
+    files: "^src/editor/renderer/",
+    forbid: [
+      {
+        source: "^src/editor/(core/variables(/|$)|variables$)",
+        allowTypeImports: true,
+        message:
+          "El renderer importó variables. El Worker solo dibuja valores ya resueltos en el core. Arreglo: lee el literal del RenderNode; la resolución vive en src/editor/core/variables/resolve.ts y corre en reduceCommand. Ver: planning/design-system/spec.md.",
+      },
+    ],
+  },
+  {
+    files: "^src/(?!hooks/|services/)",
+    forbid: [
+      {
+        source: "^src/services/variables",
+        allowTypeImports: true,
+        message:
+          "Servicio de variables importado fuera de un hook. Leer o cambiar variables desde un componente o el editor salta el caché optimista, el refetch y el estado de guardado. Arreglo: usa useOrganizationVariables o useVariableChanges de src/hooks; los tipos compartidos viven en src/utils/variables.ts. Ver: planning/design-system/spec.md.",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/db/|scripts/)",
+    forbid: [
+      {
+        source: "^src/db/schemas/variableCollections",
+        allowTypeImports: false,
+        message:
+          "El modelo de variables se usa fuera de su servicio. Una query suelta salta el CAS por rev y el parseo de la colección. Arreglo: usa las funciones de src/db/variables.ts y agrega ahí la que falte. Ver: planning/design-system/spec.md.",
+      },
+    ],
+  },
 ];
 
 const RESTRICTED_SYNTAX = [

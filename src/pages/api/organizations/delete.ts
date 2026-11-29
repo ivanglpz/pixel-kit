@@ -3,6 +3,7 @@ import { findMembership } from "@/db/organizationMembers";
 import { deleteProjectDocuments } from "@/db/projectDocument";
 import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
+import { deleteOrganizationVariables } from "@/db/variables";
 import type { IOrganization } from "@/db/schemas/types";
 import { canDeleteOrganization } from "@/utils/organizationPermissions";
 import mongoose from "mongoose";
@@ -46,6 +47,7 @@ async function handler(
       async (session) => {
         await deleteProjectDocuments(projectIds, session);
         await Project.deleteMany({ organization: org._id }, { session });
+        await deleteOrganizationVariables(org._id, session);
 
         return Organization.findByIdAndDelete(id, { session });
       },

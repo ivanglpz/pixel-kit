@@ -13,9 +13,11 @@ import {
 } from "../../../bridge/useSelectedProps";
 import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
 import { hasCornerRadius } from "../../../utils/inspector";
+import { fieldBindTargets } from "../../../utils/variables";
 import { NumberInput } from "../../primitives/NumberInput";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
+import { ApplyVariableButton } from "../fields/ApplyVariableButton";
 import { SideValuesField } from "../fields/SideValuesField";
 
 const MAX_RADIUS = 9999;
@@ -64,13 +66,28 @@ const RADIUS_SIDES = [
   },
 ] as const;
 
+const RADIUS_UNIFORM = {
+  propKey: "borderRadius",
+  label: <Expand />,
+  ariaLabel: "Corner radius",
+} as const;
+
 export function AppearanceSection() {
   const kinds = useSelectedKinds();
+  const isIndividual = useSelectedValue("isAllBorderRadius") === true;
 
   const hasRadius = hasCornerRadius(kinds);
+  const radiusTargets = fieldBindTargets(
+    isIndividual ? RADIUS_SIDES : [RADIUS_UNIFORM],
+  );
 
   return (
-    <PropertySection title="Appearance">
+    <PropertySection
+      title="Appearance"
+      actions={
+        hasRadius ? <ApplyVariableButton targets={radiusTargets} /> : null
+      }
+    >
       <PropertyRow>
         <OpacityInput />
       </PropertyRow>
@@ -78,11 +95,7 @@ export function AppearanceSection() {
         <SideValuesField
           modeKey="isAllBorderRadius"
           modeLabel="Individual corners"
-          uniform={{
-            propKey: "borderRadius",
-            label: <Expand />,
-            ariaLabel: "Corner radius",
-          }}
+          uniform={RADIUS_UNIFORM}
           sides={RADIUS_SIDES}
           min={0}
           max={MAX_RADIUS}

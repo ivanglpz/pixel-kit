@@ -13,5 +13,8 @@ export function useLeftSidebarTab() {
     setTab: leftSidebarStore.setTab,
     assetSort: state.assetSort,
     setAssetSort: leftSidebarStore.setAssetSort,
+    variablesDialog: state.variablesDialog,
+    openVariablesDialog: leftSidebarStore.openVariablesDialog,
+    closeVariablesDialog: leftSidebarStore.closeVariablesDialog,
   };
 }
