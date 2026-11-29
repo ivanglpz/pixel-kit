@@ -24,3 +24,33 @@ Cutover order (the feature branch and main share the database):
 4. Close main (or deploy the same code to it), set `PROJECT_STORAGE=nodes` and redeploy, so no writer keeps using `data`.
 
 Safe to run again: projects already in "nodes" are skipped. `data` stays in place, so the old format can still be read. Projects with unreadable nodes are reported and left alone.
+
+## migrate-photos-to-assets.ts
+
+Copies every row of the old `photos` collection to `assets` with the same `_id`, so uploaded images and project thumbnails go through the new asset service. Layers keep their `src`; usage is matched by exact URL (`asset.url === image.src`).
+
+Inventory by default (reads only, writes nothing): photos by purpose, unreadable photos, shared storage keys, photos already copied, photos that will be skipped (missing project, older or conflicting thumbnail), IMAGE layers that match an asset URL, Cloudinary URLs without asset, external URLs, and legacy projects with images:
+
+    pnpm dlx tsx --env-file=.env.local scripts/migrate-photos-to-assets.ts
+
+Indexes only (writes no data):
+
+    pnpm dlx tsx --env-file=.env.local scripts/migrate-photos-to-assets.ts --indexes
+
+Apply:
+
+    pnpm dlx tsx --env-file=.env.local scripts/migrate-photos-to-assets.ts --apply
+
+Orphans (Cloudinary keys under `app/pixelkit/projects/` with no asset; reports only, never deletes):
+
+    pnpm dlx tsx --env-file=.env.local scripts/migrate-photos-to-assets.ts --orphans
+
+Cutover order (main and the branch share the database):
+
+1. Inventory.
+2. `--indexes` and `--apply` before the deploy: main doesn't read `assets`, so copying early breaks nothing.
+3. Deploy with `STORAGE_PROVIDER` unset or `cloudinary`.
+4. `--apply` again: copies what main uploaded between steps 2 and 3.
+5. Optional: `--orphans`.
+
+Safe to run again: each photo is an upsert by `_id` with `$setOnInsert`, so existing assets are never changed. The `photos` collection stays in place.

@@ -2,44 +2,15 @@ import { withAuth } from "@/db/middleware/auth";
 import type { IOrganizationMember } from "@/db/schemas/organizations";
 import { Organization } from "@/db/schemas/organizations";
 import { deleteProjectDocuments } from "@/db/projectDocument";
-import { findUnsharedPublicIds } from "@/db/photoAssets";
-import { PhotoSchema } from "@/db/schemas/photos";
+import { deleteProjectAssets } from "@/db/assets";
 import { Project } from "@/db/schemas/projects";
 import { sanitizeInput } from "@/utils/sanitize";
-import { v2 as cloudinary } from "cloudinary";
 import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
-
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME!,
-  api_key: process.env.CLOUDINARY_API_KEY!,
-  api_secret: process.env.CLOUDINARY_API_SECRET!,
-});
 
 type ResponseData =
   | { message: string; data: unknown | null }
   | { error: string };
-
-const deleteProjectPhotos = async (projectId: string): Promise<void> => {
-  const photos = await PhotoSchema.find(
-    { projectId },
-    { cloudinaryPublicId: 1 },
-  );
-
-  const publicIds = await findUnsharedPublicIds(photos);
-
-  if (publicIds.length > 0) {
-    try {
-      await cloudinary.api.delete_resources(publicIds, {
-        resource_type: "image",
-      });
-    } catch (error) {
-      console.error("Cloudinary bulk delete failed:", error);
-    }
-  }
-
-  await PhotoSchema.deleteMany({ projectId });
-};
 
 async function handler(
   req: NextApiRequest & { userId: string },
@@ -76,7 +47,7 @@ async function handler(
         .json({ error: "Not authorized to delete this project" });
     }
 
-    await deleteProjectPhotos(id);
+    await deleteProjectAssets(id);
 
     const deletedProject = await mongoose.connection.transaction(
       async (session) => {
