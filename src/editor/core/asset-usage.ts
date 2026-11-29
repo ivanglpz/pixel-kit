@@ -1,4 +1,4 @@
-import type { DocumentState } from "./document";
+import type { PageState } from "./document";
 
 export interface ImageUsage {
   readonly layerCount: number;
@@ -22,9 +22,9 @@ function addUsage(current: ImageUsage | undefined, pageId: string): ImageUsage {
 }
 
 export function findImageUsages(
-  doc: DocumentState,
+  pages: readonly PageState[],
 ): ReadonlyMap<string, ImageUsage> {
-  const sources = doc.pages.flatMap((page) =>
+  const sources = pages.flatMap((page) =>
     Object.values(page.nodes)
       .map((node) => node.props.image.src)
       .filter(isAssetSource)

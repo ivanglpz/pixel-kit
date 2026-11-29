@@ -155,10 +155,7 @@ function enqueue(
 function completeUpload(state: UploadQueueState, id: string): UploadQueueState {
   const next = removeItem(state, id);
   if (next === state) return state;
-  return {
-    ...next,
-    completed: countUploadsInProgress(next) === 0 ? 0 : state.completed + 1,
-  };
+  return { ...next, completed: state.completed + 1 };
 }
 
 function resetFinishedBatch(state: UploadQueueState): UploadQueueState {
@@ -265,5 +262,5 @@ export function describeUploadQueue(state: UploadQueueState): string {
     const failed = state.items.length;
     return `${failed} ${failed === 1 ? "upload" : "uploads"} failed`;
   }
-  return `Uploading ${state.completed + 1} of ${state.completed + inProgress}`;
+  return `Uploading ${state.completed + 1} of ${state.completed + state.items.length}`;
 }

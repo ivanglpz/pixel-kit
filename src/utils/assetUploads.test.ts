@@ -195,6 +195,18 @@ describe("uploadQueueReducer", () => {
     ).toBe("Uploading 1 of 1");
   });
 
+  it("counts a failed upload in the batch total while the rest keep uploading", () => {
+    const state = reduce([
+      enqueueIds(["a", "b", "c"]),
+      { kind: "upload", id: "a" },
+      { kind: "succeeded", id: "a" },
+      { kind: "upload", id: "b" },
+      { kind: "failed", id: "b", reason: "server" },
+      { kind: "upload", id: "c" },
+    ]);
+    expect(describeUploadQueue(state)).toBe("Uploading 2 of 3");
+  });
+
   it("keeps the reason when the upload fails", () => {
     const state = reduce([
       enqueueIds(["a"]),
