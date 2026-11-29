@@ -1,5 +1,8 @@
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useLastOrganization } from "@/hooks/useLastOrganization";
 import { useTabs } from "@/hooks/useTabs";
+import { buildHomeHref, buildNewProjectHref } from "@/utils/organizationRoutes";
+import { buildProjectHref } from "@/utils/projectList";
 import { useQueryClient } from "@tanstack/react-query";
 import Cookies from "js-cookie";
 import { Home, Plus } from "lucide-react";
@@ -17,6 +20,7 @@ export function AppBar() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const selectedId = useRouteProjectId();
+  const lastOrganizationId = useLastOrganization();
 
   const [closingTabId, setClosingTabId] = useState<string | null>(null);
 
@@ -24,6 +28,10 @@ export function AppBar() {
   const unsavedGuard = useUnsavedGuard();
 
   const savingTabId = unsavedGuard.isSaving ? closingTabId : null;
+  const newProjectHref =
+    lastOrganizationId === null
+      ? buildHomeHref()
+      : buildNewProjectHref(lastOrganizationId);
 
   const closeTab = (projectId: string) => {
     const remainingTabs = userTabs.filter((tab) => tab._id !== projectId);
@@ -32,8 +40,8 @@ export function AppBar() {
     if (selectedId !== projectId) return;
     void router.push(
       remainingTabs.length > 0
-        ? `/app/project/${remainingTabs[0]._id}`
-        : "/app",
+        ? buildProjectHref(remainingTabs[0]._id)
+        : buildHomeHref(),
     );
   };
 
@@ -56,11 +64,11 @@ export function AppBar() {
   return (
     <TooltipProvider>
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge bg-panel px-2">
-        <AppBarLink href="/app" label="Projects">
+        <AppBarLink href={buildHomeHref()} label="Projects">
           <Home />
         </AppBarLink>
         <ProjectTabs savingTabId={savingTabId} onCloseTab={handleCloseTab} />
-        <AppBarLink href="/app/project/create" label="New project">
+        <AppBarLink href={newProjectHref} label="New project">
           <Plus />
         </AppBarLink>
         <div className="ml-auto flex items-center">
