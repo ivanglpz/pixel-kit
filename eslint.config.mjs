@@ -81,6 +81,18 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
+    files: "^src/editor/(canvas|input|public)/",
+    forbid: [
+      {
+        source:
+          "^src/editor/hooks/(useProject|useProjectSession|useCanEditProject)(\\.tsx?)?$|^src/hooks/(useOrganizations|useOrganizationRole|useProjects)(\\.tsx?)?$",
+        allowTypeImports: true,
+        message:
+          "The public share view mounts canvas, input and public without a session, so a hook here that fetches the editor document or the user's organizations fires 401s (retried) for anonymous visitors and downloads the whole project again for members. Compute it in EditorView and pass it down as a prop (`NativeStage canEdit`).",
+      },
+    ],
+  },
+  {
     files: ".*",
     forbid: [
       {
