@@ -3,6 +3,7 @@ import { Layers, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { selectCurrentPage, selectSelectedIds } from "../../bridge/selectors";
 import { useCoreSelector } from "../../bridge/useCoreSelector";
+import type { PageState } from "../../core/document";
 import { useDispatch } from "../../bridge/useDispatch";
 import { useLayerDrag } from "../../hooks/useLayerDrag";
 import { useRevealAddedSelection } from "../../hooks/useRevealAddedSelection";
@@ -32,6 +33,19 @@ function toggledIn(
   return shouldContain ? [...others, id] : others;
 }
 
+function buildLayerRows(
+  page: PageState | null,
+  collapsedIds: readonly string[],
+  selectedIds: readonly string[],
+): readonly FlatLayer[] {
+  if (page === null) return NO_ROWS;
+  return flattenLayers(
+    page,
+    collapsedIds,
+    selectionAncestorIds(page, selectedIds),
+  );
+}
+
 export function LayersPanel() {
   const dispatch = useDispatch();
 
@@ -42,23 +56,24 @@ export function LayersPanel() {
   const page = useCoreSelector("doc", selectCurrentPage);
   const selectedIds = useCoreSelector("selection", selectSelectedIds);
 
-  const forcedOpenIds =
-    page === null ? NO_IDS : selectionAncestorIds(page, selectedIds);
-  const rows =
-    page === null ? NO_ROWS : flattenLayers(page, collapsedIds, forcedOpenIds);
-
   const virtual = useVirtualRows(
     containerRef,
-    rows.length,
+    buildLayerRows(page, collapsedIds, selectedIds).length,
     LAYER_ROW_HEIGHT,
     OVERSCAN_ROWS,
   );
-  const drag = useLayerDrag(rows, containerRef, (nodeId, index) => {
-    if (page === null) return;
-    dispatch({ kind: "reorder", pageId: page.id, nodeId, index });
-  });
+  const drag = useLayerDrag(
+    buildLayerRows(page, collapsedIds, selectedIds),
+    containerRef,
+    (nodeId, index) => {
+      if (page === null) return;
+      dispatch({ kind: "reorder", pageId: page.id, nodeId, index });
+    },
+  );
 
-  useRevealAddedSelection(selectedIds, rows, virtual.scrollToIndex);
+  const rows = buildLayerRows(page, collapsedIds, selectedIds);
+  const hasLayers = rows.length > 0;
+  const visibleRows = rows.slice(virtual.start, virtual.end);
 
   const handleToggleExpand = (nodeId: string, isExpanded: boolean) => {
     setCollapsedIds((current) => toggledIn(current, nodeId, isExpanded));
@@ -69,8 +84,7 @@ export function LayersPanel() {
     dispatch({ kind: "deleteNodes", pageId: page.id, nodeIds: page.rootIds });
   };
 
-  const hasLayers = rows.length > 0;
-  const visibleRows = rows.slice(virtual.start, virtual.end);
+  useRevealAddedSelection(selectedIds, rows, virtual.scrollToIndex);
 
   return (
     <section

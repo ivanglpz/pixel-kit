@@ -25,12 +25,11 @@ function resolveDetailLookup(
 
 export function useOrganizationAssetList(organizationId: string) {
   const listQuery = useAssetListQuery(organizationId);
-  const { filters, assetId } = listQuery;
-  const assets = useOrganizationAssets(organizationId, filters);
+  const assets = useOrganizationAssets(organizationId, listQuery.filters);
   const facets = useOrganizationAssetFacets(organizationId);
-  const detail = useOrganizationAsset(organizationId, assetId);
-  useLoadRemainingPages(assets, filters.q.trim() !== "");
+  const detail = useOrganizationAsset(organizationId, listQuery.assetId);
 
+  const { filters, assetId } = listQuery;
   const pages = assets.data === undefined ? [] : assets.data.pages;
   const loadedAssets = mergeAssetPages(pages);
   const visibleAssets = filterAssets(loadedAssets, filters.q);
@@ -45,6 +44,8 @@ export function useOrganizationAssetList(organizationId: string) {
 
   const loadMore = () => assets.fetchNextPage();
   const retry = () => assets.refetch();
+
+  useLoadRemainingPages(assets, filters.q.trim() !== "");
 
   return {
     listQuery,

@@ -91,11 +91,12 @@ export function DeleteAssetsDialog({
   onClose,
   onDeleted,
 }: DeleteAssetsDialogProps) {
-  const assetIds = assets.map((asset) => asset._id);
-  const assetUsage = useAssetUsage(assetIds);
+  const assetUsage = useAssetUsage(assets.map((asset) => asset._id));
   const deleteAssets = useDeleteAssets();
 
   const [deleteKind, setDeleteKind] = useState<DeleteKind>("all");
+
+  const assetIds = assets.map((asset) => asset._id);
 
   const isOpen = assets.length > 0;
   const copy = buildCopy(assets);

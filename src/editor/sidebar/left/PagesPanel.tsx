@@ -18,10 +18,10 @@ export function PagesPanel() {
 
   const pages = useCoreSelector("doc", selectPages);
 
-  const pageIds = pages.map((page) => page.id);
-
-  const reorder = useReorderDraft(pageIds, (moved) =>
-    dispatch({ kind: "reorderPage", pageId: moved.id, index: moved.index }),
+  const reorder = useReorderDraft(
+    pages.map((page) => page.id),
+    (moved) =>
+      dispatch({ kind: "reorderPage", pageId: moved.id, index: moved.index }),
   );
 
   const handleAddPage = () => {
