@@ -62,7 +62,7 @@ export function ProjectRow({
         <div className="flex h-8 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-field">
           <ProjectPreview
             previewUrl={project.previewUrl}
-            imageClassName="size-full object-contain"
+            imageClassName="size-full object-cover"
             iconClassName="size-4"
           />
         </div>

@@ -14,6 +14,7 @@ import { hasSameIds, hiddenIdsOf } from "./hidden";
 import { loadFonts } from "./fonts";
 import { createImageCache } from "./image-cache";
 import type { RasterizeRequest, Renderer, RendererSize } from "./protocol";
+import { planRasterFrame } from "./raster-frame";
 import {
   buildRenderIndex,
   queryRenderIndex,
@@ -72,8 +73,6 @@ const FRAME_BUDGET_MS = 8;
 const TILE_BYTES = TILE_SIZE * TILE_SIZE * 4;
 const EVICT_MARGIN = 1.5;
 const IMAGES_READY_TIMEOUT_MS = 30_000;
-const MAX_EXPORT_SIDE = 16_384;
-const MAX_EXPORT_AREA = 64_000_000;
 
 const INITIAL_VIEWPORT: Viewport = {
   scale: { x: 1, y: 1 },
@@ -489,34 +488,15 @@ export function createCanvasRenderer(
     const bounds = unionBounds(roots.map((id) => nodeBounds(cell.nodes[id])));
     if (bounds === null) throw new Error("There is nothing to export");
 
-    const { margin } = request;
-    const left = bounds.left - margin;
-    const top = bounds.top - margin;
-    const width = bounds.right - bounds.left + margin * 2;
-    const height = bounds.bottom - bounds.top + margin * 2;
-    const longestSide = Math.max(width, height, 1);
-    const ratio = Math.min(
-      request.pixelRatio,
-      (request.maxSide ?? MAX_EXPORT_SIDE) / longestSide,
-      MAX_EXPORT_SIDE / longestSide,
-      Math.sqrt(MAX_EXPORT_AREA / Math.max(width * height, 1)),
-    );
-    const canvas = createSurface(
-      Math.max(1, Math.ceil(width * ratio)),
-      Math.max(1, Math.ceil(height * ratio)),
-    );
+    const frame = planRasterFrame(bounds, request);
+    const canvas = createSurface(frame.width, frame.height);
     const context = contextOf(canvas);
     if (context === null) throw new Error("The export canvas is unavailable");
-    drawScene(
-      createEnv(
-        context,
-        [ratio, 0, 0, ratio, -left * ratio, -top * ratio],
-        null,
-        null,
-        null,
-      ),
-      roots,
-    );
+    if (frame.background !== null) {
+      context.fillStyle = frame.background;
+      context.fillRect(0, 0, frame.width, frame.height);
+    }
+    drawScene(createEnv(context, frame.matrix, null, null, null), roots);
     return surfaceToBlob(canvas);
   };
 
