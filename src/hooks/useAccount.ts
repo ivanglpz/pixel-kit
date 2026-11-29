@@ -12,6 +12,7 @@ import Cookies from "js-cookie";
 import { useRouter } from "next/router";
 import { toast } from "sonner";
 import { USER_QUERY_KEY } from "./useUser";
+import { useTranslations } from "next-intl";
 
 const UNAUTHORIZED_STATUS = 401;
 const TIMEOUT_CODE = "ECONNABORTED";
@@ -20,19 +21,20 @@ function isUnauthorized(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === UNAUTHORIZED_STATUS;
 }
 
-function resolveUploadErrorMessage(error: unknown): string {
+function resolveUploadErrorKey(error: unknown) {
   if (isAxiosError(error) && error.code === TIMEOUT_CODE) {
-    return "Upload timed out, try again";
+    return "uploadTimedOut";
   }
-  return "We couldn't upload the photo";
+  return "uploadFailed";
 }
 
 function useExpireSession() {
+  const t = useTranslations("toasts");
   const router = useRouter();
   const queryClient = useQueryClient();
 
   return () => {
-    toast.error("Your session expired");
+    toast.error(t("sessionExpired"));
     Cookies.remove("accessToken");
     editorSessions.clear();
     queryClient.clear();
@@ -57,6 +59,7 @@ export function useUpdateProfile() {
 }
 
 export function useUploadAvatar() {
+  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
   const expireSession = useExpireSession();
 
@@ -73,12 +76,13 @@ export function useUploadAvatar() {
         expireSession();
         return;
       }
-      toast.error(resolveUploadErrorMessage(error));
+      toast.error(t(resolveUploadErrorKey(error)));
     },
   });
 }
 
 export function useRemoveAvatar() {
+  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
   const expireSession = useExpireSession();
 
@@ -103,7 +107,7 @@ export function useRemoveAvatar() {
         expireSession();
         return;
       }
-      toast.error("We couldn't remove the photo");
+      toast.error(t("removePhotoFailed"));
     },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: [USER_QUERY_KEY] }),

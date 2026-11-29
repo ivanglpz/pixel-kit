@@ -1,6 +1,6 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
-import { copyToClipboard } from "@/utils/clipboard";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { buildProjectHref, buildProjectShareUrl } from "@/utils/projectList";
 import { ExternalLink, Link as LinkIcon } from "lucide-react";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import type { ProjectSummary } from "../hooks/useProject";
 import { useIsOrganizationMember } from "../hooks/useIsOrganizationMember";
 import { AuthorAvatar } from "./AuthorAvatar";
+import { useTranslations } from "next-intl";
 
 interface PublicHeaderProps {
   readonly projectId: string | null;
@@ -23,12 +24,15 @@ export function PublicHeader({
   children,
 }: PublicHeaderProps) {
   const isMember = useIsOrganizationMember(summary?.organization ?? null);
+  const { copy } = useCopyToClipboard();
+  const tToasts = useTranslations("toasts");
 
   const handleCopyLink = () => {
     if (projectId === null) return;
-    copyToClipboard({
-      text: buildProjectShareUrl(window.location.origin, projectId, true),
-    });
+    copy(
+      buildProjectShareUrl(window.location.origin, projectId, true),
+      tToasts("linkCopied"),
+    );
   };
 
   return (

@@ -1,14 +1,13 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { AssetUsage } from "@/utils/assets";
+import { useAssetUsageFormat } from "@/hooks/useAssetUsageFormat";
 import {
   ASSET_USAGE_PROJECTS_SHOWN,
-  describeAssetUsage,
-  describeSeveralAssetsUsage,
-  formatLayerCount,
   sumProjectUsage,
 } from "@/utils/assetUsageView";
 import { AlertTriangle } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface DeleteAssetsUsageProps {
   readonly assetCount: number;
@@ -18,16 +17,6 @@ interface DeleteAssetsUsageProps {
   readonly onRetry: () => void;
 }
 
-function describeUsages(
-  usages: readonly AssetUsage[],
-  currentProjectId: string | null,
-): string {
-  const [only] = usages;
-  return usages.length === 1
-    ? describeAssetUsage(only, currentProjectId)
-    : describeSeveralAssetsUsage(usages);
-}
-
 export function DeleteAssetsUsage({
   assetCount,
   usages,
@@ -35,17 +24,28 @@ export function DeleteAssetsUsage({
   isError,
   onRetry,
 }: DeleteAssetsUsageProps) {
+  const t = useTranslations("assets.usage");
+  const { formatLayers, formatUsage, formatSeveralUsage } =
+    useAssetUsageFormat();
+
+  const projects = usages === null ? [] : sumProjectUsage(usages);
+  const shown = projects.slice(0, ASSET_USAGE_PROJECTS_SHOWN);
+  const hidden = projects.length - shown.length;
+
+  const describeUsages = (list: readonly AssetUsage[]) => {
+    const [only] = list;
+    return list.length === 1 && only !== undefined
+      ? formatUsage(only, currentProjectId)
+      : formatSeveralUsage(list);
+  };
+
   if (isError) {
     return (
       <Alert variant="destructive" className="py-2 text-xs">
-        <AlertTitle>
-          {assetCount === 1
-            ? "We couldn't check where this image is used."
-            : "We couldn't check where these images are used."}
-        </AlertTitle>
+        <AlertTitle>{t("checkError", { count: assetCount })}</AlertTitle>
         <AlertDescription>
           <Button type="button" variant="ghost" size="sm" onClick={onRetry}>
-            Try again
+            {t("tryAgain")}
           </Button>
         </AlertDescription>
       </Alert>
@@ -54,11 +54,7 @@ export function DeleteAssetsUsage({
   if (usages === null) {
     return (
       <div role="status">
-        <span className="sr-only">
-          {assetCount === 1
-            ? "Checking where this image is used"
-            : "Checking where these images are used"}
-        </span>
+        <span className="sr-only">{t("checking", { count: assetCount })}</span>
         <div
           aria-hidden="true"
           className="h-4 w-48 animate-pulse rounded-sm bg-field motion-reduce:animate-none"
@@ -67,15 +63,12 @@ export function DeleteAssetsUsage({
     );
   }
   if (usages.every((usage) => usage.layerCount === 0)) return null;
-  const projects = sumProjectUsage(usages);
-  const shown = projects.slice(0, ASSET_USAGE_PROJECTS_SHOWN);
-  const hidden = projects.length - shown.length;
   return (
     <Alert className="py-2 text-xs">
       <AlertTriangle aria-hidden="true" />
-      <AlertTitle>{describeUsages(usages, currentProjectId)}</AlertTitle>
+      <AlertTitle>{describeUsages(usages)}</AlertTitle>
       <AlertDescription className="text-xs">
-        <p>Those layers will show an empty image placeholder.</p>
+        <p>{t("placeholder")}</p>
         <ul className="mt-1 w-full">
           {shown.map((project) => (
             <li
@@ -83,14 +76,15 @@ export function DeleteAssetsUsage({
               title={project.name}
               className="truncate tabular-nums"
             >
-              {`${project.name} · ${formatLayerCount(project.layerCount)}`}
+              {t("projectLayers", {
+                project: project.name,
+                layers: formatLayers(project.layerCount),
+              })}
             </li>
           ))}
         </ul>
         {hidden > 0 && (
-          <p className="text-subtle">
-            {`and ${hidden} more ${hidden === 1 ? "project" : "projects"}`}
-          </p>
+          <p className="text-subtle">{t("moreProjects", { count: hidden })}</p>
         )}
       </AlertDescription>
     </Alert>

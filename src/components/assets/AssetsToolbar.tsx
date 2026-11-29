@@ -9,10 +9,7 @@ import {
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import {
-  ASSET_SORT_LABELS,
-  ASSET_SORT_OPTIONS,
   ASSET_TYPE_LABELS,
-  ASSET_USAGE_LABELS,
   clearAssetFilters,
   hasActiveAssetFilters,
   isAssetSort,
@@ -20,8 +17,10 @@ import {
 } from "@/utils/assetList";
 import {
   ASSET_FILE_TYPES,
+  ASSET_SORTS,
   ASSET_USAGE_FILTERS,
   type AssetFacets,
+  type AssetUsageFilter,
 } from "@/utils/assets";
 import { ChevronDown, LayoutGrid, List, Search, X } from "lucide-react";
 import type { ChangeEvent, RefObject } from "react";
@@ -31,6 +30,7 @@ import {
   type AssetFilterOption,
 } from "./AssetFilterMenu";
 import { AssetUploaderAvatar } from "./AssetUploaderAvatar";
+import { useTranslations } from "next-intl";
 
 interface AssetsToolbarProps {
   readonly filters: AssetListFilters;
@@ -50,12 +50,18 @@ function fromFilterValue(value: string): string | null {
   return value === ALL_FILTER_VALUE ? null : value;
 }
 
+interface UploaderLabels {
+  readonly anyone: string;
+  readonly you: string;
+}
+
 function buildProjectOptions(
   facets: AssetFacets | null,
+  allLabel: string,
 ): readonly AssetFilterOption[] {
   const projects = facets === null ? [] : facets.projects;
   return [
-    { value: ALL_FILTER_VALUE, label: "All projects", count: null, icon: null },
+    { value: ALL_FILTER_VALUE, label: allLabel, count: null, icon: null },
     ...projects.map((project) => ({
       value: project._id,
       label: project.name,
@@ -67,10 +73,11 @@ function buildProjectOptions(
 
 function buildTypeOptions(
   facets: AssetFacets | null,
+  allLabel: string,
 ): readonly AssetFilterOption[] {
   const types = facets === null ? [] : facets.types;
   return [
-    { value: ALL_FILTER_VALUE, label: "All types", count: null, icon: null },
+    { value: ALL_FILTER_VALUE, label: allLabel, count: null, icon: null },
     ...ASSET_FILE_TYPES.map((fileType) => {
       const facet = types.find((type) => type.fileType === fileType);
       return {
@@ -86,6 +93,7 @@ function buildTypeOptions(
 function buildUploaderOptions(
   facets: AssetFacets | null,
   currentUserId: string | null,
+  labels: UploaderLabels,
 ): readonly AssetFilterOption[] {
   const uploaders = facets === null ? [] : facets.uploaders;
   const self = uploaders.find((uploader) => uploader._id === currentUserId);
@@ -96,13 +104,13 @@ function buildUploaderOptions(
       : [
           {
             value: currentUserId,
-            label: "You",
+            label: labels.you,
             count: self === undefined ? null : self.count,
             icon: null,
           },
         ];
   return [
-    { value: ALL_FILTER_VALUE, label: "Anyone", count: null, icon: null },
+    { value: ALL_FILTER_VALUE, label: labels.anyone, count: null, icon: null },
     ...youOption,
     ...others.map((uploader) => ({
       value: uploader._id,
@@ -121,10 +129,11 @@ function buildUploaderOptions(
 
 function buildUsageOptions(
   facets: AssetFacets | null,
+  labelFor: (usage: AssetUsageFilter) => string,
 ): readonly AssetFilterOption[] {
   return ASSET_USAGE_FILTERS.map((usage) => ({
     value: usage,
-    label: ASSET_USAGE_LABELS[usage],
+    label: labelFor(usage),
     count: facets === null || usage === "all" ? null : facets.usage[usage],
     icon: null,
   }));
@@ -139,7 +148,9 @@ export function AssetsToolbar({
   onQueryChange,
   onFiltersChange,
 }: AssetsToolbarProps) {
+  const t = useTranslations("assets.toolbar");
   const hasFilters = hasActiveAssetFilters(filters);
+  const uploaderLabels = { anyone: t("anyone"), you: t("you") };
 
   const handleQueryChange = (event: ChangeEvent<HTMLInputElement>) =>
     onQueryChange(event.target.value);
@@ -176,6 +187,8 @@ export function AssetsToolbar({
     return onFiltersChange({ ...filters, sort: value });
   };
 
+  const usageLabel = (usage: AssetUsageFilter) => t(`usage.${usage}`);
+
   const handleClearFilters = () => onFiltersChange(clearAssetFilters(filters));
   const handleGridView = () => onFiltersChange({ ...filters, view: "grid" });
   const handleListView = () => onFiltersChange({ ...filters, view: "list" });
@@ -190,16 +203,16 @@ export function AssetsToolbar({
         <Input
           ref={searchRef}
           type="text"
-          aria-label="Search assets"
+          aria-label={t("search")}
           aria-keyshortcuts="/"
-          placeholder="Search by name"
+          placeholder={t("searchPlaceholder")}
           value={filters.q}
           onChange={handleQueryChange}
           className="h-8 pr-8 pl-8 text-xs md:text-xs"
         />
         {filters.q !== "" && (
           <IconButton
-            aria-label="Clear search"
+            aria-label={t("clearSearch")}
             size="icon-xs"
             className="absolute top-1/2 right-1 -translate-y-1/2"
             onClick={handleClearQuery}
@@ -209,30 +222,30 @@ export function AssetsToolbar({
         )}
       </div>
       <AssetFilterMenu
-        label="Project"
+        label={t("project")}
         value={toFilterValue(filters.projectId)}
-        options={buildProjectOptions(facets)}
+        options={buildProjectOptions(facets, t("allProjects"))}
         isDisabled={isDisabled}
         onChange={handleProjectChange}
       />
       <AssetFilterMenu
-        label="Type"
+        label={t("type")}
         value={toFilterValue(filters.type)}
-        options={buildTypeOptions(facets)}
+        options={buildTypeOptions(facets, t("allTypes"))}
         isDisabled={isDisabled}
         onChange={handleTypeChange}
       />
       <AssetFilterMenu
-        label="Uploaded by"
+        label={t("uploadedBy")}
         value={toFilterValue(filters.uploadedBy)}
-        options={buildUploaderOptions(facets, currentUserId)}
+        options={buildUploaderOptions(facets, currentUserId, uploaderLabels)}
         isDisabled={isDisabled}
         onChange={handleUploaderChange}
       />
       <AssetFilterMenu
-        label="Usage"
+        label={t("usageLabel")}
         value={filters.usage}
-        options={buildUsageOptions(facets)}
+        options={buildUsageOptions(facets, usageLabel)}
         isDisabled={isDisabled}
         onChange={handleUsageChange}
       />
@@ -244,7 +257,7 @@ export function AssetsToolbar({
           className="text-xs"
           onClick={handleClearFilters}
         >
-          Clear filters
+          {t("clearFilters")}
         </Button>
       )}
       <div className="ml-auto flex items-center gap-2">
@@ -257,8 +270,8 @@ export function AssetsToolbar({
               disabled={isDisabled}
               className="gap-1 text-xs"
             >
-              <span className="text-subtle">Sort:</span>
-              {ASSET_SORT_LABELS[filters.sort]}
+              <span className="text-subtle">{t("sort")}</span>
+              {t(`sorts.${filters.sort}`)}
               <ChevronDown aria-hidden="true" className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
@@ -267,13 +280,13 @@ export function AssetsToolbar({
               value={filters.sort}
               onValueChange={handleSortChange}
             >
-              {ASSET_SORT_OPTIONS.map((option) => (
+              {ASSET_SORTS.map((sort) => (
                 <DropdownMenuRadioItem
-                  key={option.value}
-                  value={option.value}
+                  key={sort}
+                  value={sort}
                   className="text-xs"
                 >
-                  {option.label}
+                  {t(`sorts.${sort}`)}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
@@ -281,14 +294,14 @@ export function AssetsToolbar({
         </DropdownMenu>
         <div className="flex items-center gap-1">
           <IconButton
-            aria-label="Grid view"
+            aria-label={t("gridView")}
             pressed={filters.view === "grid"}
             onClick={handleGridView}
           >
             <LayoutGrid aria-hidden="true" />
           </IconButton>
           <IconButton
-            aria-label="List view"
+            aria-label={t("listView")}
             pressed={filters.view === "list"}
             onClick={handleListView}
           >

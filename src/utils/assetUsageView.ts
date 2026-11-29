@@ -36,13 +36,30 @@ export interface AssetDeletionSummary {
   readonly failures: readonly AssetDeletionFailure[];
 }
 
+export type AssetUsageSummary =
+  | { readonly kind: "unused" }
+  | {
+      readonly kind: "one-project";
+      readonly layerCount: number;
+      readonly projectName: string | null;
+    }
+  | {
+      readonly kind: "several-projects";
+      readonly layerCount: number;
+      readonly projectCount: number;
+    };
+
+export type SeveralAssetsUsageSummary =
+  | { readonly kind: "unused" }
+  | {
+      readonly kind: "used";
+      readonly usedCount: number;
+      readonly layerCount: number;
+      readonly projectCount: number;
+      readonly projectName: string;
+    };
+
 export const ASSET_USAGE_PROJECTS_SHOWN = 5;
-
-export const NOT_USED_MESSAGE = "Not used in any project.";
-
-export function formatLayerCount(layerCount: number): string {
-  return `${layerCount} ${layerCount === 1 ? "layer" : "layers"}`;
-}
 
 export function mergeAssetUsage(
   server: AssetUsage,
@@ -69,18 +86,24 @@ export function mergeAssetUsage(
   };
 }
 
-export function describeAssetUsage(
+export function summarizeAssetUsage(
   usage: AssetUsage,
   currentProjectId: string | null,
-): string {
+): AssetUsageSummary {
   const [only, ...rest] = usage.projects;
-  if (only === undefined || usage.layerCount === 0) return NOT_USED_MESSAGE;
-  const layers = formatLayerCount(usage.layerCount);
+  if (only === undefined || usage.layerCount === 0) return { kind: "unused" };
   if (rest.length > 0) {
-    return `Used in ${layers} across ${usage.projects.length} projects`;
+    return {
+      kind: "several-projects",
+      layerCount: usage.layerCount,
+      projectCount: usage.projects.length,
+    };
   }
-  const where = only._id === currentProjectId ? "this project" : only.name;
-  return `Used in ${layers} in ${where}`;
+  return {
+    kind: "one-project",
+    layerCount: usage.layerCount,
+    projectName: only._id === currentProjectId ? null : only.name,
+  };
 }
 
 export function resolveAssetDeleteState(input: {
@@ -119,22 +142,20 @@ export function sumProjectUsage(
   return usages.flatMap((usage) => usage.projects).reduce(addProjectUsage, []);
 }
 
-export function describeSeveralAssetsUsage(
+export function summarizeSeveralAssetsUsage(
   usages: readonly AssetUsage[],
-): string {
+): SeveralAssetsUsageSummary {
   const used = usages.filter((usage) => usage.layerCount > 0);
   const projects = sumProjectUsage(used);
   const [only] = projects;
-  if (only === undefined) return NOT_USED_MESSAGE;
-  const verb = used.length === 1 ? "is" : "are";
-  const layers = formatLayerCount(
-    used.reduce((sum, usage) => sum + usage.layerCount, 0),
-  );
-  const where =
-    projects.length === 1
-      ? `in ${only.name}`
-      : `across ${projects.length} projects`;
-  return `${used.length} of them ${verb} used in ${layers} ${where}.`;
+  if (only === undefined) return { kind: "unused" };
+  return {
+    kind: "used",
+    usedCount: used.length,
+    layerCount: used.reduce((sum, usage) => sum + usage.layerCount, 0),
+    projectCount: projects.length,
+    projectName: only.name,
+  };
 }
 
 export function toAssetDeletionBatches(
@@ -180,19 +201,4 @@ export function hasDeletionFailure(
   reason: AssetDeletionFailure["reason"],
 ): boolean {
   return summary.failures.some((failure) => failure.reason === reason);
-}
-
-function formatImageCount(count: number): string {
-  return `${count} ${count === 1 ? "image" : "images"}`;
-}
-
-export function describeAssetDeletion(summary: AssetDeletionSummary): string {
-  const deleted = summary.deletedIds.length;
-  const failed = summary.failures.length;
-  if (failed > 0) {
-    return `${formatImageCount(deleted)} deleted. ${failed} couldn't be deleted.`;
-  }
-  return deleted === 1
-    ? "Image deleted"
-    : `${formatImageCount(deleted)} deleted`;
 }

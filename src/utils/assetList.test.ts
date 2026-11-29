@@ -5,7 +5,6 @@ import {
   DEFAULT_ASSET_LIST_FILTERS,
   EMPTY_ASSET_SELECTION,
   filterAssets,
-  formatAssetTotals,
   keepVisibleSelection,
   mergeAssetPages,
   parseAssetListUrl,
@@ -432,15 +431,6 @@ describe("resolveAssetTotals", () => {
     expect(
       resolveAssetTotals({ pages: [], visibleAssets: [], query: "" }),
     ).toBeNull();
-  });
-
-  it("formats the summary line", () => {
-    expect(formatAssetTotals({ count: 1, bytes: 245760 })).toBe(
-      "1 asset · 240 KB",
-    );
-    expect(formatAssetTotals({ count: 248, bytes: 1258291 })).toBe(
-      "248 assets · 1.2 MB",
-    );
   });
 });
 

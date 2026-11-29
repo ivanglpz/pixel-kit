@@ -7,6 +7,7 @@ import {
 } from "@/editor/ui";
 import { Search } from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 const SHORTCUT_GROUPS: readonly ShortcutGroup[] = ["Tools", "Edit", "View"];
 
@@ -33,6 +34,7 @@ function matchesQuery(
 }
 
 export function ShortcutsSettings() {
+  const t = useTranslations("settings.shortcuts");
   const [query, setQuery] = useState("");
   const [isMac] = useState(detectMac);
 
@@ -47,10 +49,8 @@ export function ShortcutsSettings() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-sm font-semibold">Shortcuts</h2>
-        <p className="text-xs text-subtle">
-          Keyboard shortcuts available in the editor.
-        </p>
+        <h2 className="text-sm font-semibold">{t("title")}</h2>
+        <p className="text-xs text-subtle">{t("description")}</p>
       </div>
       <div className="relative max-w-sm">
         <Search
@@ -59,8 +59,8 @@ export function ShortcutsSettings() {
         />
         <Input
           type="search"
-          aria-label="Search shortcuts"
-          placeholder="Search shortcuts"
+          aria-label={t("search")}
+          placeholder={t("search")}
           value={query}
           onChange={handleQueryChange}
           className="pl-8"
@@ -68,7 +68,7 @@ export function ShortcutsSettings() {
       </div>
       {visibleShortcuts.length === 0 && (
         <p className="text-xs text-subtle">
-          No shortcuts match &quot;{query.trim()}&quot;.
+          {t("noMatch", { query: query.trim() })}
         </p>
       )}
       {SHORTCUT_GROUPS.map((group) => {
@@ -79,7 +79,7 @@ export function ShortcutsSettings() {
         return (
           <section key={group} className="flex max-w-lg flex-col gap-1">
             <h3 className="pb-1 text-2xs font-medium tracking-wide text-faint uppercase">
-              {group}
+              {t(`groups.${group}`)}
             </h3>
             <ul className="flex flex-col divide-y divide-edge">
               {groupShortcuts.map((shortcut) => (
@@ -95,7 +95,7 @@ export function ShortcutsSettings() {
                         className="flex items-center gap-1"
                       >
                         {comboIndex > 0 && (
-                          <span className="text-2xs text-faint">or</span>
+                          <span className="text-2xs text-faint">{t("or")}</span>
                         )}
                         {combo.map((key) => (
                           <kbd

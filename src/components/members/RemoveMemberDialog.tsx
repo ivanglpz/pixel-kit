@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useRemoveMember } from "@/hooks/useMemberMutations";
 import type { OrganizationMember } from "@/utils/members";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface RemoveMemberDialogProps {
   readonly organizationId: string;
@@ -26,6 +27,7 @@ export function RemoveMemberDialog({
   member,
   onClose,
 }: RemoveMemberDialogProps) {
+  const t = useTranslations("members.remove");
   const removeMember = useRemoveMember(organizationId);
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -49,21 +51,20 @@ export function RemoveMemberDialog({
       <AlertDialogContent className="border-edge bg-panel text-text">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-base">
-            Remove {member?.fullName}?
+            {member !== null && t("title", { name: member.fullName })}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs">
-            They will lose access to all projects in {organizationName}. You can
-            invite them again later.
+            {t("description", { organization: organizationName })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {removeMember.isError && (
           <Alert variant="destructive" className="py-2 text-xs">
-            We couldn&apos;t remove this member. Try again.
+            {t("error")}
           </Alert>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={removeMember.isPending}>
-            Cancel
+            {t("cancel")}
           </AlertDialogCancel>
           <Button
             type="button"
@@ -77,7 +78,7 @@ export function RemoveMemberDialog({
                 className="animate-spin motion-reduce:animate-none"
               />
             )}
-            {removeMember.isPending ? "Removing..." : "Remove"}
+            {removeMember.isPending ? t("removing") : t("submit")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

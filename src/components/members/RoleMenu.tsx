@@ -11,10 +11,9 @@ import type { AssignableRole } from "@/utils/organizationPermissions";
 import {
   ASSIGNABLE_ROLES,
   readAssignableRole,
-  ROLE_DESCRIPTIONS,
-  ROLE_LABELS,
 } from "@/utils/organizationPermissions";
 import { ChevronDown, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface RoleMenuProps {
   readonly value: AssignableRole;
@@ -31,6 +30,7 @@ export function RoleMenu({
   isFullWidth,
   onValueChange,
 }: RoleMenuProps) {
+  const t = useTranslations("members");
   const handleValueChange = (next: string) => {
     const role = readAssignableRole(next);
     if (role === null || role === value) return;
@@ -52,7 +52,7 @@ export function RoleMenu({
             isFullWidth && "w-full justify-between",
           )}
         >
-          {ROLE_LABELS[value]}
+          {t(`roles.${value}`)}
           {isPending ? (
             <Loader2
               aria-hidden="true"
@@ -78,9 +78,9 @@ export function RoleMenu({
               className="items-start"
             >
               <span className="flex flex-col gap-0.5">
-                <span className="text-xs">{ROLE_LABELS[role]}</span>
+                <span className="text-xs">{t(`roles.${role}`)}</span>
                 <span className="text-2xs text-subtle">
-                  {ROLE_DESCRIPTIONS[role]}
+                  {t(`roleDescriptions.${role}`)}
                 </span>
               </span>
             </DropdownMenuRadioItem>
