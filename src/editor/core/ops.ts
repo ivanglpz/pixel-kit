@@ -1,6 +1,7 @@
 import {
   getNode,
   getPage,
+  isPagePending,
   type DocumentState,
   type PageState,
 } from "./document";
@@ -27,6 +28,15 @@ export type ProjectOp =
       readonly pageId: string;
       readonly nodeId: string;
     };
+
+export class UnloadedBaselineError extends Error {
+  readonly pageId: string;
+
+  constructor(pageId: string) {
+    super(`The saved copy of page ${pageId} isn't loaded yet`);
+    this.pageId = pageId;
+  }
+}
 
 export interface ProjectChanges {
   readonly baseRev: number;
@@ -68,17 +78,18 @@ interface PageDiff {
   readonly removals: readonly ProjectOp[];
 }
 
-function diffPage(
-  saved: PageState | null,
-  savedOrder: number,
-  page: PageState,
-  order: number,
-): PageDiff {
-  const pageOps: readonly ProjectOp[] =
-    saved !== null && hasSamePageRow(saved, savedOrder, page, order)
-      ? []
-      : [{ kind: "upsertPage", page: toPageRow(page, order) }];
+function isSavedPending(saved: PageState | null): boolean {
+  return saved !== null && isPagePending(saved);
+}
 
+function diffNodes(
+  saved: PageState | null,
+  page: PageState,
+): Omit<PageDiff, "pageOps"> {
+  if (isSavedPending(saved) && !isPagePending(page)) {
+    throw new UnloadedBaselineError(page.id);
+  }
+  if (isPagePending(page)) return { upserts: [], removals: [] };
   const upserts = Object.values(page.nodes)
     .filter((node) => saved === null || getNode(saved, node.id) !== node)
     .map(
@@ -99,8 +110,27 @@ function diffPage(
               nodeId,
             }),
           );
+  return { upserts, removals };
+}
 
-  return { pageOps, upserts, removals };
+function withSavedRootIds(saved: PageState | null, page: PageState): PageState {
+  if (saved === null || !isPagePending(page)) return page;
+  return { ...page, rootIds: saved.rootIds };
+}
+
+function diffPage(
+  saved: PageState | null,
+  savedOrder: number,
+  page: PageState,
+  order: number,
+): PageDiff {
+  const row = withSavedRootIds(saved, page);
+  const pageOps: readonly ProjectOp[] =
+    saved !== null && hasSamePageRow(saved, savedOrder, row, order)
+      ? []
+      : [{ kind: "upsertPage", page: toPageRow(row, order) }];
+
+  return { pageOps, ...diffNodes(saved, page) };
 }
 
 export function diffDocuments(

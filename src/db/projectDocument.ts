@@ -9,14 +9,12 @@ import {
   parseNodeRow,
   parsePageRow,
   rowsToDocumentState,
-  serializeProjectJson,
   type DocumentState,
   type NodeRow,
   type PageRow,
   type ProjectChanges,
   type ProjectOp,
   type ProjectRows,
-  type RowsRead,
 } from "@/editor/document";
 import { Node } from "./schemas/nodes";
 import { Page } from "./schemas/pages";
@@ -45,13 +43,6 @@ const UNREADABLE_PROJECT: UnreadableProject = {
   kind: "unreadable",
   reason: NOT_NODES_STORAGE,
 };
-
-export type ResolvedDataRead<Project> =
-  | {
-      readonly kind: "ok";
-      readonly project: Project & { data: string; rev: number };
-    }
-  | UnreadableProject;
 
 export type DocumentStateRead =
   | { readonly kind: "ok"; readonly doc: DocumentState }
@@ -102,35 +93,6 @@ function isNodesProject(project: ProjectDataSource): boolean {
 export function resolveStoredRev(source: { readonly rev?: number }): number {
   // eslint-disable-next-line no-restricted-syntax -- documents saved before `rev` existed have no field, and 0 is their real revision
   return source.rev ?? 0;
-}
-
-export async function withResolvedData<
-  Project extends ProjectDataSource & { readonly rev?: number },
->(project: Project, timing: ServerTiming): Promise<ResolvedDataRead<Project>> {
-  if (!isNodesProject(project)) return UNREADABLE_PROJECT;
-  const rows = await readNodeRows(project, timing);
-  const data = await timing.measure("build", () =>
-    serializeProjectJson(
-      rowsToDocumentState(rows, project.currentPageId ?? null),
-    ),
-  );
-  return {
-    kind: "ok",
-    project: { ...project, data, rev: resolveStoredRev(project) },
-  };
-}
-
-export async function readProjectRows(
-  project: ProjectDataSource,
-  timing: ServerTiming,
-): Promise<RowsRead> {
-  if (!isNodesProject(project)) return UNREADABLE_PROJECT;
-  return {
-    kind: "ok",
-    rows: await readNodeRows(project, timing),
-    currentPageId: project.currentPageId ?? null,
-    droppedCount: 0,
-  };
 }
 
 export async function readProjectDocumentState(

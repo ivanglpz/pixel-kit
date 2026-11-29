@@ -4,9 +4,6 @@ export const PUBLIC_PAGE_CACHE_CONTROL =
 export const PUBLIC_SHORT_CACHE_CONTROL =
   "public, s-maxage=30, stale-while-revalidate=30";
 
-export const IMMUTABLE_CACHE_CONTROL =
-  "public, max-age=31536000, s-maxage=31536000, immutable";
-
 export const PUBLIC_MISSING_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
 
 export const PUBLIC_MISSING_PAGE_CACHE_CONTROL = "public, s-maxage=60";

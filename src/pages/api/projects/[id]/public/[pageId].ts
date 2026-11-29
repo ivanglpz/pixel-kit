@@ -1,28 +1,17 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { findPublicPage, type VerifiedPublicPage } from "@/db/publicProjects";
+import { findPublicPage } from "@/db/publicProjects";
+import { sendVerifiedProjectPage } from "@/db/projectPages";
+import type { WirePagePayload } from "@/editor/document";
 import {
-  IMMUTABLE_CACHE_CONTROL,
   PRIVATE_NO_STORE_CACHE_CONTROL,
   PUBLIC_SHORT_CACHE_CONTROL,
 } from "@/utils/cache-control";
-import {
-  parseRevParam,
-  publicPagePath,
-  type PublicPagePayload,
-} from "@/utils/public-project";
+import { parseRevParam, publicPagePath } from "@/utils/public-project";
 import { reportError } from "@/utils/report-error";
 import { sanitizeInput } from "@/utils/sanitize";
 import { createServerTiming } from "@/utils/server-timing";
 
-type ResponseData = { data: PublicPagePayload } | { error: string };
-
-function sendImmutablePublicPage(
-  res: NextApiResponse<ResponseData>,
-  page: VerifiedPublicPage,
-) {
-  res.setHeader("Cache-Control", IMMUTABLE_CACHE_CONTROL);
-  res.status(200).json({ data: { rev: page.rev, document: page.document } });
-}
+type ResponseData = { data: WirePagePayload } | { error: string };
 
 export default async function handler(
   req: NextApiRequest,
@@ -59,7 +48,7 @@ export default async function handler(
       res.status(500).json({ error: "Internal Server Error" });
       return;
     }
-    sendImmutablePublicPage(res, read.page);
+    sendVerifiedProjectPage(res, read.page);
   } catch (error) {
     reportError("Public project page error:", error);
     res.setHeader("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);

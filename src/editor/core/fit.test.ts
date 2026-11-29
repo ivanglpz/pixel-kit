@@ -42,6 +42,7 @@ function frame(box: Box): StoredNode {
 function page(boxes: readonly Box[]): PageState {
   return {
     id: "page",
+    status: "loaded",
     name: "Page",
     color: "#242424",
     isVisible: true,

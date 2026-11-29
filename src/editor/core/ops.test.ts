@@ -33,6 +33,7 @@ function page(
 ): PageState {
   return {
     id,
+    status: "loaded",
     name,
     color: "#242424",
     isVisible: true,

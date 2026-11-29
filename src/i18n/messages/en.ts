@@ -1284,6 +1284,7 @@ export const en = {
         title: 'Delete "{name}"?',
         usage:
           "{count, plural, =0 {No layers in this project use it. Layers in other projects keep their current look.} one {# layer in this project uses it. They keep their current look, but stop updating when the variable changes.} other {# layers in this project use it. They keep their current look, but stop updating when the variable changes.}}",
+        pagesLoading: "Counting the layers that use it while the pages load…",
         cancel: "Cancel",
         confirm: "Delete variable",
       },
@@ -1418,6 +1419,8 @@ export const en = {
       error: "The project couldn't be loaded",
       retry: "Retry",
       loading: "Loading project",
+      pageLoading: "Loading page",
+      pageError: "The page couldn't be loaded",
     },
     externalChange: {
       title: "This project changed outside the editor",

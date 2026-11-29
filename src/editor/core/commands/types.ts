@@ -150,7 +150,8 @@ export type RejectReason =
   | "last-page"
   | "cross-page-transaction"
   | "unknown-variable"
-  | "incompatible-variable";
+  | "incompatible-variable"
+  | "page-not-loaded";
 
 export type CommandResult =
   | {

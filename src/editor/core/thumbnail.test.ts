@@ -26,6 +26,7 @@ function page(nodes: readonly StoredNode[]): PageState {
   const childIds = nodes.flatMap((entry) => entry.children);
   return {
     id: "page-1",
+    status: "loaded",
     name: "Page 1",
     color: "#ffffff",
     isVisible: true,

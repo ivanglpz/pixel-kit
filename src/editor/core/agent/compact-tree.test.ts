@@ -38,6 +38,7 @@ const UNLIMITED_CHARS = 1_000_000;
 
 const PAGE: PageState = {
   id: "page",
+  status: "loaded",
   name: "Page 1",
   color: "#242424",
   isVisible: true,
