@@ -17,31 +17,29 @@ import { useCatalogFontStyle } from "@/components/editor-mock/useCatalogFontStyl
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Coffee, House, Plus, Type, User } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface MockLayer {
   readonly id: string;
   readonly kind: MockLayerKind;
-  readonly name: string;
+  readonly name: "home" | "nav" | "headline" | "intro" | "button" | "cover";
   readonly depth: number;
   readonly expanded: boolean | null;
 }
 
-const COPY = {
-  pages: "Pages",
-  layers: "Layers",
-  frameName: "Home",
-  brand: "Aurora",
-  headline: "Slow mornings, good coffee.",
-  intro: "Small-batch roasts, delivered every week.",
-  button: "Order now",
-  size: "420 × 96",
-} as const;
+const BRAND_NAME = "Aurora";
 
-const SIDEBAR_TABS = ["Layers", "Assets", "Variables"] as const;
+const FRAME_SIZE = "420 × 96";
 
-const PROJECT_TABS = ["Coffee shop", "Mobile app", "Brand kit"] as const;
+const SIDEBAR_TABS = ["layers", "assets", "variables"] as const;
 
-const PAGES = ["Home", "Menu", "Checkout"] as const;
+const PROJECT_TABS = [
+  "projectCoffee",
+  "projectMobile",
+  "projectBrand",
+] as const;
+
+const PAGES = ["pageHome", "pageMenu", "pageCheckout"] as const;
 
 const SELECTED_LAYER = "headline";
 
@@ -56,12 +54,12 @@ const DESIGN_COLORS = {
 } as const;
 
 const LAYERS: readonly MockLayer[] = [
-  { id: "home", kind: "FRAME", name: "Home", depth: 0, expanded: true },
-  { id: "nav", kind: "FRAME", name: "Nav", depth: 1, expanded: false },
-  { id: "headline", kind: "TEXT", name: "Headline", depth: 1, expanded: null },
-  { id: "intro", kind: "TEXT", name: "Intro", depth: 1, expanded: null },
-  { id: "button", kind: "FRAME", name: "Button", depth: 1, expanded: false },
-  { id: "cover", kind: "IMAGE", name: "Cover", depth: 1, expanded: null },
+  { id: "home", kind: "FRAME", name: "home", depth: 0, expanded: true },
+  { id: "nav", kind: "FRAME", name: "nav", depth: 1, expanded: false },
+  { id: "headline", kind: "TEXT", name: "headline", depth: 1, expanded: null },
+  { id: "intro", kind: "TEXT", name: "intro", depth: 1, expanded: null },
+  { id: "button", kind: "FRAME", name: "button", depth: 1, expanded: false },
+  { id: "cover", kind: "IMAGE", name: "cover", depth: 1, expanded: null },
 ];
 
 const HANDLE_POSITIONS = [
@@ -72,6 +70,8 @@ const HANDLE_POSITIONS = [
 ] as const;
 
 function AppBar() {
+  const t = useTranslations("landing.mock");
+
   return (
     <div className="flex h-10 shrink-0 items-center gap-1 border-b border-edge bg-panel px-2">
       <span className="flex size-8 items-center justify-center rounded-md text-subtle">
@@ -86,7 +86,7 @@ function AppBar() {
             index > 0 && "max-sm:hidden",
           )}
         >
-          <span className="truncate">{name}</span>
+          <span className="truncate">{t(name)}</span>
         </span>
       ))}
       <span className="flex size-8 items-center justify-center rounded-md text-subtle">
@@ -100,11 +100,17 @@ function AppBar() {
 }
 
 function LeftSidebar() {
+  const t = useTranslations("landing.mock");
+  const tEditor = useTranslations("editorMock");
+
   return (
     <div className="flex min-h-0 flex-col overflow-hidden border-r border-edge bg-panel max-md:hidden">
-      <MockTabs tabs={SIDEBAR_TABS} active="Layers" />
+      <MockTabs
+        tabs={SIDEBAR_TABS.map((tab) => tEditor(`tabs.${tab}`))}
+        active={tEditor("tabs.layers")}
+      />
       <div className="border-b border-edge">
-        <MockSectionHeader title={COPY.pages} />
+        <MockSectionHeader title={tEditor("pages")} />
         <div className="flex flex-col gap-px px-2 pb-2">
           {PAGES.map((page, index) => (
             <span
@@ -114,18 +120,18 @@ function LeftSidebar() {
                 index === 0 && "bg-selected",
               )}
             >
-              {page}
+              {t(page)}
             </span>
           ))}
         </div>
       </div>
-      <MockSectionHeader title={COPY.layers} />
+      <MockSectionHeader title={tEditor("layers")} />
       <div className="flex flex-col gap-px px-2">
         {LAYERS.map((layer) => (
           <MockLayerRow
             key={layer.id}
             kind={layer.kind}
-            name={layer.name}
+            name={tEditor(`layerNames.${layer.name}`)}
             depth={layer.depth}
             expanded={layer.expanded}
             selected={layer.id === SELECTED_LAYER}
@@ -137,11 +143,13 @@ function LeftSidebar() {
 }
 
 function CanvasFrame() {
+  const t = useTranslations("landing.mock");
+  const tEditor = useTranslations("editorMock");
   const headlineStyle = useCatalogFontStyle(HEADLINE_FONT, 1);
 
   return (
     <div className="absolute top-1/2 left-1/2 w-[min(78%,24rem)] -translate-x-1/2 -translate-y-1/2">
-      <p className="mb-1 text-2xs text-subtle">{COPY.frameName}</p>
+      <p className="mb-1 text-2xs text-subtle">{tEditor("layerNames.home")}</p>
       <div
         className="flex flex-col gap-3 p-4 shadow-sm sm:gap-4 sm:p-5"
         style={{ backgroundColor: DESIGN_COLORS.surface }}
@@ -155,7 +163,7 @@ function CanvasFrame() {
             className="text-2xs font-semibold"
             style={{ color: DESIGN_COLORS.text }}
           >
-            {COPY.brand}
+            {BRAND_NAME}
           </span>
           <span className="ml-auto flex gap-1.5">
             <span
@@ -176,7 +184,7 @@ function CanvasFrame() {
               fontFamily: headlineStyle.style.fontFamily,
             }}
           >
-            {COPY.headline}
+            {t("headline")}
           </p>
           {HANDLE_POSITIONS.map((position) => (
             <span
@@ -188,20 +196,20 @@ function CanvasFrame() {
             />
           ))}
           <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 rounded-sm bg-brand px-1 text-2xs text-on-brand tabular-nums">
-            {COPY.size}
+            {FRAME_SIZE}
           </span>
         </div>
         <p
           className="mt-3 text-2xs sm:text-xs"
           style={{ color: DESIGN_COLORS.muted }}
         >
-          {COPY.intro}
+          {t("intro")}
         </p>
         <span
           className="w-fit rounded-full px-3 py-1 text-2xs font-medium text-white"
           style={{ backgroundColor: DESIGN_COLORS.primary }}
         >
-          {COPY.button}
+          {t("button")}
         </span>
         <span
           className="h-14 rounded-lg sm:h-20"
@@ -215,14 +223,16 @@ function CanvasFrame() {
 }
 
 function Inspector() {
+  const t = useTranslations("editorMock");
+
   return (
     <div className="flex min-h-0 flex-col overflow-hidden border-l border-edge bg-panel max-lg:hidden">
-      <MockInspectorHeader name="Headline" icon={<Type />} />
+      <MockInspectorHeader name={t("layerNames.headline")} icon={<Type />} />
       <MockPositionSection />
       <MockDimensionsSection />
       <MockTypographySection
         family={HEADLINE_FONT}
-        weight="Regular"
+        weight={t("weightRegular")}
         size="40"
       />
       <MockFillSection hex={DESIGN_COLORS.text} variable="text/strong" />

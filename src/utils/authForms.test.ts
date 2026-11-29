@@ -1,14 +1,15 @@
 import { AxiosError, AxiosHeaders } from "axios";
 import { describe, expect, it } from "vitest";
-import { FULL_NAME_ERROR, PASSWORD_RULES_ERROR } from "@/utils/account";
 import {
   EMAIL_INVALID_ERROR,
   EMAIL_REQUIRED_ERROR,
   EMAIL_TAKEN_ERROR,
+  FULL_NAME_ERROR,
   GENERIC_AUTH_ERROR,
   INVALID_CREDENTIALS_ERROR,
   NETWORK_ERROR,
   PASSWORD_REQUIRED_ERROR,
+  PASSWORD_RULES_ERROR,
   loginSchema,
   readAuthFailure,
   signupSchema,

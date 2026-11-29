@@ -2,24 +2,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { ChevronDown, Sparkles } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState } from "react";
-import {
-  SHOWCASE_DESIGNS,
-  SHOWCASE_KIND_LABELS,
-  showcaseAlt,
-  showcaseImageSrc,
-} from "./showcase";
-
-const COPY = {
-  eyebrow: "Showcase",
-  title: "Designed by AI, right on the canvas.",
-  description:
-    "Every screen below was built by an AI agent through the Pixel Kit MCP server: real, editable frames, text, icons and layers.",
-  badge: "Made with MCP",
-  showAll: "Show all designs",
-  showLess: "Show fewer designs",
-} as const;
+import { SHOWCASE_DESIGNS, showcaseImageSrc } from "./showcase";
+import { useShowcaseText } from "./useShowcaseText";
 
 const MOBILE_VISIBLE_COUNT = 6;
 const EAGER_COUNT = 3;
@@ -27,6 +14,8 @@ const IMAGE_SIZES = "(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw";
 
 export function HomeShowcase() {
   const [expanded, setExpanded] = useState(false);
+  const t = useTranslations("landing.showcase");
+  const { kindLabel, imageAlt } = useShowcaseText();
   const hiddenCount = SHOWCASE_DESIGNS.length - MOBILE_VISIBLE_COUNT;
 
   return (
@@ -37,15 +26,15 @@ export function HomeShowcase() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-sm font-medium text-brand">{COPY.eyebrow}</p>
+          <p className="text-sm font-medium text-brand">{t("eyebrow")}</p>
           <h2
             id="showcase-title"
             className="mt-2 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            {COPY.title}
+            {t("title")}
           </h2>
           <p className="mt-4 text-lg text-pretty text-muted-foreground">
-            {COPY.description}
+            {t("description")}
           </p>
         </div>
         <ul
@@ -68,7 +57,7 @@ export function HomeShowcase() {
                 <div className="border-b border-border bg-muted/40">
                   <Image
                     src={showcaseImageSrc(design.slug)}
-                    alt={showcaseAlt(design)}
+                    alt={imageAlt(design)}
                     width={design.width}
                     height={design.height}
                     sizes={IMAGE_SIZES}
@@ -85,12 +74,12 @@ export function HomeShowcase() {
                       {design.title}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {SHOWCASE_KIND_LABELS[design.kind]}
+                      {kindLabel(design.kind)}
                     </p>
                   </div>
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-2xs font-medium text-brand">
                     <Sparkles aria-hidden="true" className="size-3" />
-                    {COPY.badge}
+                    {t("badge")}
                   </span>
                 </figcaption>
               </figure>
@@ -105,7 +94,7 @@ export function HomeShowcase() {
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
             >
-              {expanded ? COPY.showLess : COPY.showAll}
+              {expanded ? t("showLess") : t("showAll")}
               <ChevronDown className={cn(expanded && "rotate-180")} />
             </Button>
           </div>

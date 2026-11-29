@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/config";
 
 const HSTS_MAX_AGE_SECONDS = 63072000;
 
@@ -26,6 +27,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/api/mcp": ["./public/fonts/**"] },
   poweredByHeader: false,
   typedRoutes: true,
+  i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE },
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
 };
 

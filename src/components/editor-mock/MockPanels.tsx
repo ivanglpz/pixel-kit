@@ -24,6 +24,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   MockChips,
   MockSectionHeader,
@@ -52,8 +53,7 @@ interface MockIconPanelProps {
 }
 
 interface MockVariablesPanelProps {
-  readonly modes: readonly string[];
-  readonly activeMode: string;
+  readonly activeMode: MockMode;
 }
 
 interface MockVariableGroupProps {
@@ -68,35 +68,17 @@ interface MockVariable {
   readonly glyph: string;
 }
 
-const COPY = {
-  fonts: "Fonts",
-  searchFonts: "Search fonts…",
-  allCategories: "All",
-  iconsAndLogos: "Icons and logos",
-  searchIcons: "Search icons and logos…",
-  icons: "Icons",
-  logos: "Logos",
-  weights: (count: number) => `${count} ${count === 1 ? "weight" : "weights"}`,
-  fontCount: (count: number) => `${count} fonts`,
-  mode: "Mode",
-  colors: "Colors",
-  numbers: "Numbers",
-  textStyles: "Text styles",
-} as const;
+const SIDEBAR_TABS = ["layers", "assets", "variables"] as const;
 
-const SIDEBAR_TABS = ["Layers", "Assets", "Variables"] as const;
+const MOCK_MODES = ["light", "dark"] as const;
 
-const CATEGORY_CHIPS = [
-  COPY.allCategories,
-  ...Object.values(FONT_CATEGORY_LABELS),
-];
+export type MockMode = (typeof MOCK_MODES)[number];
 
-const ICON_SET_CHIPS = [
-  COPY.allCategories,
-  ...ICON_CATALOGS.filter((catalog) => catalog.group === "icons").map(
-    (catalog) => catalog.name,
-  ),
-];
+const CATEGORY_NAMES = Object.values(FONT_CATEGORY_LABELS);
+
+const ICON_SET_NAMES = ICON_CATALOGS.filter(
+  (catalog) => catalog.group === "icons",
+).map((catalog) => catalog.name);
 
 const ICON_GRID: readonly {
   readonly name: string;
@@ -165,6 +147,7 @@ function MockBrowserHeader({ title, placeholder }: MockBrowserHeaderProps) {
 }
 
 function MockFontRow({ entry, selected }: MockFontRowProps) {
+  const t = useTranslations("editorMock");
   const font = useCatalogFontStyle(entry.family, 0.875);
 
   return (
@@ -187,7 +170,7 @@ function MockFontRow({ entry, selected }: MockFontRowProps) {
         <Check className="size-3.5 shrink-0 text-brand" />
       ) : (
         <span className="shrink-0 text-2xs text-faint">
-          {COPY.weights(entry.weights.length)}
+          {t("weights", { count: entry.weights.length })}
         </span>
       )}
     </li>
@@ -198,13 +181,19 @@ export function MockFontPanel({
   families,
   selectedFamily,
 }: MockFontPanelProps) {
+  const t = useTranslations("editorMock");
+
   const entries = pickFonts(families);
+  const allCategories = t("allCategories");
 
   return (
     <div className="flex flex-col">
       <div className="flex flex-col gap-2 p-3 pb-2">
-        <MockBrowserHeader title={COPY.fonts} placeholder={COPY.searchFonts} />
-        <MockChips options={CATEGORY_CHIPS} active={COPY.allCategories} />
+        <MockBrowserHeader title={t("fonts")} placeholder={t("searchFonts")} />
+        <MockChips
+          options={[allCategories, ...CATEGORY_NAMES]}
+          active={allCategories}
+        />
       </div>
       <ul className="flex flex-col gap-px px-1.5 pb-1.5">
         {entries.map((entry) => (
@@ -216,21 +205,26 @@ export function MockFontPanel({
         ))}
       </ul>
       <span className="flex h-8 items-center border-t border-edge px-3 text-2xs text-faint tabular-nums">
-        {COPY.fontCount(FONT_CATALOG.length)}
+        {t("fontCount", { count: FONT_CATALOG.length })}
       </span>
     </div>
   );
 }
 
 export function MockIconPanel({ catalogName }: MockIconPanelProps) {
+  const t = useTranslations("editorMock");
+
   return (
     <div className="flex flex-col gap-2 p-3">
       <MockBrowserHeader
-        title={COPY.iconsAndLogos}
-        placeholder={COPY.searchIcons}
+        title={t("iconsAndLogos")}
+        placeholder={t("searchIcons")}
       />
-      <MockSegmented options={[COPY.icons, COPY.logos]} active={COPY.icons} />
-      <MockChips options={ICON_SET_CHIPS} active={catalogName} />
+      <MockSegmented options={[t("icons"), t("logos")]} active={t("icons")} />
+      <MockChips
+        options={[t("allCategories"), ...ICON_SET_NAMES]}
+        active={catalogName}
+      />
       <div className="grid grid-cols-5 gap-1 pt-1">
         {ICON_GRID.map(({ name, Icon }) => (
           <span
@@ -279,21 +273,27 @@ function MockVariableGroup({ title, variables }: MockVariableGroupProps) {
   );
 }
 
-export function MockVariablesPanel({
-  modes,
-  activeMode,
-}: MockVariablesPanelProps) {
+export function MockVariablesPanel({ activeMode }: MockVariablesPanelProps) {
+  const t = useTranslations("editorMock");
+
   return (
     <div className="flex flex-col pb-2">
-      <MockTabs tabs={SIDEBAR_TABS} active="Variables" />
+      <MockTabs
+        tabs={SIDEBAR_TABS.map((tab) => t(`tabs.${tab}`))}
+        active={t("tabs.variables")}
+      />
       <div className="flex h-11 items-center gap-2 border-b border-edge px-3">
-        <span className="shrink-0 text-2xs text-subtle">{COPY.mode}</span>
-        <MockSegmented options={modes} active={activeMode} className="flex-1" />
+        <span className="shrink-0 text-2xs text-subtle">{t("mode")}</span>
+        <MockSegmented
+          options={MOCK_MODES.map((mode) => t(`modes.${mode}`))}
+          active={t(`modes.${activeMode}`)}
+          className="flex-1"
+        />
       </div>
-      <MockVariableGroup title={COPY.colors} variables={COLOR_VARIABLES} />
-      <MockVariableGroup title={COPY.numbers} variables={NUMBER_VARIABLES} />
+      <MockVariableGroup title={t("colors")} variables={COLOR_VARIABLES} />
+      <MockVariableGroup title={t("numbers")} variables={NUMBER_VARIABLES} />
       <MockVariableGroup
-        title={COPY.textStyles}
+        title={t("textStyles")}
         variables={TEXT_STYLE_VARIABLES}
       />
     </div>

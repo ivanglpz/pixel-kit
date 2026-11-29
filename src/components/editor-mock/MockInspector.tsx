@@ -8,6 +8,7 @@ import {
   Download,
   Type,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { MockField, MockSection, MockSelect } from "./MockPrimitives";
 import { useCatalogFontStyle } from "./useCatalogFontStyle";
@@ -33,18 +34,6 @@ interface MockLayoutSectionProps {
   readonly padding: string;
 }
 
-const COPY = {
-  position: "Position",
-  dimensions: "Dimensions",
-  typography: "Typography",
-  fill: "Fill",
-  layout: "Layout",
-  export: "Export",
-  exportQuality: "High · 2x",
-  gap: "Gap",
-  padding: "Padding",
-} as const;
-
 const ALIGN_CELLS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 const ACTIVE_ALIGN_CELL = 3;
@@ -59,8 +48,10 @@ export function MockInspectorHeader({ name, icon }: MockInspectorHeaderProps) {
 }
 
 export function MockPositionSection() {
+  const t = useTranslations("editorMock");
+
   return (
-    <MockSection title={COPY.position}>
+    <MockSection title={t("position")}>
       <div className="grid grid-cols-2 gap-2">
         <MockField label="X" value="48" />
         <MockField label="Y" value="96" />
@@ -70,8 +61,10 @@ export function MockPositionSection() {
 }
 
 export function MockDimensionsSection() {
+  const t = useTranslations("editorMock");
+
   return (
-    <MockSection title={COPY.dimensions}>
+    <MockSection title={t("dimensions")}>
       <div className="grid grid-cols-2 gap-2">
         <MockField label="W" value="420" />
         <MockField label="H" value="96" />
@@ -85,10 +78,11 @@ export function MockTypographySection({
   weight,
   size,
 }: MockTypographySectionProps) {
+  const t = useTranslations("editorMock");
   const font = useCatalogFontStyle(family, 0.75);
 
   return (
-    <MockSection title={COPY.typography}>
+    <MockSection title={t("typography")}>
       <MockSelect value={family} style={font.style} />
       <div className="grid grid-cols-2 gap-2">
         <MockSelect value={weight} />
@@ -110,8 +104,10 @@ export function MockTypographySection({
 }
 
 export function MockFillSection({ hex, variable }: MockFillSectionProps) {
+  const t = useTranslations("editorMock");
+
   return (
-    <MockSection title={COPY.fill}>
+    <MockSection title={t("fill")}>
       <span className="flex h-7 items-center gap-2 rounded-md bg-field px-1.5 text-xs">
         <span
           className="size-4 shrink-0 rounded-sm border border-edge"
@@ -125,8 +121,10 @@ export function MockFillSection({ hex, variable }: MockFillSectionProps) {
 }
 
 export function MockLayoutSection({ gap, padding }: MockLayoutSectionProps) {
+  const t = useTranslations("editorMock");
+
   return (
-    <MockSection title={COPY.layout}>
+    <MockSection title={t("layout")}>
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <div className="flex flex-col gap-2">
           <div className="grid grid-cols-2 gap-1 rounded-md bg-field p-0.5 text-subtle">
@@ -137,8 +135,8 @@ export function MockLayoutSection({ gap, padding }: MockLayoutSectionProps) {
               <ArrowDown className="size-3.5" />
             </span>
           </div>
-          <MockField label={COPY.gap.slice(0, 1)} value={gap} />
-          <MockField label={COPY.padding.slice(0, 1)} value={padding} />
+          <MockField label={t("gap").slice(0, 1)} value={gap} />
+          <MockField label={t("padding").slice(0, 1)} value={padding} />
         </div>
         <div className="grid size-[5.5rem] grid-cols-3 place-items-center rounded-md bg-field p-1">
           {ALIGN_CELLS.map((cell) => (
@@ -157,12 +155,14 @@ export function MockLayoutSection({ gap, padding }: MockLayoutSectionProps) {
 }
 
 export function MockExportSection() {
+  const t = useTranslations("editorMock");
+
   return (
-    <MockSection title={COPY.export}>
-      <MockSelect value={COPY.exportQuality} />
+    <MockSection title={t("export")}>
+      <MockSelect value={t("exportQuality")} />
       <span className="flex h-7 items-center justify-center gap-1.5 rounded-md border border-edge text-xs font-medium">
         <Download className="size-3.5" />
-        {COPY.export}
+        {t("export")}
       </span>
     </MockSection>
   );

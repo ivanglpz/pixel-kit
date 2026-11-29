@@ -2,15 +2,8 @@ import { DotGrid } from "@/components/canvas-art/DotGrid";
 import { Floating } from "@/components/canvas-art/Floating";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
-
-const COPY = {
-  title: "Start designing, or let your AI start for you.",
-  description:
-    "Create a free account, open your first canvas and connect your coding agent in a minute.",
-  primaryCta: "Create free account",
-  secondaryCta: "Log in",
-} as const;
 
 function CornerShapes() {
   return (
@@ -63,6 +56,9 @@ function CornerShapes() {
 }
 
 export function HomeCta() {
+  const t = useTranslations("landing.cta");
+  const tCommon = useTranslations("common");
+
   return (
     <section aria-labelledby="cta-title" className="pb-20 sm:pb-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -74,15 +70,15 @@ export function HomeCta() {
             id="cta-title"
             className="mx-auto max-w-xl text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            {COPY.title}
+            {t("title")}
           </h2>
           <p className="mx-auto mt-4 max-w-md text-lg text-pretty text-muted-foreground">
-            {COPY.description}
+            {t("description")}
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="max-sm:w-full">
               <Link href="/signup">
-                {COPY.primaryCta}
+                {t("primaryCta")}
                 <ArrowRight />
               </Link>
             </Button>
@@ -92,7 +88,7 @@ export function HomeCta() {
               variant="outline"
               className="max-sm:w-full"
             >
-              <Link href="/login">{COPY.secondaryCta}</Link>
+              <Link href="/login">{tCommon("login")}</Link>
             </Button>
           </div>
         </div>

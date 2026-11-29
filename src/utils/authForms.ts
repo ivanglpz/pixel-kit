@@ -1,23 +1,31 @@
 import { isRecord } from "@/editor/document";
+import { en, type Messages } from "@/i18n/messages/en";
 import { isAxiosError } from "axios";
 import { z } from "zod";
-import {
-  ACCOUNT_LIMITS,
-  FULL_NAME_ERROR,
-  PASSWORD_RULES_ERROR,
-  validateNewPassword,
-} from "./account";
+import { ACCOUNT_LIMITS, validateNewPassword } from "./account";
 
-export const EMAIL_REQUIRED_ERROR = "Enter your email";
-export const EMAIL_INVALID_ERROR = "Enter a valid email, like name@studio.com";
-export const PASSWORD_REQUIRED_ERROR = "Enter your password";
+export type AuthErrorKey = keyof Messages["auth"]["errors"];
+
+export const EMAIL_REQUIRED_ERROR = "emailRequired" satisfies AuthErrorKey;
+export const EMAIL_INVALID_ERROR = "emailInvalid" satisfies AuthErrorKey;
+export const PASSWORD_REQUIRED_ERROR =
+  "passwordRequired" satisfies AuthErrorKey;
 export const INVALID_CREDENTIALS_ERROR =
-  "That email and password don't match. Try again or create an account.";
-export const EMAIL_TAKEN_ERROR = "An account with this email already exists.";
-export const NETWORK_ERROR =
-  "We couldn't reach Pixel kit. Check your connection and try again.";
-export const GENERIC_AUTH_ERROR =
-  "Something went wrong. Try again in a moment.";
+  "invalidCredentials" satisfies AuthErrorKey;
+export const EMAIL_TAKEN_ERROR = "emailTaken" satisfies AuthErrorKey;
+export const NETWORK_ERROR = "network" satisfies AuthErrorKey;
+export const GENERIC_AUTH_ERROR = "generic" satisfies AuthErrorKey;
+export const FULL_NAME_ERROR = "fullName" satisfies AuthErrorKey;
+export const PASSWORD_RULES_ERROR = "passwordRules" satisfies AuthErrorKey;
+
+export const AUTH_ERROR_VALUES = {
+  max: ACCOUNT_LIMITS.fullNameMax,
+  min: ACCOUNT_LIMITS.passwordMin,
+} as const;
+
+export function isAuthErrorKey(value: string): value is AuthErrorKey {
+  return Object.hasOwn(en.auth.errors, value);
+}
 
 const SERVER_EMAIL_TAKEN = "User already exists";
 const HTTP_UNAUTHORIZED = 401;
@@ -59,7 +67,7 @@ export interface AuthFailure {
 
 export interface AuthFormError {
   readonly field: "email" | null;
-  readonly message: string;
+  readonly message: AuthErrorKey;
 }
 
 export function readAuthFailure(error: unknown): AuthFailure {
