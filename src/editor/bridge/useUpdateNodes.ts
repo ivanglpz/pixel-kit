@@ -1,3 +1,5 @@
+import { getCurrentPage } from "../core/document";
+import { planRotateTo } from "../core/interaction/transform";
 import type { NodeProps } from "../core/types";
 import { useCore } from "./CoreContext";
 
@@ -30,5 +32,17 @@ export function useUpdateSelected(): (props: Partial<NodeProps>) => void {
       nodeIds: selectedIds,
       props,
     });
+  };
+}
+
+export function useRotateSelected(): (degrees: number) => void {
+  const core = useCore();
+
+  return (degrees) => {
+    const { doc, selectedIds } = core.getSnapshot();
+    const page = getCurrentPage(doc);
+    if (page === null) return;
+    const commands = planRotateTo(page, selectedIds, degrees);
+    if (commands.length > 0) core.transaction(commands);
   };
 }

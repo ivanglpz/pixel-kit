@@ -7,7 +7,11 @@ import {
 import { DEFAULT_NODE_PROPS } from "../core/factory";
 import { fontFamilyPatches } from "../core/fonts/font-weight";
 import { dragDelta, toLocalDelta } from "../core/interaction/drag";
-import { planTransform } from "../core/interaction/transform";
+import {
+  canRotateNodes,
+  pickTransformableIds,
+  planTransform,
+} from "../core/interaction/transform";
 import type { Command, SetPropsCommand } from "../core/commands/types";
 import type { EditorSnapshot } from "../core/session";
 import { displayLabel, KIND_LABELS } from "../core/labels";
@@ -38,13 +42,14 @@ export type PrimitivePropKey = {
     : never;
 }[keyof NodeProps];
 
-export type LiveBoundsKey = "x" | "y" | "width" | "height";
+export type LiveBoundsKey = "x" | "y" | "width" | "height" | "rotation";
 
 interface LiveBounds {
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  readonly rotation: number;
 }
 
 export function selectPages(snapshot: EditorSnapshot): readonly PageState[] {
@@ -209,6 +214,7 @@ function liveBoundsOf(
     y: patch.y ?? node.props.y + offset.y,
     width: patch.width ?? node.props.width,
     height: patch.height ?? node.props.height,
+    rotation: patch.rotation ?? node.props.rotation,
   };
 }
 
@@ -253,6 +259,19 @@ export function selectSelectedLiveHeight(
   snapshot: EditorSnapshot,
 ): MaybeMixed<number> {
   return selectLiveBound(snapshot, "height");
+}
+
+export function selectSelectedLiveRotation(
+  snapshot: EditorSnapshot,
+): MaybeMixed<number> {
+  return selectLiveBound(snapshot, "rotation");
+}
+
+export function selectCanRotateSelected(snapshot: EditorSnapshot): boolean {
+  const page = getCurrentPage(snapshot.doc);
+  if (page === null) return false;
+  const nodeIds = pickTransformableIds(page, snapshot.selectedIds);
+  return nodeIds.length > 0 && canRotateNodes(page, nodeIds);
 }
 
 export function selectSelectedValue<Key extends PrimitivePropKey>(

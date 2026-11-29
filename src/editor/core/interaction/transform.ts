@@ -341,6 +341,36 @@ function rotateCommand(
   };
 }
 
+function rotateToCommand(
+  page: PageState,
+  node: StoredNode,
+  degrees: number,
+): Command {
+  const center = transformPoint(
+    getWorldMatrix(page, node.id),
+    node.props.width / 2,
+    node.props.height / 2,
+  );
+  const about = multiplyMatrix(
+    localMatrix(center.x, center.y, degrees - node.props.rotation),
+    [1, 0, 0, 1, -center.x, -center.y],
+  );
+  return rotateCommand(page, node, about);
+}
+
+export function planRotateTo(
+  page: PageState,
+  selectedIds: readonly string[],
+  degrees: number,
+): readonly Command[] {
+  const nodeIds = pickTransformableIds(page, selectedIds);
+  if (!canRotateNodes(page, nodeIds)) return [];
+  return nodeIds.flatMap((id) => {
+    const node = getNode(page, id);
+    return node === null ? [] : [rotateToCommand(page, node, degrees)];
+  });
+}
+
 function commandsFor(
   page: PageState,
   nodeIds: readonly string[],
