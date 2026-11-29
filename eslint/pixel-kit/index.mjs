@@ -1,3 +1,4 @@
+import { appRoutesThroughBuilders } from "./rules/app-routes-through-builders.mjs";
 import { cachePolicyConstant } from "./rules/cache-policy-constant.mjs";
 import { effectsInHooks } from "./rules/effects-in-hooks.mjs";
 import { importBoundaries } from "./rules/import-boundaries.mjs";
@@ -13,6 +14,7 @@ import { restrictTimers } from "./rules/restrict-timers.mjs";
 export const pixelKitPlugin = {
   meta: { name: "pixel-kit" },
   rules: {
+    "app-routes-through-builders": appRoutesThroughBuilders,
     "cache-policy-constant": cachePolicyConstant,
     "effects-in-hooks": effectsInHooks,
     "import-boundaries": importBoundaries,

@@ -1,5 +1,4 @@
 import mongoose, { Types, type AnyBulkWriteOperation } from "mongoose";
-import { DB_CONNECT } from "../src/db/mongodb";
 import { resolveStoredData } from "../src/db/projectDocument";
 import { Asset, type AssetDocument } from "../src/db/schemas/assets";
 import { Node } from "../src/db/schemas/nodes";
@@ -312,9 +311,15 @@ async function printOrphans(): Promise<void> {
   orphans.forEach((key) => printLine(`orphan ${key}`));
 }
 
+async function connectWithoutSchemaChanges(): Promise<void> {
+  const uri = process.env.MONGO_URI;
+  if (!uri) throw new Error("MONGO_URI is not set");
+  await mongoose.connect(uri, { autoIndex: false, autoCreate: false });
+}
+
 async function main(): Promise<void> {
   const isApply = process.argv.includes("--apply");
-  await DB_CONNECT();
+  await connectWithoutSchemaChanges();
 
   if (process.argv.includes("--indexes")) {
     await Asset.createIndexes();

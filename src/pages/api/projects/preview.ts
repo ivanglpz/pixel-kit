@@ -63,16 +63,18 @@ async function handler(
       return res.status(403).json({ error: "Not authorized" });
     }
 
-    const mimeType = readAssetMimeType(file.mimetype);
-    if (mimeType === null || file.size === 0) {
+    if (readAssetMimeType(file.mimetype) === null || file.size === 0) {
       return res.status(400).json({ error: "Invalid image" });
     }
 
     const outcome = await saveProjectThumbnail({
       project: found.project,
       userId: req.userId,
-      file: { filePath: file.filepath, name: "preview", mimeType },
+      file: { filePath: file.filepath, name: "preview" },
     });
+    if (outcome.kind === "unsupported-type") {
+      return res.status(400).json({ error: "Invalid image" });
+    }
     if (outcome.kind === "failed") {
       return res.status(502).json({ error: "Error uploading preview image" });
     }

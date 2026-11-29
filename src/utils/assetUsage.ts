@@ -19,21 +19,34 @@ export interface AssetReferenceCount {
 
 const IMAGE_LAYER_KIND = "IMAGE";
 
-function countLayersBySrc(
-  rows: readonly LayerRow[],
-): ReadonlyMap<string, ReadonlyMap<string, number>> {
-  const counts = new Map<string, Map<string, number>>();
-  rows.forEach((row) => {
-    if (row.kind !== IMAGE_LAYER_KIND || row.src === null) return;
-    const perProject = counts.get(row.src);
-    if (perProject === undefined) {
-      counts.set(row.src, new Map([[row.projectId, 1]]));
-      return;
-    }
-    const current = perProject.get(row.projectId);
-    perProject.set(row.projectId, current === undefined ? 1 : current + 1);
-  });
-  return counts;
+type LayerCountsBySrc = Readonly<
+  Record<string, Readonly<Record<string, number>>>
+>;
+
+interface ImageLayerRow extends LayerRow {
+  readonly src: string;
+}
+
+function isImageLayerRow(row: LayerRow): row is ImageLayerRow {
+  return row.kind === IMAGE_LAYER_KIND && row.src !== null;
+}
+
+function countByProject(
+  rows: readonly ImageLayerRow[],
+): Readonly<Record<string, number>> {
+  return Object.fromEntries(
+    Object.entries(Object.groupBy(rows, (row) => row.projectId)).map(
+      ([projectId, projectRows = []]) => [projectId, projectRows.length],
+    ),
+  );
+}
+
+function countLayersBySrc(rows: readonly LayerRow[]): LayerCountsBySrc {
+  return Object.fromEntries(
+    Object.entries(
+      Object.groupBy(rows.filter(isImageLayerRow), (row) => row.src),
+    ).map(([src, srcRows = []]) => [src, countByProject(srcRows)]),
+  );
 }
 
 export function countAssetReferences(
@@ -42,13 +55,14 @@ export function countAssetReferences(
 ): readonly AssetReferenceCount[] {
   const countsBySrc = countLayersBySrc(rows);
   return assets.flatMap((asset) => {
-    const perProject = countsBySrc.get(asset.url);
-    if (perProject === undefined) return [];
-    return [...perProject].map(([projectId, layerCount]) => ({
-      assetId: asset.assetId,
-      projectId,
-      layerCount,
-    }));
+    if (!Object.hasOwn(countsBySrc, asset.url)) return [];
+    return Object.entries(countsBySrc[asset.url]).map(
+      ([projectId, layerCount]) => ({
+        assetId: asset.assetId,
+        projectId,
+        layerCount,
+      }),
+    );
   });
 }
 

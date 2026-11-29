@@ -9,17 +9,16 @@ import {
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { useDashboardPrefs } from "@/hooks/useDashboardPrefs";
-import { useOrganizations } from "@/hooks/useOrganizations";
 import { useWindowKeyDown } from "@/hooks/useWindowKeyDown";
 import { PROJECT_SORT_LABELS, PROJECT_SORT_OPTIONS } from "@/utils/projectList";
 import { ChevronDown, LayoutGrid, List, Search, X } from "lucide-react";
 import { useRef } from "react";
+import { OrganizationSwitcher } from "./OrganizationSwitcher";
 
 interface ProjectsToolbarProps {
   readonly activeOrganizationId: string | null;
   readonly query: string;
   readonly canCreate: boolean;
-  readonly onOrganizationChange: (organizationId: string) => void;
   readonly onQueryChange: (query: string) => void;
   readonly onCreate: () => void;
 }
@@ -42,20 +41,13 @@ export function ProjectsToolbar({
   activeOrganizationId,
   query,
   canCreate,
-  onOrganizationChange,
   onQueryChange,
   onCreate,
 }: ProjectsToolbarProps) {
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const organizations = useOrganizations();
   const { sort, view, setSort, setView } = useDashboardPrefs();
 
-  const organizationList = organizations.data ?? [];
-  const activeOrganization =
-    organizationList.find(
-      (organization) => organization._id === activeOrganizationId,
-    ) ?? null;
   const sortLabel = PROJECT_SORT_LABELS[sort];
 
   const handleSortChange = (value: string) => {
@@ -100,42 +92,7 @@ export function ProjectsToolbar({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {organizationList.length > 1 && activeOrganization !== null ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label="Switch organization"
-              className="max-w-48 gap-1 text-xs"
-            >
-              <span className="truncate">{activeOrganization.name}</span>
-              <ChevronDown aria-hidden="true" className="size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56">
-            <DropdownMenuRadioGroup
-              value={activeOrganization._id}
-              onValueChange={onOrganizationChange}
-            >
-              {organizationList.map((organization) => (
-                <DropdownMenuRadioItem
-                  key={organization._id}
-                  value={organization._id}
-                  className="text-xs"
-                >
-                  {organization.name}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : (
-        <p className="max-w-48 truncate px-1 text-xs font-medium text-subtle">
-          {activeOrganization?.name}
-        </p>
-      )}
+      <OrganizationSwitcher activeOrganizationId={activeOrganizationId} />
       <div className="relative w-full max-w-xs min-[520px]:flex-1">
         <Search
           aria-hidden="true"
