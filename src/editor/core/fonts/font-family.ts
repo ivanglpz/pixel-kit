@@ -1,4 +1,4 @@
-const FONT_FALLBACK_STACK = "sans-serif";
+export const FONT_FALLBACK_STACK = "sans-serif";
 
 export function quoteFontFamily(family: string): string {
   return `"${family.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
