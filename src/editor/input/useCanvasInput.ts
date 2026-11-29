@@ -9,7 +9,6 @@ import { insertImageAt, toAssetImageRef } from "../bridge/insert-image";
 import { editorClipboard, editorSessions } from "../bridge/registry";
 import { createInputController } from "../core/interaction/controller";
 import type { ImageRef, Point } from "../core/types";
-import { useCanEditProject } from "../hooks/useCanEditProject";
 import { useLeftSidebarTab } from "../hooks/useLeftSidebarTab";
 import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import { CREATE_DEFAULTS } from "./defaults";
@@ -23,13 +22,12 @@ type UploadToastId = string | number;
 export function useCanvasInput(
   containerRef: RefObject<HTMLDivElement | null>,
   isPanDraggable: boolean,
+  canEdit: boolean,
 ) {
   const t = useTranslations("assets.uploads");
   const core = useContext(CoreContext);
 
   const projectId = useRouteProjectId();
-
-  const canEdit = useCanEditProject(projectId);
 
   const { enqueue } = useAssetUploads(projectId);
 

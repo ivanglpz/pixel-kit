@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ActiveCoreProvider } from "../bridge/ActiveCoreProvider";
 import { NativeStage } from "../canvas/NativeStage";
+import { useCanEditProject } from "../hooks/useCanEditProject";
 import { useProjectSession } from "../hooks/useProjectSession";
 import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import { useStopZoom } from "../hooks/useStopZoom";
@@ -21,6 +22,7 @@ export function EditorView() {
   const tSeo = useTranslations("seo.editor");
   const projectId = useRouteProjectId();
   const project = useProjectSession(projectId);
+  const canEdit = useCanEditProject(projectId);
   const projectName = project.data?.summary.name ?? null;
   const pageTitle =
     projectName === null || projectName.trim() === ""
@@ -70,7 +72,7 @@ export function EditorView() {
             <LeftSidebar />
             <Toolbar />
             <main className="relative min-w-0 overflow-hidden">
-              <NativeStage isPanDraggable={false} />
+              <NativeStage isPanDraggable={false} canEdit={canEdit} />
             </main>
             <RightSidebar />
           </div>
