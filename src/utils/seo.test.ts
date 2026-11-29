@@ -109,8 +109,8 @@ describe("project card url", () => {
   });
 
   it("points at the card endpoint with the version", () => {
-    expect(projectCardPath(SHARE)).toBe(
-      `/api/og/project/${SHARE.id}?v=${projectCardVersion(SHARE)}`,
+    expect(projectCardPath(SHARE, "es")).toBe(
+      `/api/og/project/${SHARE.id}?v=${projectCardVersion(SHARE)}&locale=es`,
     );
   });
 });
@@ -146,7 +146,7 @@ describe("projectJsonLd", () => {
       "@type": "CreativeWork",
       name: "Landing page",
       url: `${SITE}/es/project/${SHARE.id}`,
-      image: `${SITE}${projectCardPath(SHARE)}`,
+      image: `${SITE}${projectCardPath(SHARE, "es")}`,
       dateModified: SHARE.updatedAt,
       author: { "@type": "Person", name: "Ada Lovelace" },
     });

@@ -9,63 +9,57 @@ export interface CardRect {
 
 const CARD_MARGIN = 64;
 
-const TEXT_COLUMN_WIDTH = 400;
+const CELL_WIDTH = 250;
 
-const CELL_WIDTH = 290;
-
-const CELL_HEIGHT = 200;
+const CELL_HEIGHT = 160;
 
 export const OG_CARD_LAYOUT = {
   width: OG_IMAGE_WIDTH,
   height: OG_IMAGE_HEIGHT,
   margin: CARD_MARGIN,
-  gridStep: 24,
-  gridOffset: 12,
-  gridDotRadius: 1.3,
-  brandCenterY: 80,
-  brandFontSize: 26,
-  brandIconSize: 38,
-  brandGap: 10,
-  textColumnWidth: TEXT_COLUMN_WIDTH,
-  footerBaseline: 560,
-  footerFontSize: 20,
+  logo: { x: CARD_MARGIN, y: 60, size: 48 },
+  brandX: 124,
+  brandCenterY: 84,
+  brandFontSize: 22,
+  badge: { y: 176, height: 32, paddingX: 28, fontSize: 13 },
+  title: {
+    top: 228,
+    width: 480,
+    fontSize: 60,
+    lineHeight: 74,
+    maxLines: 2,
+  },
+  avatar: { x: CARD_MARGIN, y: 424, size: 40, fontSize: 16 },
+  byline: {
+    x: 116,
+    width: 420,
+    primaryCenterY: 434,
+    primaryFontSize: 19,
+    secondaryCenterY: 456,
+    secondaryFontSize: 15,
+  },
+  siteCenterY: 539,
+  siteFontSize: 16,
+  frameLabelGap: 12,
+  frameLabelFontSize: 11,
   selectionLineWidth: 2,
-  selectionHandleSize: 12,
-  placeholderIconSize: 64,
+  selectionHandleSize: 10,
+  selectionHandleLineWidth: 1.5,
+  placeholderLogoSize: 64,
   maxThumbnailSide: 8192,
   project: {
-    stage: { x: 500, y: 110, width: 640, height: 400 },
-    titleBaseline: 250,
-    titleFontSize: 48,
-    titleLineHeight: 56,
-    titleMaxLines: 3,
-    authorGap: 18,
-    authorFontSize: 24,
-    cursorInsetX: 150,
-    cursorInsetY: 120,
-    cursorLabelFontSize: 15,
-    cursorLabelHeight: 28,
-    cursorLabelPadding: 20,
+    stage: { x: 660, y: 154, width: 440, height: 320 },
+    sizeLabelGap: 12,
+    sizeLabelHeight: 22,
+    sizeLabelPaddingX: 13,
+    sizeLabelRadius: 4,
   },
   organization: {
-    avatar: { x: CARD_MARGIN, y: 160, width: 68, height: 68 },
-    avatarRadius: 19,
-    avatarFontSize: 28,
-    nameBaseline: 300,
-    nameFontSize: 50,
-    descriptionBaseline: 345,
-    descriptionFontSize: 22,
-    descriptionLineHeight: 32,
-    descriptionMaxLines: 3,
-    descriptionWidth: 430,
-    countFontSize: 20,
-    cellLabelFontSize: 15,
-    cellLabelGap: 10,
     cells: [
-      { x: 560, y: 98, width: CELL_WIDTH, height: CELL_HEIGHT },
-      { x: 880, y: 98, width: CELL_WIDTH, height: CELL_HEIGHT },
-      { x: 560, y: 358, width: CELL_WIDTH, height: CELL_HEIGHT },
-      { x: 880, y: 358, width: CELL_WIDTH, height: CELL_HEIGHT },
+      { x: 620, y: 130, width: CELL_WIDTH, height: CELL_HEIGHT },
+      { x: 900, y: 130, width: CELL_WIDTH, height: CELL_HEIGHT },
+      { x: 620, y: 350, width: CELL_WIDTH, height: CELL_HEIGHT },
+      { x: 900, y: 350, width: CELL_WIDTH, height: CELL_HEIGHT },
     ],
   },
 } as const;
@@ -117,23 +111,6 @@ export function truncateToWidth(
   return count === 0 ? "…" : `${chars.slice(0, count).join("").trimEnd()}…`;
 }
 
-export interface CardPoint {
-  readonly x: number;
-  readonly y: number;
-}
-
-export function gridDots(area: CardRect, step: number): readonly CardPoint[] {
-  if (step <= 0) return [];
-  const columns = Math.floor(area.width / step) + 1;
-  const rows = Math.floor(area.height / step) + 1;
-  return Array.from({ length: rows }, (_, row) =>
-    Array.from({ length: columns }, (_, column) => ({
-      x: area.x + column * step,
-      y: area.y + row * step,
-    })),
-  ).flat();
-}
-
 export function fitCover(
   source: { readonly width: number; readonly height: number },
   box: { readonly width: number; readonly height: number },
@@ -177,7 +154,13 @@ export function wrapLines(
   ];
 }
 
-export function firstName(fullName: string): string {
-  const [first] = fullName.trim().split(/\s+/);
-  return first;
+export function siteHost(siteUrl: string): string {
+  return new URL(siteUrl).host;
+}
+
+export function sizeLabel(size: {
+  readonly width: number;
+  readonly height: number;
+}): string {
+  return `${Math.round(size.width)} × ${Math.round(size.height)}`;
 }
