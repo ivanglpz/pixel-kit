@@ -11,6 +11,7 @@ import {
   parseAssetListUrl,
   resolveAssetTotals,
   resolveOrganizationAssetLookup,
+  resolveOrganizationGate,
   resolveOrganizationAssetsStatus,
   prependAssetToPages,
   removeAssetsFromPages,
@@ -363,9 +364,31 @@ describe("keepVisibleSelection", () => {
   });
 });
 
+describe("resolveOrganizationGate", () => {
+  const base = { isReady: true, isPending: false, isError: false };
+
+  it("waits for the route and the organizations before deciding", () => {
+    expect(
+      resolveOrganizationGate({ ...base, isReady: false, isFound: false }),
+    ).toBe("loading");
+    expect(
+      resolveOrganizationGate({ ...base, isPending: true, isFound: false }),
+    ).toBe("loading");
+  });
+
+  it("[B1] reports an unknown or foreign organization as not found", () => {
+    expect(resolveOrganizationGate({ ...base, isFound: false })).toBe(
+      "not-found",
+    );
+    expect(
+      resolveOrganizationGate({ ...base, isError: true, isFound: false }),
+    ).toBe("error");
+    expect(resolveOrganizationGate({ ...base, isFound: true })).toBe("ready");
+  });
+});
+
 describe("resolveOrganizationAssetsStatus", () => {
   const base = {
-    isOrganizationMissing: false,
     isPending: false,
     isError: false,
     loadedCount: 0,
@@ -373,16 +396,6 @@ describe("resolveOrganizationAssetsStatus", () => {
     hasMorePages: false,
     hasFilters: false,
   };
-
-  it("reports a missing organization before anything else", () => {
-    expect(
-      resolveOrganizationAssetsStatus({
-        ...base,
-        isOrganizationMissing: true,
-        isPending: true,
-      }),
-    ).toBe("not-found");
-  });
 
   it("tells an empty organization from filters without results", () => {
     expect(resolveOrganizationAssetsStatus(base)).toBe("empty");

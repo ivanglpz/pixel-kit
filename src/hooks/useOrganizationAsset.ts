@@ -28,7 +28,7 @@ async function fetchAsset(
 }
 
 export function useOrganizationAsset(
-  organizationId: string | null,
+  organizationId: string,
   assetId: string | null,
 ) {
   const projects = useProjects(assetId === null ? null : organizationId);

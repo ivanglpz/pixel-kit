@@ -251,7 +251,7 @@ export function resolveAssetListStatus(input: {
   return "data";
 }
 
-export type OrganizationAssetsStatus = AssetListStatus | "not-found";
+export type OrganizationGate = "loading" | "error" | "not-found" | "ready";
 
 function readOnlyValue(value: RawQueryValue): string | null {
   return typeof value === "string" ? value : null;
@@ -408,16 +408,25 @@ export function keepVisibleSelection(
   return selectedIds.filter((id) => visibleIds.includes(id));
 }
 
+export function resolveOrganizationGate(input: {
+  readonly isReady: boolean;
+  readonly isPending: boolean;
+  readonly isError: boolean;
+  readonly isFound: boolean;
+}): OrganizationGate {
+  if (!input.isReady || input.isPending) return "loading";
+  if (input.isFound) return "ready";
+  return input.isError ? "error" : "not-found";
+}
+
 export function resolveOrganizationAssetsStatus(input: {
-  readonly isOrganizationMissing: boolean;
   readonly isPending: boolean;
   readonly isError: boolean;
   readonly loadedCount: number;
   readonly visibleCount: number;
   readonly hasMorePages: boolean;
   readonly hasFilters: boolean;
-}): OrganizationAssetsStatus {
-  if (input.isOrganizationMissing) return "not-found";
+}): AssetListStatus {
   const status = resolveAssetListStatus(input);
   return status === "empty" && input.hasFilters ? "no-results" : status;
 }

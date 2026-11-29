@@ -171,8 +171,10 @@ export function AssetsToolbar({
     });
   };
 
-  const handleSortChange = (value: string) =>
-    isAssetSort(value) ? onFiltersChange({ ...filters, sort: value }) : null;
+  const handleSortChange = (value: string) => {
+    if (!isAssetSort(value)) return null;
+    return onFiltersChange({ ...filters, sort: value });
+  };
 
   const handleClearFilters = () => onFiltersChange(clearAssetFilters(filters));
   const handleGridView = () => onFiltersChange({ ...filters, view: "grid" });

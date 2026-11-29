@@ -6,20 +6,34 @@ import {
   deleteAssets,
 } from "@/services/assets";
 import { removeAssetsFromPages, toAssetIdBatches } from "@/utils/assetList";
-import type { AssetDeletionResult, AssetListPage } from "@/utils/assets";
+import type { AssetListPage } from "@/utils/assets";
+import {
+  hasDeletionFailure,
+  summarizeAssetDeletion,
+  toAssetDeletionBatches,
+  type AssetDeletionBatch,
+} from "@/utils/assetUsageView";
 import {
   useMutation,
   useQueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
+import { ORGANIZATIONS_QUERY_KEY } from "./useOrganizations";
 
 async function deleteAssetsInBatches(
   assetIds: readonly string[],
-): Promise<readonly AssetDeletionResult[]> {
-  const batches = await Promise.all(
-    toAssetIdBatches(assetIds).map((batch) => deleteAssets(batch)),
+): Promise<readonly AssetDeletionBatch[]> {
+  const idBatches = toAssetIdBatches(assetIds);
+  const settled = await Promise.allSettled(
+    idBatches.map((batch) => deleteAssets(batch)),
   );
-  return batches.flat();
+  const batches = toAssetDeletionBatches(idBatches, settled);
+  if (batches.length > 0 && batches.every(({ kind }) => kind === "rejected")) {
+    throw new Error("Every asset deletion batch failed", {
+      cause: settled.find((outcome) => outcome.status === "rejected"),
+    });
+  }
+  return batches;
 }
 
 export function useDeleteAssets() {
@@ -27,15 +41,19 @@ export function useDeleteAssets() {
 
   return useMutation({
     mutationFn: deleteAssetsInBatches,
-    onSuccess: (results) => {
-      const deletedIds = results
-        .filter((result) => result.kind !== "forbidden")
-        .map((result) => result.assetId);
+    onSuccess: (batches) => {
+      const summary = summarizeAssetDeletion(batches);
       queryClient.setQueriesData<InfiniteData<AssetListPage, number>>(
         { queryKey: [ASSETS_QUERY_KEY] },
         (data) =>
-          data === undefined ? data : removeAssetsFromPages(data, deletedIds),
+          data === undefined
+            ? data
+            : removeAssetsFromPages(data, summary.deletedIds),
       );
+      if (!hasDeletionFailure(summary, "forbidden")) return null;
+      return queryClient.invalidateQueries({
+        queryKey: [ORGANIZATIONS_QUERY_KEY],
+      });
     },
     onSettled: () =>
       Promise.all([

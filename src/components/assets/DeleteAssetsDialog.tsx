@@ -14,6 +14,7 @@ import { useDeleteAssets } from "@/hooks/useDeleteAssets";
 import type { AssetSummary, AssetUsage } from "@/utils/assets";
 import {
   describeAssetDeletion,
+  hasDeletionFailure,
   mergeAssetUsage,
   resolveAssetDeleteState,
   summarizeAssetDeletion,
@@ -21,6 +22,7 @@ import {
   type LiveAssetUsage,
 } from "@/utils/assetUsageView";
 import { Loader2 } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { DeleteAssetsUsage } from "./DeleteAssetsUsage";
 
@@ -31,6 +33,8 @@ interface DeleteAssetsDialogProps {
   readonly onClose: () => void;
   readonly onDeleted: ((summary: AssetDeletionSummary) => void) | null;
 }
+
+type DeleteKind = "all" | "unused";
 
 interface DeleteAssetsCopy {
   readonly title: string;
@@ -91,6 +95,8 @@ export function DeleteAssetsDialog({
   const assetUsage = useAssetUsage(assetIds);
   const deleteAssets = useDeleteAssets();
 
+  const [deleteKind, setDeleteKind] = useState<DeleteKind>("all");
+
   const isOpen = assets.length > 0;
   const copy = buildCopy(assets);
   const usages = resolveUsages(assets, assetUsage.data, liveUsage);
@@ -101,12 +107,17 @@ export function DeleteAssetsDialog({
     deleteState.kind === "allowed" &&
     deleteState.usedIds.length > 0 &&
     unusedIds.length > 0;
+  const summary =
+    deleteAssets.data === undefined
+      ? null
+      : summarizeAssetDeletion(deleteAssets.data);
   const isForbidden =
-    deleteAssets.data !== undefined &&
-    deleteAssets.data.some((result) => result.kind === "forbidden");
-  const isDeletingUnused =
-    deleteAssets.isPending && deleteAssets.variables.length !== assets.length;
-  const isDeletingAll = deleteAssets.isPending && !isDeletingUnused;
+    summary !== null && hasDeletionFailure(summary, "forbidden");
+  const isFailed =
+    deleteAssets.isError ||
+    (summary !== null && hasDeletionFailure(summary, "server"));
+  const isDeletingUnused = deleteAssets.isPending && deleteKind === "unused";
+  const isDeletingAll = deleteAssets.isPending && deleteKind === "all";
   const canConfirm = deleteState.kind === "allowed" && !deleteAssets.isPending;
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -115,25 +126,27 @@ export function DeleteAssetsDialog({
     onClose();
   };
 
-  const handleDeleted = (summary: AssetDeletionSummary) => {
-    if (summary.deletedIds.length === 0) return;
-    if (summary.failedIds.length > 0) {
-      toast.error(describeAssetDeletion(summary));
+  const handleDeleted = (result: AssetDeletionSummary) => {
+    if (result.deletedIds.length === 0) return;
+    if (result.failures.length > 0) {
+      toast.error(describeAssetDeletion(result));
     } else {
-      toast.success(describeAssetDeletion(summary));
+      toast.success(describeAssetDeletion(result));
     }
-    if (onDeleted !== null) onDeleted(summary);
+    if (onDeleted !== null) onDeleted(result);
     deleteAssets.reset();
     onClose();
   };
 
-  const deleteIds = (ids: readonly string[]) =>
+  const deleteIds = (kind: DeleteKind, ids: readonly string[]) => {
+    setDeleteKind(kind);
     deleteAssets.mutate(ids, {
-      onSuccess: (results) => handleDeleted(summarizeAssetDeletion(results)),
+      onSuccess: (batches) => handleDeleted(summarizeAssetDeletion(batches)),
     });
+  };
 
-  const handleDeleteAll = () => deleteIds(assetIds);
-  const handleDeleteUnused = () => deleteIds(unusedIds);
+  const handleDeleteAll = () => deleteIds("all", assetIds);
+  const handleDeleteUnused = () => deleteIds("unused", unusedIds);
   const handleRetryUsage = () => assetUsage.refetch();
 
   return (
@@ -162,7 +175,7 @@ export function DeleteAssetsDialog({
             {copy.forbidden}
           </Alert>
         )}
-        {deleteAssets.isError && (
+        {isFailed && (
           <Alert variant="destructive" className="py-2 text-xs">
             {copy.failed}
           </Alert>

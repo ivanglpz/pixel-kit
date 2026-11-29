@@ -18,7 +18,13 @@ export function AssetsSelectionBar({
 }: AssetsSelectionBarProps) {
   const isAllSelected = selectedCount === loadedCount;
 
-  const handleCheckboxClick = () => (isAllSelected ? onClear() : onSelectAll());
+  const handleCheckboxClick = () => {
+    if (isAllSelected) {
+      onClear();
+      return;
+    }
+    onSelectAll();
+  };
 
   return (
     <div className="flex min-h-8 flex-wrap items-center gap-2">
