@@ -1,4 +1,10 @@
-import { Types, type ClientSession, type FilterQuery } from "mongoose";
+import {
+  isValidObjectId,
+  Types,
+  type ClientSession,
+  type FilterQuery,
+} from "mongoose";
+import type { ImageRef } from "@/editor/agent";
 import { documentToRows, loadProjectJson } from "@/editor/document";
 import {
   getActiveStorageProvider,
@@ -697,4 +703,29 @@ export async function searchOrganizationAssets(
     width: asset.width,
     height: asset.height,
   }));
+}
+
+export async function findOrganizationAssetImages(
+  organizationId: string,
+  assetIds: readonly string[],
+): Promise<Readonly<Record<string, ImageRef>>> {
+  const validIds = assetIds.filter((id) => isValidObjectId(id));
+  if (validIds.length === 0) return {};
+  const assets = await Asset.find({
+    ...buildScopeMatch({ organizationId, projectId: null }),
+    _id: { $in: validIds.map(toObjectId) },
+  })
+    .select("name url width height")
+    .lean<Pick<AssetDocument, "_id" | "name" | "url" | "width" | "height">[]>();
+  return Object.fromEntries(
+    assets.map((asset) => [
+      asset._id.toString(),
+      {
+        src: asset.url,
+        width: asset.width,
+        height: asset.height,
+        name: asset.name,
+      },
+    ]),
+  );
 }

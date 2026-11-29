@@ -15,31 +15,66 @@ export interface AgentNodeDetails {
 export interface AgentNodeLookup {
   readonly nodes: readonly AgentNodeDetails[];
   readonly missingIds: readonly string[];
+  readonly skippedIds: readonly string[];
+}
+
+export interface AgentNodeLimits {
+  readonly maxChars: number;
+}
+
+interface BudgetFill {
+  readonly nodes: readonly AgentNodeDetails[];
+  readonly skippedIds: readonly string[];
+  readonly totalChars: number;
+}
+
+function toDetails(
+  page: PageState,
+  bounds: Readonly<Record<string, { readonly bounds: Rect }>>,
+  id: string,
+): readonly AgentNodeDetails[] {
+  const node = getNode(page, id);
+  if (node === null) return [];
+  return [
+    {
+      id: node.id,
+      kind: node.kind,
+      parentId: node.parentId,
+      childIds: node.children,
+      props: pickAgentProps(node.props),
+      worldBounds: Object.hasOwn(bounds, id) ? bounds[id].bounds : null,
+    },
+  ];
+}
+
+function fillBudget(
+  details: readonly AgentNodeDetails[],
+  maxChars: number,
+): BudgetFill {
+  return details.reduce<BudgetFill>(
+    (fill, detail) => {
+      const totalChars = fill.totalChars + JSON.stringify(detail).length;
+      const fits = fill.nodes.length === 0 || totalChars <= maxChars;
+      return fits && fill.skippedIds.length === 0
+        ? { ...fill, nodes: [...fill.nodes, detail], totalChars }
+        : { ...fill, skippedIds: [...fill.skippedIds, detail.id] };
+    },
+    { nodes: [], skippedIds: [], totalChars: 0 },
+  );
 }
 
 export function describeNodes(
   page: PageState,
   nodeIds: readonly string[],
+  limits: AgentNodeLimits,
 ): AgentNodeLookup {
   const index = buildSpatialIndex(page);
   const uniqueIds = [...new Set(nodeIds)];
+  const details = uniqueIds.flatMap((id) => toDetails(page, index.byId, id));
+  const fill = fillBudget(details, limits.maxChars);
   return {
-    nodes: uniqueIds.flatMap((id) => {
-      const node = getNode(page, id);
-      if (node === null) return [];
-      return [
-        {
-          id: node.id,
-          kind: node.kind,
-          parentId: node.parentId,
-          childIds: node.children,
-          props: pickAgentProps(node.props),
-          worldBounds: Object.hasOwn(index.byId, id)
-            ? index.byId[id].bounds
-            : null,
-        },
-      ];
-    }),
+    nodes: fill.nodes,
     missingIds: uniqueIds.filter((id) => getNode(page, id) === null),
+    skippedIds: fill.skippedIds,
   };
 }

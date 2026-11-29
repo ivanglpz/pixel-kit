@@ -4,6 +4,8 @@ import { isAxiosError } from "axios";
 import { api } from "./axios";
 
 const SAVE_CHANGES_TIMEOUT_MS = 30_000;
+const REVISION_TIMEOUT_MS = 10_000;
+const PROJECT_TIMEOUT_MS = 30_000;
 
 export interface SavedChanges {
   readonly rev: number;
@@ -39,8 +41,16 @@ export const createProject = async (
   return api.post(`/projects/create`, payload).then((e) => e.data?.data);
 };
 
-export const fetchProjectById = async (id: string): Promise<IProject> => {
-  return api.get(`/projects/byId?id=${id}`).then((e) => e.data?.data);
+export const fetchProjectById = async (
+  id: string,
+  signal: AbortSignal | null,
+): Promise<IProject> => {
+  return api
+    .get(`/projects/byId?id=${id}`, {
+      timeout: PROJECT_TIMEOUT_MS,
+      ...(signal === null ? {} : { signal }),
+    })
+    .then((e) => e.data?.data);
 };
 
 export type UpdateProjectPayload = Pick<IProject, "_id" | "name" | "isPublic">;
@@ -90,4 +100,23 @@ export const saveProjectChanges = async (
     }
     throw error;
   }
+};
+
+function readRevision(body: unknown): number {
+  const data = isRecord(body) ? body.data : null;
+  if (!isRecord(data) || typeof data.rev !== "number") {
+    throw new Error("The revision response has an unexpected shape");
+  }
+  return data.rev;
+}
+
+export const fetchProjectRevision = async (
+  projectId: string,
+  signal: AbortSignal,
+): Promise<number> => {
+  const response = await api.get<unknown>(`/projects/${projectId}/rev`, {
+    signal,
+    timeout: REVISION_TIMEOUT_MS,
+  });
+  return readRevision(response.data);
 };

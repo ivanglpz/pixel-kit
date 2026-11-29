@@ -1,12 +1,23 @@
-import { listOrganizationProjects } from "@/db/agentProjects";
-import { defineTool } from "../define-tool";
+import {
+  listOrganizationProjects,
+  renameAgentProject,
+} from "@/db/agentProjects";
+import { createProjectWithFirstPage } from "@/db/projectCreation";
+import { canManageProjects } from "@/utils/organizationPermissions";
+import { sanitizeInput } from "@/utils/sanitize";
+import { AgentToolError, defineTool } from "../define-tool";
 import { toToon } from "../encode";
-import { requireOrganization, requireProject } from "../project-context";
+import {
+  requireOrganization,
+  requireProject,
+  requireProjectAccess,
+} from "../project-context";
 import {
   DEFAULT_LIST_LIMIT,
   idSchema,
   limitSchema,
   MAX_LIST_LIMIT,
+  nameSchema,
   organizationIdSchema,
   projectIdSchema,
   querySchema,
@@ -69,5 +80,67 @@ export const getProjectTool = defineTool({
         })),
       }),
     };
+  },
+});
+
+export const createProjectTool = defineTool({
+  name: "create_project",
+  access: "write",
+  title: "Create project",
+  description:
+    'Creates a project with one empty page ("Page 1") in an organization and returns projectId, pageId and rev. Fill the page with apply_operations.',
+  input: {
+    organizationId: organizationIdSchema,
+    name: nameSchema.describe("Project name"),
+  },
+  run: async (ctx, input) => {
+    const membership = await requireOrganization(ctx, input.organizationId);
+    if (!canManageProjects(membership.role)) {
+      throw new AgentToolError(
+        "forbidden",
+        `your role (${membership.role}) can't create projects in this organization. Ask an owner or admin.`,
+      );
+    }
+    const created = await createProjectWithFirstPage({
+      name: sanitizeInput(input.name),
+      organizationId: membership.organizationId,
+      userId: ctx.userId,
+    });
+    return {
+      text: toToon({
+        projectId: created.projectId,
+        pageId: created.pageId,
+        rev: created.rev,
+      }),
+    };
+  },
+});
+
+export const renameProjectTool = defineTool({
+  name: "rename_project",
+  access: "write",
+  title: "Rename project",
+  description: "Changes a project's name.",
+  input: {
+    projectId: projectIdSchema,
+    name: nameSchema.describe("New project name"),
+  },
+  run: async (ctx, input) => {
+    const access = await requireProjectAccess(ctx, input.projectId, "edit");
+    const name = sanitizeInput(input.name);
+    const renamed = await renameAgentProject(access, name);
+    if (renamed === "not-found") {
+      throw new AgentToolError(
+        "not_found",
+        `project "${input.projectId}" doesn't exist anymore. Call list_projects.`,
+      );
+    }
+    if (renamed === "forbidden") {
+      throw new AgentToolError(
+        "forbidden",
+        `your role (${access.role}) can't edit project "${input.projectId}". Ask an owner or admin for access.`,
+      );
+    }
+    return { text: toToon({ projectId: access.projectId, name }) };
   },
 });
