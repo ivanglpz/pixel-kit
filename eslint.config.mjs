@@ -310,6 +310,27 @@ const RESTRICTED_SYNTAX = [
   },
 ];
 
+const PROJECT_DATA_MESSAGE =
+  "`projects.data` is the legacy JSON copy of the document and the app no longer reads it: every project lives in `pages` and `nodes`. Read the document with `readProjectRows`, `readProjectDocumentState` or `withResolvedData` from src/db/projectDocument.ts. Only scripts/ may touch `data` (migration and cleanup).";
+
+const PROJECT_DATA_SYNTAX = [
+  {
+    selector:
+      "CallExpression[callee.property.name='select'] > Literal[value=/(^|\\s)\\+?data(\\s|$)/]",
+    message: PROJECT_DATA_MESSAGE,
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name='select'] > ObjectExpression > Property[key.name='data']:not([value.value=0]):not([value.value=false])",
+    message: PROJECT_DATA_MESSAGE,
+  },
+  {
+    selector:
+      "Property[key.name='projection'] > ObjectExpression > Property[key.name='data']:not([value.value=0]):not([value.value=false])",
+    message: PROJECT_DATA_MESSAGE,
+  },
+];
+
 const IMMUTABLE_CACHE_FILE =
   "src/pages/api/projects/[[]id]/public/[[]pageId].ts";
 
@@ -407,6 +428,16 @@ export default defineConfig([
       "pixel-kit/fonts-through-catalog": "error",
       "react/no-danger": "error",
       "pixel-kit/app-routes-through-builders": "error",
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...RESTRICTED_SYNTAX,
+        ...PROJECT_DATA_SYNTAX,
+      ],
     },
   },
   {

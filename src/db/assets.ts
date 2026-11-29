@@ -5,7 +5,6 @@ import {
   type FilterQuery,
 } from "mongoose";
 import type { ImageRef } from "@/editor/agent";
-import { documentToRows, loadProjectJson } from "@/editor/document";
 import {
   getActiveStorageProvider,
   getStorageProvider,
@@ -41,10 +40,9 @@ import {
 } from "@/utils/assetUsage";
 import { escapeRegExp } from "@/utils/regex";
 import type { AssetProject } from "./assetAccess";
-import { resolveStoredData } from "./projectDocument";
 import { Asset, type AssetDocument } from "./schemas/assets";
 import { Node } from "./schemas/nodes";
-import { Project, type ProjectStorage } from "./schemas/projects";
+import { Project } from "./schemas/projects";
 import { UserSchema } from "./schemas/users";
 import { toOwnPhotoUrl } from "./userAccount";
 
@@ -104,10 +102,6 @@ interface StoredUser {
 interface NamedProject {
   readonly _id: Types.ObjectId;
   readonly name: string;
-}
-
-interface UsageProject extends NamedProject {
-  readonly storage?: ProjectStorage;
 }
 
 interface StoredImageNode {
@@ -366,49 +360,17 @@ async function findNodesLayerRows(
   }));
 }
 
-async function findLegacyLayerRows(
-  projectIds: readonly Types.ObjectId[],
-): Promise<readonly LayerRow[]> {
-  if (projectIds.length === 0) return [];
-  const projects = await Project.find({ _id: { $in: projectIds } })
-    .select("data")
-    .lean<{ _id: Types.ObjectId; data?: string }[]>();
-  return projects.flatMap((project) => {
-    const loaded = loadProjectJson(resolveStoredData(project));
-    if (loaded.kind === "invalid") {
-      console.error(
-        `Project ${project._id.toString()} couldn't be read for asset usage: ${loaded.reason}`,
-      );
-      return [];
-    }
-    return documentToRows(loaded.doc).nodes.map((node) => ({
-      projectId: project._id.toString(),
-      kind: node.kind,
-      src: node.props.image.src,
-    }));
-  });
-}
-
 async function findOrganizationLayers(
   organizationId: string,
 ): Promise<OrganizationLayers> {
   const projects = await Project.find({
     organization: toObjectId(organizationId),
   })
-    .select("name storage")
-    .lean<UsageProject[]>();
-  const nodesProjectIds = projects
-    .filter((project) => project.storage === "nodes")
-    .map((project) => project._id);
-  const legacyProjectIds = projects
-    .filter((project) => project.storage !== "nodes")
-    .map((project) => project._id);
-  const [nodesRows, legacyRows] = await Promise.all([
-    findNodesLayerRows(nodesProjectIds),
-    findLegacyLayerRows(legacyProjectIds),
-  ]);
+    .select("name")
+    .lean<NamedProject[]>();
+  const rows = await findNodesLayerRows(projects.map((project) => project._id));
   return {
-    rows: [...nodesRows, ...legacyRows],
+    rows,
     projectNames: Object.fromEntries(
       projects.map((project) => [project._id.toString(), project.name]),
     ),

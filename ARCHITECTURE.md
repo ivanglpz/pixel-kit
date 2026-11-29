@@ -80,8 +80,7 @@ Application
 ## Persistence
 
 - **Autosave:** subscribes to the `doc` topic, waits 3 s without commits and runs in `requestIdleCallback`. It sends the core's diff as `PATCH /api/projects/:id/changes { baseRev, ops[] }`, in order, with a content hash as `changeId`. A `rev` mismatch answers 409 and pauses saving.
-- **MongoDB:** `projects` (with `rev`), `pages` and `nodes` collections; each op is a `bulkWrite` inside a transaction conditioned on `rev`. Legacy projects keep the whole document in `data` and are read dually until the migration script (`scripts/migrate-projects-to-nodes.ts`) moves them.
-- **`PROJECT_STORAGE`:** `legacy` (default) writes `data`, `nodes` writes `pages` and `nodes`. It is switched to `nodes` only after the migration, once no writer uses `data`.
+- **MongoDB:** `projects` (with `rev`), `pages` and `nodes` collections; each op is a `bulkWrite` inside a transaction conditioned on `rev`. Every project is stored as `storage: "nodes"`; the app never reads or writes the legacy `data` field (lint rule `no-restricted-syntax` on selecting `data` in `src/`), and a project that is not "nodes" reads as unreadable. Only `scripts/` touch `data`.
 - **`STORAGE_PROVIDER`:** where new uploads (images, thumbnails, avatars) are stored. Optional, defaults to `cloudinary`, the only provider today; an unknown value fails loudly. Each asset keeps its own `provider`, so deletes and URLs go to the provider that stored it. Only `src/storage/providers/` imports a provider SDK.
 
 ## App State
@@ -132,7 +131,7 @@ Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only cli
 
 - A new node kind needs a case in the scene builder (`core/scene.ts`) and a draw function in `renderer/draw`; the exhaustive switches make TypeScript flag a missing one
 - Rendering cost does not depend on React: pan, zoom and drag never render components
-- The document is stored per page and node, so a save writes only what changed with `PROJECT_STORAGE=nodes`; in `legacy` mode a save rewrites the whole `data` field
+- The document is stored per page and node, so a save writes only what changed
 
 ---
 

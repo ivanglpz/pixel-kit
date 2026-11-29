@@ -2,7 +2,6 @@ import { createDocumentState, type DocumentState } from "./document";
 import { CURRENT_SCHEMA_VERSION } from "./migrations";
 import {
   buildPage,
-  documentToRows,
   parsePageRow,
   rowsToPages,
   type NodeRow,
@@ -15,7 +14,7 @@ import {
   type DroppedNode,
   type JsonRecord,
 } from "./schema";
-import { loadProjectJson, type LoadResult } from "./serializer";
+import type { LoadResult } from "./serializer";
 import {
   compactNodeProps,
   expandNodeProps,
@@ -203,17 +202,4 @@ export function wireToDocument(wire: unknown): LoadResult {
 export function wirePageToPageData(page: unknown): PageData | null {
   const parsed = parseWirePage(page, 0);
   return parsed.row === null ? null : buildPage(parsed.row, parsed.nodes);
-}
-
-export function jsonToRowsRead(json: string): RowsRead {
-  const loaded = loadProjectJson(json);
-  if (loaded.kind === "invalid") {
-    return { kind: "unreadable", reason: loaded.reason };
-  }
-  return {
-    kind: "ok",
-    rows: documentToRows(loaded.doc),
-    currentPageId: loaded.doc.currentPageId,
-    droppedCount: loaded.dropped.length,
-  };
 }

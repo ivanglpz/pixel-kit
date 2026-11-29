@@ -112,9 +112,7 @@ export async function loadAgentDocument(
     readProjectDocumentState(project, NO_SERVER_TIMING),
     loadVariableIndex(access.organizationId),
   ]);
-  if (loaded.kind === "invalid") {
-    return { kind: "unreadable", reason: loaded.reason };
-  }
+  if (loaded.kind === "unreadable") return loaded;
   const saved = { ...loaded.doc, variables };
   return {
     kind: "loaded",

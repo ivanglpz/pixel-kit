@@ -24,7 +24,6 @@ export {
   type LoadResult,
 } from "./core/serializer";
 export {
-  jsonToRowsRead,
   rowsToDocumentState,
   rowsToWireProject,
   type RowsRead,

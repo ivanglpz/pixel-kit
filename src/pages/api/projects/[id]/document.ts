@@ -9,14 +9,14 @@ import { rowsToWireProject, type WireProject } from "@/editor/document";
 import { PRIVATE_NO_STORE_CACHE_CONTROL } from "@/utils/cache-control";
 import { createServerTiming } from "@/utils/server-timing";
 
-type StoredProject = Omit<IProject, "data" | "rev"> & {
+type StoredProject = Omit<IProject, "rev"> & {
   readonly rev?: number;
   readonly currentPageId?: string | null;
 };
 
 interface ProjectDocumentBody {
   readonly rev: number;
-  readonly summary: Omit<IProject, "data">;
+  readonly summary: IProject;
   readonly document: WireProject;
   readonly droppedCount: number;
 }
