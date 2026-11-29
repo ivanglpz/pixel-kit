@@ -5,6 +5,7 @@ import Cookies from "js-cookie";
 import { api } from "./axios";
 
 const UPLOAD_PHOTO_TIMEOUT_MS = 30_000;
+const AUTH_REQUEST_TIMEOUT_MS = 15_000;
 const WRONG_PASSWORD_MESSAGE = "Current password is incorrect";
 
 export interface UserProfile {
@@ -26,21 +27,22 @@ export const loginUser = ({
   email,
   password,
 }: Pick<IUser, "email" | "password">) => {
-  return api.post("/users/login", {
-    email,
-    password,
-  });
+  return api.post(
+    "/users/login",
+    { email, password },
+    { timeout: AUTH_REQUEST_TIMEOUT_MS },
+  );
 };
 export const createUser = async ({
   fullName,
   email,
   password,
 }: Pick<IUser, "fullName" | "email" | "password">) => {
-  return api.post("/users/create", {
-    fullName,
-    email,
-    password,
-  });
+  return api.post(
+    "/users/create",
+    { fullName, email, password },
+    { timeout: AUTH_REQUEST_TIMEOUT_MS },
+  );
 };
 
 function toNullableString(value: unknown): string | null {
