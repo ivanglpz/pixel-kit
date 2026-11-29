@@ -15,6 +15,7 @@ export {
 export {
   MAX_VARIABLE_NAME_DEPTH,
   MAX_VARIABLE_NAME_LENGTH,
+  MAX_VARIABLE_NUMBER,
   MAX_VARIABLES_PER_COLLECTION,
   normalizeColor,
   normalizeVariableName,

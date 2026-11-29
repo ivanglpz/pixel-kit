@@ -2,7 +2,11 @@ import { Hash, Type } from "lucide-react";
 import { fontWeightSelect } from "../../../constants/fonts";
 import { DEFAULT_PRECISION } from "../../../utils/format-number";
 import { toVariableColor, withTextStyleFamily } from "../../../utils/variables";
-import type { TextStyleValue, VariableValue } from "../../../variables";
+import {
+  MAX_VARIABLE_NUMBER,
+  type TextStyleValue,
+  type VariableValue,
+} from "../../../variables";
 import { ColorInput } from "../../primitives/ColorInput";
 import { NumberInput } from "../../primitives/NumberInput";
 import { PropertyRow } from "../../primitives/PropertyRow";
@@ -81,8 +85,8 @@ export function VariableValueInput({
           aria-label={label}
           label={<Hash />}
           value={value.value}
-          min={null}
-          max={null}
+          min={0}
+          max={MAX_VARIABLE_NUMBER}
           step={1}
           precision={DEFAULT_PRECISION}
           unit={null}
