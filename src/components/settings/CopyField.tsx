@@ -43,7 +43,7 @@ export function CopyField({
         <pre
           id={id}
           aria-label={label}
-          className="overflow-x-auto rounded-md bg-field p-3 pr-10 font-mono text-2xs whitespace-pre text-text"
+          className="rounded-md bg-field p-3 pr-10 font-mono text-2xs whitespace-pre-wrap wrap-anywhere text-text"
         >
           {value}
         </pre>
