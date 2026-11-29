@@ -3,6 +3,7 @@ import { iconToSVG } from "@iconify/utils/lib/svg/build";
 import { iconToHTML } from "@iconify/utils/lib/svg/html";
 import { svgToData } from "@iconify/utils/lib/svg/url";
 import { isRecord } from "../../core/schema";
+import { resolveSvgSize, type SvgSize } from "../../utils/sanitize-svg";
 import type { IconProvider, IconVariant } from "../types";
 
 export type IconifySet = Parameters<typeof getIconData>[0];
@@ -22,11 +23,28 @@ export function readIconifySet(raw: unknown): IconifySet | null {
   return isIconifySet(data) ? data : null;
 }
 
-export function buildIconifySvg(set: IconifySet, name: string): string | null {
+export interface IconifySvgSource extends SvgSize {
+  readonly markup: string;
+}
+
+export function buildIconifySvgSource(
+  set: IconifySet,
+  name: string,
+): IconifySvgSource | null {
   const icon = getIconData(set, name);
   if (icon === null) return null;
   const { attributes, body } = iconToSVG(icon, NATURAL_SIZE);
-  return iconToHTML(body, attributes);
+  const size = resolveSvgSize({
+    width: attributes.width === undefined ? null : attributes.width,
+    height: attributes.height === undefined ? null : attributes.height,
+    viewBox: attributes.viewBox,
+  });
+  return { ...size, markup: iconToHTML(body, attributes) };
+}
+
+export function buildIconifySvg(set: IconifySet, name: string): string | null {
+  const source = buildIconifySvgSource(set, name);
+  return source === null ? null : source.markup;
 }
 
 export function iconifyPreviewDataUrl(

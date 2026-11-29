@@ -1,6 +1,7 @@
 export const SERVER_INSTRUCTIONS = [
   "pixel-kit is a design canvas. Projects belong to organizations and hold pages; each page is a tree of layers (FRAME, TEXT, IMAGE, ICON, DRAW).",
   "Read flow: list_organizations → list_projects → get_project → get_page_tree → get_nodes.",
+  "Write flow: create_project or create_page when needed, then apply_operations with the rev you read as expectedRev. Every write returns the new rev; use it on the next call.",
   "Read pixelkit://docs/design-guide before designing and pixelkit://docs/node-schema for every prop, its range and its default.",
 ].join("\n");
 
@@ -17,6 +18,15 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 3. get_page_tree for the layer tree. It only lists props that differ from the defaults in pixelkit://docs/node-schema. On big pages pass rootId and depth, and follow the layers that report childCount.
 4. get_nodes for the full props of the layers you care about.
 
+## Writing
+1. Read the rev with get_project or get_page_tree.
+2. Send one apply_operations call per screen or section, with expectedRev set to that rev. Operations: create, update, delete, move, reparent, reorder, duplicate and wrap_in_layout.
+3. A create takes a node with kind, name, props and children, so a whole card or screen fits in one operation. Give it a ref and point later operations at it as "$ref" (for example parent "$card").
+4. IMAGE layers need image.assetId from list_assets; ICON layers need icon.catalogId and icon.name from search_icons.
+5. The batch is all or nothing. On rejected, the error names the operation index and why; fix that operation and send the batch again. On conflict, someone changed the project: read it again and retry with the new rev.
+6. create_page, update_page and delete_page manage pages; create_project and rename_project manage projects. Projects can't be deleted from here.
+- The user sees your changes in the open editor within seconds.
+
 ## Auto layout
 - A FRAME with isLayout true places its children itself: flexDirection (row or column), gap, padding (or paddingTop/Right/Bottom/Left with isAllPadding true), justifyContent and alignItems. Children x and y are ignored.
 - fillContainerWidth and fillContainerHeight stretch a child to its auto layout parent.
@@ -28,7 +38,8 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 - Name layers after what they are (Header, Price, Primary button) so the user can find them.
 
 ## Limits
-- get_page_tree returns at most 1500 layers per call; get_nodes at most 100 ids.
+- get_page_tree returns at most 1500 layers per call; get_nodes at most 100 ids and lists the ones that didn't fit in skippedIds.
+- apply_operations takes at most 200 operations and creates at most 5000 layers per call.
 - 120 calls per minute per token. On rate_limited, wait the seconds it says.
 - Errors read "<code>: <what happened>. <what to do>". Follow the second part.
 `;

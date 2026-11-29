@@ -1,6 +1,13 @@
 import { findCatalog, ICON_CATALOGS } from "./catalog-lookup";
 import { loadIconIndex } from "./catalogs";
-import { ICONIFY_VARIANTS } from "./providers/iconify-json";
+import type { ImageRef } from "../core/types";
+import { Encode } from "../utils/svg";
+import { formatIconName } from "./icon-name";
+import {
+  buildIconifySvgSource,
+  ICONIFY_VARIANTS,
+  readIconifySet,
+} from "./providers/iconify-json";
 import { readIconIndex, searchIconIndex } from "./search";
 import type { IconCatalog, IconIndex, IconVariant } from "./types";
 
@@ -75,4 +82,30 @@ export function searchAgentIcons(
 
 export async function loadAgentIconIndex(): Promise<IconIndex | null> {
   return readIconIndex(await loadIconIndex());
+}
+
+export interface AgentIconRequest {
+  readonly catalogId: string;
+  readonly name: string;
+  readonly variant: string;
+}
+
+export async function buildAgentIconSource(
+  icon: AgentIconRequest,
+): Promise<ImageRef | null> {
+  const catalog = findCatalog(icon.catalogId);
+  if (catalog === null || !isAgentCatalog(catalog)) return null;
+  if (!ICONIFY_VARIANTS.some((variant) => variant === icon.variant)) {
+    return null;
+  }
+  const set = readIconifySet(await catalog.load());
+  if (set === null) return null;
+  const source = buildIconifySvgSource(set, icon.name);
+  if (source === null) return null;
+  return {
+    src: Encode(source.markup),
+    width: source.width,
+    height: source.height,
+    name: formatIconName(icon.catalogId, icon.name),
+  };
 }

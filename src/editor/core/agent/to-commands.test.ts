@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { parseNodeSpec, type NodeDraft } from "@/editor/core/agent/node-spec";
+import {
+  toCommands,
+  type AgentOperation,
+} from "@/editor/core/agent/to-commands";
+import type { DocumentState, PageState } from "@/editor/core/document";
+
+const PAGE: PageState = {
+  id: "page-1",
+  name: "Page 1",
+  color: "#242424",
+  isVisible: true,
+  viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
+  rootIds: [],
+  nodes: {},
+};
+
+const DOC: DocumentState = {
+  schemaVersion: 1,
+  pages: [PAGE],
+  currentPageId: PAGE.id,
+  version: 0,
+  savedVersion: 0,
+  dirty: [],
+};
+
+function sequentialIds(): () => string {
+  const counter = { value: 0 };
+  return () => {
+    counter.value += 1;
+    return `id-${counter.value}`;
+  };
+}
+
+function draft(raw: unknown): NodeDraft {
+  const result = parseNodeSpec(raw, "node");
+  if (result.kind !== "ok") throw new Error(result.message);
+  return result.draft;
+}
+
+function run(operations: readonly AgentOperation[]) {
+  return toCommands(DOC, {
+    pageId: null,
+    operations,
+    resources: { images: {}, icons: {} },
+    createId: sequentialIds(),
+  });
+}
+
+describe("toCommands", () => {
+  it("resolves a $ref to the id created earlier in the batch", () => {
+    const result = run([
+      {
+        kind: "create",
+        ref: "card",
+        parent: null,
+        index: null,
+        node: draft({ kind: "FRAME" }),
+      },
+      { kind: "update", target: "$card", props: { fillColor: "#ff0000" } },
+    ]);
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") return;
+    expect(result.created).toEqual({ card: "id-1" });
+    expect(result.commands[1]).toEqual({
+      kind: "setProps",
+      pageId: PAGE.id,
+      nodeIds: ["id-1"],
+      props: { fillColor: "#ff0000" },
+    });
+  });
+
+  it("returns the operation index for an unknown $ref", () => {
+    const result = run([
+      {
+        kind: "create",
+        ref: "card",
+        parent: null,
+        index: null,
+        node: draft({ kind: "FRAME" }),
+      },
+      { kind: "delete", targets: ["$missing"] },
+    ]);
+    expect(result).toEqual({
+      kind: "error",
+      index: 1,
+      reason: "unknown-ref",
+      subject: "$missing",
+    });
+  });
+
+  it("rejects deleting the last page", () => {
+    expect(run([{ kind: "delete_page", page: PAGE.id }])).toEqual({
+      kind: "error",
+      index: 0,
+      reason: "last-page",
+      subject: null,
+    });
+  });
+});

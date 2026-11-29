@@ -46,7 +46,10 @@ export function useUnsavedGuard() {
   const saveAll = (sessions: readonly DirtySession[]) =>
     sessions
       .reduce<Promise<unknown>>(
-        (previous, session) => previous.then(() => mutateAsync(session)),
+        (previous, session) =>
+          previous.then(() =>
+            mutateAsync({ ...session, notifiesFailure: true }),
+          ),
         Promise.resolve(),
       )
       .then(
