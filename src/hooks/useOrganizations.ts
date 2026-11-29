@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 export const ORGANIZATIONS_QUERY_KEY = "organizations";
 
-const ORGANIZATIONS_STALE_TIME_MS = 5 * 60 * 1000;
+export const ORGANIZATIONS_STALE_TIME_MS = 5 * 60 * 1000;
 
 export function useOrganizations() {
   return useQuery({

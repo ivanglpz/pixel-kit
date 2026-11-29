@@ -3,17 +3,14 @@ import { cn } from "@/lib/utils";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowDown,
-  ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
   Check,
   ChevronDown,
-  CornerDownRight,
   Download,
   Frame,
   Image as ImageIcon,
   MoveRight,
-  Redo2,
   Search,
   Square,
   Type,
@@ -48,11 +45,15 @@ const ICON_GRID: readonly {
   { name: "arrow-up-right", Icon: ArrowUpRight },
   { name: "arrow-down", Icon: ArrowDown },
   { name: "move-right", Icon: MoveRight },
-  { name: "undo", Icon: Undo2 },
-  { name: "redo", Icon: Redo2 },
-  { name: "arrow-left-right", Icon: ArrowLeftRight },
-  { name: "corner-down-right", Icon: CornerDownRight },
 ];
+
+const CATALOG_QUERY = "Search fonts";
+
+const FONT_SAMPLES = [
+  { name: "Sans serif", className: "font-sans font-semibold" },
+  { name: "Serif", className: "font-serif" },
+  { name: "Monospace", className: "font-mono" },
+] as const;
 
 const LAYER_TREE: readonly {
   readonly name: string;
@@ -67,7 +68,13 @@ const LAYER_TREE: readonly {
   { name: "Card", Icon: Square, depth: 1, active: false },
 ];
 
+const CANVAS_BADGE = "Own renderer · Web Worker";
+
 const PAGE_TABS = ["Desktop", "Tablet", "Mobile"] as const;
+
+const HISTORY_LABELS = { undo: "Undo", saved: "Saved" } as const;
+
+const EXPORT_BADGE = "PNG · 2x";
 
 const HISTORY_STEPS = [0, 1, 2, 3, 4] as const;
 
@@ -138,7 +145,7 @@ function CanvasIllustration() {
         </motion.g>
       </svg>
       <span className="absolute right-3 bottom-3 rounded-md border border-border bg-card px-2 py-1 text-2xs font-medium text-muted-foreground tabular-nums">
-        Rendered in a Worker
+        {CANVAS_BADGE}
       </span>
     </IllustrationFrame>
   );
@@ -169,20 +176,35 @@ function AutoLayoutIllustration() {
   );
 }
 
-function IconsIllustration() {
+function CatalogIllustration() {
   return (
-    <IllustrationFrame className="flex flex-col gap-3 p-4">
+    <IllustrationFrame className="flex flex-col gap-2.5 p-4">
       <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground">
         <Search className="size-3.5 text-muted-foreground" />
-        arrow
+        {CATALOG_QUERY}
         <span className="h-3.5 w-px animate-pulse bg-brand motion-reduce:animate-none" />
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <ul className="flex flex-col gap-0.5 rounded-lg bg-card p-1.5">
+        {FONT_SAMPLES.map(({ name, className }, index) => (
+          <li
+            key={name}
+            className={cn(
+              "flex items-center justify-between rounded-md px-2 py-1 text-sm text-foreground",
+              className,
+              index === 0 && "bg-brand-soft",
+            )}
+          >
+            {name}
+            <span className="font-sans text-2xs text-muted-foreground">Aa</span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex gap-2">
         {ICON_GRID.map(({ name, Icon }, index) => (
           <span
             key={name}
             className={cn(
-              "flex h-9 items-center justify-center rounded-lg bg-card text-muted-foreground",
+              "flex h-8 flex-1 items-center justify-center rounded-lg bg-card text-muted-foreground",
               index === 1 && "text-brand ring-2 ring-brand",
             )}
           >
@@ -252,26 +274,31 @@ function HistoryIllustration() {
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
           <Undo2 className="size-3.5 text-muted-foreground" />
-          Undo
+          {HISTORY_LABELS.undo}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
           <Check className="size-3.5 text-chart-2" />
-          Saved
+          {HISTORY_LABELS.saved}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
           <Download className="size-3.5 text-brand" />
-          PNG · 2x
+          {EXPORT_BADGE}
         </span>
       </div>
     </IllustrationFrame>
   );
 }
 
+const COPY = {
+  eyebrow: "Features",
+  title: "A real design editor, built for the web.",
+} as const;
+
 const FEATURES: readonly Feature[] = [
   {
-    title: "A canvas that keeps up",
+    title: "A native canvas, built for speed",
     description:
-      "Rendering runs in a Web Worker, so panning and zooming stay smooth on large files.",
+      "Our own renderer draws every frame in a Web Worker, so panning and zooming stay smooth even on big files.",
     Illustration: CanvasIllustration,
     wide: true,
   },
@@ -283,22 +310,23 @@ const FEATURES: readonly Feature[] = [
     wide: false,
   },
   {
-    title: "Icons and logos",
-    description: "Search icon catalogs and drop them straight onto the canvas.",
-    Illustration: IconsIllustration,
+    title: "Fonts and icons",
+    description:
+      "Search a catalog of web fonts and icon sets, then drop them straight onto the canvas.",
+    Illustration: CatalogIllustration,
     wide: false,
   },
   {
-    title: "Layers and pages",
+    title: "Pages and layers",
     description:
-      "Organize work in nested layers and split a project into pages.",
+      "Split a project into pages and organize each one in nested layers.",
     Illustration: LayersIllustration,
     wide: false,
   },
   {
     title: "Undo, autosave, export",
     description:
-      "Every change is saved as you go. Undo anything, then export to PNG.",
+      "Every change is saved as you go. Undo anything, then export any frame to PNG.",
     Illustration: HistoryIllustration,
     wide: false,
   },
@@ -313,12 +341,12 @@ export function HomeFeatures() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-sm font-medium text-brand">Features</p>
+          <p className="text-sm font-medium text-brand">{COPY.eyebrow}</p>
           <h2
             id="features-title"
             className="mt-2 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            Everything you need to go from idea to layout.
+            {COPY.title}
           </h2>
         </div>
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
