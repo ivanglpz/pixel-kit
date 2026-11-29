@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_VARIABLE_INDEX } from "@/editor/core/document";
 import { findImageUsages } from "@/editor/core/asset-usage";
 import type {
   DocumentState,
@@ -37,6 +38,7 @@ function page(id: string, nodes: readonly StoredNode[]): PageState {
     color: "#242424",
     isVisible: true,
     viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
+    variableModeId: null,
     rootIds: nodes
       .filter((candidate) => candidate.parentId === null)
       .map((candidate) => candidate.id),
@@ -54,6 +56,7 @@ function docWith(pages: readonly PageState[]): DocumentState {
     version: 0,
     savedVersion: 0,
     dirty: [],
+    variables: EMPTY_VARIABLE_INDEX,
   };
 }
 

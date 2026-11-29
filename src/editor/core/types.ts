@@ -1,3 +1,5 @@
+import type { VariableBinding } from "./variables/types";
+
 export const NODE_KINDS = ["FRAME", "TEXT", "IMAGE", "ICON", "DRAW"] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
 
@@ -128,6 +130,7 @@ export interface NodeProps {
   readonly paddingBottom: number;
   readonly paddingLeft: number;
   readonly padding: number;
+  readonly bindings: readonly VariableBinding[];
 }
 
 export interface NodeData {
@@ -147,6 +150,7 @@ export interface PageData {
   readonly color: string;
   readonly isVisible: boolean;
   readonly viewport: Viewport;
+  readonly variableModeId: string | null;
   readonly roots: readonly NodeTree[];
 }
 

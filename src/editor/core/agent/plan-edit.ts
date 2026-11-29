@@ -29,7 +29,15 @@ export function planAgentEdit(
   saved: DocumentState,
   commands: readonly Command[],
 ): AgentEditPlan {
-  const applied = applyCommands(saved, commands);
+  return planAgentEditFrom(saved, saved, commands);
+}
+
+export function planAgentEditFrom(
+  saved: DocumentState,
+  base: DocumentState,
+  commands: readonly Command[],
+): AgentEditPlan {
+  const applied = applyCommands(base, commands);
   if (applied.kind === "rejected") return applied;
   const currentPageId = keptPageId(saved, applied.doc);
   const doc = { ...applied.doc, currentPageId };

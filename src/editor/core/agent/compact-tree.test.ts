@@ -38,6 +38,7 @@ const PAGE: PageState = {
   color: "#242424",
   isVisible: true,
   viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
+  variableModeId: null,
   rootIds: ["root"],
   nodes: Object.fromEntries(NODES.map((node) => [node.id, node])),
 };

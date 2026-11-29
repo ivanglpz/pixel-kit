@@ -6,6 +6,7 @@ import type {
   ProjectDocument,
   Viewport,
 } from "./types";
+import type { VariableIndex } from "./variables/types";
 
 export interface NodeRecord {
   readonly id: string;
@@ -25,6 +26,7 @@ export interface PageState {
   readonly color: string;
   readonly isVisible: boolean;
   readonly viewport: Viewport;
+  readonly variableModeId: string | null;
   readonly rootIds: readonly string[];
   readonly nodes: Readonly<Record<string, StoredNode>>;
 }
@@ -36,7 +38,13 @@ export interface DocumentState {
   readonly version: number;
   readonly savedVersion: number;
   readonly dirty: readonly string[];
+  readonly variables: VariableIndex;
 }
+
+export const EMPTY_VARIABLE_INDEX: VariableIndex = {
+  collections: [],
+  variables: {},
+};
 
 export interface NodeChanges {
   readonly upserts: readonly NodeRecord[];
@@ -62,6 +70,7 @@ function toPageState(page: PageData): PageState {
     color: page.color,
     isVisible: page.isVisible,
     viewport: page.viewport,
+    variableModeId: page.variableModeId,
     rootIds: page.roots.map((root) => root.id),
     nodes: Object.fromEntries(nodes.map((node) => [node.id, node])),
   };
@@ -75,6 +84,7 @@ export function createDocumentState(project: ProjectDocument): DocumentState {
     version: 0,
     savedVersion: 0,
     dirty: [],
+    variables: EMPTY_VARIABLE_INDEX,
   };
 }
 
