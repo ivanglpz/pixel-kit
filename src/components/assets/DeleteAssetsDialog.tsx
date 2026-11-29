@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -13,122 +13,112 @@ import { useAssetUsage } from "@/hooks/useAssetUsage";
 import { useDeleteAssets } from "@/hooks/useDeleteAssets";
 import type { AssetSummary, AssetUsage } from "@/utils/assets";
 import {
-  ASSET_USAGE_PROJECTS_SHOWN,
-  describeAssetUsage,
-  formatLayerCount,
+  describeAssetDeletion,
+  hasDeletionFailure,
   mergeAssetUsage,
   resolveAssetDeleteState,
+  summarizeAssetDeletion,
+  type AssetDeletionSummary,
   type LiveAssetUsage,
 } from "@/utils/assetUsageView";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
+import { DeleteAssetsUsage } from "./DeleteAssetsUsage";
 
 interface DeleteAssetsDialogProps {
-  readonly asset: AssetSummary | null;
+  readonly assets: readonly AssetSummary[];
   readonly liveUsage: LiveAssetUsage | null;
   readonly canWrite: boolean;
   readonly onClose: () => void;
+  readonly onDeleted: ((summary: AssetDeletionSummary) => void) | null;
 }
 
-interface AssetUsageBlockProps {
-  readonly usage: AssetUsage | null;
-  readonly currentProjectId: string | null;
-  readonly isError: boolean;
-  readonly onRetry: () => void;
+type DeleteKind = "all" | "unused";
+
+interface DeleteAssetsCopy {
+  readonly title: string;
+  readonly description: string;
+  readonly confirm: string;
+  readonly forbidden: string;
+  readonly failed: string;
 }
 
-function findUsage(
-  assetId: string,
-  usages: readonly AssetUsage[] | undefined,
-): AssetUsage | null {
-  if (usages === undefined) return null;
+function findUsage(assetId: string, usages: readonly AssetUsage[]): AssetUsage {
   const usage = usages.find((candidate) => candidate.assetId === assetId);
   return usage === undefined ? { assetId, layerCount: 0, projects: [] } : usage;
 }
 
-function AssetUsageBlock({
-  usage,
-  currentProjectId,
-  isError,
-  onRetry,
-}: AssetUsageBlockProps) {
-  if (isError) {
-    return (
-      <Alert variant="destructive" className="py-2 text-xs">
-        <AlertTitle>
-          We couldn&apos;t check where this image is used.
-        </AlertTitle>
-        <AlertDescription>
-          <Button type="button" variant="ghost" size="sm" onClick={onRetry}>
-            Try again
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
+function resolveUsages(
+  assets: readonly AssetSummary[],
+  serverUsages: readonly AssetUsage[] | undefined,
+  liveUsage: LiveAssetUsage | null,
+): readonly AssetUsage[] | null {
+  if (serverUsages === undefined) return null;
+  return assets.map((asset) => {
+    const usage = findUsage(asset._id, serverUsages);
+    return liveUsage === null || assets.length > 1
+      ? usage
+      : mergeAssetUsage(usage, liveUsage);
+  });
+}
+
+function buildCopy(assets: readonly AssetSummary[]): DeleteAssetsCopy {
+  const [first] = assets;
+  if (first !== undefined && assets.length === 1) {
+    return {
+      title: `Delete "${first.name}"?`,
+      description: `This permanently deletes the image from ${first.project.name}. This can't be undone.`,
+      confirm: "Delete image",
+      forbidden: "You don't have permission to delete this image.",
+      failed: "We couldn't delete this image. Try again.",
+    };
   }
-  if (usage === null) {
-    return (
-      <div role="status">
-        <span className="sr-only">Checking where this image is used</span>
-        <div
-          aria-hidden="true"
-          className="h-4 w-48 animate-pulse rounded-sm bg-field motion-reduce:animate-none"
-        />
-      </div>
-    );
-  }
-  if (usage.layerCount === 0) return null;
-  const shown = usage.projects.slice(0, ASSET_USAGE_PROJECTS_SHOWN);
-  const hidden = usage.projects.length - shown.length;
-  return (
-    <Alert className="py-2 text-xs">
-      <AlertTriangle aria-hidden="true" />
-      <AlertTitle>{describeAssetUsage(usage, currentProjectId)}</AlertTitle>
-      <AlertDescription className="text-xs">
-        <p>Those layers will show an empty image placeholder.</p>
-        <ul className="mt-1 w-full">
-          {shown.map((project) => (
-            <li
-              key={project._id}
-              title={project.name}
-              className="truncate tabular-nums"
-            >
-              {`${project.name} · ${formatLayerCount(project.layerCount)}`}
-            </li>
-          ))}
-        </ul>
-        {hidden > 0 && (
-          <p className="text-subtle">
-            {`and ${hidden} more ${hidden === 1 ? "project" : "projects"}`}
-          </p>
-        )}
-      </AlertDescription>
-    </Alert>
-  );
+  return {
+    title: `Delete ${assets.length} images?`,
+    description:
+      "This permanently deletes them from their projects. This can't be undone.",
+    confirm: `Delete ${assets.length} images`,
+    forbidden: "You don't have permission to delete these images.",
+    failed: "We couldn't delete these images. Try again.",
+  };
 }
 
 export function DeleteAssetsDialog({
-  asset,
+  assets,
   liveUsage,
   canWrite,
   onClose,
+  onDeleted,
 }: DeleteAssetsDialogProps) {
-  const assetUsage = useAssetUsage(asset === null ? [] : [asset._id]);
+  const assetUsage = useAssetUsage(assets.map((asset) => asset._id));
   const deleteAssets = useDeleteAssets();
 
-  const serverUsage =
-    asset === null ? null : findUsage(asset._id, assetUsage.data);
-  const usage =
-    serverUsage === null || liveUsage === null
-      ? serverUsage
-      : mergeAssetUsage(serverUsage, liveUsage);
-  const deleteState = resolveAssetDeleteState({
-    canWrite,
-    usages: usage === null ? null : [usage],
-  });
+  const [deleteKind, setDeleteKind] = useState<DeleteKind>("all");
+
+  const assetIds = assets.map((asset) => asset._id);
+
+  const isOpen = assets.length > 0;
+  const copy = buildCopy(assets);
+  const usages = resolveUsages(assets, assetUsage.data, liveUsage);
+  const deleteState = resolveAssetDeleteState({ canWrite, usages });
+  const unusedIds = deleteState.kind === "allowed" ? deleteState.unusedIds : [];
+  const canDeleteUnused =
+    assets.length > 1 &&
+    deleteState.kind === "allowed" &&
+    deleteState.usedIds.length > 0 &&
+    unusedIds.length > 0;
+  const summary =
+    deleteAssets.data === undefined
+      ? null
+      : summarizeAssetDeletion(deleteAssets.data);
   const isForbidden =
-    deleteAssets.data !== undefined &&
-    deleteAssets.data.some((result) => result.kind === "forbidden");
+    summary !== null && hasDeletionFailure(summary, "forbidden");
+  const isFailed =
+    deleteAssets.isError ||
+    (summary !== null && hasDeletionFailure(summary, "server"));
+  const isDeletingUnused = deleteAssets.isPending && deleteKind === "unused";
+  const isDeletingAll = deleteAssets.isPending && deleteKind === "all";
   const canConfirm = deleteState.kind === "allowed" && !deleteAssets.isPending;
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -137,66 +127,95 @@ export function DeleteAssetsDialog({
     onClose();
   };
 
-  const handleDelete = () => {
-    if (asset === null) return;
-    deleteAssets.mutate([asset._id], {
-      onSuccess: (results) => {
-        if (results.some((result) => result.kind === "forbidden")) return;
-        toast.success("Image deleted");
-        deleteAssets.reset();
-        onClose();
-      },
+  const handleDeleted = (result: AssetDeletionSummary) => {
+    if (result.deletedIds.length === 0) return;
+    if (result.failures.length > 0) {
+      toast.error(describeAssetDeletion(result));
+    } else {
+      toast.success(describeAssetDeletion(result));
+    }
+    if (onDeleted !== null) onDeleted(result);
+    deleteAssets.reset();
+    onClose();
+  };
+
+  const deleteIds = (kind: DeleteKind, ids: readonly string[]) => {
+    setDeleteKind(kind);
+    deleteAssets.mutate(ids, {
+      onSuccess: (batches) => handleDeleted(summarizeAssetDeletion(batches)),
     });
   };
 
+  const handleDeleteAll = () => deleteIds("all", assetIds);
+  const handleDeleteUnused = () => deleteIds("unused", unusedIds);
+  const handleRetryUsage = () => assetUsage.refetch();
+
   return (
-    <AlertDialog open={asset !== null} onOpenChange={handleOpenChange}>
+    <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
       <AlertDialogContent className="border-edge bg-panel text-text">
         <AlertDialogHeader>
           <AlertDialogTitle
-            title={asset?.name}
+            title={copy.title}
             className="max-w-full truncate text-base"
           >
-            Delete &quot;{asset?.name}&quot;?
+            {copy.title}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs">
-            This permanently deletes the image from {asset?.project.name}. This
-            can&apos;t be undone.
+            {copy.description}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AssetUsageBlock
-          usage={usage}
+        <DeleteAssetsUsage
+          assetCount={assets.length}
+          usages={usages}
           currentProjectId={liveUsage === null ? null : liveUsage.projectId}
           isError={assetUsage.isError}
-          onRetry={() => void assetUsage.refetch()}
+          onRetry={handleRetryUsage}
         />
         {isForbidden && (
           <Alert variant="destructive" className="py-2 text-xs">
-            You don&apos;t have permission to delete this image.
+            {copy.forbidden}
           </Alert>
         )}
-        {deleteAssets.isError && (
+        {isFailed && (
           <Alert variant="destructive" className="py-2 text-xs">
-            We couldn&apos;t delete this image. Try again.
+            {copy.failed}
           </Alert>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteAssets.isPending}>
             Cancel
           </AlertDialogCancel>
+          {canDeleteUnused && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!canConfirm}
+              onClick={handleDeleteUnused}
+            >
+              {isDeletingUnused && (
+                <Loader2
+                  aria-hidden="true"
+                  className="animate-spin motion-reduce:animate-none"
+                />
+              )}
+              {isDeletingUnused
+                ? "Deleting..."
+                : `Delete ${unusedIds.length} unused`}
+            </Button>
+          )}
           <Button
             type="button"
             variant="destructive"
             disabled={!canConfirm}
-            onClick={handleDelete}
+            onClick={handleDeleteAll}
           >
-            {deleteAssets.isPending && (
+            {isDeletingAll && (
               <Loader2
                 aria-hidden="true"
                 className="animate-spin motion-reduce:animate-none"
               />
             )}
-            {deleteAssets.isPending ? "Deleting..." : "Delete image"}
+            {isDeletingAll ? "Deleting..." : copy.confirm}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

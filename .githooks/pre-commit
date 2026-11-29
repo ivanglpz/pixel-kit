@@ -7,6 +7,10 @@ if [ -n "$tracked" ]; then
   exit 1
 fi
 
+if git diff --cached --name-only | grep -qx 'package.json'; then
+  node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-exact-deps.ts || exit 1
+fi
+
 files=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(src|scripts)/.*\.(ts|tsx)$')
 
 if [ -n "$files" ]; then
@@ -15,5 +19,6 @@ if [ -n "$files" ]; then
   pnpm exec eslint $files || exit 1
 fi
 
-echo "pre-commit: tsc"
-pnpm exec tsc --noEmit || exit 1
+echo "pre-commit: typecheck"
+rm -rf .next/dev/types
+pnpm typecheck || exit 1

@@ -21,6 +21,7 @@ import {
   sortAssets,
 } from "@/utils/assetList";
 import type { AssetSummary } from "@/utils/assets";
+import { buildOrganizationAssetsHref } from "@/utils/organizationRoutes";
 import { ArrowDownUp, Upload } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { writeAssetDrag } from "../../../bridge/asset-drag-source";
@@ -68,7 +69,7 @@ function ProjectAssetDeleteDialog({
 
   return (
     <DeleteAssetsDialog
-      asset={asset}
+      assets={asset === null ? [] : [asset]}
       liveUsage={
         asset === null
           ? null
@@ -83,6 +84,7 @@ function ProjectAssetDeleteDialog({
       }
       canWrite={canWrite}
       onClose={onClose}
+      onDeleted={null}
     />
   );
 }
@@ -90,6 +92,7 @@ function ProjectAssetDeleteDialog({
 export function AssetsPanel() {
   const projectId = useRouteProjectId();
   const canEdit = useCanEditProject(projectId);
+  const { data: project } = useProject(projectId);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -97,7 +100,6 @@ export function AssetsPanel() {
 
   const { assetSort, setAssetSort } = useLeftSidebarTab();
   const projectAssets = useProjectAssets(projectId, assetSort);
-  useLoadRemainingPages(projectAssets, query.trim() !== "");
   const { uploads, enqueue, retry, dismiss } = useAssetUploads(projectId);
   const recentAssetIds = useRecentUploadHighlight(projectId);
   const { insertAtCenter, applyFill } = useInsertImage();
@@ -115,6 +117,8 @@ export function AssetsPanel() {
     hasMorePages: projectAssets.hasNextPage,
   });
   const canUseAsFill = inspectorSectionsFor(selectedKinds).fill === "image";
+  const organizationId =
+    project === undefined ? null : project.summary.organization;
 
   const handleSortChange = (value: string) => {
     if (isAssetSort(value)) setAssetSort(value);
@@ -155,20 +159,28 @@ export function AssetsPanel() {
         onDragStart={canEdit ? (event) => handleDragStart(event, asset) : null}
       />
     );
-    if (!canEdit) return tile;
     return (
       <AssetTileMenu
         name={asset.name}
-        onInsert={() => insertAtCenter(toAssetImageRef(asset))}
-        onUseAsFill={
-          canUseAsFill ? () => applyFill(toAssetImageRef(asset)) : null
+        organizationAssetsHref={
+          organizationId === null
+            ? null
+            : buildOrganizationAssetsHref(organizationId, null, asset._id)
         }
-        onDelete={() => setAssetToDelete(asset)}
+        onInsert={canEdit ? () => insertAtCenter(toAssetImageRef(asset)) : null}
+        onUseAsFill={
+          canEdit && canUseAsFill
+            ? () => applyFill(toAssetImageRef(asset))
+            : null
+        }
+        onDelete={canEdit ? () => setAssetToDelete(asset) : null}
       >
         {tile}
       </AssetTileMenu>
     );
   };
+
+  useLoadRemainingPages(projectAssets, query.trim() !== "");
 
   return (
     <AssetsDropZone

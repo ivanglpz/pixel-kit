@@ -13,10 +13,10 @@ import { Autosave } from "./Autosave";
 import { ThumbnailSync } from "./ThumbnailSync";
 
 export function EditorView() {
-  useStopZoom();
-
   const projectId = useRouteProjectId();
   const project = useProjectSession(projectId);
+
+  useStopZoom();
 
   if (project.isError) {
     return (

@@ -96,13 +96,17 @@ export function MembersView({ organizationId }: MembersViewProps) {
     useState<OrganizationMember | null>(null);
   const [now] = useState(() => new Date());
 
+  const members = useOrganizationMembers(
+    findOrganization(organizations.data ?? [], organizationId)?._id ?? null,
+  );
+  const invitations = useOrganizationInvitations(
+    findOrganization(organizations.data ?? [], organizationId)?._id ?? null,
+  );
+
   const organization = findOrganization(
     organizations.data ?? [],
     organizationId,
   );
-  const activeOrganizationId = organization === null ? null : organization._id;
-  const members = useOrganizationMembers(activeOrganizationId);
-  const invitations = useOrganizationInvitations(activeOrganizationId);
 
   const isOrganizationMissing =
     router.isReady && organizations.isSuccess && organization === null;
