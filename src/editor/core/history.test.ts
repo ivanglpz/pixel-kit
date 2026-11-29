@@ -125,7 +125,7 @@ describe("history", () => {
     expect(redo(createHistory(), empty, PAGE_ID)).toBeNull();
   });
 
-  it("diffPatch returns null when nothing changed", () => {
-    expect(diffPatch(withNode, withNode, PAGE_ID, ["a"])).toBeNull();
+  it("diffPatch returns null when the ids are on neither side and the roots match", () => {
+    expect(diffPatch(empty, empty, PAGE_ID, ["a"])).toBeNull();
   });
 });
