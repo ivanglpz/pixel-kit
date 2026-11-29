@@ -98,4 +98,50 @@ describe("toCommands", () => {
       subject: null,
     });
   });
+
+  it("[B1] keeps the catalog reference and the color of an ICON", () => {
+    const icon = draft({
+      kind: "ICON",
+      props: { fillColor: "#ff0000" },
+      icon: { catalogId: "mdi", name: "home" },
+    });
+    const result = toCommands(DOC, {
+      pageId: null,
+      operations: [
+        { kind: "create", ref: "icon", parent: null, index: null, node: icon },
+        { kind: "update", target: "$icon", props: { fillColor: "#00ff00" } },
+      ],
+      resources: {
+        images: {},
+        icons: {
+          "mdi:home:default": {
+            src: "data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E",
+            width: 24,
+            height: 24,
+            name: "mdi:home",
+          },
+        },
+      },
+      createId: sequentialIds(),
+    });
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") return;
+    expect(result.commands[0]).toMatchObject({
+      kind: "createNode",
+      node: {
+        kind: "ICON",
+        props: {
+          strokeColor: "#ff0000",
+          image: { name: "mdi:home" },
+          label: "mdi:home",
+        },
+      },
+    });
+    expect(result.commands[1]).toEqual({
+      kind: "setProps",
+      pageId: PAGE.id,
+      nodeIds: ["id-1"],
+      props: { fillColor: "#00ff00", strokeColor: "#00ff00" },
+    });
+  });
 });

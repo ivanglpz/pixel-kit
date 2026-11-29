@@ -30,7 +30,7 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 1. Read the rev with get_project or get_page_tree.
 2. Send one apply_operations call per screen or section, with expectedRev set to that rev. Operations: create, update, delete, move, reparent, reorder, duplicate and wrap_in_layout.
 3. A create takes a node with kind, name, props and children, so a whole card or screen fits in one operation. Give it a ref and point later operations at it as "$ref" (for example parent "$card").
-4. IMAGE layers need image.assetId from list_assets; ICON layers need icon.catalogId and icon.name from search_icons.
+4. IMAGE layers need image.assetId from list_assets; ICON layers need icon.catalogId and icon.name from search_icons. Color an ICON with fillColor or strokeColor; strokeWidth sets the line width of outline icons.
 5. The batch is all or nothing. On rejected, the error names the operation index and why; fix that operation and send the batch again. On conflict, someone changed the project: read it again and retry with the new rev.
 6. create_page, update_page and delete_page manage pages; create_project and rename_project manage projects. Projects can't be deleted from here.
 - The user sees your changes in the open editor within seconds.

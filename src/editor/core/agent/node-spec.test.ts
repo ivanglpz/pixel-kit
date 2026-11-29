@@ -79,4 +79,37 @@ describe("parseNodeSpec", () => {
       path: "node.icon",
     });
   });
+
+  it("[B1] uses fillColor as the color of an ICON", () => {
+    const result = parseNodeSpec(
+      {
+        kind: "ICON",
+        props: { fillColor: "#ff0000" },
+        icon: { catalogId: "mdi", name: "home" },
+      },
+      "node",
+    );
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") return;
+    expect(result.draft.icon).toEqual({
+      catalogId: "mdi",
+      name: "home",
+      variant: "default",
+    });
+    expect(result.draft.props.strokeColor).toBe("#ff0000");
+  });
+
+  it("[B1] keeps an explicit strokeColor on an ICON", () => {
+    const result = parseNodeSpec(
+      {
+        kind: "ICON",
+        props: { fillColor: "#ff0000", strokeColor: "#0000ff" },
+        icon: { catalogId: "mdi", name: "home" },
+      },
+      "node",
+    );
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") return;
+    expect(result.draft.props.strokeColor).toBe("#0000ff");
+  });
 });
