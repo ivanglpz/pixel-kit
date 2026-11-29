@@ -24,7 +24,13 @@ const nextConfig: NextConfig = {
     turbopackRustReactCompiler: true,
   },
   serverExternalPackages: ["@napi-rs/canvas"],
-  outputFileTracingIncludes: { "/api/mcp": ["./public/fonts/**"] },
+  outputFileTracingIncludes: {
+    "/api/mcp": ["./public/fonts/**"],
+    "/api/og/project/[id]": [
+      "./public/fonts/inter/**",
+      "./public/icon-pixel-kit.png",
+    ],
+  },
   poweredByHeader: false,
   typedRoutes: true,
   i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE },
