@@ -1,4 +1,7 @@
-import { fontFamilyStack } from "../../core/fonts/font-family";
+import {
+  FONT_FALLBACK_STACK,
+  fontFamilyStack,
+} from "../../core/fonts/font-family";
 import { cssFontWeight } from "../../core/fonts/resolve-font";
 import type { TextRenderNode } from "../../core/scene";
 import { LINE_HEIGHT, layoutText, type TextLine } from "../text-layout";
@@ -27,8 +30,12 @@ function drawTextBars(env: DrawEnv, node: TextRenderNode, fill: string) {
   );
 }
 
-function fontOf(node: TextRenderNode): string {
-  return `${cssFontWeight(node.fontFamily, node.fontWeight)} ${node.fontSize}px ${fontFamilyStack(node.fontFamily)}`;
+function fontOf(env: DrawEnv, node: TextRenderNode): string {
+  const weight = cssFontWeight(node.fontFamily, node.fontWeight);
+  const family = env.isFontReady(node.fontFamily, weight)
+    ? fontFamilyStack(node.fontFamily)
+    : FONT_FALLBACK_STACK;
+  return `${weight} ${node.fontSize}px ${family}`;
 }
 
 function layoutFor(env: DrawEnv, node: TextRenderNode): readonly TextLine[] {
@@ -48,7 +55,7 @@ export function drawText(env: DrawEnv, node: TextRenderNode) {
     return;
   }
 
-  ctx.font = fontOf(node);
+  ctx.font = fontOf(env, node);
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.globalAlpha = node.opacity;
