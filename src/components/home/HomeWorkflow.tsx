@@ -31,10 +31,17 @@ const THUMBNAILS: readonly Thumbnail[] = [
 ];
 
 const WORKFLOW_POINTS = [
-  "Upload images and reuse them across a project.",
+  "Upload images and reuse them across projects.",
   "Switch between light and dark while you design.",
-  "Share a read-only public link to any project.",
+  "Export any frame or layer to PNG.",
 ] as const;
+
+const COPY = {
+  eyebrow: "Assets",
+  title: "Bring your own assets.",
+  description:
+    "Drop images onto the canvas, keep them in your organization library and place them in any frame.",
+} as const;
 
 function mountainPoints(x: number, y: number, width: number, height: number) {
   return [
@@ -235,16 +242,15 @@ export function HomeWorkflow() {
     >
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
         <div>
-          <p className="text-sm font-medium text-brand">Workflow</p>
+          <p className="text-sm font-medium text-brand">{COPY.eyebrow}</p>
           <h2
             id="workflow-title"
             className="mt-2 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            Bring your own assets.
+            {COPY.title}
           </h2>
           <p className="mt-4 max-w-lg text-lg text-pretty text-muted-foreground">
-            Drop images onto the canvas, keep them in a project library and
-            place them in any frame.
+            {COPY.description}
           </p>
           <ul className="mt-8 flex flex-col gap-3">
             {WORKFLOW_POINTS.map((point) => (

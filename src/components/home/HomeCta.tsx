@@ -4,6 +4,14 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
+const COPY = {
+  title: "Start designing, or let your AI start for you.",
+  description:
+    "Create a free account, open your first canvas and connect your coding agent in a minute.",
+  primaryCta: "Create free account",
+  secondaryCta: "Log in",
+} as const;
+
 function CornerShapes() {
   return (
     <svg
@@ -66,15 +74,15 @@ export function HomeCta() {
             id="cta-title"
             className="mx-auto max-w-xl text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            Start your next design today.
+            {COPY.title}
           </h2>
           <p className="mx-auto mt-4 max-w-md text-lg text-pretty text-muted-foreground">
-            Create a free account and open your first canvas in seconds.
+            {COPY.description}
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="max-sm:w-full">
               <Link href="/signup">
-                Create free account
+                {COPY.primaryCta}
                 <ArrowRight />
               </Link>
             </Button>
@@ -84,7 +92,7 @@ export function HomeCta() {
               variant="outline"
               className="max-sm:w-full"
             >
-              <Link href="/login">Log in</Link>
+              <Link href="/login">{COPY.secondaryCta}</Link>
             </Button>
           </div>
         </div>

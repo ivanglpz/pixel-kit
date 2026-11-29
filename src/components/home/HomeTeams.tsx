@@ -16,6 +16,13 @@ const MEMBERS: readonly Member[] = [
   { initial: "M", name: "Maya", role: "Editor", avatarClassName: "bg-chart-4" },
 ];
 
+const COPY = {
+  eyebrow: "Organizations",
+  title: "One place for your team.",
+  description:
+    "Create an organization, invite members with roles and keep every project and asset together.",
+} as const;
+
 const PROJECTS = ["Marketing site", "Mobile app", "Brand kit"] as const;
 
 function OrganizationCard() {
@@ -125,16 +132,15 @@ export function HomeTeams() {
       className="scroll-mt-20 py-20 sm:py-28"
     >
       <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
-        <p className="text-sm font-medium text-brand">Teams</p>
+        <p className="text-sm font-medium text-brand">{COPY.eyebrow}</p>
         <h2
           id="teams-title"
           className="mt-2 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
         >
-          Built for teams.
+          {COPY.title}
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-lg text-pretty text-muted-foreground">
-          Create an organization, invite members and keep every project in one
-          place.
+          {COPY.description}
         </p>
         <div
           aria-hidden="true"
