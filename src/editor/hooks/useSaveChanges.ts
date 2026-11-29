@@ -11,9 +11,10 @@ import {
 import type { DocumentState } from "../core/document";
 import type { EditorCore } from "../core/session";
 import { PROJECT_QUERY_KEY, type ProjectDetail } from "./useProject";
+import { PROJECT_REVISION_QUERY_KEY } from "./useProjectRevision";
 
 const SAVE_CHANGES_SCOPE = "project-changes";
-const SAVE_TOAST_ID = "autosave";
+export const SAVE_TOAST_ID = "autosave";
 
 async function computeChangeId(changes: Omit<ProjectChanges, "changeId">) {
   const digest = await crypto.subtle.digest(
@@ -28,12 +29,15 @@ async function computeChangeId(changes: Omit<ProjectChanges, "changeId">) {
 interface SaveChangesVariables {
   readonly projectId: string;
   readonly core: EditorCore;
+  readonly notifiesFailure: boolean;
 }
 
 interface SaveChangesResult {
   readonly doc: DocumentState;
   readonly rev: number;
 }
+
+export type SaveChanges = ReturnType<typeof useSaveChanges>;
 
 export function useSaveChanges() {
   const queryClient = useQueryClient();
@@ -45,6 +49,10 @@ export function useSaveChanges() {
         previous === undefined
           ? previous
           : { ...previous, summary: { ...previous.summary, rev } },
+    );
+    queryClient.setQueryData<number>(
+      [PROJECT_REVISION_QUERY_KEY, projectId],
+      (previous) => (previous === undefined ? rev : Math.max(previous, rev)),
     );
   };
 
@@ -102,12 +110,11 @@ export function useSaveChanges() {
       if (core.getSnapshot().doc.version === doc.version) core.markSaved();
       toast.dismiss(SAVE_TOAST_ID);
     },
-    onError: (error) => {
-      const message =
-        error instanceof ProjectConflictError
-          ? "This project was changed somewhere else. Reload the page to keep working."
-          : "Your changes couldn't be saved. Trying again soon.";
-      toast.error(message, { id: SAVE_TOAST_ID });
+    onError: (error, { notifiesFailure }) => {
+      if (!notifiesFailure || error instanceof ProjectConflictError) return;
+      toast.error("Your changes couldn't be saved. Trying again soon.", {
+        id: SAVE_TOAST_ID,
+      });
     },
   });
 }

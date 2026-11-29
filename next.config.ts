@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   experimental: {
     turbopackRustReactCompiler: true,
   },
+  serverExternalPackages: ["@napi-rs/canvas"],
+  outputFileTracingIncludes: { "/api/mcp": ["./public/fonts/**"] },
   poweredByHeader: false,
   typedRoutes: true,
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],

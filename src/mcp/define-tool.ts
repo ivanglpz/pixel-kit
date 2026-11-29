@@ -9,6 +9,8 @@ export const AGENT_ERROR_CODES = [
   "forbidden",
   "unreadable",
   "too_large",
+  "conflict",
+  "rejected",
   "rate_limited",
   "internal",
 ] as const;
@@ -28,20 +30,34 @@ export interface ToolResult {
   readonly text: string;
 }
 
-export type ToolRegistrar = (server: McpServer, ctx: AgentContext) => void;
+export interface ToolImage {
+  readonly base64: string;
+  readonly mimeType: "image/png";
+}
+
+export interface ImageToolResult extends ToolResult {
+  readonly image: ToolImage;
+}
+
+export interface AgentTool {
+  readonly name: string;
+  readonly cost: number;
+  readonly register: (server: McpServer, ctx: AgentContext) => void;
+}
 
 export type ToolAccess = "read" | "write" | "destructive";
 
 interface ToolDefinition<Shape extends z.ZodRawShape> {
   readonly name: string;
   readonly access: ToolAccess;
+  readonly cost: number;
   readonly title: string;
   readonly description: string;
   readonly input: Shape;
   readonly run: (
     ctx: AgentContext,
     input: z.output<z.ZodObject<Shape>>,
-  ) => Promise<ToolResult>;
+  ) => Promise<ToolResult | ImageToolResult>;
 }
 
 const INTERNAL_MESSAGE =
@@ -49,6 +65,21 @@ const INTERNAL_MESSAGE =
 
 function textResult(text: string, isError: boolean): CallToolResult {
   return { content: [{ type: "text", text }], isError };
+}
+
+function successResult(result: ToolResult | ImageToolResult): CallToolResult {
+  if (!("image" in result)) return textResult(result.text, false);
+  return {
+    content: [
+      {
+        type: "image",
+        data: result.image.base64,
+        mimeType: result.image.mimeType,
+      },
+      { type: "text", text: result.text },
+    ],
+    isError: false,
+  };
 }
 
 function toAnnotations(access: ToolAccess) {
@@ -70,10 +101,10 @@ function describeIssues(error: z.ZodError): string {
 
 export function defineTool<Shape extends z.ZodRawShape>(
   definition: ToolDefinition<Shape>,
-): ToolRegistrar {
+): AgentTool {
   const schema = z.object(definition.input);
   const inputSchema: z.ZodRawShape = definition.input;
-  return (server, ctx) => {
+  const register = (server: McpServer, ctx: AgentContext) => {
     const handle = async (args: unknown): Promise<CallToolResult> => {
       const parsed = schema.safeParse(args);
       if (!parsed.success) {
@@ -84,7 +115,7 @@ export function defineTool<Shape extends z.ZodRawShape>(
       }
       try {
         const result = await definition.run(ctx, parsed.data);
-        return textResult(result.text, false);
+        return successResult(result);
       } catch (error) {
         if (error instanceof AgentToolError) {
           return textResult(`${error.code}: ${error.message}`, true);
@@ -104,4 +135,5 @@ export function defineTool<Shape extends z.ZodRawShape>(
       handle,
     );
   };
+  return { name: definition.name, cost: definition.cost, register };
 }

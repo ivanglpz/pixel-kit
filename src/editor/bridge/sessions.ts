@@ -20,6 +20,10 @@ export type OpenResult =
 export interface SessionRegistry {
   readonly open: (projectId: string, initial: DocumentState) => OpenResult;
   readonly close: (projectId: string) => void;
+  readonly replace: (
+    projectId: string,
+    doc: DocumentState,
+  ) => EditorCore | null;
   readonly get: (projectId: string) => EditorCore | null;
   readonly clear: () => void;
   readonly getSnapshot: () => SessionsSnapshot;
@@ -150,6 +154,20 @@ export function createSessionRegistry(limit: number): SessionRegistry {
     publish(remaining, activeId);
   };
 
+  const replace = (projectId: string, doc: DocumentState) => {
+    if (!cell.live.some((session) => session.projectId === projectId)) {
+      return null;
+    }
+    const core = createEditorCore(doc);
+    publish(
+      cell.live.map((session) =>
+        session.projectId === projectId ? { projectId, core } : session,
+      ),
+      cell.snapshot.activeId,
+    );
+    return core;
+  };
+
   const clear = () => {
     cell.suspended = {};
     publish([], null);
@@ -170,6 +188,7 @@ export function createSessionRegistry(limit: number): SessionRegistry {
   return {
     open,
     close,
+    replace,
     get,
     clear,
     getSnapshot: () => cell.snapshot,

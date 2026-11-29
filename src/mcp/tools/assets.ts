@@ -1,4 +1,5 @@
 import { searchOrganizationAssets } from "@/db/assets";
+import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { defineTool } from "../define-tool";
 import { toToon } from "../encode";
 import { requireProjectAccess } from "../project-context";
@@ -13,6 +14,7 @@ import {
 export const listAssetsTool = defineTool({
   name: "list_assets",
   access: "read",
+  cost: DEFAULT_CALL_COST,
   title: "List image assets",
   description:
     "Lists the images already uploaded to the project's organization (assetId, name, width, height), newest first. Only these images can be placed in a design.",
