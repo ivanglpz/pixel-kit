@@ -81,6 +81,39 @@ const IMPORT_BOUNDARIES = [
       },
     ],
   },
+  {
+    files: "^(?!src/storage/providers/)",
+    forbid: [
+      {
+        source: "^cloudinary(/|$)",
+        allowTypeImports: false,
+        message:
+          "Cloudinary imported outside its adapter. Once the SDK shows up in another file, switching providers stops being a matter of writing an adapter. Fix: use `getStorageProvider` or `getActiveStorageProvider` from `src/storage/registry.ts` and the services in `src/db/assets.ts`; if an operation is missing, add it to `StorageProvider` and to `src/storage/providers/cloudinary.ts` (planning/asset-storage/spec.md).",
+      },
+    ],
+  },
+  {
+    files: "^src/(?!storage/|db/|pages/api/)",
+    forbid: [
+      {
+        source: "^src/storage/",
+        allowTypeImports: false,
+        message:
+          "Server storage imported from client code. It drags the provider SDK and its credentials into the bundle. Fix: call `src/services/assets.ts` from a hook; the shared types live in `src/utils/assets.ts` (skill feature-architecture).",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/db/|scripts/)",
+    forbid: [
+      {
+        source: "^src/db/schemas/assets",
+        allowTypeImports: false,
+        message:
+          "The Asset model is used outside its service. Routes are thin, and a loose query skips the provider deletion and the usage count. Fix: use the functions in `src/db/assets.ts` and add the missing one there (`.claude/project.md`, Settled decisions).",
+      },
+    ],
+  },
 ];
 
 const RESTRICTED_SYNTAX = [
