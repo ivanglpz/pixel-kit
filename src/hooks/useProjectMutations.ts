@@ -3,6 +3,7 @@ import {
   PROJECT_QUERY_KEY,
   PROJECTS_ORGS_QUERY_KEY,
 } from "@/editor/projects";
+import { ASSET_FACETS_QUERY_KEY, ASSETS_QUERY_KEY } from "@/services/assets";
 import {
   createProject,
   deleteProject,
@@ -72,6 +73,10 @@ export function useDeleteProject() {
       queryClient.removeQueries({ queryKey: [PROJECT_QUERY_KEY, projectId] });
       void queryClient.invalidateQueries({
         queryKey: [PROJECTS_ORGS_QUERY_KEY],
+      });
+      void queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
+      void queryClient.invalidateQueries({
+        queryKey: [ASSET_FACETS_QUERY_KEY],
       });
       toast.success("Project deleted");
     },
