@@ -40,11 +40,11 @@ export type IProject = {
     IUser,
     "password" | "passwordUpdatedAt" | "createdAt" | "updatedAt"
   >;
-  data: string;
   rev: number;
   version: number;
   mode: MODE;
   createdAt: string;
   updatedAt: string;
 };
+export type IProjectWithData = IProject & { data: string };
 export type IProjectSaved = Pick<IProject, "_id" | "updatedAt" | "rev">;

@@ -1,10 +1,6 @@
-import mongoose, { type ClientSession } from "mongoose";
+import mongoose, { Types, type ClientSession } from "mongoose";
 import { DB_CONNECT } from "../src/db/mongodb";
-import {
-  migrateLegacyProject,
-  resolveStoredData,
-  type ProjectDataSource,
-} from "../src/db/projectDocument";
+import { writeDocumentRows } from "../src/db/projectDocument";
 import { OrganizationInvitation } from "../src/db/schemas/invitations";
 import { Node } from "../src/db/schemas/nodes";
 import { UserNotification } from "../src/db/schemas/notifications";
@@ -22,6 +18,16 @@ type ProjectCheck =
       readonly nodeCount: number;
     };
 
+interface LegacySource {
+  readonly _id: Types.ObjectId;
+  readonly storage?: string;
+  readonly data?: string;
+}
+
+type MigrationResult =
+  | { readonly kind: "migrated" }
+  | { readonly kind: "unreadable"; readonly reason: string };
+
 interface ProjectOutcome {
   readonly projectId: string;
   readonly check: ProjectCheck;
@@ -36,17 +42,41 @@ const MODELS = [
   UserNotification,
 ];
 
+function resolveStoredData(source: LegacySource): string {
+  // eslint-disable-next-line no-restricted-syntax -- documents with no `data` stored an empty project, so the empty string is what the parser expects
+  return source.data ?? "";
+}
+
 async function readSource(
   projectId: string,
   session: ClientSession | null,
-): Promise<ProjectDataSource | null> {
-  return Project.findById(projectId)
-    .session(session)
-    .select("storage data")
-    .lean<ProjectDataSource>();
+): Promise<LegacySource | null> {
+  return mongoose.connection.collection<LegacySource>("projects").findOne(
+    { _id: new Types.ObjectId(projectId) },
+    {
+      projection: { storage: 1, data: 1 },
+      ...(session === null ? {} : { session }),
+    },
+  );
 }
 
-function checkSource(source: ProjectDataSource): ProjectOutcome["check"] {
+async function migrateLegacyProject(
+  source: LegacySource,
+  session: ClientSession,
+): Promise<MigrationResult> {
+  const loaded = loadProjectJson(resolveStoredData(source));
+  if (loaded.kind === "invalid") {
+    return { kind: "unreadable", reason: loaded.reason };
+  }
+  if (loaded.dropped.length > 0) {
+    return { kind: "unreadable", reason: "dropped-nodes" };
+  }
+
+  await writeDocumentRows(source._id, loaded.doc, session);
+  return { kind: "migrated" };
+}
+
+function checkSource(source: LegacySource): ProjectOutcome["check"] {
   const loaded = loadProjectJson(resolveStoredData(source));
   if (loaded.kind === "invalid") {
     return { kind: "unreadable", reason: loaded.reason, nodeCount: 0 };

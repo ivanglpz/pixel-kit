@@ -3,18 +3,14 @@ import mongoose, {
   type ClientSession,
 } from "mongoose";
 import {
-  applyOpsToRows,
   chunk,
   CURRENT_SCHEMA_VERSION,
   documentToRows,
-  jsonToRowsRead,
-  loadProjectJson,
   parseNodeRow,
   parsePageRow,
   rowsToDocumentState,
   serializeProjectJson,
   type DocumentState,
-  type LoadResult,
   type NodeRow,
   type PageRow,
   type ProjectChanges,
@@ -24,7 +20,6 @@ import {
 } from "@/editor/document";
 import { Node } from "./schemas/nodes";
 import { Page } from "./schemas/pages";
-import { readProjectStorage } from "./projectStorage";
 import { Project, type ProjectStorage } from "./schemas/projects";
 import type { IProjectSaved } from "./schemas/types";
 import type { ServerTiming } from "@/utils/server-timing";
@@ -36,13 +31,31 @@ const ROW_PROJECTION = { _id: 0, projectId: 0 } as const;
 export interface ProjectDataSource {
   readonly _id: unknown;
   readonly storage?: ProjectStorage;
-  readonly data?: string;
   readonly currentPageId?: string | null;
 }
 
-export type MigrationResult =
-  | { readonly kind: "migrated" }
-  | { readonly kind: "unreadable"; readonly reason: string };
+const NOT_NODES_STORAGE = "not-nodes-storage";
+
+interface UnreadableProject {
+  readonly kind: "unreadable";
+  readonly reason: string;
+}
+
+const UNREADABLE_PROJECT: UnreadableProject = {
+  kind: "unreadable",
+  reason: NOT_NODES_STORAGE,
+};
+
+export type ResolvedDataRead<Project> =
+  | {
+      readonly kind: "ok";
+      readonly project: Project & { data: string; rev: number };
+    }
+  | UnreadableProject;
+
+export type DocumentStateRead =
+  | { readonly kind: "ok"; readonly doc: DocumentState }
+  | UnreadableProject;
 
 export type ApplyResult =
   | { readonly kind: "applied"; readonly saved: IProjectSaved }
@@ -66,19 +79,6 @@ function keepParsed<Row>(
   return rows;
 }
 
-interface ResolvedDocument {
-  readonly data: string;
-  readonly currentPageId: string | null;
-}
-
-function rowsToDocument(
-  rows: ProjectRows,
-  selectedId: string | null,
-): ResolvedDocument {
-  const doc = rowsToDocumentState(rows, selectedId);
-  return { data: serializeProjectJson(doc), currentPageId: doc.currentPageId };
-}
-
 async function readNodeRows(
   project: ProjectDataSource,
   timing: ServerTiming,
@@ -95,15 +95,8 @@ async function readNodeRows(
   }));
 }
 
-async function readNodesProjectData(
-  project: ProjectDataSource,
-  timing: ServerTiming,
-): Promise<string> {
-  const rows = await readNodeRows(project, timing);
-  return timing.measure(
-    "build",
-    () => rowsToDocument(rows, project.currentPageId ?? null).data,
-  );
+function isNodesProject(project: ProjectDataSource): boolean {
+  return project.storage === "nodes";
 }
 
 export function resolveStoredRev(source: { readonly rev?: number }): number {
@@ -111,68 +104,44 @@ export function resolveStoredRev(source: { readonly rev?: number }): number {
   return source.rev ?? 0;
 }
 
-export function resolveStoredData(source: { readonly data?: string }): string {
-  // eslint-disable-next-line no-restricted-syntax -- documents with no `data` stored an empty project, so the empty string is what the parser expects
-  return source.data ?? "";
-}
-
-async function readLegacyData(projectId: unknown): Promise<string> {
-  const source = await Project.findById(projectId)
-    .select("data")
-    .lean<{ data?: string }>();
-  return source === null ? "" : resolveStoredData(source);
-}
-
-async function readStoredLegacyData(
-  project: ProjectDataSource,
-  timing: ServerTiming,
-): Promise<string> {
-  return (
-    project.data ??
-    (await timing.measure("legacy", () => readLegacyData(project._id)))
-  );
-}
-
 export async function withResolvedData<
   Project extends ProjectDataSource & { readonly rev?: number },
->(
-  project: Project,
-  timing: ServerTiming,
-): Promise<Project & { data: string; rev: number }> {
-  const data =
-    project.storage === "nodes"
-      ? await readNodesProjectData(project, timing)
-      : await readStoredLegacyData(project, timing);
-  return { ...project, data, rev: resolveStoredRev(project) };
+>(project: Project, timing: ServerTiming): Promise<ResolvedDataRead<Project>> {
+  if (!isNodesProject(project)) return UNREADABLE_PROJECT;
+  const rows = await readNodeRows(project, timing);
+  const data = await timing.measure("build", () =>
+    serializeProjectJson(
+      rowsToDocumentState(rows, project.currentPageId ?? null),
+    ),
+  );
+  return {
+    kind: "ok",
+    project: { ...project, data, rev: resolveStoredRev(project) },
+  };
 }
 
 export async function readProjectRows(
   project: ProjectDataSource,
   timing: ServerTiming,
 ): Promise<RowsRead> {
-  if (project.storage === "nodes") {
-    return {
-      kind: "ok",
-      rows: await readNodeRows(project, timing),
-      currentPageId: project.currentPageId ?? null,
-      droppedCount: 0,
-    };
-  }
-  return jsonToRowsRead(await readStoredLegacyData(project, timing));
+  if (!isNodesProject(project)) return UNREADABLE_PROJECT;
+  return {
+    kind: "ok",
+    rows: await readNodeRows(project, timing),
+    currentPageId: project.currentPageId ?? null,
+    droppedCount: 0,
+  };
 }
 
 export async function readProjectDocumentState(
   project: ProjectDataSource,
   timing: ServerTiming,
-): Promise<LoadResult> {
-  if (project.storage !== "nodes") {
-    return loadProjectJson(await readStoredLegacyData(project, timing));
-  }
+): Promise<DocumentStateRead> {
+  if (!isNodesProject(project)) return UNREADABLE_PROJECT;
   const rows = await readNodeRows(project, timing);
   return {
     kind: "ok",
     doc: rowsToDocumentState(rows, project.currentPageId ?? null),
-    dropped: [],
   };
 }
 
@@ -286,22 +255,6 @@ export async function writeDocumentRows(
   );
 }
 
-export async function migrateLegacyProject(
-  project: ProjectDataSource,
-  session: ClientSession,
-): Promise<MigrationResult> {
-  const loaded = loadProjectJson(resolveStoredData(project));
-  if (loaded.kind === "invalid") {
-    return { kind: "unreadable", reason: loaded.reason };
-  }
-  if (loaded.dropped.length > 0) {
-    return { kind: "unreadable", reason: "dropped-nodes" };
-  }
-
-  await writeDocumentRows(project._id, loaded.doc, session);
-  return { kind: "migrated" };
-}
-
 function revFilter(projectId: string, baseRev: number) {
   return baseRev === 0
     ? { _id: projectId, $or: [{ rev: 0 }, { rev: { $exists: false } }] }
@@ -339,10 +292,7 @@ async function applyNodesChanges(
   changes: ProjectChanges,
   session: ClientSession,
 ): Promise<ApplyResult> {
-  if (source.storage !== "nodes") {
-    const migration = await migrateLegacyProject(source, session);
-    if (migration.kind === "unreadable") return migration;
-  }
+  if (!isNodesProject(source)) return UNREADABLE_PROJECT;
 
   const result = await commitRev(
     String(source._id),
@@ -354,31 +304,6 @@ async function applyNodesChanges(
     await writeOps(source._id, changes.ops, session);
   }
   return result;
-}
-
-async function applyLegacyChanges(
-  source: ProjectDataSource,
-  changes: ProjectChanges,
-  session: ClientSession,
-): Promise<ApplyResult> {
-  const loaded = loadProjectJson(resolveStoredData(source));
-  if (loaded.kind === "invalid") {
-    return { kind: "unreadable", reason: loaded.reason };
-  }
-  if (loaded.dropped.length > 0) {
-    return { kind: "unreadable", reason: "dropped-nodes" };
-  }
-
-  const { data, currentPageId } = rowsToDocument(
-    applyOpsToRows(documentToRows(loaded.doc), changes.ops),
-    changes.currentPageId,
-  );
-  return commitRev(
-    String(source._id),
-    changes,
-    { data, currentPageId, schemaVersion: CURRENT_SCHEMA_VERSION },
-    session,
-  );
 }
 
 interface ChangeSource extends ProjectDataSource {
@@ -395,18 +320,6 @@ function isRepeatedChange(
     source.lastChangeId === changes.changeId &&
     resolveStoredRev(source) === changes.baseRev + 1
   );
-}
-
-async function withLegacyDataIn(
-  source: ChangeSource,
-  session: ClientSession,
-): Promise<ChangeSource> {
-  if (source.storage === "nodes") return source;
-  const legacy = await Project.findById(source._id)
-    .session(session)
-    .select("data")
-    .lean<{ data?: string }>();
-  return legacy === null ? source : { ...source, data: legacy.data };
 }
 
 export async function applyProjectChanges(
@@ -432,12 +345,7 @@ export async function applyProjectChanges(
         };
       }
 
-      const withData = await withLegacyDataIn(source, session);
-      const writesNodes =
-        source.storage === "nodes" || readProjectStorage() === "nodes";
-      return writesNodes
-        ? applyNodesChanges(withData, changes, session)
-        : applyLegacyChanges(withData, changes, session);
+      return applyNodesChanges(source, changes, session);
     },
   );
 }
