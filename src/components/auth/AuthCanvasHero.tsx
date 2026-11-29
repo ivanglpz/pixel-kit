@@ -14,6 +14,7 @@ import { FONT_CATALOG, ICON_CATALOGS } from "@/editor/ui";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Layers, Type } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 export type AuthVariant = "login" | "signup";
@@ -22,20 +23,10 @@ interface AuthCanvasHeroProps {
   readonly variant: AuthVariant;
 }
 
-const COPY = {
-  badge: "Inside the editor",
+const CAPTION_VALUES = {
+  fonts: FONT_CATALOG.length,
+  sets: ICON_CATALOGS.length,
 } as const;
-
-const CAPTIONS = {
-  login: {
-    title: "Pick up where you left off.",
-    body: "Your pages, layers, fonts and variables are right where you left them.",
-  },
-  signup: {
-    title: "Everything you need to design.",
-    body: `${FONT_CATALOG.length} fonts, ${ICON_CATALOGS.length} icon and logo sets, variables with modes, and an MCP server for your AI.`,
-  },
-} as const satisfies Record<AuthVariant, { title: string; body: string }>;
 
 const LOGIN_FONTS = [
   "Plus Jakarta Sans",
@@ -45,8 +36,6 @@ const LOGIN_FONTS = [
   "Space Mono",
   "Pixelify Sans",
 ] as const;
-
-const VARIABLE_MODES = ["Light", "Dark"] as const;
 
 const CARD_POSITIONS = [
   "top-[7%] left-[7%] w-[44%] -rotate-2",
@@ -60,12 +49,14 @@ function LoginFonts() {
 }
 
 function LoginInspector() {
+  const t = useTranslations("editorMock");
+
   return (
     <>
-      <MockInspectorHeader name="Headline" icon={<Type />} />
+      <MockInspectorHeader name={t("layerNames.headline")} icon={<Type />} />
       <MockTypographySection
         family="Playfair Display"
-        weight="Regular"
+        weight={t("weightRegular")}
         size="40"
       />
       <MockFillSection hex="#1C1917" variable="text/strong" />
@@ -78,7 +69,7 @@ function SignupIcons() {
 }
 
 function SignupVariables() {
-  return <MockVariablesPanel modes={VARIABLE_MODES} activeMode="Light" />;
+  return <MockVariablesPanel activeMode="light" />;
 }
 
 const PANELS = {
@@ -96,7 +87,8 @@ const PANELS = {
 >;
 
 export function AuthCanvasHero({ variant }: AuthCanvasHeroProps) {
-  const caption = CAPTIONS[variant];
+  const t = useTranslations("auth.hero");
+
   const panels = PANELS[variant];
   const [{ Panel: MobilePanel }] = panels;
 
@@ -131,12 +123,14 @@ export function AuthCanvasHero({ variant }: AuthCanvasHeroProps) {
       <div className="absolute bottom-6 left-6 max-w-md rounded-xl border border-border bg-background/80 px-5 py-4 backdrop-blur-md max-lg:hidden">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand">
           <Layers className="size-3.5" />
-          {COPY.badge}
+          {t("badge")}
         </span>
         <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-          {caption.title}
+          {t(`${variant}.title`)}
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">{caption.body}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(`${variant}.body`, CAPTION_VALUES)}
+        </p>
       </div>
     </div>
   );

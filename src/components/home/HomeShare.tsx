@@ -1,28 +1,21 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Check, Globe, Maximize2, Minus, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { findShowcaseDesign, showcaseAlt, showcaseImageSrc } from "./showcase";
+import { findShowcaseDesign, showcaseImageSrc } from "./showcase";
+import { useShowcaseText } from "./useShowcaseText";
 
-const COPY = {
-  eyebrow: "Share",
-  title: "Share a link, not a file.",
-  description:
-    "Send anyone a public link to your project. It opens straight in the browser, drawn by the same renderer as the editor.",
-  url: "pixel-kit.vercel.app/project/…",
-  readOnly: "View only",
-  fit: "Fit",
-  zoom: "100%",
-} as const;
+const PREVIEW_URL = "pixel-kit.vercel.app/project/…";
+const PREVIEW_ZOOM = "100%";
 
-const SHARE_POINTS = [
-  "No account needed to view it.",
-  "Fit to screen, zoom in and pan around.",
-  "View only: nobody can change your design.",
-] as const;
+const SHARE_POINTS = ["pointNoAccount", "pointZoom", "pointViewOnly"] as const;
 
 const PREVIEW_DESIGN = findShowcaseDesign("kicks");
 
 function SharePreview() {
+  const t = useTranslations("landing.share");
+  const { imageAlt } = useShowcaseText();
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -33,7 +26,7 @@ function SharePreview() {
         </span>
         <span className="ml-2 flex min-w-0 flex-1 items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-2xs text-muted-foreground">
           <Globe aria-hidden="true" className="size-3 shrink-0" />
-          <span className="truncate">{COPY.url}</span>
+          <span className="truncate">{PREVIEW_URL}</span>
         </span>
       </div>
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -42,16 +35,16 @@ function SharePreview() {
           {PREVIEW_DESIGN.title}
         </span>
         <span className="rounded-md bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">
-          {COPY.readOnly}
+          {t("readOnly")}
         </span>
         <span aria-hidden="true" className="ml-auto flex items-center gap-1">
           <span className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-2xs text-muted-foreground">
             <Maximize2 className="size-3" />
-            {COPY.fit}
+            {t("fit")}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-1.5 py-0.5 text-2xs text-muted-foreground tabular-nums">
             <Minus className="size-3" />
-            {COPY.zoom}
+            {PREVIEW_ZOOM}
             <Plus className="size-3" />
           </span>
         </span>
@@ -59,7 +52,7 @@ function SharePreview() {
       <div className="bg-muted/40 p-4 sm:p-6">
         <Image
           src={showcaseImageSrc(PREVIEW_DESIGN.slug)}
-          alt={showcaseAlt(PREVIEW_DESIGN)}
+          alt={imageAlt(PREVIEW_DESIGN)}
           width={PREVIEW_DESIGN.width}
           height={PREVIEW_DESIGN.height}
           sizes="(min-width: 1024px) 520px, 100vw"
@@ -72,6 +65,8 @@ function SharePreview() {
 }
 
 export function HomeShare() {
+  const t = useTranslations("landing.share");
+
   return (
     <section
       id="share"
@@ -80,15 +75,15 @@ export function HomeShare() {
     >
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
         <div className="lg:order-2">
-          <p className="text-sm font-medium text-brand">{COPY.eyebrow}</p>
+          <p className="text-sm font-medium text-brand">{t("eyebrow")}</p>
           <h2
             id="share-title"
             className="mt-2 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            {COPY.title}
+            {t("title")}
           </h2>
           <p className="mt-4 max-w-lg text-lg text-pretty text-muted-foreground">
-            {COPY.description}
+            {t("description")}
           </p>
           <ul className="mt-8 flex flex-col gap-3">
             {SHARE_POINTS.map((point) => (
@@ -99,7 +94,7 @@ export function HomeShare() {
                 <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft">
                   <Check aria-hidden="true" className="size-3 text-brand" />
                 </span>
-                <span className="text-sm sm:text-base">{point}</span>
+                <span className="text-sm sm:text-base">{t(point)}</span>
               </li>
             ))}
           </ul>

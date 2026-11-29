@@ -8,6 +8,7 @@ import { lazyIconSets } from "./rules/lazy-icon-sets.mjs";
 import { noAllocInHot } from "./rules/no-alloc-in-hot.mjs";
 import { noComments } from "./rules/no-comments.mjs";
 import { noDefaultExport } from "./rules/no-default-export.mjs";
+import { noLiteralUiText } from "./rules/no-literal-ui-text.mjs";
 import { noManualMemoization } from "./rules/no-manual-memoization.mjs";
 import { noMutatingArrayMethods } from "./rules/no-mutating-array-methods.mjs";
 import { queryKeyConstant } from "./rules/query-key-constant.mjs";
@@ -28,6 +29,7 @@ export const pixelKitPlugin = {
     "no-alloc-in-hot": noAllocInHot,
     "no-comments": noComments,
     "no-default-export": noDefaultExport,
+    "no-literal-ui-text": noLiteralUiText,
     "no-manual-memoization": noManualMemoization,
     "no-mutating-array-methods": noMutatingArrayMethods,
     "query-key-constant": queryKeyConstant,

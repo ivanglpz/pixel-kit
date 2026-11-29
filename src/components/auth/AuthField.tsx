@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { CircleAlert, Eye, EyeOff } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 type AuthInputProps = Omit<
   ComponentProps<typeof Input>,
@@ -83,6 +84,7 @@ export function PasswordField({
   ...inputProps
 }: Omit<AuthFieldProps, "type" | "errorAction">) {
   const [isVisible, setIsVisible] = useState(false);
+  const t = useTranslations("auth.fields");
 
   const handleToggleVisible = () => setIsVisible((previous) => !previous);
 
@@ -106,7 +108,7 @@ export function PasswordField({
           type="button"
           variant="ghost"
           size="icon-md"
-          aria-label={isVisible ? "Hide password" : "Show password"}
+          aria-label={isVisible ? t("hidePassword") : t("showPassword")}
           aria-pressed={isVisible}
           aria-controls={id}
           className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"

@@ -18,11 +18,17 @@ import { FONT_CATALOG, ICON_CATALOGS } from "@/editor/ui";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 interface Feature {
-  readonly title: string;
-  readonly description: string;
+  readonly key:
+    | "fonts"
+    | "icons"
+    | "variables"
+    | "autoLayout"
+    | "layers"
+    | "export";
   readonly Illustration: () => ReactNode;
 }
 
@@ -33,7 +39,7 @@ interface IllustrationFrameProps {
 interface FeatureLayer {
   readonly id: string;
   readonly kind: MockLayerKind;
-  readonly name: string;
+  readonly name: "home" | "header" | "logo" | "title" | "cover" | "sketch";
   readonly depth: number;
   readonly expanded: boolean | null;
 }
@@ -46,14 +52,6 @@ const LOGO_SET_COUNT = ICON_CATALOGS.filter(
   (catalog) => catalog.group === "logos",
 ).length;
 
-const COPY = {
-  eyebrow: "Features",
-  title: "A real design editor, built for the web.",
-  pages: "Pages",
-  layers: "Layers",
-  saved: "Saved",
-} as const;
-
 const FONT_SAMPLES = [
   "Plus Jakarta Sans",
   "Playfair Display",
@@ -63,19 +61,17 @@ const FONT_SAMPLES = [
   "Pixelify Sans",
 ] as const;
 
-const VARIABLE_MODES = ["Light", "Dark"] as const;
+const SIDEBAR_TABS = ["layers", "assets", "variables"] as const;
 
-const SIDEBAR_TABS = ["Layers", "Assets", "Variables"] as const;
-
-const FEATURE_PAGES = ["Desktop", "Mobile"] as const;
+const FEATURE_PAGES = ["desktop", "mobile"] as const;
 
 const FEATURE_LAYERS: readonly FeatureLayer[] = [
-  { id: "home", kind: "FRAME", name: "Home", depth: 0, expanded: true },
-  { id: "header", kind: "FRAME", name: "Header", depth: 1, expanded: true },
-  { id: "logo", kind: "ICON", name: "Logo", depth: 2, expanded: null },
-  { id: "title", kind: "TEXT", name: "Title", depth: 2, expanded: null },
-  { id: "cover", kind: "IMAGE", name: "Cover", depth: 1, expanded: null },
-  { id: "sketch", kind: "DRAW", name: "Sketch", depth: 1, expanded: null },
+  { id: "home", kind: "FRAME", name: "home", depth: 0, expanded: true },
+  { id: "header", kind: "FRAME", name: "header", depth: 1, expanded: true },
+  { id: "logo", kind: "ICON", name: "logo", depth: 2, expanded: null },
+  { id: "title", kind: "TEXT", name: "title", depth: 2, expanded: null },
+  { id: "cover", kind: "IMAGE", name: "cover", depth: 1, expanded: null },
+  { id: "sketch", kind: "DRAW", name: "sketch", depth: 1, expanded: null },
 ];
 
 const SELECTED_FEATURE_LAYER = "title";
@@ -113,7 +109,7 @@ function IconsIllustration() {
 function VariablesIllustration() {
   return (
     <IllustrationFrame>
-      <MockVariablesPanel modes={VARIABLE_MODES} activeMode="Light" />
+      <MockVariablesPanel activeMode="light" />
     </IllustrationFrame>
   );
 }
@@ -127,11 +123,16 @@ function LayoutIllustration() {
 }
 
 function LayersIllustration() {
+  const t = useTranslations("editorMock");
+
   return (
     <IllustrationFrame>
-      <MockTabs tabs={SIDEBAR_TABS} active="Layers" />
+      <MockTabs
+        tabs={SIDEBAR_TABS.map((tab) => t(`tabs.${tab}`))}
+        active={t("tabs.layers")}
+      />
       <div className="border-b border-edge">
-        <MockSectionHeader title={COPY.pages} />
+        <MockSectionHeader title={t("pages")} />
         <div className="flex flex-col gap-px px-2 pb-2">
           {FEATURE_PAGES.map((page, index) => (
             <span
@@ -141,18 +142,18 @@ function LayersIllustration() {
                 index === 0 && "bg-selected",
               )}
             >
-              {page}
+              {t(`pageNames.${page}`)}
             </span>
           ))}
         </div>
       </div>
-      <MockSectionHeader title={COPY.layers} />
+      <MockSectionHeader title={t("layers")} />
       <div className="flex flex-col gap-px px-2 pb-2">
         {FEATURE_LAYERS.map((layer) => (
           <MockLayerRow
             key={layer.id}
             kind={layer.kind}
-            name={layer.name}
+            name={t(`layerNames.${layer.name}`)}
             depth={layer.depth}
             expanded={layer.expanded}
             selected={layer.id === SELECTED_FEATURE_LAYER}
@@ -164,13 +165,15 @@ function LayersIllustration() {
 }
 
 function ExportIllustration() {
+  const t = useTranslations("editorMock");
+
   return (
     <IllustrationFrame>
       <div className="flex h-10 items-center justify-between border-b border-edge px-3">
-        <span className="text-xs font-medium">Home</span>
+        <span className="text-xs font-medium">{t("layerNames.home")}</span>
         <span className="inline-flex items-center gap-1 rounded-md bg-field px-1.5 py-0.5 text-2xs text-subtle">
           <Check className="size-3 text-brand" />
-          {COPY.saved}
+          {t("saved")}
         </span>
       </div>
       <MockExportSection />
@@ -179,44 +182,24 @@ function ExportIllustration() {
 }
 
 const FEATURES: readonly Feature[] = [
-  {
-    title: `${FONT_CATALOG.length} fonts, ready to use`,
-    description:
-      "Sans, serif, display, rounded, mono, handwriting and pixel fonts, each shown in its own face and loaded only when you use it.",
-    Illustration: FontsIllustration,
-  },
-  {
-    title: `${ICON_CATALOGS.length} icon and logo sets`,
-    description: `${ICON_SET_COUNT} icon sets and ${LOGO_SET_COUNT} logo sets, from Lucide to Simple Icons. Search them and drop any icon on the canvas.`,
-    Illustration: IconsIllustration,
-  },
-  {
-    title: "Variables and modes",
-    description:
-      "Save colors, numbers and text styles as variables, then switch every layer between modes like light and dark.",
-    Illustration: VariablesIllustration,
-  },
-  {
-    title: "Auto layout",
-    description:
-      "Stack, space and align with direction, gap, padding and alignment that adapt as content changes.",
-    Illustration: LayoutIllustration,
-  },
-  {
-    title: "Pages and layers",
-    description:
-      "Split a project into pages and organize frames, text, images, icons and drawings in nested layers.",
-    Illustration: LayersIllustration,
-  },
-  {
-    title: "Autosave and export",
-    description:
-      "Every change saves as you go. Export any frame or layer to PNG in three sizes.",
-    Illustration: ExportIllustration,
-  },
+  { key: "fonts", Illustration: FontsIllustration },
+  { key: "icons", Illustration: IconsIllustration },
+  { key: "variables", Illustration: VariablesIllustration },
+  { key: "autoLayout", Illustration: LayoutIllustration },
+  { key: "layers", Illustration: LayersIllustration },
+  { key: "export", Illustration: ExportIllustration },
 ];
 
+const FEATURE_VALUES = {
+  fonts: FONT_CATALOG.length,
+  sets: ICON_CATALOGS.length,
+  icons: ICON_SET_COUNT,
+  logos: LOGO_SET_COUNT,
+} as const;
+
 export function HomeFeatures() {
+  const t = useTranslations("landing.features");
+
   return (
     <section
       id="features"
@@ -225,18 +208,18 @@ export function HomeFeatures() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-sm font-medium text-brand">{COPY.eyebrow}</p>
+          <p className="text-sm font-medium text-brand">{t("eyebrow")}</p>
           <h2
             id="features-title"
             className="mt-2 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            {COPY.title}
+            {t("title")}
           </h2>
         </div>
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ title, description, Illustration }, index) => (
+          {FEATURES.map(({ key, Illustration }, index) => (
             <motion.li
-              key={title}
+              key={key}
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
@@ -246,10 +229,10 @@ export function HomeFeatures() {
               <Illustration />
               <div className="px-1 pb-1">
                 <h3 className="text-base font-semibold text-foreground">
-                  {title}
+                  {t(`${key}Title`, FEATURE_VALUES)}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {description}
+                  {t(`${key}Description`, FEATURE_VALUES)}
                 </p>
               </div>
             </motion.li>

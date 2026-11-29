@@ -2,31 +2,32 @@ import { DotGrid } from "@/components/canvas-art/DotGrid";
 import { cn } from "@/lib/utils";
 import { motion, useReducedMotion } from "framer-motion";
 import { Mail, Users } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface Member {
   readonly initial: string;
   readonly name: string;
-  readonly role: string;
+  readonly role: "owner" | "editor";
   readonly avatarClassName: string;
 }
 
 const MEMBERS: readonly Member[] = [
-  { initial: "A", name: "Ana", role: "Owner", avatarClassName: "bg-chart-1" },
-  { initial: "L", name: "Leo", role: "Editor", avatarClassName: "bg-chart-2" },
-  { initial: "M", name: "Maya", role: "Editor", avatarClassName: "bg-chart-4" },
+  { initial: "A", name: "Ana", role: "owner", avatarClassName: "bg-chart-1" },
+  { initial: "L", name: "Leo", role: "editor", avatarClassName: "bg-chart-2" },
+  { initial: "M", name: "Maya", role: "editor", avatarClassName: "bg-chart-4" },
 ];
 
-const COPY = {
-  eyebrow: "Organizations",
-  title: "One place for your team.",
-  description:
-    "Create an organization, invite members with roles and keep every project and asset together.",
+const INVITEE = {
+  initial: "J",
+  name: "Jo",
+  email: "jo@studio.design",
 } as const;
 
-const PROJECTS = ["Marketing site", "Mobile app", "Brand kit"] as const;
+const PROJECTS = ["projectMarketing", "projectMobile", "projectBrand"] as const;
 
 function OrganizationCard() {
   const reduceMotion = useReducedMotion();
+  const t = useTranslations("landing.teams");
 
   return (
     <div className="w-full max-w-xs rounded-2xl border border-border bg-card p-4 text-left shadow-sm">
@@ -35,9 +36,11 @@ function OrganizationCard() {
           S
         </span>
         <div>
-          <p className="text-sm font-semibold text-foreground">Studio</p>
+          <p className="text-sm font-semibold text-foreground">
+            {t("organization")}
+          </p>
           <p className="text-xs text-muted-foreground">
-            4 members · 3 projects
+            {t("organizationStats")}
           </p>
         </div>
       </div>
@@ -56,7 +59,7 @@ function OrganizationCard() {
               {member.name}
             </span>
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">
-              {member.role}
+              {t(member.role)}
             </span>
           </li>
         ))}
@@ -71,11 +74,11 @@ function OrganizationCard() {
           }}
         >
           <span className="flex size-7 items-center justify-center rounded-full bg-chart-3 text-xs font-semibold text-white">
-            J
+            {INVITEE.initial}
           </span>
-          <span className="flex-1 text-sm text-foreground">Jo</span>
+          <span className="flex-1 text-sm text-foreground">{INVITEE.name}</span>
           <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-2xs font-medium text-brand">
-            Joined
+            {t("joined")}
           </span>
         </motion.li>
       </ul>
@@ -84,19 +87,21 @@ function OrganizationCard() {
 }
 
 function InvitationCard() {
+  const t = useTranslations("landing.teams");
+
   return (
     <div className="w-full max-w-64 rounded-2xl border border-border bg-card p-4 text-left shadow-sm">
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <Mail className="size-4 text-brand" />
-        Invitation sent
+        {t("invitationSent")}
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">jo@studio.design</p>
+      <p className="mt-1 text-xs text-muted-foreground">{INVITEE.email}</p>
       <div className="mt-3 flex gap-2">
         <span className="rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground">
-          Accept
+          {t("accept")}
         </span>
         <span className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">
-          Decline
+          {t("decline")}
         </span>
       </div>
     </div>
@@ -104,11 +109,13 @@ function InvitationCard() {
 }
 
 function ProjectsCard() {
+  const t = useTranslations("landing.teams");
+
   return (
     <div className="w-full max-w-64 rounded-2xl border border-border bg-card p-4 text-left shadow-sm">
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <Users className="size-4 text-brand" />
-        Shared projects
+        {t("sharedProjects")}
       </div>
       <ul className="mt-3 flex flex-col gap-1.5">
         {PROJECTS.map((project) => (
@@ -116,7 +123,7 @@ function ProjectsCard() {
             key={project}
             className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground"
           >
-            {project}
+            {t(project)}
           </li>
         ))}
       </ul>
@@ -125,6 +132,8 @@ function ProjectsCard() {
 }
 
 export function HomeTeams() {
+  const t = useTranslations("landing.teams");
+
   return (
     <section
       id="teams"
@@ -132,15 +141,15 @@ export function HomeTeams() {
       className="scroll-mt-20 py-20 sm:py-28"
     >
       <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
-        <p className="text-sm font-medium text-brand">{COPY.eyebrow}</p>
+        <p className="text-sm font-medium text-brand">{t("eyebrow")}</p>
         <h2
           id="teams-title"
           className="mt-2 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
         >
-          {COPY.title}
+          {t("title")}
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-lg text-pretty text-muted-foreground">
-          {COPY.description}
+          {t("description")}
         </p>
         <div
           aria-hidden="true"
