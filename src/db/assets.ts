@@ -33,6 +33,7 @@ import {
   type AssetReferenceCount,
   type LayerRow,
 } from "@/utils/assetUsage";
+import { escapeRegExp } from "@/utils/regex";
 import type { AssetProject } from "./assetAccess";
 import { resolveStoredData } from "./projectDocument";
 import { Asset, type AssetDocument } from "./schemas/assets";
@@ -74,6 +75,13 @@ export interface AssetListFilter {
 export interface AssetFacetScope {
   readonly organizationId: string;
   readonly projectId: string | null;
+}
+
+export interface AgentAsset {
+  readonly assetId: string;
+  readonly name: string;
+  readonly width: number;
+  readonly height: number;
 }
 
 export interface AssetOwner {
@@ -666,4 +674,27 @@ export async function copyProjectAssets(input: {
     })),
     { session: input.session },
   );
+}
+
+export async function searchOrganizationAssets(
+  organizationId: string,
+  query: string | null,
+  limit: number,
+): Promise<readonly AgentAsset[]> {
+  const assets = await Asset.find({
+    ...buildScopeMatch({ organizationId, projectId: null }),
+    ...(query === null
+      ? {}
+      : { name: { $regex: escapeRegExp(query), $options: "i" } }),
+  })
+    .select("name width height")
+    .sort(SORT_ORDERS.newest)
+    .limit(limit)
+    .lean<Pick<AssetDocument, "_id" | "name" | "width" | "height">[]>();
+  return assets.map((asset) => ({
+    assetId: asset._id.toString(),
+    name: asset.name,
+    width: asset.width,
+    height: asset.height,
+  }));
 }
