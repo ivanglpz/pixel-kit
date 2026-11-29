@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MemberRef, OrganizationRole } from "./organizationPermissions";
 import {
+  canDeleteProjectsByAgent,
   canManageMembers,
   canManageProjects,
   decideMemberRemoval,
@@ -59,6 +60,21 @@ describe("canManageProjects and canManageMembers", () => {
   it("denies both without a role", () => {
     expect(canManageProjects(null)).toBe(false);
     expect(canManageMembers(null)).toBe(false);
+  });
+});
+
+describe("canDeleteProjectsByAgent", () => {
+  it.each([
+    ["owner", true],
+    ["admin", true],
+    ["editor", false],
+    ["viewer", false],
+  ] as const)("%s deletes projects through an agent: %s", (role, allowed) => {
+    expect(canDeleteProjectsByAgent(role)).toBe(allowed);
+  });
+
+  it("denies without a role", () => {
+    expect(canDeleteProjectsByAgent(null)).toBe(false);
   });
 });
 
