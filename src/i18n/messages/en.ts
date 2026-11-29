@@ -694,6 +694,9 @@ export const en = {
     organizationBadge: "Public gallery",
     madeWith: "Design made with Pixel Kit",
     galleryMadeWith: "Designs made with Pixel Kit",
+    siteBadge: "Design editor + MCP",
+    siteTitle: "A design editor your AI can use",
+    siteTagline: "Design by hand, or let your AI design through MCP",
   },
   publicGallery: {
     homeLink: "Pixel Kit home",

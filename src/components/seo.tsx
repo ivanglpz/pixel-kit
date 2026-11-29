@@ -2,13 +2,15 @@ import { LOCALES, toLocale } from "@/i18n/config";
 import {
   absoluteUrl,
   alternateUrls,
-  DEFAULT_OG_IMAGE_URL,
   DESCRIPTION_MAX_LENGTH,
   localizedPath,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
   OG_LOCALES,
   readOptionalEnv,
   serializeJsonLd,
   SITE_NAME,
+  siteCardPath,
   SITE_URL,
   truncateDescription,
   type JsonLd,
@@ -76,10 +78,10 @@ export function Seo({
   const canonicalUrl = absoluteUrl(localizedPath(path, locale), SITE_URL);
   const summary = truncateDescription(description, DESCRIPTION_MAX_LENGTH);
   const ogImage: SeoImage = image ?? {
-    url: DEFAULT_OG_IMAGE_URL,
+    url: siteCardPath(locale),
     alt: title,
-    width: null,
-    height: null,
+    width: OG_IMAGE_WIDTH,
+    height: OG_IMAGE_HEIGHT,
   };
   const ogImageUrl = absoluteUrl(ogImage.url, SITE_URL);
 
