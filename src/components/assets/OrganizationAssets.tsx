@@ -62,10 +62,13 @@ export function OrganizationAssets({ organization }: OrganizationAssetsProps) {
 
   const user = useUser();
   const assetList = useOrganizationAssetList(organization._id);
+  const selection = useAssetSelection(
+    assetList.visibleAssets.map((asset) => asset._id),
+  );
+
   const { listQuery, visibleAssets, status } = assetList;
   const { filters } = listQuery;
   const visibleIds = visibleAssets.map((asset) => asset._id);
-  const selection = useAssetSelection(visibleIds);
 
   const canWrite = canWriteAssets(organization.role);
   const currentUserId = user.data === undefined ? null : user.data.userId;

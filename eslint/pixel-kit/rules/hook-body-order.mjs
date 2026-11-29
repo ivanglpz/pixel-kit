@@ -37,19 +37,18 @@ function isHookName(name) {
   return name !== null && /^use[A-Z0-9]/.test(name);
 }
 
-function findHookCalls(node) {
+function findHookCalls(node, visitorKeys) {
   if (node === null || typeof node !== "object") return [];
-  if (Array.isArray(node)) return node.flatMap(findHookCalls);
+  if (Array.isArray(node))
+    return node.flatMap((child) => findHookCalls(child, visitorKeys));
   if (NESTED_SCOPES.includes(node.type)) return [];
   const own =
     node.type === "CallExpression" && isHookName(calleeName(node))
       ? [calleeName(node)]
       : [];
-  const children = Object.entries(node)
-    .filter(([key]) => key !== "parent")
-    .flatMap(([, value]) =>
-      value !== null && typeof value === "object" ? findHookCalls(value) : [],
-    );
+  const children = (visitorKeys[node.type] ?? []).flatMap((key) =>
+    findHookCalls(node[key], visitorKeys),
+  );
   return [...own, ...children];
 }
 
@@ -95,18 +94,18 @@ function guardBlock(highest) {
   return highest <= 1 ? 1 : 5;
 }
 
-function blockOfStatement(statement) {
+function blockOfStatement(statement, visitorKeys) {
   if (IGNORED_STATEMENTS.includes(statement.type)) return null;
   if (statement.type === "FunctionDeclaration") return 2;
   if (statement.type === "ExpressionStatement") {
-    const hooks = findHookCalls(statement.expression);
+    const hooks = findHookCalls(statement.expression, visitorKeys);
     return hooks.length > 0 ? blockOfHook(hooks[0], false) : 5;
   }
   if (statement.type === "VariableDeclaration") {
     const inits = statement.declarations.map((declarator) => declarator.init);
     if (inits.every(isFunctionInit)) return 2;
     if (inits.some(isJsxInit)) return 5;
-    const hooks = findHookCalls(inits);
+    const hooks = findHookCalls(inits, visitorKeys);
     if (hooks.length === 0) return 1;
     return Math.min(...hooks.map((name) => blockOfHook(name, true)));
   }
@@ -133,6 +132,7 @@ export const hookBodyOrder = {
     },
   },
   create(context) {
+    const { visitorKeys } = context.sourceCode;
     function check(node) {
       const name = functionName(node);
       if (name === null || !isComponentOrHookName(name)) return;
@@ -141,7 +141,7 @@ export const hookBodyOrder = {
         (highest, statement) => {
           const block = isGuardClause(statement)
             ? guardBlock(highest.block)
-            : blockOfStatement(statement);
+            : blockOfStatement(statement, visitorKeys);
           if (block === null) return highest;
           if (block < highest.block) {
             context.report({
