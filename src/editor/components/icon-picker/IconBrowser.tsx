@@ -40,6 +40,10 @@ import type {
   IconCatalogGroup,
   IconVariant,
 } from "../../icon-catalogs/types";
+import {
+  FilterChips,
+  type FilterChipOption,
+} from "../../sidebar/primitives/FilterChips";
 import { SegmentedControl } from "../../sidebar/primitives/SegmentedControl";
 import {
   buildPickerRows,
@@ -52,7 +56,6 @@ import {
   type PickerItem,
   type PickerRow,
 } from "../../utils/virtual-grid";
-import { CatalogChips } from "./CatalogChips";
 import { IconGrid } from "./IconGrid";
 import { PickerFooter } from "./PickerFooter";
 
@@ -74,6 +77,7 @@ type BrowserStatus =
   | { readonly kind: "ready" };
 
 const FIRST_ITEM_INDEX = 0;
+const ALL_CATALOGS_LABEL = "All";
 
 const GROUP_OPTIONS = [
   { value: "icons", label: "Icons", icon: null },
@@ -84,6 +88,18 @@ const GROUP_NOUNS: Readonly<Record<IconCatalogGroup, string>> = {
   icons: "icons",
   logos: "logos",
 };
+
+function catalogOptions(
+  group: IconCatalogGroup,
+): readonly FilterChipOption<string>[] {
+  return [
+    { id: null, label: ALL_CATALOGS_LABEL },
+    ...catalogsInGroup(group).map((catalog) => ({
+      id: catalog.id,
+      label: catalog.name,
+    })),
+  ];
+}
 
 function formatCount(count: number): string {
   return count.toLocaleString("en-US");
@@ -269,6 +285,11 @@ export function IconBrowser({
     resetView();
   };
 
+  const handleSelectChip = (catalogId: string | null) => {
+    if (catalogId === null) handleSelectGroup(group);
+    else handleSelectCatalog(catalogId);
+  };
+
   const handleInsert = (
     set: LoadedIconSet,
     name: string,
@@ -384,11 +405,11 @@ export function IconBrowser({
           options={GROUP_OPTIONS}
           onChange={handleSelectGroup}
         />
-        <CatalogChips
-          catalogs={catalogsInGroup(group)}
-          activeCatalogId={activeCatalog === null ? null : activeCatalog.id}
-          onSelectAll={() => handleSelectGroup(group)}
-          onSelectCatalog={handleSelectCatalog}
+        <FilterChips
+          aria-label="Catalog"
+          options={catalogOptions(group)}
+          activeId={activeCatalog === null ? null : activeCatalog.id}
+          onSelect={handleSelectChip}
         />
         {group === "logos" ? (
           <p className="text-2xs text-subtle">

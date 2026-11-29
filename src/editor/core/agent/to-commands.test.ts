@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseNodeSpec, type NodeDraft } from "@/editor/core/agent/node-spec";
+import {
+  parseNodeSpec,
+  parsePropPatch,
+  type NodeDraft,
+} from "@/editor/core/agent/node-spec";
 import {
   toCommands,
   type AgentOperation,
@@ -143,5 +147,36 @@ describe("toCommands", () => {
       nodeIds: ["id-1"],
       props: { fillColor: "#00ff00", strokeColor: "#00ff00" },
     });
+  });
+});
+
+describe("fontFamily validation", () => {
+  it("rejects a family outside the catalog and names search_fonts", () => {
+    const result = parseNodeSpec(
+      { kind: "TEXT", props: { fontFamily: "Helvetica Neue" } },
+      "operations[0].node",
+    );
+    expect(result.kind).toBe("invalid");
+    if (result.kind !== "invalid") return;
+    expect(result.path).toBe("operations[0].node.props.fontFamily");
+    expect(result.message).toContain("search_fonts");
+  });
+
+  it("rejects a family outside the catalog in an update patch", () => {
+    const result = parsePropPatch(
+      { fontFamily: "Helvetica Neue" },
+      "operations[1].props",
+    );
+    expect(result.kind).toBe("invalid");
+    if (result.kind !== "invalid") return;
+    expect(result.message).toContain("search_fonts");
+  });
+
+  it.each(["Arial", "Fredoka"])("accepts the catalog family %s", (family) => {
+    const result = parseNodeSpec(
+      { kind: "TEXT", props: { fontFamily: family, fontWeight: "900" } },
+      "operations[0].node",
+    );
+    expect(result.kind).toBe("ok");
   });
 });

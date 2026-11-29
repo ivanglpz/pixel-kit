@@ -68,3 +68,13 @@ Apply (one transaction for the role and email updates, then the indexes):
     pnpm dlx tsx --env-file=.env.local scripts/migrate-organization-roles.ts --apply
 
 Run it after the members phase is deployed. Until then the server already reads the old roles with the same mapping (`normalizeRole`), so the order is safe. Safe to run again: nothing left to map means nothing is written. Unknown roles are reported and left alone; the server reads them as viewer.
+
+## sync-fonts.ts
+
+Downloads the curated font catalog from Fontsource: one latin TTF per weight to `public/fonts/<id>/<id>-<weight>.ttf`, the family license to `public/fonts/<id>/LICENSE.txt`, and writes `src/editor/core/fonts/font-catalog.data.ts` (families, categories, weights and aliases such as `Arial` → Arimo).
+
+    pnpm exec tsx scripts/sync-fonts.ts
+
+Checks before writing anything: every file must match the sha256 in `scripts/fonts-lock.json` (versions are pinned there), only OFL-1.1 and Apache-2.0 licenses are accepted, every file must start with TTF magic bytes, and the whole catalog must stay under 20 MB. Any failure exits with code 1. Safe to run again: with the same lock it writes the same files.
+
+To add a family, add its Fontsource id and category to `FAMILIES` in the script (or an alias to `ALIASES`) and run it. Commit the fonts, the generated data file and the updated lock together. Fonts are never loaded from anywhere else: the `pixel-kit/fonts-through-catalog` lint rule blocks `FontFace`, `@font-face`, Google Fonts URLs and `/fonts/` paths outside the catalog.

@@ -1,6 +1,7 @@
 export {
   AGENT_PROP_KEYS,
   AGENT_PROP_RULES,
+  CATALOG_FONT_FAMILIES,
   pickAgentProps,
   type AgentPropKey,
   type AgentPropRules,
@@ -69,6 +70,12 @@ export {
   type ImageRef,
   type NodeKind,
 } from "./core/types";
+export { searchFonts } from "./core/fonts/search-fonts";
+export {
+  FONT_CATEGORIES,
+  type FontCatalogEntry,
+  type FontCategory,
+} from "./core/fonts/types";
 export {
   buildAgentIconSource,
   listAgentIconCatalogs,

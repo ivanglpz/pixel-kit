@@ -8,6 +8,7 @@ import {
   type Matrix,
 } from "./matrix";
 import type {
+  FontWeight,
   LineCap,
   LineJoin,
   NodeProps,
@@ -48,7 +49,7 @@ export interface TextRenderNode extends RenderBase {
   readonly text: string;
   readonly fontFamily: string;
   readonly fontSize: number;
-  readonly fontWeight: string;
+  readonly fontWeight: FontWeight;
   readonly align: TextAlign;
   readonly verticalAlign: VerticalAlign;
 }

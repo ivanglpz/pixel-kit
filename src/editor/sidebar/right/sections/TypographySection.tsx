@@ -1,11 +1,16 @@
 import { Type } from "lucide-react";
-import { useSelectedValue } from "../../../bridge/useSelectedProps";
+import { MIXED } from "../../../bridge/selectors";
+import {
+  useSelectedFontFamilies,
+  useSelectedValue,
+} from "../../../bridge/useSelectedProps";
 import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
-import { fontFamilyOptions, fontWeightOptions } from "../../../constants/fonts";
+import { fontWeightSelect } from "../../../constants/fonts";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
 import { SelectInput } from "../../primitives/SelectInput";
 import { TextAreaInput } from "../../primitives/TextAreaInput";
+import { FontPickerPopover } from "../dialogs/FontPickerPopover";
 import { SelectedNumberInput } from "../fields/SelectedNumberInput";
 
 const TEXT_ROWS = 5;
@@ -13,23 +18,24 @@ const TEXT_ROWS = 5;
 export function TypographySection() {
   const updateSelected = useUpdateSelected();
 
-  const fontFamily = useSelectedValue("fontFamily");
+  const fontFamilies = useSelectedFontFamilies();
   const fontWeight = useSelectedValue("fontWeight");
   const text = useSelectedValue("text");
 
+  const weightSelect = fontWeightSelect(
+    fontFamilies,
+    fontWeight === MIXED ? null : fontWeight,
+  );
+
   return (
     <PropertySection title="Typography">
-      <SelectInput
-        aria-label="Font family"
-        value={fontFamily}
-        options={fontFamilyOptions}
-        onChange={(next) => updateSelected({ fontFamily: next })}
-      />
+      <FontPickerPopover />
       <PropertyRow>
         <SelectInput
           aria-label="Font weight"
-          value={fontWeight}
-          options={fontWeightOptions}
+          value={weightSelect.value === null ? MIXED : weightSelect.value}
+          options={weightSelect.options}
+          disabled={weightSelect.isDisabled}
           onChange={(next) => updateSelected({ fontWeight: next })}
         />
         <SelectedNumberInput

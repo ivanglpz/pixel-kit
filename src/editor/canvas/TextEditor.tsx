@@ -6,10 +6,15 @@ import { useCoreSelector } from "../bridge/useCoreSelector";
 import { useNode } from "../bridge/useNode";
 import type { VerticalAlign } from "../core/types";
 import { commitTextEdit, resolveScreenMatrix } from "../bridge/pure-core";
+import {
+  cssFontWeight,
+  documentFontFace,
+  fontFamilyStack,
+} from "../constants/fonts";
+import { useDocumentFont } from "../hooks/useDocumentFont";
 
 const PAGE_TOPICS = ["doc", "viewport"] as const;
 const LINE_HEIGHT = 1.45;
-const FALLBACK_FAMILY = "sans-serif";
 const VERTICAL_ALIGN_CLASSES: Readonly<Record<VerticalAlign, string>> = {
   top: "items-start",
   middle: "items-center",
@@ -30,10 +35,6 @@ function TextEditorField({ nodeId }: TextEditorFieldProps) {
 
   const matrix = page === null ? null : resolveScreenMatrix(page, nodeId);
 
-  if (node === null || matrix === null) return null;
-
-  const { props } = node;
-
   const handleBlur = () => commitTextEdit(core, nodeId, text);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -42,16 +43,24 @@ function TextEditorField({ nodeId }: TextEditorFieldProps) {
     commitTextEdit(core, nodeId, text);
   };
 
+  useDocumentFont(
+    node === null
+      ? null
+      : documentFontFace(node.props.fontFamily, node.props.fontWeight),
+  );
+
+  if (node === null || matrix === null) return null;
+
   return (
     <div
       className={cn(
         "absolute left-0 top-0 flex origin-top-left",
-        VERTICAL_ALIGN_CLASSES[props.verticalAlign],
+        VERTICAL_ALIGN_CLASSES[node.props.verticalAlign],
       )}
       style={{
         transform: `matrix(${matrix.join(",")})`,
-        width: props.width,
-        height: props.height,
+        width: node.props.width,
+        height: node.props.height,
       }}
     >
       <textarea
@@ -59,14 +68,17 @@ function TextEditorField({ nodeId }: TextEditorFieldProps) {
         aria-label="Edit text"
         className="m-0 max-h-full w-full resize-none overflow-hidden whitespace-pre-wrap break-words border-0 bg-transparent p-0 outline-none field-sizing-content"
         style={{
-          color: props.fillColor,
-          caretColor: props.fillColor,
-          opacity: props.opacity,
-          fontFamily: `${props.fontFamily}, ${FALLBACK_FAMILY}`,
-          fontSize: props.fontSize,
-          fontWeight: props.fontWeight,
+          color: node.props.fillColor,
+          caretColor: node.props.fillColor,
+          opacity: node.props.opacity,
+          fontFamily: fontFamilyStack(node.props.fontFamily),
+          fontSize: node.props.fontSize,
+          fontWeight: cssFontWeight(
+            node.props.fontFamily,
+            node.props.fontWeight,
+          ),
           lineHeight: LINE_HEIGHT,
-          textAlign: props.align,
+          textAlign: node.props.align,
         }}
         value={text}
         onChange={(event) => setText(event.target.value)}

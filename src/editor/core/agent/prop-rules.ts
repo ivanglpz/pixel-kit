@@ -1,3 +1,5 @@
+import { FONT_ALIASES, FONT_CATALOG } from "../fonts/font-catalog.data";
+import type { CatalogFontFamily } from "../fonts/types";
 import {
   ALIGN_ITEMS,
   FLEX_DIRECTIONS,
@@ -73,6 +75,11 @@ export const AGENT_PROP_KEYS = [
   "paddingLeft",
 ] as const satisfies readonly (keyof NodeProps)[];
 
+export const CATALOG_FONT_FAMILIES: readonly CatalogFontFamily[] = [
+  ...FONT_CATALOG.map((entry) => entry.family),
+  ...FONT_ALIASES.map((alias) => alias.family),
+];
+
 export type AgentPropKey = (typeof AGENT_PROP_KEYS)[number];
 
 export type AgentPropValue = NodeProps[AgentPropKey];
@@ -102,6 +109,7 @@ export type StringRule =
       readonly kind: "enum";
       readonly values: readonly string[];
       readonly description: string;
+      readonly issue: string | null;
     };
 
 export type PropRule = NumberRule | BooleanRule | StringRule;
@@ -132,8 +140,12 @@ function textRule(maxLength: number, description: string) {
   return { kind: "text", maxLength, description } as const;
 }
 
-function enumRule(values: readonly string[], description: string) {
-  return { kind: "enum", values, description } as const;
+function enumRule(
+  values: readonly string[],
+  description: string,
+  issue: string | null,
+) {
+  return { kind: "enum", values, description, issue } as const;
 }
 
 export const AGENT_PROP_RULES: AgentPropRules = {
@@ -182,29 +194,36 @@ export const AGENT_PROP_RULES: AgentPropRules = {
     "Bottom-left corner radius",
   ),
   text: textRule(MAX_TEXT_LENGTH, "Content of a TEXT node"),
-  fontFamily: textRule(MAX_FONT_FAMILY_LENGTH, "Font family of a TEXT node"),
+  fontFamily: enumRule(
+    CATALOG_FONT_FAMILIES,
+    "Font family of a TEXT node; find one with search_fonts",
+    "must be a font family from the catalog; use a family from search_fonts",
+  ),
   fontSize: numberRule(1, MAX_FONT_SIZE, "Font size in px"),
   fontStyle: textRule(MAX_FONT_FAMILY_LENGTH, "Font style, e.g. normal"),
-  fontWeight: enumRule(FONT_WEIGHTS, "Font weight"),
+  fontWeight: enumRule(FONT_WEIGHTS, "Font weight", null),
   textDecoration: enumRule(
     ["none", "underline", "line-through"],
     "Text decoration",
+    null,
   ),
-  align: enumRule(TEXT_ALIGNS, "Horizontal text alignment"),
-  verticalAlign: enumRule(VERTICAL_ALIGNS, "Vertical text alignment"),
+  align: enumRule(TEXT_ALIGNS, "Horizontal text alignment", null),
+  verticalAlign: enumRule(VERTICAL_ALIGNS, "Vertical text alignment", null),
   isLayout: booleanRule(
     "Auto layout: the frame places its children by direction, gap and padding",
   ),
-  flexDirection: enumRule(FLEX_DIRECTIONS, "Auto layout direction"),
+  flexDirection: enumRule(FLEX_DIRECTIONS, "Auto layout direction", null),
   justifyContent: enumRule(
     JUSTIFY_CONTENTS,
     "Auto layout distribution along the direction",
+    null,
   ),
   alignItems: enumRule(
     ALIGN_ITEMS,
     "Auto layout alignment across the direction",
+    null,
   ),
-  flexWrap: enumRule(FLEX_WRAPS, "Auto layout wrapping"),
+  flexWrap: enumRule(FLEX_WRAPS, "Auto layout wrapping", null),
   gap: numberRule(0, MAX_SPACING, "Space between auto layout children"),
   fillContainerWidth: booleanRule(
     "Inside an auto layout parent, stretch to the parent's width",

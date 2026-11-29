@@ -5,6 +5,7 @@ import {
   type StoredNode,
 } from "../core/document";
 import { DEFAULT_NODE_PROPS } from "../core/factory";
+import { fontFamilyPatches } from "../core/fonts/font-weight";
 import { dragDelta, toLocalDelta } from "../core/interaction/drag";
 import { planTransform } from "../core/interaction/transform";
 import type { Command, SetPropsCommand } from "../core/commands/types";
@@ -284,6 +285,35 @@ export function selectSelectedKindsKey(snapshot: EditorSnapshot): string {
   return NODE_KINDS.filter((kind) =>
     nodes.some((node) => node.kind === kind),
   ).join(",");
+}
+
+export const FONT_FAMILIES_KEY_SEPARATOR = "\n";
+
+export function selectSelectedFontFamiliesKey(
+  snapshot: EditorSnapshot,
+): string {
+  const families = selectedNodesOf(snapshot).map(
+    (node) => node.props.fontFamily,
+  );
+  return [...new Set(families)].join(FONT_FAMILIES_KEY_SEPARATOR);
+}
+
+export function selectFontFamilyCommands(
+  snapshot: EditorSnapshot,
+  family: string,
+): readonly SetPropsCommand[] {
+  const pageId = snapshot.doc.currentPageId;
+  if (pageId === null) return [];
+  const nodes = selectedNodesOf(snapshot).map((node) => ({
+    id: node.id,
+    fontWeight: node.props.fontWeight,
+  }));
+  return fontFamilyPatches(family, nodes).map((patch) => ({
+    kind: "setProps",
+    pageId,
+    nodeIds: patch.nodeIds,
+    props: { fontFamily: family, fontWeight: patch.fontWeight },
+  }));
 }
 
 export function selectSelectionTitle(snapshot: EditorSnapshot): string | null {
