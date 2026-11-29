@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { AssetUsage } from "@/utils/assets";
 import {
+  describeAssetDeletion,
   describeAssetUsage,
+  describeSeveralAssetsUsage,
   mergeAssetUsage,
   resolveAssetDeleteState,
+  summarizeAssetDeletion,
+  sumProjectUsage,
 } from "@/utils/assetUsageView";
 
 const unused: AssetUsage = { assetId: "a1", layerCount: 0, projects: [] };
@@ -103,5 +107,64 @@ describe("resolveAssetDeleteState", () => {
     expect(
       resolveAssetDeleteState({ canWrite: true, usages: [unused, used] }),
     ).toEqual({ kind: "allowed", usedIds: ["a2"], unusedIds: ["a1"] });
+  });
+});
+
+describe("sumProjectUsage and describeSeveralAssetsUsage", () => {
+  const usages: readonly AssetUsage[] = [
+    {
+      assetId: "a1",
+      layerCount: 5,
+      projects: [
+        { _id: "p1", name: "Landing", layerCount: 2 },
+        { _id: "p2", name: "Blog", layerCount: 3 },
+      ],
+    },
+    {
+      assetId: "a2",
+      layerCount: 4,
+      projects: [{ _id: "p1", name: "Landing", layerCount: 4 }],
+    },
+    unused,
+  ];
+
+  it("adds the layers of every asset per project", () => {
+    expect(sumProjectUsage(usages)).toEqual([
+      { _id: "p1", name: "Landing", layerCount: 6 },
+      { _id: "p2", name: "Blog", layerCount: 3 },
+    ]);
+  });
+
+  it("summarizes how many of the assets are used and where", () => {
+    expect(describeSeveralAssetsUsage(usages)).toBe(
+      "2 of them are used in 9 layers across 2 projects.",
+    );
+    expect(describeSeveralAssetsUsage([usages[1], unused])).toBe(
+      "1 of them is used in 4 layers in Landing.",
+    );
+  });
+});
+
+describe("summarizeAssetDeletion and describeAssetDeletion", () => {
+  it("counts missing assets as deleted and forbidden ones as failed", () => {
+    expect(
+      summarizeAssetDeletion([
+        { assetId: "a", kind: "deleted" },
+        { assetId: "b", kind: "not-found" },
+        { assetId: "c", kind: "forbidden" },
+      ]),
+    ).toEqual({ deletedIds: ["a", "b"], failedIds: ["c"] });
+  });
+
+  it("writes the toast for one, several and a partial result", () => {
+    expect(describeAssetDeletion({ deletedIds: ["a"], failedIds: [] })).toBe(
+      "Image deleted",
+    );
+    expect(
+      describeAssetDeletion({ deletedIds: ["a", "b", "c"], failedIds: [] }),
+    ).toBe("3 images deleted");
+    expect(
+      describeAssetDeletion({ deletedIds: ["a", "b"], failedIds: ["c"] }),
+    ).toBe("2 images deleted. 1 couldn't be deleted.");
   });
 });

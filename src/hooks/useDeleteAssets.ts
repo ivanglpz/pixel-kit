@@ -1,5 +1,6 @@
 import {
   ASSET_FACETS_QUERY_KEY,
+  ASSET_QUERY_KEY,
   ASSET_USAGE_QUERY_KEY,
   ASSETS_QUERY_KEY,
   deleteAssets,
@@ -41,6 +42,7 @@ export function useDeleteAssets() {
         queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] }),
         queryClient.invalidateQueries({ queryKey: [ASSET_FACETS_QUERY_KEY] }),
         queryClient.invalidateQueries({ queryKey: [ASSET_USAGE_QUERY_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [ASSET_QUERY_KEY] }),
       ]),
   });
 }
