@@ -1,7 +1,8 @@
 import { withAuth } from "@/db/middleware/auth";
-import { Organization } from "@/db/schemas/organizations";
+import { findMembership } from "@/db/organizationMembers";
 import { Project } from "@/db/schemas/projects";
 import type { IProjectSaved } from "@/db/schemas/types";
+import { canManageProjects } from "@/utils/organizationPermissions";
 import { sanitizeInput } from "@/utils/sanitize";
 import { isValidObjectId, type Types } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -32,13 +33,11 @@ async function handler(
       return res.status(404).json({ error: "Project not found" });
     }
 
-    const actingMember = await Organization.exists({
-      _id: project.organization,
-      members: {
-        $elemMatch: { user: req.userId, role: { $in: ["owner", "admin"] } },
-      },
-    });
-    if (!actingMember) {
+    const membership = await findMembership(
+      req.userId,
+      project.organization.toString(),
+    );
+    if (membership === null || !canManageProjects(membership.role)) {
       return res.status(403).json({
         error: "Not authorized to update projects in this organization",
       });

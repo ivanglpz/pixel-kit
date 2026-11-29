@@ -21,6 +21,13 @@ const TIMER_FILES = [
   "src/editor/core/**",
 ];
 const ROUTE_FILES = ["src/pages/**"];
+const ROLE_CHECK_FILES = [
+  "src/pages/api/**",
+  "src/db/**",
+  "src/components/**",
+  "src/hooks/**",
+];
+const ROLE_SCHEMA_FILES = ["src/db/schemas/**"];
 const ROUTE_BUILDER_FILES = [
   "src/utils/organizationRoutes.ts",
   "src/utils/projectList.ts",
@@ -303,6 +310,11 @@ export default defineConfig([
   {
     files: ROUTE_BUILDER_FILES,
     rules: { "pixel-kit/app-routes-through-builders": "off" },
+  },
+  {
+    files: ROLE_CHECK_FILES,
+    ignores: ROLE_SCHEMA_FILES,
+    rules: { "pixel-kit/role-checks-through-permissions": "error" },
   },
   {
     files: SERVER_FILES,

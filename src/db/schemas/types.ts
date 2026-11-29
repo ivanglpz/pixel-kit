@@ -1,6 +1,8 @@
+import type { StoredOrganizationRole } from "@/utils/organizationPermissions";
+
 export type MODE = "DESIGN_MODE";
 
-export type Role = "admin" | "member" | "owner";
+export type Role = StoredOrganizationRole;
 
 export type RoleProject = "developer" | "designer" | "viewer" | "commenter";
 

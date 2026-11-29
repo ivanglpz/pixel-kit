@@ -1,9 +1,8 @@
 import type { IProject } from "@/db/schemas/types";
 import type { Route } from "next";
-import type {
-  OrganizationRole,
-  OrganizationSummary,
-} from "@/services/organizations";
+import type { OrganizationRole } from "./organizationPermissions";
+import { canManageProjects } from "./organizationPermissions";
+import type { OrganizationSummary } from "./organizations";
 
 export type ProjectSort = "edited" | "name-asc" | "name-desc" | "created";
 
@@ -80,10 +79,6 @@ export function sortProjects<T extends ProjectSortFields>(
   sort: ProjectSort,
 ): readonly T[] {
   return projects.toSorted(SORT_COMPARATORS[sort]);
-}
-
-export function canManageProjects(role: OrganizationRole | null): boolean {
-  return role === "owner" || role === "admin";
 }
 
 export function buildProjectActions(

@@ -1,3 +1,4 @@
+import { InvitationsDialog } from "@/components/members/InvitationsDialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -8,9 +9,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOrganizations } from "@/hooks/useOrganizations";
-import { buildOrganizationHref } from "@/utils/organizationRoutes";
+import { usePendingInvitations } from "@/hooks/usePendingInvitations";
+import {
+  buildMembersHref,
+  buildOrganizationHref,
+} from "@/utils/organizationRoutes";
 import { findOrganization } from "@/utils/projectList";
-import { Check, ChevronDown, Plus } from "lucide-react";
+import { Check, ChevronDown, Mail, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { CreateOrganizationDialog } from "./CreateOrganizationDialog";
@@ -23,8 +28,10 @@ export function OrganizationSwitcher({
   activeOrganizationId,
 }: OrganizationSwitcherProps) {
   const organizations = useOrganizations();
+  const pendingInvitations = usePendingInvitations();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isInvitationsOpen, setIsInvitationsOpen] = useState(false);
 
   const organizationList = organizations.data ?? [];
   const activeOrganization = findOrganization(
@@ -32,8 +39,11 @@ export function OrganizationSwitcher({
     activeOrganizationId,
   );
   const triggerName = activeOrganization?.name ?? "Organizations";
+  const pendingCount =
+    pendingInvitations.data === undefined ? 0 : pendingInvitations.data.length;
 
   const handleCreateSelect = () => setIsCreateOpen(true);
+  const handleInvitationsSelect = () => setIsInvitationsOpen(true);
 
   if (organizations.isError) return null;
 
@@ -96,6 +106,33 @@ export function OrganizationSwitcher({
             })}
           </div>
           <DropdownMenuSeparator />
+          {activeOrganization !== null && (
+            <DropdownMenuItem asChild>
+              <Link
+                href={buildMembersHref(activeOrganization._id)}
+                className="text-xs"
+              >
+                <Users aria-hidden="true" />
+                Members
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {pendingCount > 0 && (
+            <DropdownMenuItem
+              className="text-xs"
+              aria-label={`Invitations, ${pendingCount} pending`}
+              onSelect={handleInvitationsSelect}
+            >
+              <Mail aria-hidden="true" />
+              Invitations
+              <span
+                aria-hidden="true"
+                className="ml-auto rounded-full bg-brand px-1.5 text-2xs text-on-brand"
+              >
+                {pendingCount}
+              </span>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem className="text-xs" onSelect={handleCreateSelect}>
             <Plus aria-hidden="true" />
             Create organization
@@ -105,6 +142,10 @@ export function OrganizationSwitcher({
       <CreateOrganizationDialog
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
+      />
+      <InvitationsDialog
+        open={isInvitationsOpen}
+        onOpenChange={setIsInvitationsOpen}
       />
     </>
   );
