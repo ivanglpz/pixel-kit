@@ -10,6 +10,7 @@ import {
 } from "@/editor/agent";
 import { syncDocumentVariables } from "@/editor/variables";
 import { escapeRegExp } from "@/utils/regex";
+import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import type { AllowedProjectAccess } from "./projectAccess";
 import { applyProjectChanges, withResolvedData } from "./projectDocument";
 import { Project, type ProjectStorage } from "./schemas/projects";
@@ -105,7 +106,7 @@ export async function loadAgentDocument(
     .lean<StoredProjectSource>();
   if (project === null) return { kind: "not-found" };
   const [resolved, variables] = await Promise.all([
-    withResolvedData(project),
+    withResolvedData(project, NO_SERVER_TIMING),
     loadVariableIndex(access.organizationId),
   ]);
   const loaded = loadProjectJson(resolved.data);

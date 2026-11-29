@@ -4,6 +4,7 @@ import { withResolvedData } from "@/db/projectDocument";
 import { Project } from "@/db/schemas/projects";
 import type { IProject } from "@/db/schemas/types";
 import { sanitizeInput } from "@/utils/sanitize";
+import { createServerTiming } from "@/utils/server-timing";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
@@ -24,16 +25,18 @@ async function handler(
     return res.status(400).json({ error: "Missing or invalid project id" });
   }
 
+  const timing = createServerTiming(res);
   try {
-    const project = await Project.findById(id).select("-data").lean<IProject>();
+    const project = await timing.measure("project", () =>
+      Project.findById(id).select("-data").lean<IProject>(),
+    );
 
     if (!project) {
       return res.status(404).json({ error: "Project not found" });
     }
 
-    const membership = await findMembership(
-      req.userId,
-      String(project.organization),
+    const membership = await timing.measure("membership", () =>
+      findMembership(req.userId, String(project.organization)),
     );
     if (membership === null) {
       return res.status(403).json({
@@ -41,9 +44,10 @@ async function handler(
       });
     }
 
+    const data = await withResolvedData(project, timing);
     return res.status(200).json({
       message: "Project retrieved successfully",
-      data: await withResolvedData(project),
+      data,
     });
   } catch (error) {
     console.error("Error while fetching project:", error);
