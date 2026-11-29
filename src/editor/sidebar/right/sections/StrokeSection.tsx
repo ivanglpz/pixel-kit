@@ -26,6 +26,7 @@ export function StrokeSection() {
       onChange={updateSelected}
       widthStep={STROKE_WIDTH_STEP}
       hasDash={strokeDash}
+      canBindColor
     />
   );
 }

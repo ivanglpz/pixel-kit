@@ -8,9 +8,11 @@ import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import { useStopZoom } from "../hooks/useStopZoom";
 import { RightSidebar } from "../sidebar/right/RightSidebar";
 import { LeftSidebar } from "../sidebar/left/LeftSidebar";
+import { VariablesDialog } from "../sidebar/right/dialogs/VariablesDialog";
 import { Toolbar } from "../toolbar/Toolbar";
 import { Autosave } from "./Autosave";
 import { ThumbnailSync } from "./ThumbnailSync";
+import { VariablesSync } from "./VariablesSync";
 
 export function EditorView() {
   const projectId = useRouteProjectId();
@@ -52,6 +54,7 @@ export function EditorView() {
       >
         <Autosave />
         <ThumbnailSync key={projectId} />
+        <VariablesSync />
         <TooltipProvider>
           <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
             <LeftSidebar />
@@ -61,6 +64,7 @@ export function EditorView() {
             </main>
             <RightSidebar />
           </div>
+          <VariablesDialog />
         </TooltipProvider>
       </ActiveCoreProvider>
     </div>
