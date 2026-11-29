@@ -3,11 +3,9 @@ import { PixelKitPublicApp } from "@/editor";
 
 const PageEditor = () => {
   return (
-    <>
-      <main className="p-6 flex flex-col h-full w-full overflow-hidden">
-        <PixelKitPublicApp />
-      </main>
-    </>
+    <div className="flex h-dvh w-full flex-col overflow-hidden">
+      <PixelKitPublicApp />
+    </div>
   );
 };
 

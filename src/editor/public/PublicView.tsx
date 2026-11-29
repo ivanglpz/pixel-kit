@@ -1,17 +1,87 @@
+import { Button } from "@/components/ui/button";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Loader2 } from "lucide-react";
+import { usePublicProject } from "../hooks/usePublicProject";
+import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import { useStopZoom } from "../hooks/useStopZoom";
-import { PixelKitStagePublic } from "./stage";
+import { PublicCanvas } from "./PublicCanvas";
+import { PublicHeader } from "./PublicHeader";
+
+type PublicProjectStatus = "ready" | "error" | "loading";
+
+interface PublicProjectState {
+  readonly hasData: boolean;
+  readonly isError: boolean;
+}
+
+function resolvePublicProjectStatus({
+  hasData,
+  isError,
+}: PublicProjectState): PublicProjectStatus {
+  if (hasData) return "ready";
+  if (isError) return "error";
+  return "loading";
+}
 
 export function PublicView() {
+  const projectId = useRouteProjectId();
+  const project = usePublicProject(projectId);
+
+  const status = resolvePublicProjectStatus({
+    hasData: project.data !== undefined && projectId !== null,
+    isError: project.isError,
+  });
+
   useStopZoom();
 
   return (
     <div
       id="pixel-app"
-      className="bg-bg h-full w-full overflow-hidden flex flex-col z-100 rounded-xl"
+      className="flex h-full w-full flex-col overflow-hidden bg-bg text-text"
     >
-      <div className="grid grid-cols-[1fr] bg-black w-full overflow-hidden relative h-full rounded-[12px]">
-        <PixelKitStagePublic />
-      </div>
+      <TooltipProvider>
+        {status === "ready" &&
+          project.data !== undefined &&
+          projectId !== null && (
+            <PublicCanvas
+              key={project.data.summary._id}
+              projectId={projectId}
+              summary={project.data.summary}
+              doc={project.data.doc}
+            />
+          )}
+        {status !== "ready" && (
+          <PublicHeader
+            projectId={projectId}
+            summary={null}
+            isLoading={status === "loading"}
+          />
+        )}
+        {status === "error" && (
+          <main
+            role="alert"
+            className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
+          >
+            <p className="text-sm">The project couldn&apos;t be loaded</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => project.refetch()}
+            >
+              Retry
+            </Button>
+          </main>
+        )}
+        {status === "loading" && (
+          <main
+            role="status"
+            aria-label="Loading project"
+            className="flex min-h-0 flex-1 items-center justify-center"
+          >
+            <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
+          </main>
+        )}
+      </TooltipProvider>
     </div>
   );
 }
