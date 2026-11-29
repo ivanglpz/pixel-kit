@@ -78,21 +78,6 @@ export const ASSET_UPLOAD_LIMITS: UploadLimits = {
 
 export const ASSET_UPLOAD_ACCEPT = ASSET_MIME_TYPES.join(",");
 
-export const ASSET_UPLOAD_LIMITS_HINT =
-  "PNG, JPG, WebP or GIF, up to 1 MB each (larger images are optimized)";
-
-export const UPLOAD_OVERFLOW_MESSAGE = `You can upload up to ${ASSET_MAX_FILES_PER_BATCH} images at a time.`;
-
-export const UPLOAD_FAILURE_MESSAGES: Readonly<Record<UploadFailure, string>> =
-  {
-    "unsupported-type":
-      "This file type isn't supported. Use PNG, JPG, WebP or GIF.",
-    "too-large": "This image is too large, even after optimizing (max 1 MB).",
-    "optimize-failed": "We couldn't optimize this image.",
-    forbidden: "You don't have permission to upload images.",
-    server: "We couldn't upload this image. Try again.",
-  };
-
 export const EMPTY_UPLOAD_QUEUE: UploadQueueState = { items: [], completed: 0 };
 
 function isActive(status: UploadStatus): boolean {
@@ -256,11 +241,23 @@ export function countUploadsInProgress(state: UploadQueueState): number {
   return state.items.filter((item) => item.status.kind !== "failed").length;
 }
 
-export function describeUploadQueue(state: UploadQueueState): string {
-  const inProgress = countUploadsInProgress(state);
-  if (inProgress === 0) {
-    const failed = state.items.length;
-    return `${failed} ${failed === 1 ? "upload" : "uploads"} failed`;
+export type UploadQueueSummary =
+  | { readonly kind: "failed"; readonly count: number }
+  | {
+      readonly kind: "uploading";
+      readonly current: number;
+      readonly total: number;
+    };
+
+export function summarizeUploadQueue(
+  state: UploadQueueState,
+): UploadQueueSummary {
+  if (countUploadsInProgress(state) === 0) {
+    return { kind: "failed", count: state.items.length };
   }
-  return `Uploading ${state.completed + 1} of ${state.completed + state.items.length}`;
+  return {
+    kind: "uploading",
+    current: state.completed + 1,
+    total: state.completed + state.items.length,
+  };
 }

@@ -10,8 +10,10 @@ import { DEFAULT_PAGE_COLOR } from "../../bridge/pure-core";
 import { useReorderDraft } from "../../hooks/useReorderDraft";
 import { SidebarSectionHeader } from "../primitives/SidebarSectionHeader";
 import { PageRow } from "./PageRow";
+import { useTranslations } from "next-intl";
 
 export function PagesPanel() {
+  const t = useTranslations("editor.pages");
   const dispatch = useDispatch();
 
   const [renamingPageId, setRenamingPageId] = useState<string | null>(null);
@@ -41,14 +43,14 @@ export function PagesPanel() {
 
   return (
     <section
-      aria-label="Pages"
+      aria-label={t("title")}
       className="flex max-h-[40%] min-h-24 flex-none flex-col border-b border-edge"
     >
       <SidebarSectionHeader
-        title="Pages"
+        title={t("title")}
         actions={
           <IconButton
-            aria-label="New page"
+            aria-label={t("newPage")}
             className="size-6"
             onClick={handleAddPage}
           >

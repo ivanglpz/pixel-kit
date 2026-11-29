@@ -12,6 +12,7 @@ import {
   fontFamilyStack,
 } from "../constants/fonts";
 import { useDocumentFont } from "../hooks/useDocumentFont";
+import { useTranslations } from "next-intl";
 
 const PAGE_TOPICS = ["doc", "viewport"] as const;
 const LINE_HEIGHT = 1.45;
@@ -26,6 +27,7 @@ interface TextEditorFieldProps {
 }
 
 function TextEditorField({ nodeId }: TextEditorFieldProps) {
+  const t = useTranslations("editor.canvas");
   const core = useCore();
 
   const node = useNode(nodeId);
@@ -65,7 +67,7 @@ function TextEditorField({ nodeId }: TextEditorFieldProps) {
     >
       <textarea
         autoFocus
-        aria-label="Edit text"
+        aria-label={t("editText")}
         className="m-0 max-h-full w-full resize-none overflow-hidden whitespace-pre-wrap break-words border-0 bg-transparent p-0 outline-none field-sizing-content"
         style={{
           color: node.props.fillColor,

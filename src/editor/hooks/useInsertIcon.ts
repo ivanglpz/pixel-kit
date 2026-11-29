@@ -7,10 +7,12 @@ import {
 import type { IconVariant } from "../icon-catalogs/types";
 import type { SanitizedSvg } from "../utils/sanitize-svg";
 import { useRecentIcons } from "./useRecentIcons";
+import { useTranslations } from "next-intl";
 
 export type IconPickHandler = (svg: SanitizedSvg, name: string) => void;
 
 export function useInsertIcon(onPick: IconPickHandler) {
+  const t = useTranslations("editor.toasts");
   const { pushRecentIcon } = useRecentIcons();
 
   const insertIcon = (
@@ -20,7 +22,7 @@ export function useInsertIcon(onPick: IconPickHandler) {
   ): boolean => {
     const svg = buildSanitizedIconSvg(set, name, variant);
     if (svg === null) {
-      toast.error("Couldn't load the icon");
+      toast.error(t("iconLoadFailed"));
       return false;
     }
     onPick(svg, formatIconName(set.catalogId, name));

@@ -58,6 +58,7 @@ import {
 } from "../../utils/virtual-grid";
 import { IconGrid } from "./IconGrid";
 import { PickerFooter } from "./PickerFooter";
+import { useTranslations } from "next-intl";
 
 interface IconBrowserProps {
   selectedIcon: ParsedIconName | null;
@@ -77,32 +78,19 @@ type BrowserStatus =
   | { readonly kind: "ready" };
 
 const FIRST_ITEM_INDEX = 0;
-const ALL_CATALOGS_LABEL = "All";
-
-const GROUP_OPTIONS = [
-  { value: "icons", label: "Icons", icon: null },
-  { value: "logos", label: "Logos", icon: null },
-] as const;
-
-const GROUP_NOUNS: Readonly<Record<IconCatalogGroup, string>> = {
-  icons: "icons",
-  logos: "logos",
-};
+const GROUP_VALUES = ["icons", "logos"] as const;
 
 function catalogOptions(
   group: IconCatalogGroup,
+  allLabel: string,
 ): readonly FilterChipOption<string>[] {
   return [
-    { id: null, label: ALL_CATALOGS_LABEL },
+    { id: null, label: allLabel },
     ...catalogsInGroup(group).map((catalog) => ({
       id: catalog.id,
       label: catalog.name,
     })),
   ];
-}
-
-function formatCount(count: number): string {
-  return count.toLocaleString("en-US");
 }
 
 function pickerGroup(filter: CatalogFilter): IconCatalogGroup {
@@ -172,26 +160,6 @@ function filterCatalogIds(filter: CatalogFilter): readonly string[] {
   return filter.kind === "catalog" ? [filter.catalogId] : [];
 }
 
-function footerSummary(
-  search: IconSearchResult,
-  filter: CatalogFilter,
-  noun: string,
-): string {
-  if (search.kind === "loading") return `Loading ${noun}…`;
-  if (search.kind === "error") return `Couldn't load ${noun}.`;
-  const total = formatCount(catalogTotal(search.groups));
-  if (filter.kind === "catalog") {
-    const catalog = findCatalog(filter.catalogId);
-    return catalog === null
-      ? `${total} ${noun}`
-      : `${total} ${noun} · ${catalog.name}`;
-  }
-  const catalogCount = search.groups.filter(
-    (group) => group.kind === "catalog",
-  ).length;
-  return `${total} ${noun} in ${catalogCount} catalogs`;
-}
-
 function CenteredState({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-subtle">
@@ -205,6 +173,7 @@ export function IconBrowser({
   onPick,
   onClose,
 }: IconBrowserProps) {
+  const t = useTranslations("editor.icons");
   const [state, dispatch] = useReducer(
     iconPickerReducer,
     INITIAL_ICON_PICKER_STATE,
@@ -227,7 +196,6 @@ export function IconBrowser({
   );
 
   const group = pickerGroup(state.filter);
-  const noun = GROUP_NOUNS[group];
   const groups = searchGroups(search);
   const focusedItem =
     state.focusedIndex === null ? null : itemAt(grid.rows, state.focusedIndex);
@@ -247,6 +215,27 @@ export function IconBrowser({
     activeCatalog === null ? null : activeCatalog.name,
     itemCount(grid.rows) > 0,
   );
+  const groupOptions = GROUP_VALUES.map((value) => ({
+    value,
+    label: t(`groups.${value}`),
+    icon: null,
+  }));
+
+  const describeFooter = () => {
+    if (search.kind === "loading") return t("loadingSummary", { group });
+    if (search.kind === "error") return t("loadError", { group });
+    const count = t("count", { group, total: catalogTotal(search.groups) });
+    if (state.filter.kind === "catalog") {
+      const catalog = findCatalog(state.filter.catalogId);
+      return catalog === null
+        ? count
+        : t("withCatalog", { count, catalog: catalog.name });
+    }
+    const catalogs = search.groups.filter(
+      (item) => item.kind === "catalog",
+    ).length;
+    return t("inCatalogs", { count, catalogs });
+  };
 
   const resetView = () => {
     setHoveredItem(null);
@@ -318,7 +307,7 @@ export function IconBrowser({
       {status.kind === "loading" && (
         <div
           role="status"
-          aria-label={`Loading ${noun}`}
+          aria-label={t("loading", { group })}
           className="flex flex-wrap gap-1 pt-2"
         >
           {Array.from(
@@ -338,17 +327,17 @@ export function IconBrowser({
       )}
       {status.kind === "index-error" && (
         <CenteredState>
-          <p>{`Couldn't load the ${noun} index.`}</p>
+          <p>{t("indexError", { group })}</p>
           <Button variant="outline" size="sm" onClick={status.retry}>
-            Retry
+            {t("retry")}
           </Button>
         </CenteredState>
       )}
       {status.kind === "set-error" && (
         <CenteredState>
-          <p>{`Couldn't load ${status.catalogName} ${noun}.`}</p>
+          <p>{t("setError", { group, catalog: status.catalogName })}</p>
           <Button variant="outline" size="sm" onClick={status.retry}>
-            Retry
+            {t("retry")}
           </Button>
         </CenteredState>
       )}
@@ -356,16 +345,16 @@ export function IconBrowser({
         <CenteredState>
           <SearchX aria-hidden className="size-5 text-faint" />
           {activeCatalog === null ? (
-            <p>{`No results for "${query}". Try English or another word.`}</p>
+            <p>{t("noResults", { query })}</p>
           ) : (
             <>
-              <p>{`No results for "${query}" in ${activeCatalog.name}.`}</p>
+              <p>{t("noResultsIn", { query, catalog: activeCatalog.name })}</p>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => handleSelectGroup(activeCatalog.group)}
               >
-                Search all catalogs
+                {t("searchAll")}
               </Button>
             </>
           )}
@@ -378,8 +367,8 @@ export function IconBrowser({
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-col gap-2 p-3 pb-2">
         <div className="flex h-8 items-center justify-between">
-          <h2 className="text-sm font-semibold">Icons and logos</h2>
-          <IconButton aria-label="Close" onClick={onClose}>
+          <h2 className="text-sm font-semibold">{t("title")}</h2>
+          <IconButton aria-label={t("close")} onClick={onClose}>
             <X />
           </IconButton>
         </div>
@@ -394,28 +383,25 @@ export function IconBrowser({
             value={state.text}
             onChange={handleTextChange}
             onKeyDown={handleInputKeyDown}
-            aria-label="Search icons and logos"
-            placeholder="Search icons and logos…"
+            aria-label={t("search")}
+            placeholder={t("searchPlaceholder")}
             className="h-8 pl-8 text-sm"
           />
         </div>
         <SegmentedControl
-          aria-label="Type"
+          aria-label={t("type")}
           value={group}
-          options={GROUP_OPTIONS}
+          options={groupOptions}
           onChange={handleSelectGroup}
         />
         <FilterChips
-          aria-label="Catalog"
-          options={catalogOptions(group)}
+          aria-label={t("catalog")}
+          options={catalogOptions(group, t("all"))}
           activeId={activeCatalog === null ? null : activeCatalog.id}
           onSelect={handleSelectChip}
         />
         {group === "logos" ? (
-          <p className="text-2xs text-subtle">
-            Logos are trademarks of their owners. Use them according to their
-            brand guidelines.
-          </p>
+          <p className="text-2xs text-subtle">{t("logosNotice")}</p>
         ) : null}
       </div>
       <IconGrid
@@ -432,7 +418,11 @@ export function IconBrowser({
         attribution={
           activeCatalog === null ? null : (
             <p className="py-3 text-2xs text-faint">
-              {`${activeCatalog.name} ${noun} · ${activeCatalog.license.title} · `}
+              {t("attribution", {
+                group,
+                catalog: activeCatalog.name,
+                license: activeCatalog.license.title,
+              })}
               <a
                 href={activeCatalog.homepage}
                 target="_blank"
@@ -456,11 +446,11 @@ export function IconBrowser({
         activeItem={activeItem}
         sets={sets}
         theme={theme}
-        summary={footerSummary(search, state.filter, noun)}
+        summary={describeFooter()}
       />
       <p className="sr-only" aria-live="polite">
         {search.kind === "ready"
-          ? `${formatCount(catalogTotal(groups))} results`
+          ? t("results", { total: catalogTotal(groups) })
           : ""}
       </p>
     </div>

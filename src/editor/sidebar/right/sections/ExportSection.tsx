@@ -10,32 +10,38 @@ import {
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
 import { SelectInput } from "../../primitives/SelectInput";
+import { useTranslations } from "next-intl";
 
 const EXPORT_FORMATS = [
   "LOW",
   "MEDIUM",
   "HIGH",
 ] as const satisfies readonly ExportFormat[];
-const FORMAT_OPTIONS = EXPORT_FORMATS.map((format) => ({
-  id: format,
-  label: `${format.charAt(0)}${format.slice(1).toLowerCase()} · ${formats[format]}x`,
-  value: format,
-}));
 
 export function ExportSection() {
+  const t = useTranslations("editor.inspector");
   const [format, setFormat] = useState<ExportFormat>(DEFAULT_EXPORT_FORMAT);
 
   const exportSelection = useExportSelection();
 
+  const formatOptions = EXPORT_FORMATS.map((option) => ({
+    id: option,
+    label: t("quality", {
+      level: t(`qualities.${option}`),
+      scale: formats[option],
+    }),
+    value: option,
+  }));
+
   const handleExport = () => exportSelection.mutate(format);
 
   return (
-    <PropertySection title="Export">
+    <PropertySection title={t("export")}>
       <PropertyRow>
         <SelectInput
-          aria-label="Export quality"
+          aria-label={t("exportQuality")}
           value={format}
-          options={FORMAT_OPTIONS}
+          options={formatOptions}
           disabled={false}
           onChange={setFormat}
         />
@@ -51,7 +57,7 @@ export function ExportSection() {
           ) : (
             <Download className="size-3.5" />
           )}
-          {exportSelection.isPending ? "Exporting…" : "Export"}
+          {exportSelection.isPending ? t("exporting") : t("export")}
         </Button>
       </PropertyRow>
     </PropertySection>

@@ -8,22 +8,27 @@ import {
 } from "@/components/ui/popover";
 import { useBindVariable } from "../../../bridge/useBindVariable";
 import { useEditorVariables } from "../../../hooks/useEditorVariables";
-import { bindTargetsLabel, type BindTarget } from "../../../utils/variables";
-import { BINDABLE_PROP_TYPES } from "../../../variables";
+import { BINDABLE_PROP_TYPES, type BindableProp } from "../../../variables";
 import { VariablePickerList } from "../dialogs/VariablePickerList";
+import { useTranslations } from "next-intl";
 
 interface ApplyVariableButtonProps {
-  readonly targets: readonly BindTarget[];
+  readonly targets: readonly BindableProp[];
 }
 
 export function ApplyVariableButton({ targets }: ApplyVariableButtonProps) {
+  const t = useTranslations("editor.variables.apply");
+  const tProps = useTranslations("editor.props");
   const { canEdit } = useEditorVariables();
   const bind = useBindVariable();
   const [isOpen, setIsOpen] = useState(false);
-  const [chosen, setChosen] = useState<BindTarget | null>(null);
+  const [chosen, setChosen] = useState<BindableProp | null>(null);
 
   const target = targets.length === 1 ? targets[0] : chosen;
-  const label = bindTargetsLabel(targets);
+  const label =
+    targets.length === 1
+      ? t("applyTo", { target: tProps(targets[0]).toLowerCase() })
+      : t("apply");
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
@@ -31,7 +36,7 @@ export function ApplyVariableButton({ targets }: ApplyVariableButtonProps) {
   };
 
   const handlePick = (variableId: string) => {
-    if (target !== null) bind(target.prop, variableId);
+    if (target !== null) bind(target, variableId);
     handleOpenChange(false);
   };
 
@@ -52,15 +57,15 @@ export function ApplyVariableButton({ targets }: ApplyVariableButtonProps) {
         className="w-60 p-0"
       >
         {target === null ? (
-          <ul aria-label="Apply variable to" className="flex flex-col p-1">
+          <ul aria-label={t("targets")} className="flex flex-col p-1">
             {targets.map((candidate) => (
-              <li key={candidate.prop}>
+              <li key={candidate}>
                 <button
                   type="button"
                   onClick={() => setChosen(candidate)}
                   className="flex h-7 w-full items-center justify-between rounded-md px-2 text-left text-xs text-text outline-none hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60"
                 >
-                  {candidate.label}
+                  {tProps(candidate)}
                   <ChevronRight
                     aria-hidden="true"
                     className="size-3.5 text-subtle"
@@ -71,7 +76,7 @@ export function ApplyVariableButton({ targets }: ApplyVariableButtonProps) {
           </ul>
         ) : (
           <VariablePickerList
-            type={BINDABLE_PROP_TYPES[target.prop]}
+            type={BINDABLE_PROP_TYPES[target]}
             currentId={null}
             onPick={handlePick}
             onClose={() => handleOpenChange(false)}

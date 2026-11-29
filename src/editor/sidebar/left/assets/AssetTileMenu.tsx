@@ -17,6 +17,7 @@ import { MoreHorizontal } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 interface AssetTileMenuProps {
   readonly name: string;
@@ -27,8 +28,6 @@ interface AssetTileMenuProps {
   readonly children: ReactNode;
 }
 
-const SHOW_IN_ORGANIZATION_LABEL = "Show in organization assets";
-
 export function AssetTileMenu({
   name,
   organizationAssetsHref,
@@ -37,6 +36,7 @@ export function AssetTileMenu({
   onDelete,
   children,
 }: AssetTileMenuProps) {
+  const t = useTranslations("editor.assets.menu");
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
@@ -45,7 +45,7 @@ export function AssetTileMenu({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <IconButton
-                aria-label={`More actions for ${name}`}
+                aria-label={t("moreActions", { name })}
                 size="icon-xs"
                 className="absolute top-1 right-1 bg-panel/90 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
               >
@@ -55,18 +55,18 @@ export function AssetTileMenu({
             <DropdownMenuContent align="end" className="w-52">
               {onInsert !== null && (
                 <DropdownMenuItem className="text-xs" onSelect={onInsert}>
-                  Insert on canvas
+                  {t("insert")}
                 </DropdownMenuItem>
               )}
               {onUseAsFill !== null && (
                 <DropdownMenuItem className="text-xs" onSelect={onUseAsFill}>
-                  Use as fill
+                  {t("useAsFill")}
                 </DropdownMenuItem>
               )}
               {organizationAssetsHref !== null && (
                 <DropdownMenuItem asChild className="text-xs">
                   <Link href={organizationAssetsHref}>
-                    {SHOW_IN_ORGANIZATION_LABEL}
+                    {t("showInOrganization")}
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -78,7 +78,7 @@ export function AssetTileMenu({
                     className="text-xs"
                     onSelect={onDelete}
                   >
-                    Delete image...
+                    {t("delete")}
                   </DropdownMenuItem>
                 </>
               )}
@@ -89,19 +89,17 @@ export function AssetTileMenu({
       <ContextMenuContent className="w-52">
         {onInsert !== null && (
           <ContextMenuItem className="text-xs" onSelect={onInsert}>
-            Insert on canvas
+            {t("insert")}
           </ContextMenuItem>
         )}
         {onUseAsFill !== null && (
           <ContextMenuItem className="text-xs" onSelect={onUseAsFill}>
-            Use as fill
+            {t("useAsFill")}
           </ContextMenuItem>
         )}
         {organizationAssetsHref !== null && (
           <ContextMenuItem asChild className="text-xs">
-            <Link href={organizationAssetsHref}>
-              {SHOW_IN_ORGANIZATION_LABEL}
-            </Link>
+            <Link href={organizationAssetsHref}>{t("showInOrganization")}</Link>
           </ContextMenuItem>
         )}
         {onDelete !== null && (
@@ -112,7 +110,7 @@ export function AssetTileMenu({
               className="text-xs"
               onSelect={onDelete}
             >
-              Delete image...
+              {t("delete")}
             </ContextMenuItem>
           </>
         )}

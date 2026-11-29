@@ -2,11 +2,12 @@
 import { IconButton } from "@/components/ui/icon-button";
 import type { AssetUploadsSnapshot } from "@/stores/assetUploads";
 import {
-  describeUploadQueue,
-  UPLOAD_FAILURE_MESSAGES,
+  summarizeUploadQueue,
   type UploadQueueItem,
+  type UploadQueueSummary,
 } from "@/utils/assetUploads";
 import { AlertCircle, RotateCw, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface UploadQueueProps {
   readonly uploads: AssetUploadsSnapshot;
@@ -22,14 +23,15 @@ interface UploadRowProps {
 }
 
 function UploadRowStatus({ item, onRetry, onDismiss }: UploadRowProps) {
+  const t = useTranslations("assets.uploads");
   const { status, file } = item;
   if (status.kind === "waiting") {
-    return <span className="text-2xs text-faint">Waiting</span>;
+    return <span className="text-2xs text-faint">{t("waiting")}</span>;
   }
   if (status.kind === "optimizing") {
     return (
       <span className="flex items-center gap-1.5 text-2xs text-subtle">
-        Optimizing...
+        {t("optimizing")}
         <span
           aria-hidden="true"
           className="h-1 w-8 animate-pulse rounded-full bg-brand/60 motion-reduce:animate-none"
@@ -41,7 +43,7 @@ function UploadRowStatus({ item, onRetry, onDismiss }: UploadRowProps) {
     return (
       <div
         role="progressbar"
-        aria-label={`Uploading ${file.name}`}
+        aria-label={t("uploadingFile", { name: file.name })}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={status.progress}
@@ -58,11 +60,11 @@ function UploadRowStatus({ item, onRetry, onDismiss }: UploadRowProps) {
   return (
     <span className="flex items-center gap-0.5">
       <AlertCircle aria-hidden="true" className="size-3.5 text-destructive" />
-      <span className="text-2xs text-destructive">Failed</span>
-      <span className="sr-only">{UPLOAD_FAILURE_MESSAGES[status.reason]}</span>
+      <span className="text-2xs text-destructive">{t("failed")}</span>
+      <span className="sr-only">{t(`failures.${status.reason}`)}</span>
       {status.reason !== "unsupported-type" && (
         <IconButton
-          aria-label={`Retry upload of ${file.name}`}
+          aria-label={t("retryFile", { name: file.name })}
           size="icon-xs"
           onClick={() => onRetry(item.id)}
         >
@@ -70,7 +72,7 @@ function UploadRowStatus({ item, onRetry, onDismiss }: UploadRowProps) {
         </IconButton>
       )}
       <IconButton
-        aria-label={`Dismiss ${file.name}`}
+        aria-label={t("dismissFile", { name: file.name })}
         size="icon-xs"
         onClick={() => onDismiss(item.id)}
       >
@@ -81,10 +83,14 @@ function UploadRowStatus({ item, onRetry, onDismiss }: UploadRowProps) {
 }
 
 function UploadRow(props: UploadRowProps) {
+  const t = useTranslations("assets.uploads");
   const { item, previewUrl } = props;
   const title =
     item.status.kind === "failed"
-      ? `${item.file.name}: ${UPLOAD_FAILURE_MESSAGES[item.status.reason]}`
+      ? t("fileFailed", {
+          name: item.file.name,
+          reason: t(`failures.${item.status.reason}`),
+        })
       : item.file.name;
   return (
     <li title={title} className="flex h-8 items-center gap-2 px-2">
@@ -109,17 +115,26 @@ function UploadRow(props: UploadRowProps) {
 }
 
 export function UploadQueue({ uploads, onRetry, onDismiss }: UploadQueueProps) {
+  const t = useTranslations("assets.uploads");
   const { items } = uploads.queue;
+  const summary: UploadQueueSummary = summarizeUploadQueue(uploads.queue);
+  const heading =
+    summary.kind === "failed"
+      ? t("queueFailed", { count: summary.count })
+      : t("queueUploading", {
+          current: summary.current,
+          total: summary.total,
+        });
   if (items.length === 0) return null;
   return (
     <section
       role="status"
       aria-live="polite"
-      aria-label="Uploads"
+      aria-label={t("label")}
       className="flex shrink-0 flex-col border-y border-edge py-1"
     >
       <h3 className="px-2 py-1 text-2xs font-medium text-subtle tabular-nums">
-        {describeUploadQueue(uploads.queue)}
+        {heading}
       </h3>
       <ul className="flex max-h-40 flex-col overflow-y-auto">
         {items.map((item) => (

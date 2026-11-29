@@ -18,6 +18,7 @@ import { useUpdateNode } from "../../bridge/useUpdateNodes";
 import { displayLabel } from "../../bridge/pure-core";
 import { LAYER_INDENT_PX } from "../../utils/layer-tree";
 import { InlineRenameInput } from "../../components/InlineRenameInput";
+import { useTranslations } from "next-intl";
 
 interface LayerRowProps {
   nodeId: string;
@@ -51,6 +52,8 @@ export function LayerRow({
   onToggleExpand,
   onDragStart,
 }: LayerRowProps) {
+  const tLayers = useTranslations("editor.layers");
+  const t = useTranslations("editor.layers.menu");
   const { select, toggleSelect, setTool } = useCoreActions();
   const updateNode = useUpdateNode(nodeId);
   const deleteSelected = useDeleteSelected();
@@ -136,7 +139,7 @@ export function LayerRow({
             {hasChildren ? (
               <button
                 type="button"
-                aria-label={isExpanded ? "Collapse" : "Expand"}
+                aria-label={tLayers(isExpanded ? "collapse" : "expand")}
                 aria-expanded={isExpanded}
                 onClick={handleExpandToggle}
                 onDoubleClick={(event) => event.stopPropagation()}
@@ -163,7 +166,7 @@ export function LayerRow({
           {isRenaming ? (
             <InlineRenameInput
               label={displayLabel(label)}
-              ariaLabel="Layer name"
+              ariaLabel={t("nameLabel")}
               onCommit={handleRename}
               onClose={() => setIsRenaming(false)}
             />
@@ -182,7 +185,7 @@ export function LayerRow({
 
           <span className="ml-1 flex shrink-0 items-center gap-px">
             <LayerToggle
-              label={isLocked ? "Unlock" : "Lock"}
+              label={isLocked ? t("unlock") : t("lock")}
               isActive={isLocked}
               isInherited={isLockedByParent}
               activeIcon={<Lock size={12} />}
@@ -190,7 +193,7 @@ export function LayerRow({
               onToggle={handleLockToggle}
             />
             <LayerToggle
-              label={visible ? "Hide" : "Show"}
+              label={visible ? t("hide") : t("show")}
               isActive={!visible}
               isInherited={isHiddenByParent}
               activeIcon={<EyeClosed size={12} />}
@@ -209,7 +212,7 @@ export function LayerRow({
           onClick={() => setIsRenaming(true)}
         >
           <Lucide.Pencil size={14} />
-          Rename
+          {t("rename")}
         </ContextMenuItem>
         {!sourceShapeId ? (
           <ContextMenuItem
@@ -219,7 +222,7 @@ export function LayerRow({
             }}
           >
             <Lucide.Boxes size={14} />
-            {isComponent ? "Detach" : "Create"} component
+            {isComponent ? t("detachComponent") : t("createComponent")}
           </ContextMenuItem>
         ) : null}
         {sourceShapeId ? (
@@ -230,7 +233,7 @@ export function LayerRow({
             }}
           >
             <Lucide.Unlink size={14} />
-            Detach instance
+            {t("detachInstance")}
           </ContextMenuItem>
         ) : null}
 
@@ -240,7 +243,7 @@ export function LayerRow({
           onClick={handleLockToggle}
         >
           {isLocked ? <Lucide.Unlock size={14} /> : <Lucide.Lock size={14} />}
-          {isLocked ? "Unlock" : "Lock"}
+          {isLocked ? t("unlock") : t("lock")}
         </ContextMenuItem>
         <ContextMenuItem
           className="text-xs"
@@ -248,7 +251,7 @@ export function LayerRow({
           onClick={handleVisibilityToggle}
         >
           {visible ? <Lucide.EyeOff size={14} /> : <Lucide.Eye size={14} />}
-          {visible ? "Hide" : "Show"}
+          {visible ? t("hide") : t("show")}
         </ContextMenuItem>
 
         <ContextMenuItem
@@ -257,7 +260,7 @@ export function LayerRow({
           onClick={handleDeleteSelected}
         >
           <Lucide.Trash size={14} />
-          Delete
+          {t("delete")}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

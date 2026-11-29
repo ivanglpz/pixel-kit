@@ -11,11 +11,11 @@ import {
   liveVariables,
   readVariableValue,
   splitVariableName,
-  VARIABLE_TYPE_NOUNS,
   variablesOfType,
 } from "../../../utils/variables";
 import type { Variable, VariableType } from "../../../variables";
 import { VariableGlyph } from "../../primitives/VariableGlyph";
+import { useTranslations } from "next-intl";
 
 interface VariablePickerListProps {
   readonly type: VariableType;
@@ -64,6 +64,7 @@ export function VariablePickerList({
   onPick,
   onClose,
 }: VariablePickerListProps) {
+  const t = useTranslations("editor.variables");
   const { collection, modeId, variables, canEdit } = useEditorVariables();
   const { openVariablesDialog } = useLeftSidebarTab();
   const [query, setQuery] = useState("");
@@ -73,7 +74,6 @@ export function VariablePickerList({
   const ofType = variablesOfType(liveVariables(collection), type);
   const entries = toEntries(ofType, type, query);
   const active = entries.at(Math.min(activeIndex, entries.length - 1)) ?? null;
-  const noun = VARIABLE_TYPE_NOUNS[type];
   const isLoading = variables.isPending && collection === null;
 
   const handleManage = () => {
@@ -109,23 +109,21 @@ export function VariablePickerList({
     if (isLoading) {
       return (
         <p role="status" className="px-3 py-4 text-xs text-subtle">
-          Loading variables…
+          {t("loading")}
         </p>
       );
     }
     if (variables.isError && collection === null) {
       return (
         <div className="flex flex-col items-center gap-2 px-3 py-4 text-center">
-          <p className="text-xs text-text">
-            We couldn&apos;t load the variables.
-          </p>
+          <p className="text-xs text-text">{t("loadError")}</p>
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={() => variables.refetch()}
           >
-            Try again
+            {t("tryAgain")}
           </Button>
         </div>
       );
@@ -136,7 +134,7 @@ export function VariablePickerList({
           role="status"
           className="flex flex-col items-center gap-2 px-3 py-4 text-center"
         >
-          <p className="text-xs text-subtle">No {noun} variables yet.</p>
+          <p className="text-xs text-subtle">{t(`emptyOfType.${type}`)}</p>
           {canEdit ? (
             <Button
               type="button"
@@ -144,7 +142,7 @@ export function VariablePickerList({
               size="sm"
               onClick={handleManage}
             >
-              Create variable
+              {t("create")}
             </Button>
           ) : null}
         </div>
@@ -153,7 +151,7 @@ export function VariablePickerList({
     if (entries.length === 0) {
       return (
         <p role="status" className="px-3 py-4 text-xs break-words text-subtle">
-          No variables match &quot;{query.trim()}&quot;.
+          {t("noMatch", { query: query.trim() })}
         </p>
       );
     }
@@ -161,7 +159,7 @@ export function VariablePickerList({
       <ul
         id={listId}
         role="listbox"
-        aria-label={`${noun} variables`}
+        aria-label={t(`listOfType.${type}`)}
         className="max-h-64 overflow-y-auto p-1"
       >
         {entries.map((entry, index) => {
@@ -228,13 +226,13 @@ export function VariablePickerList({
         <Input
           type="text"
           role="combobox"
-          aria-label={`Search ${noun} variables`}
+          aria-label={t(`searchOfType.${type}`)}
           aria-expanded="true"
           aria-controls={listId}
           aria-activedescendant={
             active === null ? undefined : toOptionId(listId, active.variable)
           }
-          placeholder={`Search ${noun} variables`}
+          placeholder={t(`searchOfType.${type}`)}
           value={query}
           onChange={(event) => handleQueryChange(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -248,7 +246,7 @@ export function VariablePickerList({
           onClick={handleManage}
           className="flex h-7 w-full items-center rounded-md px-2 text-left text-xs text-text outline-none hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60"
         >
-          Manage variables…
+          {t("manageMore")}
         </button>
       </div>
     </div>

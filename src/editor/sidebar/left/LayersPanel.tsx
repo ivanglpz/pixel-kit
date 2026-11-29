@@ -18,6 +18,7 @@ import {
 import { SidebarSectionHeader } from "../primitives/SidebarSectionHeader";
 import { DeleteAllLayersDialog } from "./DeleteAllLayersDialog";
 import { LayerRow } from "./LayerRow";
+import { useTranslations } from "next-intl";
 
 const OVERSCAN_ROWS = 8;
 const DROP_LINE_INSET = 30;
@@ -47,6 +48,7 @@ function buildLayerRows(
 }
 
 export function LayersPanel() {
+  const t = useTranslations("editor.layers");
   const dispatch = useDispatch();
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -88,14 +90,14 @@ export function LayersPanel() {
 
   return (
     <section
-      aria-label="Layers"
+      aria-label={t("title")}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       <SidebarSectionHeader
-        title="Layers"
+        title={t("title")}
         actions={
           <IconButton
-            aria-label="Delete all layers"
+            aria-label={t("deleteAllLabel")}
             className="size-6 hover:text-destructive"
             disabled={!hasLayers}
             onClick={() => setIsConfirmingDelete(true)}
@@ -114,7 +116,7 @@ export function LayersPanel() {
           ref={containerRef}
           onScroll={virtual.handleScroll}
           role="tree"
-          aria-label="Layers"
+          aria-label={t("title")}
           className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2"
         >
           <div className="relative" style={{ height: virtual.totalHeight }}>
@@ -157,10 +159,8 @@ export function LayersPanel() {
             className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 px-6 text-center"
           >
             <Layers size={20} className="text-faint" />
-            <p className="text-xs font-medium text-text">No layers yet</p>
-            <p className="text-2xs text-subtle">
-              Pick a tool and draw on the canvas
-            </p>
+            <p className="text-xs font-medium text-text">{t("emptyTitle")}</p>
+            <p className="text-2xs text-subtle">{t("emptyDescription")}</p>
           </div>
         )}
       </div>

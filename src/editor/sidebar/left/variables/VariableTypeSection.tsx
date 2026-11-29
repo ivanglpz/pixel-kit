@@ -2,11 +2,10 @@ import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   splitVariableName,
-  VARIABLE_TYPE_LABELS,
-  VARIABLE_TYPE_NOUNS,
   type VariableTypeGroup,
 } from "../../../utils/variables";
 import { VariableRow, type VariableRowContext } from "./VariableRow";
+import { useTranslations } from "next-intl";
 
 interface VariableTypeSectionProps {
   readonly group: VariableTypeGroup;
@@ -29,7 +28,8 @@ export function VariableTypeSection({
   onToggle,
   onCreate,
 }: VariableTypeSectionProps) {
-  const label = VARIABLE_TYPE_LABELS[group.type];
+  const t = useTranslations("editor.variables");
+  const label = t(`types.${group.type}`);
   const isOpen = !collapsed.includes(group.type);
 
   return (
@@ -51,7 +51,7 @@ export function VariableTypeSection({
         </button>
         {context.canEdit ? (
           <IconButton
-            aria-label={`New ${VARIABLE_TYPE_NOUNS[group.type]} variable`}
+            aria-label={t(`newOfType.${group.type}`)}
             size="icon-xs"
             onClick={onCreate}
           >
@@ -60,7 +60,10 @@ export function VariableTypeSection({
         ) : null}
       </div>
       {isOpen ? (
-        <ul aria-label={`${label} variables`} className="flex flex-col px-1">
+        <ul
+          aria-label={t(`listOfType.${group.type}`)}
+          className="flex flex-col px-1"
+        >
           {group.folders.map((folder) => {
             const key = folderKey(group, folder.folder);
             const isFolderOpen = !collapsed.includes(key);

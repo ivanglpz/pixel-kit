@@ -6,6 +6,7 @@ import { ColorInput } from "../../primitives/ColorInput";
 import { NumberInput } from "../../primitives/NumberInput";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
+import { useTranslations } from "next-intl";
 
 type ShadowKey =
   | "shadowColor"
@@ -26,18 +27,19 @@ interface ShadowFieldsProps {
 const MAX_BLUR = 9999;
 
 export function ShadowFields({ values, onChange }: ShadowFieldsProps) {
+  const t = useTranslations("editor.inspector");
   const { shadowOpacity } = values;
 
   return (
-    <PropertySection title="Shadow">
+    <PropertySection title={t("shadow")}>
       <ColorInput
-        aria-label="Shadow color"
+        aria-label={t("shadowColor")}
         value={values.shadowColor}
         onCommit={(shadowColor) => onChange({ shadowColor })}
       />
       <PropertyRow>
         <NumberInput
-          aria-label="Shadow X offset"
+          aria-label={t("shadowX")}
           label="X"
           value={values.shadowOffsetX}
           min={null}
@@ -49,7 +51,7 @@ export function ShadowFields({ values, onChange }: ShadowFieldsProps) {
           onCommit={(shadowOffsetX) => onChange({ shadowOffsetX })}
         />
         <NumberInput
-          aria-label="Shadow Y offset"
+          aria-label={t("shadowY")}
           label="Y"
           value={values.shadowOffsetY}
           min={null}
@@ -63,7 +65,7 @@ export function ShadowFields({ values, onChange }: ShadowFieldsProps) {
       </PropertyRow>
       <PropertyRow>
         <NumberInput
-          aria-label="Shadow blur"
+          aria-label={t("shadowBlur")}
           label={<Droplet />}
           value={values.shadowBlur}
           min={0}
@@ -75,7 +77,7 @@ export function ShadowFields({ values, onChange }: ShadowFieldsProps) {
           onCommit={(shadowBlur) => onChange({ shadowBlur })}
         />
         <NumberInput
-          aria-label="Shadow opacity"
+          aria-label={t("shadowOpacity")}
           label={<Blend />}
           value={shadowOpacity === MIXED ? MIXED : shadowOpacity * 100}
           min={0}

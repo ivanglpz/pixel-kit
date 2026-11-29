@@ -9,6 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 export const ALL_FILTER_VALUE = "all";
 
@@ -34,8 +35,9 @@ export function AssetFilterMenu({
   isDisabled,
   onChange,
 }: AssetFilterMenuProps) {
+  const t = useTranslations("assets.toolbar");
   const selected = options.find((option) => option.value === value);
-  const valueLabel = selected === undefined ? "All" : selected.label;
+  const valueLabel = selected === undefined ? t("all") : selected.label;
   const isActive = value !== ALL_FILTER_VALUE;
   const triggerTitle = `${label}: ${valueLabel}`;
 

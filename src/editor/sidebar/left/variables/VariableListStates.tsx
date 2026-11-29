@@ -1,13 +1,15 @@
 import { Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTranslations } from "next-intl";
 
 const SKELETON_ROWS = ["a", "b", "c", "d", "e", "f"] as const;
 
 export function VariablesLoading() {
+  const t = useTranslations("editor.variables");
   return (
     <div
       role="status"
-      aria-label="Loading variables"
+      aria-label={t("loading")}
       className="flex flex-col gap-1 px-3 py-2"
     >
       {SKELETON_ROWS.map((row) => (
@@ -25,11 +27,12 @@ export function VariablesLoadError({
 }: {
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("editor.variables");
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-      <p className="text-xs text-text">We couldn&apos;t load the variables.</p>
+      <p className="text-xs text-text">{t("loadError")}</p>
       <Button type="button" variant="ghost" size="sm" onClick={onRetry}>
-        Try again
+        {t("tryAgain")}
       </Button>
     </div>
   );
@@ -46,8 +49,11 @@ export function VariablesEmpty({
   canCreate,
   onCreate,
 }: VariablesEmptyProps) {
-  const owner =
-    organizationName === null ? "your organization's" : `${organizationName}'s`;
+  const t = useTranslations("editor.variables");
+  const description =
+    organizationName === null
+      ? t("emptyDescription")
+      : t("emptyDescriptionNamed", { name: organizationName });
 
   return (
     <div
@@ -55,26 +61,21 @@ export function VariablesEmpty({
       className="flex flex-col items-center gap-1 px-4 py-8 text-center"
     >
       <Palette aria-hidden="true" size={20} className="text-faint" />
-      <p className="text-xs font-medium text-text">No variables yet</p>
+      <p className="text-xs font-medium text-text">{t("emptyTitle")}</p>
       {canCreate ? (
         <>
-          <p className="text-2xs text-subtle">
-            Colors, numbers and text styles you create here are shared across{" "}
-            {owner} projects.
-          </p>
+          <p className="text-2xs text-subtle">{description}</p>
           <Button
             type="button"
             size="sm"
             className="mt-2 bg-brand text-xs text-on-brand hover:bg-brand/90"
             onClick={onCreate}
           >
-            Create variable
+            {t("create")}
           </Button>
         </>
       ) : (
-        <p className="text-2xs text-subtle">
-          Variables your team creates will show up here.
-        </p>
+        <p className="text-2xs text-subtle">{t("emptyReadOnly")}</p>
       )}
     </div>
   );
@@ -89,16 +90,17 @@ export function VariablesNoResults({
   query,
   onClear,
 }: VariablesNoResultsProps) {
+  const t = useTranslations("editor.variables");
   return (
     <div
       role="status"
       className="flex flex-col items-center gap-2 px-4 py-8 text-center"
     >
       <p className="text-xs break-words text-subtle">
-        No variables match &quot;{query.trim()}&quot;.
+        {t("noMatch", { query: query.trim() })}
       </p>
       <Button type="button" variant="ghost" size="sm" onClick={onClear}>
-        Clear search
+        {t("clearSearch")}
       </Button>
     </div>
   );
