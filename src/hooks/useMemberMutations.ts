@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ORGANIZATION_INVITATIONS_QUERY_KEY } from "./useOrganizationInvitations";
 import { ORGANIZATION_MEMBERS_QUERY_KEY } from "./useOrganizationMembers";
+import { useTranslations } from "next-intl";
 
 export type InviteMemberErrorKind = InviteRejectionReason | "failed";
 
@@ -28,6 +29,7 @@ function toInviteMemberErrorKind(
 }
 
 export function useInviteMember(organizationId: string) {
+  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
@@ -39,7 +41,7 @@ export function useInviteMember(organizationId: string) {
       void queryClient.invalidateQueries({
         queryKey: [ORGANIZATION_INVITATIONS_QUERY_KEY, organizationId],
       });
-      toast.success(`Invitation sent to ${invitation.email}`);
+      toast.success(t("invitationSent", { email: invitation.email }));
     },
   });
 
@@ -52,6 +54,7 @@ export function useInviteMember(organizationId: string) {
 }
 
 export function useUpdateMemberRole(organizationId: string) {
+  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -70,18 +73,19 @@ export function useUpdateMemberRole(organizationId: string) {
       void queryClient.invalidateQueries({
         queryKey: [ORGANIZATION_MEMBERS_QUERY_KEY, organizationId],
       });
-      toast.success("Role updated");
+      toast.success(t("roleUpdated"));
     },
     onError: () => {
       void queryClient.invalidateQueries({
         queryKey: [ORGANIZATION_MEMBERS_QUERY_KEY, organizationId],
       });
-      toast.error("We couldn't change the role. Try again.");
+      toast.error(t("roleUpdateFailed"));
     },
   });
 }
 
 export function useRemoveMember(organizationId: string) {
+  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -96,12 +100,13 @@ export function useRemoveMember(organizationId: string) {
       void queryClient.invalidateQueries({
         queryKey: [ORGANIZATION_MEMBERS_QUERY_KEY, organizationId],
       });
-      toast.success(`${member.fullName} was removed`);
+      toast.success(t("memberRemoved", { name: member.fullName }));
     },
   });
 }
 
 export function useCancelInvitation(organizationId: string) {
+  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -117,13 +122,13 @@ export function useCancelInvitation(organizationId: string) {
       void queryClient.invalidateQueries({
         queryKey: [ORGANIZATION_INVITATIONS_QUERY_KEY, organizationId],
       });
-      toast.success("Invitation cancelled");
+      toast.success(t("invitationCancelled"));
     },
     onError: () => {
       void queryClient.invalidateQueries({
         queryKey: [ORGANIZATION_INVITATIONS_QUERY_KEY, organizationId],
       });
-      toast.error("We couldn't cancel the invitation. Try again.");
+      toast.error(t("invitationCancelFailed"));
     },
   });
 }

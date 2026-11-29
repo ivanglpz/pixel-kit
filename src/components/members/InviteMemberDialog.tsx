@@ -10,14 +10,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { InviteMemberErrorKind } from "@/hooks/useMemberMutations";
 import { useInviteMember } from "@/hooks/useMemberMutations";
 import type { AssignableRole } from "@/utils/organizationPermissions";
-import { ROLE_LABELS } from "@/utils/organizationPermissions";
 import { DEFAULT_INVITE_ROLE, validateInvitation } from "@/utils/invitations";
 import { Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { RoleMenu } from "./RoleMenu";
+import { useTranslations } from "next-intl";
 
 const EMAIL_ERROR_ID = "invite-member-email-error";
 
@@ -27,18 +26,6 @@ interface InviteMemberDialogProps {
   readonly onOpenChange: (open: boolean) => void;
 }
 
-function describeEmailError(
-  errorKind: InviteMemberErrorKind | null,
-  email: string,
-): string | null {
-  if (errorKind === "invalid-email") return "Enter a valid email address.";
-  if (errorKind === "already-member") return `${email} is already a member.`;
-  if (errorKind === "already-invited") {
-    return `${email} already has a pending invitation.`;
-  }
-  return null;
-}
-
 function InviteMemberForm({
   organizationId,
   onClose,
@@ -46,6 +33,8 @@ function InviteMemberForm({
   readonly organizationId: string;
   readonly onClose: () => void;
 }) {
+  const t = useTranslations("members.invite");
+  const tRoles = useTranslations("members.roles");
   const emailRef = useRef<HTMLInputElement>(null);
 
   const inviteMember = useInviteMember(organizationId);
@@ -57,7 +46,10 @@ function InviteMemberForm({
   const [hasSent, setHasSent] = useState(false);
 
   const errorKind = isEmailInvalid ? "invalid-email" : inviteMember.errorKind;
-  const emailError = describeEmailError(errorKind, submittedEmail);
+  const emailError =
+    errorKind === null || errorKind === "failed"
+      ? null
+      : t(`emailErrors.${errorKind}`, { email: submittedEmail });
   const canSubmit = email.trim() !== "" && !inviteMember.isPending;
 
   const handleEmailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -90,15 +82,15 @@ function InviteMemberForm({
   return (
     <DialogContent className="max-w-sm gap-5 sm:max-w-sm">
       <DialogHeader>
-        <DialogTitle>Invite members</DialogTitle>
+        <DialogTitle>{t("title")}</DialogTitle>
         <DialogDescription>
-          They&apos;ll see the invitation the next time they open pixel-kit.
+          {t("description")}
         </DialogDescription>
       </DialogHeader>
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <Label htmlFor="invite-member-email" className="text-xs">
-            Email
+            {t("email")}
           </Label>
           <Input
             ref={emailRef}
@@ -107,7 +99,7 @@ function InviteMemberForm({
             value={email}
             autoFocus
             autoComplete="off"
-            placeholder="name@company.com"
+            placeholder={t("emailPlaceholder")}
             aria-invalid={emailError !== null}
             aria-describedby={emailError === null ? undefined : EMAIL_ERROR_ID}
             onChange={handleEmailChange}
@@ -119,10 +111,10 @@ function InviteMemberForm({
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <Label className="text-xs">Role</Label>
+          <Label className="text-xs">{t("role")}</Label>
           <RoleMenu
             value={role}
-            ariaLabel={`Role: ${ROLE_LABELS[role]}`}
+            ariaLabel={t("roleLabel", { role: tRoles(role) })}
             isPending={false}
             isFullWidth
             onValueChange={setRole}
@@ -130,7 +122,7 @@ function InviteMemberForm({
         </div>
         {errorKind === "failed" && (
           <Alert variant="destructive" className="py-2 text-xs">
-            We couldn&apos;t send the invitation. Try again.
+            {t("sendError")}
           </Alert>
         )}
         <DialogFooter>
@@ -141,7 +133,7 @@ function InviteMemberForm({
             className="text-xs"
             onClick={onClose}
           >
-            {hasSent ? "Done" : "Cancel"}
+            {hasSent ? t("done") : t("cancel")}
           </Button>
           <Button
             type="submit"
@@ -155,7 +147,7 @@ function InviteMemberForm({
                 className="animate-spin motion-reduce:animate-none"
               />
             )}
-            {inviteMember.isPending ? "Sending..." : "Send invite"}
+            {inviteMember.isPending ? t("sending") : t("submit")}
           </Button>
         </DialogFooter>
       </form>

@@ -1,5 +1,3 @@
-import { toast } from "sonner";
-
 import { isRecord } from "@/editor/document";
 import type { ProjectSort, ProjectsViewMode } from "@/utils/projectList";
 
@@ -72,14 +70,14 @@ function getServerSnapshot(): DashboardPrefs {
   return DEFAULT_PREFS;
 }
 
-function write(prefs: DashboardPrefs) {
+function write(prefs: DashboardPrefs): boolean {
   try {
     window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
   } catch {
-    toast.error("Couldn't save your view preferences");
-    return;
+    return false;
   }
   notify();
+  return true;
 }
 
 function subscribe(listener: Listener): () => void {
@@ -93,12 +91,12 @@ function subscribe(listener: Listener): () => void {
   };
 }
 
-function setSort(sort: ProjectSort) {
-  write({ ...getSnapshot(), sort });
+function setSort(sort: ProjectSort): boolean {
+  return write({ ...getSnapshot(), sort });
 }
 
-function setView(view: ProjectsViewMode) {
-  write({ ...getSnapshot(), view });
+function setView(view: ProjectsViewMode): boolean {
+  return write({ ...getSnapshot(), view });
 }
 
 export const dashboardPrefsStore = {

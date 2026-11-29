@@ -3,14 +3,10 @@ import { Button } from "@/components/ui/button";
 import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import { Mail } from "lucide-react";
 import { useState } from "react";
-
-function describePendingCount(count: number): string {
-  return count === 1
-    ? "You have 1 pending invitation"
-    : `You have ${count} pending invitations`;
-}
+import { useTranslations } from "next-intl";
 
 export function InvitationsBanner() {
+  const t = useTranslations("dashboard.invitationsBanner");
   const invitations = usePendingInvitations();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -27,7 +23,7 @@ export function InvitationsBanner() {
           className="flex items-center gap-2 rounded-lg bg-brand-soft px-3 py-2 text-xs"
         >
           <Mail aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="min-w-0 flex-1">{describePendingCount(count)}</span>
+          <span className="min-w-0 flex-1">{t("pending", { count })}</span>
           <Button
             type="button"
             variant="ghost"
@@ -35,7 +31,7 @@ export function InvitationsBanner() {
             className="text-xs"
             onClick={handleReview}
           >
-            Review
+            {t("review")}
           </Button>
         </div>
       )}

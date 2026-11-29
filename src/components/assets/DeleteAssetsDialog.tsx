@@ -13,7 +13,6 @@ import { useAssetUsage } from "@/hooks/useAssetUsage";
 import { useDeleteAssets } from "@/hooks/useDeleteAssets";
 import type { AssetSummary, AssetUsage } from "@/utils/assets";
 import {
-  describeAssetDeletion,
   hasDeletionFailure,
   mergeAssetUsage,
   resolveAssetDeleteState,
@@ -25,6 +24,7 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DeleteAssetsUsage } from "./DeleteAssetsUsage";
+import { useTranslations } from "next-intl";
 
 interface DeleteAssetsDialogProps {
   readonly assets: readonly AssetSummary[];
@@ -35,14 +35,6 @@ interface DeleteAssetsDialogProps {
 }
 
 type DeleteKind = "all" | "unused";
-
-interface DeleteAssetsCopy {
-  readonly title: string;
-  readonly description: string;
-  readonly confirm: string;
-  readonly forbidden: string;
-  readonly failed: string;
-}
 
 function findUsage(assetId: string, usages: readonly AssetUsage[]): AssetUsage {
   const usage = usages.find((candidate) => candidate.assetId === assetId);
@@ -63,27 +55,6 @@ function resolveUsages(
   });
 }
 
-function buildCopy(assets: readonly AssetSummary[]): DeleteAssetsCopy {
-  const [first] = assets;
-  if (first !== undefined && assets.length === 1) {
-    return {
-      title: `Delete "${first.name}"?`,
-      description: `This permanently deletes the image from ${first.project.name}. This can't be undone.`,
-      confirm: "Delete image",
-      forbidden: "You don't have permission to delete this image.",
-      failed: "We couldn't delete this image. Try again.",
-    };
-  }
-  return {
-    title: `Delete ${assets.length} images?`,
-    description:
-      "This permanently deletes them from their projects. This can't be undone.",
-    confirm: `Delete ${assets.length} images`,
-    forbidden: "You don't have permission to delete these images.",
-    failed: "We couldn't delete these images. Try again.",
-  };
-}
-
 export function DeleteAssetsDialog({
   assets,
   liveUsage,
@@ -91,6 +62,7 @@ export function DeleteAssetsDialog({
   onClose,
   onDeleted,
 }: DeleteAssetsDialogProps) {
+  const t = useTranslations("assets.delete");
   const assetUsage = useAssetUsage(assets.map((asset) => asset._id));
   const deleteAssets = useDeleteAssets();
 
@@ -99,7 +71,24 @@ export function DeleteAssetsDialog({
   const assetIds = assets.map((asset) => asset._id);
 
   const isOpen = assets.length > 0;
-  const copy = buildCopy(assets);
+  const single = assets.length === 1 ? (assets[0] ?? null) : null;
+  const count = assets.length;
+  const copy =
+    single === null
+      ? {
+          title: t("titleMany", { count }),
+          description: t("descriptionMany"),
+          confirm: t("confirmMany", { count }),
+          forbidden: t("forbiddenMany"),
+          failed: t("failedMany"),
+        }
+      : {
+          title: t("titleOne", { name: single.name }),
+          description: t("descriptionOne", { project: single.project.name }),
+          confirm: t("confirmOne"),
+          forbidden: t("forbiddenOne"),
+          failed: t("failedOne"),
+        };
   const usages = resolveUsages(assets, assetUsage.data, liveUsage);
   const deleteState = resolveAssetDeleteState({ canWrite, usages });
   const unusedIds = deleteState.kind === "allowed" ? deleteState.unusedIds : [];
@@ -130,9 +119,14 @@ export function DeleteAssetsDialog({
   const handleDeleted = (result: AssetDeletionSummary) => {
     if (result.deletedIds.length === 0) return;
     if (result.failures.length > 0) {
-      toast.error(describeAssetDeletion(result));
+      toast.error(
+        t("toast.partial", {
+          deleted: result.deletedIds.length,
+          failed: result.failures.length,
+        }),
+      );
     } else {
-      toast.success(describeAssetDeletion(result));
+      toast.success(t("toast.deleted", { count: result.deletedIds.length }));
     }
     if (onDeleted !== null) onDeleted(result);
     deleteAssets.reset();
@@ -183,7 +177,7 @@ export function DeleteAssetsDialog({
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteAssets.isPending}>
-            Cancel
+            {t("cancel")}
           </AlertDialogCancel>
           {canDeleteUnused && (
             <Button
@@ -199,8 +193,8 @@ export function DeleteAssetsDialog({
                 />
               )}
               {isDeletingUnused
-                ? "Deleting..."
-                : `Delete ${unusedIds.length} unused`}
+                ? t("deleting")
+                : t("deleteUnused", { count: unusedIds.length })}
             </Button>
           )}
           <Button
@@ -215,7 +209,7 @@ export function DeleteAssetsDialog({
                 className="animate-spin motion-reduce:animate-none"
               />
             )}
-            {isDeletingAll ? "Deleting..." : copy.confirm}
+            {isDeletingAll ? t("deleting") : copy.confirm}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -3,6 +3,7 @@ import { ProfileAvatar } from "@/editor/ui";
 import { AVATAR_MIME_TYPES } from "@/utils/account";
 import { Camera } from "lucide-react";
 import { useRef } from "react";
+import { useTranslations } from "next-intl";
 
 const ACCEPTED_TYPES = AVATAR_MIME_TYPES.join(",");
 
@@ -23,6 +24,7 @@ export function AvatarField({
   onPick,
   onRemove,
 }: AvatarFieldProps) {
+  const t = useTranslations("settings.profile");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleChoose = () => inputRef.current?.click();
@@ -47,7 +49,7 @@ export function AvatarField({
         />
         <button
           type="button"
-          aria-label="Change photo"
+          aria-label={t("changePhoto")}
           disabled={isBusy}
           onClick={handleChoose}
           className="group relative shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:opacity-50"
@@ -67,7 +69,7 @@ export function AvatarField({
               disabled={isBusy}
               onClick={handleChoose}
             >
-              Upload photo
+              {t("uploadPhoto")}
             </Button>
             {canRemove && (
               <Button
@@ -78,14 +80,12 @@ export function AvatarField({
                 disabled={isBusy}
                 onClick={onRemove}
               >
-                Remove photo
+                {t("removePhoto")}
               </Button>
             )}
           </div>
           <p className="text-2xs text-subtle">
-            {previewUrl === null
-              ? "PNG, JPEG, WebP or GIF. Up to 5 MB."
-              : "Not saved yet. Save changes to use this photo."}
+            {previewUrl === null ? t("photoHint") : t("photoPending")}
           </p>
         </div>
       </div>

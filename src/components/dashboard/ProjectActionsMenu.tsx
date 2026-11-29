@@ -38,7 +38,8 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/router";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 
 const ACTION_ICONS: Readonly<Record<ProjectActionId, LucideIcon>> = {
   open: BookOpen,
@@ -71,14 +72,19 @@ export function ProjectActionsMenu({
   onDelete,
   children,
 }: ProjectActionsMenuProps) {
+  const t = useTranslations("dashboard.actions");
   const router = useRouter();
 
   const { addTab } = useTabs();
   const updateProject = useUpdateProject();
   const duplicateProject = useDuplicateProject();
+  const { copy } = useCopyToClipboard();
 
-  const groups = buildProjectActions(role, project.isPublic);
+  const groups = buildProjectActions(role);
   const href = buildProjectHref(project._id);
+  const toggleLabel = project.isPublic ? t("makePrivate") : t("makePublic");
+  const actionLabel = (actionId: ProjectActionId) =>
+    actionId === "toggle-public" ? toggleLabel : t(actionId);
 
   const handleCopyLink = () => {
     const url = buildProjectShareUrl(
@@ -86,14 +92,7 @@ export function ProjectActionsMenu({
       project._id,
       project.isPublic,
     );
-    if (!navigator.clipboard) {
-      toast.error("Couldn't copy the link");
-      return;
-    }
-    navigator.clipboard
-      .writeText(url)
-      .then(() => toast.success("Link copied"))
-      .catch(() => toast.error("Couldn't copy the link"));
+    copy(url, t("linkCopied"));
   };
 
   const handleAction = (actionId: ProjectActionId) => {
@@ -138,7 +137,7 @@ export function ProjectActionsMenu({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <IconButton
-                aria-label="Project actions"
+                aria-label={t("menu")}
                 className={cn(
                   "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 data-[state=open]:opacity-100",
                   buttonClassName,
@@ -163,7 +162,7 @@ export function ProjectActionsMenu({
                         onSelect={() => handleAction(action.id)}
                       >
                         <Icon aria-hidden="true" />
-                        {action.label}
+                        {actionLabel(action.id)}
                       </DropdownMenuItem>
                     );
                   })}
@@ -187,7 +186,7 @@ export function ProjectActionsMenu({
                   onSelect={() => handleAction(action.id)}
                 >
                   <Icon aria-hidden="true" />
-                  {action.label}
+                  {actionLabel(action.id)}
                 </ContextMenuItem>
               );
             })}

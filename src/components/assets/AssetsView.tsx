@@ -8,12 +8,14 @@ import { findOrganization } from "@/utils/projectList";
 import { useRouter } from "next/router";
 import { AssetsStates } from "./AssetsStates";
 import { OrganizationAssets } from "./OrganizationAssets";
+import { useTranslations } from "next-intl";
 
 interface AssetsViewProps {
   readonly organizationId: string | null;
 }
 
 export function AssetsView({ organizationId }: AssetsViewProps) {
+  const t = useTranslations("assets");
   const router = useRouter();
 
   const organizations = useOrganizations();
@@ -44,7 +46,7 @@ export function AssetsView({ organizationId }: AssetsViewProps) {
   return (
     <div className="min-h-0 overflow-y-auto bg-bg">
       <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-6 pt-6 pb-6">
-        <h1 className="text-base font-semibold">Assets</h1>
+        <h1 className="text-base font-semibold">{t("title")}</h1>
         <AssetsStates
           status={gate === "ready" ? "loading" : gate}
           view={DEFAULT_ASSET_LIST_FILTERS.view}

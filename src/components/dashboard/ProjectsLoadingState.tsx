@@ -1,4 +1,5 @@
 import type { ProjectsViewMode } from "@/utils/projectList";
+import { useTranslations } from "next-intl";
 
 const SKELETON_COUNT = 8;
 const SKELETON_KEYS = Array.from(
@@ -11,6 +12,7 @@ export function ProjectsLoadingState({
 }: {
   readonly view: ProjectsViewMode;
 }) {
+  const t = useTranslations("dashboard");
   const isGrid = view === "grid";
   return (
     <div
@@ -21,7 +23,7 @@ export function ProjectsLoadingState({
           : "flex flex-col"
       }
     >
-      <span className="sr-only">Loading projects</span>
+      <span className="sr-only">{t("loading")}</span>
       {SKELETON_KEYS.map((key) =>
         isGrid ? (
           <div

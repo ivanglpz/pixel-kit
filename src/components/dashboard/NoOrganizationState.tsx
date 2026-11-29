@@ -1,11 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Building2, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export function NoOrganizationState({
   onCreateOrganization,
 }: {
   readonly onCreateOrganization: () => void;
 }) {
+  const t = useTranslations("dashboard.noOrganization");
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
       <span className="flex size-12 items-center justify-center rounded-full bg-field">
@@ -13,10 +15,10 @@ export function NoOrganizationState({
       </span>
       <div className="flex flex-col gap-1">
         <p className="text-sm font-semibold">
-          You&apos;re not in any organization
+          {t("title")}
         </p>
         <p className="text-xs text-subtle">
-          Create one to start adding projects.
+          {t("description")}
         </p>
       </div>
       <Button
@@ -26,7 +28,7 @@ export function NoOrganizationState({
         onClick={onCreateOrganization}
       >
         <Plus aria-hidden="true" />
-        Create organization
+        {t("create")}
       </Button>
     </div>
   );
