@@ -4,6 +4,7 @@ import {
   applyVariableOps,
   buildVariableIndex,
   createDefaultCollection,
+  DEFAULT_COLLECTION_NAME,
   parseVariableCollection,
   type VariableCollection,
   type VariableIndex,
@@ -89,24 +90,25 @@ async function findTargetCollection(
     .lean<StoredCollection>();
 }
 
-async function createCollection(
-  organizationId: string,
-  ops: readonly VariableOp[],
-  now: string,
-): Promise<VariableChangeOutcome> {
+async function ensureDefaultCollection(organizationId: string): Promise<void> {
   const empty = createDefaultCollection({
     collectionId: createId(),
     organizationId,
     modeIds: [createId(), createId()],
   });
-  const applied = applyVariableOps(empty, ops, now);
-  if (applied.kind === "rejected") return applied;
-  await VariableCollectionModel.create({
-    collectionId: applied.collection.id,
-    organizationId: new Types.ObjectId(organizationId),
-    ...toStoredFields(applied.collection),
-  });
-  return { kind: "applied", collection: applied.collection };
+  await VariableCollectionModel.updateOne(
+    {
+      organizationId: new Types.ObjectId(organizationId),
+      name: DEFAULT_COLLECTION_NAME,
+    },
+    {
+      $setOnInsert: {
+        collectionId: empty.id,
+        ...toStoredFields(empty),
+      },
+    },
+    { upsert: true },
+  );
 }
 
 async function attemptChange(
@@ -119,9 +121,9 @@ async function attemptChange(
   const now = new Date().toISOString();
   const stored = await findTargetCollection(organizationId, collectionId);
   if (stored === null) {
-    return collectionId === null
-      ? createCollection(organizationId, ops, now)
-      : { kind: "not-found" };
+    if (collectionId !== null) return { kind: "not-found" };
+    await ensureDefaultCollection(organizationId);
+    return attemptChange(organizationId, collectionId, ops, attemptsLeft - 1);
   }
   const current = toVariableCollection(stored);
   if (current === null) return { kind: "not-found" };

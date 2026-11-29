@@ -117,6 +117,15 @@ function readTextStyle(value: unknown): TextStyleValue | null {
   return fontSize > 0 ? { fontFamily, fontSize, fontWeight } : null;
 }
 
+export const MAX_VARIABLE_NUMBER = 10_000;
+
+export function readVariableNumber(value: unknown): number | null {
+  const number = readFiniteNumber(value);
+  return number !== null && number >= 0 && number <= MAX_VARIABLE_NUMBER
+    ? number
+    : null;
+}
+
 export function parseVariableValue(raw: unknown): VariableValue | null {
   if (!isRecord(raw)) return null;
   switch (raw.kind) {
@@ -125,7 +134,7 @@ export function parseVariableValue(raw: unknown): VariableValue | null {
       return value === null ? null : { kind: "color", value };
     }
     case "number": {
-      const value = readFiniteNumber(raw.value);
+      const value = readVariableNumber(raw.value);
       return value === null ? null : { kind: "number", value };
     }
     case "textStyle": {
