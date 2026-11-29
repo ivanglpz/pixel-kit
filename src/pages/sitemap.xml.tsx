@@ -1,10 +1,8 @@
 import { listPublicOrganizationSlugs } from "@/db/publicOrganizations";
 import { reportError } from "@/utils/report-error";
 import { buildSitemapXml, SITE_URL, sitemapPaths } from "@/utils/seo";
+import { CRAWLER_FILE_CACHE_CONTROL } from "@/utils/cache-control";
 import type { GetServerSideProps } from "next";
-
-const SITEMAP_CACHE_CONTROL =
-  "public, s-maxage=86400, stale-while-revalidate=604800";
 
 async function readPublicOrganizationSlugs(): Promise<readonly string[]> {
   try {
@@ -18,7 +16,7 @@ async function readPublicOrganizationSlugs(): Promise<readonly string[]> {
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const slugs = await readPublicOrganizationSlugs();
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
-  res.setHeader("Cache-Control", SITEMAP_CACHE_CONTROL);
+  res.setHeader("Cache-Control", CRAWLER_FILE_CACHE_CONTROL);
   res.end(buildSitemapXml(sitemapPaths(slugs), SITE_URL));
   return { props: {} };
 };
