@@ -1,6 +1,7 @@
 import { Loading } from "@/editor/ui";
 import { loginUser } from "@/services/users";
 import { cn } from "@/lib/utils";
+import { buildHomeHref } from "@/utils/organizationRoutes";
 import { useMutation } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { useFormik } from "formik";
@@ -23,7 +24,7 @@ const LoginPage = () => {
     onSuccess: (e) => {
       Cookies.set("accessToken", e?.data?.token);
 
-      void router.push("/app");
+      void router.push(buildHomeHref());
     },
     onError: (error) => {
       if (error instanceof AxiosError) {

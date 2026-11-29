@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import type { OrganizationSummary } from "@/services/organizations";
+import {
+  buildHomeHref,
+  buildNewProjectHref,
+  buildOrganizationHref,
+  readOrganizationIdParam,
+  resolveHomeOrganization,
+} from "@/utils/organizationRoutes";
+
+const FIRST_ID = "64b7f0c2a1b2c3d4e5f60718";
+const SECOND_ID = "64b7f0c2a1b2c3d4e5f60719";
+const FOREIGN_ID = "64b7f0c2a1b2c3d4e5f6071a";
+
+const ORGANIZATIONS: readonly OrganizationSummary[] = [
+  { _id: FIRST_ID, name: "Acme", role: "owner" },
+  { _id: SECOND_ID, name: "Beta", role: "admin" },
+];
+
+describe("readOrganizationIdParam", () => {
+  it("accepts a 24 hex ObjectId", () => {
+    expect(readOrganizationIdParam(FIRST_ID)).toBe(FIRST_ID);
+  });
+
+  it.each([["settings"], ["project"], [[FIRST_ID]], [undefined]])(
+    "rejects %j",
+    (param) => {
+      expect(readOrganizationIdParam(param)).toBeNull();
+    },
+  );
+});
+
+describe("resolveHomeOrganization", () => {
+  it("prefers the last used organization while it is still in the list", () => {
+    expect(resolveHomeOrganization(ORGANIZATIONS, SECOND_ID)).toBe(
+      ORGANIZATIONS[1],
+    );
+  });
+
+  it("falls back to the first one for a foreign or missing id", () => {
+    expect(resolveHomeOrganization(ORGANIZATIONS, FOREIGN_ID)).toBe(
+      ORGANIZATIONS[0],
+    );
+    expect(resolveHomeOrganization(ORGANIZATIONS, null)).toBe(ORGANIZATIONS[0]);
+  });
+
+  it("returns null without organizations", () => {
+    expect(resolveHomeOrganization([], SECOND_ID)).toBeNull();
+  });
+});
+
+describe("route builders", () => {
+  it("build the exact paths", () => {
+    expect(buildHomeHref()).toBe("/app");
+    expect(buildOrganizationHref(FIRST_ID)).toBe(`/app/${FIRST_ID}`);
+    expect(buildNewProjectHref(FIRST_ID)).toBe(`/app/${FIRST_ID}/projects/new`);
+  });
+});

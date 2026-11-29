@@ -21,6 +21,10 @@ const TIMER_FILES = [
   "src/editor/core/**",
 ];
 const ROUTE_FILES = ["src/pages/**"];
+const ROUTE_BUILDER_FILES = [
+  "src/utils/organizationRoutes.ts",
+  "src/utils/projectList.ts",
+];
 
 const FORBIDDEN_LIBRARIES =
   "^(jotai|jotai-tanstack-query|konva|react-konva)(/|$)";
@@ -243,7 +247,12 @@ export default defineConfig([
       "pixel-kit/query-key-constant": "error",
       "pixel-kit/cache-policy-constant": "error",
       "pixel-kit/no-default-export": "error",
+      "pixel-kit/app-routes-through-builders": "error",
     },
+  },
+  {
+    files: ROUTE_BUILDER_FILES,
+    rules: { "pixel-kit/app-routes-through-builders": "off" },
   },
   {
     files: SERVER_FILES,

@@ -1,0 +1,36 @@
+import type { OrganizationSummary } from "@/services/organizations";
+import type { Route } from "next";
+
+const ORGANIZATION_ID_PATTERN = /^[0-9a-f]{24}$/i;
+
+export function isOrganizationId(value: unknown): value is string {
+  return typeof value === "string" && ORGANIZATION_ID_PATTERN.test(value);
+}
+
+export function readOrganizationIdParam(
+  param: string | string[] | undefined,
+): string | null {
+  return isOrganizationId(param) ? param : null;
+}
+
+export function resolveHomeOrganization(
+  organizations: readonly OrganizationSummary[],
+  lastOrganizationId: string | null,
+): OrganizationSummary | null {
+  const last = organizations.find(
+    (organization) => organization._id === lastOrganizationId,
+  );
+  return last ?? organizations[0] ?? null;
+}
+
+export function buildHomeHref(): Route {
+  return "/app";
+}
+
+export function buildOrganizationHref(organizationId: string): Route {
+  return `/app/${organizationId}` as Route;
+}
+
+export function buildNewProjectHref(organizationId: string): Route {
+  return `/app/${organizationId}/projects/new` as Route;
+}
