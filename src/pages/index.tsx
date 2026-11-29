@@ -1,31 +1,38 @@
-import { CTA } from "@/components/home-cta";
-import { Customization } from "@/components/home-customization";
-import { Features } from "@/components/home-features";
-import { Footer } from "@/components/home-footer";
-import { Hero } from "@/components/home-hero";
+import { HomeCta } from "@/components/home/HomeCta";
+import { HomeFeatures } from "@/components/home/HomeFeatures";
+import { HomeFooter } from "@/components/home/HomeFooter";
+import { HomeHeader } from "@/components/home/HomeHeader";
+import { HomeHero } from "@/components/home/HomeHero";
+import { HomeTeams } from "@/components/home/HomeTeams";
+import { HomeWorkflow } from "@/components/home/HomeWorkflow";
 import { SeoComponent } from "@/components/seo";
 import type { NextPageWithLayout } from "@/pages/_app";
+import { MotionConfig } from "framer-motion";
 
-const PageEditor: NextPageWithLayout = () => {
+const HomePage: NextPageWithLayout = () => {
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <SeoComponent
         image="https://res.cloudinary.com/whil/image/upload/v1712288225/app/pixel-kit/images/qvx8i84doj1fgfemx2th.png"
-        title="Pixel Kit Image Editing Mode"
-        content="Pixel Kit, Image Editing Mode, Transform, Refine, Photos, Powerful Editing Tools, Elevate Images"
-        description="Transform and refine your photos effortlessly with Pixel Kit's Image Editing Mode. Unlock a range of powerful editing tools and elevate your images to the next level. Try it now!"
-        url="https://pixel-kit.vercel.app/editor"
+        title="Pixel Kit · A design editor in your browser"
+        content="Pixel Kit, design editor, UI design, canvas, auto layout, icons, export PNG, teams"
+        description="Pixel Kit is a free design editor that runs in your browser: frames, shapes, text, icons and auto layout on a fast canvas, saved as you work."
+        url="https://pixel-kit.vercel.app/"
       />
-      <section className="p-3 gap-4.5 flex flex-col">
-        <Hero />
-        <Features />
-        <Customization />
-        <CTA />
-      </section>
-      <Footer />
-    </>
+      <div className="min-h-dvh shrink-0 bg-background text-foreground select-text">
+        <HomeHeader />
+        <main id="main">
+          <HomeHero />
+          <HomeFeatures />
+          <HomeWorkflow />
+          <HomeTeams />
+          <HomeCta />
+        </main>
+        <HomeFooter />
+      </div>
+    </MotionConfig>
   );
 };
-PageEditor.layout = "Default";
+HomePage.layout = "Default";
 
-export default PageEditor;
+export default HomePage;

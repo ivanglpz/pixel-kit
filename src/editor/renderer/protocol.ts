@@ -9,11 +9,24 @@ export interface RendererSize {
   readonly dpr: number;
 }
 
+export type RasterizeSize =
+  | {
+      readonly kind: "content";
+      readonly pixelRatio: number;
+      readonly maxSide: number | null;
+    }
+  | {
+      readonly kind: "fit";
+      readonly width: number;
+      readonly height: number;
+      readonly maxZoom: number;
+      readonly background: string;
+    };
+
 export interface RasterizeRequest {
   readonly rootIds: readonly string[];
-  readonly pixelRatio: number;
   readonly margin: number;
-  readonly maxSide: number | null;
+  readonly size: RasterizeSize;
 }
 
 export interface Renderer {
