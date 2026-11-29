@@ -1,7 +1,7 @@
-import { ProjectsView } from "@/components/dashboard/ProjectsView";
+import { HomeView } from "@/components/dashboard/HomeView";
 import type { NextPageWithLayout } from "../_app";
 
-const App: NextPageWithLayout = () => <ProjectsView />;
+const App: NextPageWithLayout = () => <HomeView />;
 
 App.layout = "App";
 export default App;
