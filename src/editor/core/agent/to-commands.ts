@@ -1,11 +1,12 @@
 import { applyCommands } from "../batch";
 import type { Command, RejectReason } from "../commands/types";
-import { getPage, type DocumentState } from "../document";
+import { getNode, getPage, type DocumentState } from "../document";
 import { DEFAULT_PAGE_COLOR } from "../factory";
 import { collectSubtreeIds, topLevelIds } from "../tree";
 import type { ImageRef, NodeProps, NodeTree } from "../types";
 import {
   iconSourceKey,
+  withIconColor,
   type AgentPropPatch,
   type NodeDraft,
 } from "./node-spec";
@@ -452,6 +453,29 @@ function planUpdatePage(
   return planned([...rename, ...recolor, ...reorder], {}, 0);
 }
 
+function isIconNode(context: Context, pageId: string, nodeId: string) {
+  const page = getPage(context.state.doc, pageId);
+  return page !== null && getNode(page, nodeId)?.kind === "ICON";
+}
+
+function setPropsByKind(
+  context: Context,
+  pageId: string,
+  nodeIds: readonly string[],
+  props: AgentPropPatch,
+): readonly Command[] {
+  const iconIds = nodeIds.filter((id) => isIconNode(context, pageId, id));
+  const otherIds = nodeIds.filter((id) => !iconIds.includes(id));
+  return [
+    { nodeIds: iconIds, props: withIconColor(props) },
+    { nodeIds: otherIds, props },
+  ].flatMap((group) =>
+    group.nodeIds.length === 0
+      ? []
+      : [{ kind: "setProps" as const, pageId, ...group }],
+  );
+}
+
 function planOperation(
   context: Context,
   operation: AgentOperation,
@@ -462,7 +486,7 @@ function planOperation(
     case "update":
       return planNodeIds(context, [operation.target], (pageId, nodeIds) =>
         planned(
-          [{ kind: "setProps", pageId, nodeIds, props: operation.props }],
+          setPropsByKind(context, pageId, nodeIds, operation.props),
           {},
           0,
         ),
