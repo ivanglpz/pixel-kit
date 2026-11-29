@@ -5,14 +5,16 @@ import { MIXED } from "../../../bridge/selectors";
 import { useSelectedValue } from "../../../bridge/useSelectedProps";
 import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
 import { DEFAULT_PRECISION } from "../../../utils/format-number";
+import type { BindableProp } from "../../../variables";
 import { NumberInput } from "../../primitives/NumberInput";
 import {
   SelectedNumberInput,
   type NumericPropKey,
 } from "./SelectedNumberInput";
+import { VariableBoundField } from "./VariableBoundField";
 
 interface SideField {
-  readonly propKey: NumericPropKey;
+  readonly propKey: NumericPropKey & BindableProp;
   readonly label: ReactNode;
   readonly ariaLabel: string;
 }
@@ -76,25 +78,32 @@ export function SideValuesField({
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1.75rem] gap-2">
       {isIndividual ? (
         sides.map((side) => (
-          <SelectedNumberInput
+          <VariableBoundField
             key={side.propKey}
-            propKey={side.propKey}
-            label={side.label}
-            aria-label={side.ariaLabel}
-            min={min}
-            max={max}
-            step={1}
-            precision={DEFAULT_PRECISION}
-          />
+            prop={side.propKey}
+            label={side.ariaLabel}
+          >
+            <SelectedNumberInput
+              propKey={side.propKey}
+              label={side.label}
+              aria-label={side.ariaLabel}
+              min={min}
+              max={max}
+              step={1}
+              precision={DEFAULT_PRECISION}
+            />
+          </VariableBoundField>
         ))
       ) : (
         <div className="col-span-2">
-          <UniformSideInput
-            uniform={uniform}
-            sides={sides}
-            min={min}
-            max={max}
-          />
+          <VariableBoundField prop={uniform.propKey} label={uniform.ariaLabel}>
+            <UniformSideInput
+              uniform={uniform}
+              sides={sides}
+              min={min}
+              max={max}
+            />
+          </VariableBoundField>
         </div>
       )}
       <div className="col-start-3 row-start-1">

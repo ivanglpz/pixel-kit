@@ -12,6 +12,12 @@ import { NumberInput } from "../../primitives/NumberInput";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
+import { ApplyVariableButton } from "./ApplyVariableButton";
+import { VariableBoundField } from "./VariableBoundField";
+
+const STROKE_TARGETS = [
+  { prop: "strokeColor", label: "Stroke color" },
+] as const;
 
 type StrokeKey =
   | "strokeColor"
@@ -29,6 +35,7 @@ interface StrokeFieldsProps {
   onChange: (patch: Partial<NodeProps>) => void;
   widthStep: number;
   hasDash: boolean;
+  canBindColor: boolean;
 }
 
 const MAX_STROKE = 9999;
@@ -48,14 +55,30 @@ export function StrokeFields({
   onChange,
   widthStep,
   hasDash,
+  canBindColor,
 }: StrokeFieldsProps) {
+  const colorInput = (
+    <ColorInput
+      aria-label="Stroke color"
+      value={values.strokeColor}
+      onCommit={(strokeColor) => onChange({ strokeColor })}
+    />
+  );
+
   return (
-    <PropertySection title="Stroke">
-      <ColorInput
-        aria-label="Stroke color"
-        value={values.strokeColor}
-        onCommit={(strokeColor) => onChange({ strokeColor })}
-      />
+    <PropertySection
+      title="Stroke"
+      actions={
+        canBindColor ? <ApplyVariableButton targets={STROKE_TARGETS} /> : null
+      }
+    >
+      {canBindColor ? (
+        <VariableBoundField prop="strokeColor" label="Stroke color">
+          {colorInput}
+        </VariableBoundField>
+      ) : (
+        colorInput
+      )}
       <PropertyRow>
         <NumberInput
           aria-label="Stroke width"

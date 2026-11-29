@@ -13,6 +13,10 @@ import { PropertySection } from "../../primitives/PropertySection";
 import { ColorInput } from "../../primitives/ColorInput";
 import { IconPickerPopover } from "../dialogs/IconPickerPopover";
 import { ImagePickerDialog } from "../dialogs/ImagePickerDialog";
+import { ApplyVariableButton } from "../fields/ApplyVariableButton";
+import { VariableBoundField } from "../fields/VariableBoundField";
+
+const FILL_TARGETS = [{ prop: "fillColor", label: "Fill color" }] as const;
 
 export function FillSection() {
   const updateSelected = useUpdateSelected();
@@ -39,15 +43,20 @@ export function FillSection() {
     <PropertySection
       title="Fill"
       actions={
-        fill === "image" ? (
-          <IconButton
-            aria-label="Choose image"
-            size="icon-xs"
-            onClick={() => setIsImageDialogOpen(true)}
-          >
-            <ImageIcon />
-          </IconButton>
-        ) : null
+        <>
+          {fill === "image" ? (
+            <IconButton
+              aria-label="Choose image"
+              size="icon-xs"
+              onClick={() => setIsImageDialogOpen(true)}
+            >
+              <ImageIcon />
+            </IconButton>
+          ) : null}
+          {fill !== "icon" ? (
+            <ApplyVariableButton targets={FILL_TARGETS} />
+          ) : null}
+        </>
       }
     >
       {fill === "icon" ? <IconPickerPopover onPick={handlePickIcon} /> : null}
@@ -59,11 +68,13 @@ export function FillSection() {
         />
       ) : null}
       {fill !== "icon" ? (
-        <ColorInput
-          aria-label="Fill color"
-          value={fillColor}
-          onCommit={(next) => updateSelected({ fillColor: next })}
-        />
+        <VariableBoundField prop="fillColor" label="Fill color">
+          <ColorInput
+            aria-label="Fill color"
+            value={fillColor}
+            onCommit={(next) => updateSelected({ fillColor: next })}
+          />
+        </VariableBoundField>
       ) : null}
     </PropertySection>
   );

@@ -31,15 +31,29 @@ function isFilledInput(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && target.value !== "";
 }
 
+interface FontFamilyPickerProps {
+  readonly family: string | null;
+  readonly onPick: (family: string) => void;
+}
+
 export function FontPickerPopover() {
-  const [isOpen, setIsOpen] = useState(false);
   const fontFamily = useSelectedValue("fontFamily");
   const setFontFamily = useSetFontFamily();
+
+  return (
+    <FontFamilyPicker
+      family={fontFamily === MIXED ? null : fontFamily}
+      onPick={setFontFamily}
+    />
+  );
+}
+
+export function FontFamilyPicker({ family, onPick }: FontFamilyPickerProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const previewStatus = useDocumentFont(
-    fontFamily === MIXED ? null : previewFontFace(fontFamily),
+    family === null ? null : previewFontFace(family),
   );
 
-  const family = fontFamily === MIXED ? null : fontFamily;
   const isKnown = family !== null && isCatalogFontFamily(family);
   const isPreviewReady = previewStatus === "ready";
 
@@ -93,7 +107,7 @@ export function FontPickerPopover() {
       >
         <FontBrowser
           selectedFamily={family}
-          onPick={setFontFamily}
+          onPick={onPick}
           onClose={() => setIsOpen(false)}
         />
       </PopoverContent>

@@ -137,6 +137,7 @@ export function ImagePickerDialog({
         >
           {status !== "empty" && status !== "error" && (
             <AssetSearch
+              label="Search assets"
               query={query}
               isDisabled={status === "loading"}
               onQueryChange={setQuery}
