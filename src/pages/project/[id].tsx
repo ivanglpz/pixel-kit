@@ -2,6 +2,7 @@ import { Seo } from "@/components/seo";
 import { findPublicProjectShare } from "@/db/publicProjects";
 import { PixelKitPublicApp, PublicOrganizationContext } from "@/editor";
 import { toLocale } from "@/i18n/config";
+import { PUBLIC_PAGE_CACHE_CONTROL } from "@/utils/cache-control";
 import { reportError } from "@/utils/report-error";
 import {
   OG_IMAGE_HEIGHT,
@@ -20,8 +21,6 @@ type PublicProjectPageProps = {
   readonly share: PublicProjectShare | null;
   readonly path: string;
 };
-
-const SHARE_CACHE_CONTROL = "public, s-maxage=60, stale-while-revalidate=300";
 
 async function readShare(projectId: string): Promise<{
   readonly share: PublicProjectShare | null;
@@ -42,7 +41,7 @@ export const getServerSideProps: GetServerSideProps<
   if (projectId === null) return { notFound: true };
   const { share, failed } = await readShare(projectId);
   if (share === null && !failed) res.statusCode = 404;
-  if (!failed) res.setHeader("Cache-Control", SHARE_CACHE_CONTROL);
+  if (!failed) res.setHeader("Cache-Control", PUBLIC_PAGE_CACHE_CONTROL);
   return {
     props: {
       share,
