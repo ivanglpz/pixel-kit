@@ -25,6 +25,7 @@ import { ArrowDownUp, Upload } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { writeAssetDrag } from "../../../bridge/asset-drag-source";
 import { toAssetImageRef } from "../../../bridge/insert-image";
+import { useHasPendingPages } from "../../../bridge/useHasPendingPages";
 import { useImageUsages } from "../../../bridge/useImageUsages";
 import { useInsertImage } from "../../../bridge/useInsertImage";
 import { useSelectedKinds } from "../../../bridge/useSelectedProps";
@@ -106,6 +107,7 @@ export function AssetsPanel() {
   const recentAssetIds = useRecentUploadHighlight(projectId);
   const { insertAtCenter, applyFill } = useInsertImage();
   const selectedKinds = useSelectedKinds();
+  const hasPendingPages = useHasPendingPages();
 
   const pages = projectAssets.data?.pages ?? [];
   const loadedAssets = sortAssets(mergeAssetPages(pages), assetSort);
@@ -175,7 +177,9 @@ export function AssetsPanel() {
             ? () => applyFill(toAssetImageRef(asset))
             : null
         }
-        onDelete={canEdit ? () => setAssetToDelete(asset) : null}
+        onDelete={
+          canEdit && !hasPendingPages ? () => setAssetToDelete(asset) : null
+        }
       >
         {tile}
       </AssetTileMenu>

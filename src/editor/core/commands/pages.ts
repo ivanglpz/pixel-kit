@@ -31,6 +31,7 @@ export function addPage(
   if (getPage(doc, command.pageId) !== null) return rejected("duplicate-id");
   const page: PageState = {
     id: command.pageId,
+    status: "loaded",
     name: command.name,
     color: command.color,
     isVisible: true,

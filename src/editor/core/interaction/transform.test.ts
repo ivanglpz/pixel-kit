@@ -15,6 +15,7 @@ import type { NodeProps } from "@/editor/core/types";
 
 const PAGE: PageState = {
   id: "page-1",
+  status: "loaded",
   name: "Page 1",
   color: "#242424",
   isVisible: true,

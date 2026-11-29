@@ -3,10 +3,12 @@ import {
   getNode,
   type DocumentState,
   type PageState,
+  type PageStatus,
   type StoredNode,
 } from "./document";
 import { PROJECT_MODE } from "./migrations";
 import {
+  isRecord,
   parseProjectDocument,
   parseProjectJson,
   type DroppedNode,
@@ -20,6 +22,8 @@ export interface SerializedNode {
 
 export interface SerializedPage {
   readonly id: string;
+  readonly status: PageStatus;
+  readonly rootIds: readonly string[];
   readonly name: string;
   readonly color: string;
   readonly isVisible: boolean;
@@ -47,12 +51,49 @@ export type LoadResult =
     }
   | { readonly kind: "invalid"; readonly reason: InvalidReason };
 
+interface PendingPageMarker {
+  readonly id: string;
+  readonly rootIds: readonly string[];
+}
+
+function readPendingMarker(raw: unknown): PendingPageMarker | null {
+  if (!isRecord(raw) || raw.status !== "pending") return null;
+  if (typeof raw.id !== "string" || !Array.isArray(raw.rootIds)) return null;
+  const rootIds = raw.rootIds.filter(
+    (id): id is string => typeof id === "string",
+  );
+  return rootIds.length === raw.rootIds.length ? { id: raw.id, rootIds } : null;
+}
+
+function readPendingMarkers(raw: unknown): readonly PendingPageMarker[] {
+  const mode = isRecord(raw) ? raw[PROJECT_MODE] : null;
+  const list = isRecord(mode) && Array.isArray(mode.LIST) ? mode.LIST : [];
+  return list.flatMap((page: unknown) => {
+    const marker = readPendingMarker(page);
+    return marker === null ? [] : [marker];
+  });
+}
+
+function markPending(
+  page: PageState,
+  markers: readonly PendingPageMarker[],
+): PageState {
+  const marker = markers.find((candidate) => candidate.id === page.id) ?? null;
+  if (marker === null) return page;
+  return { ...page, status: "pending", rootIds: marker.rootIds, nodes: {} };
+}
+
 export function loadProject(raw: unknown): LoadResult {
   const parsed = parseProjectDocument(raw);
   if (parsed.kind === "invalid") return parsed;
+  const doc = createDocumentState(parsed.project);
+  const markers = readPendingMarkers(raw);
   return {
     kind: "ok",
-    doc: createDocumentState(parsed.project),
+    doc: {
+      ...doc,
+      pages: doc.pages.map((page) => markPending(page, markers)),
+    },
     dropped: parsed.dropped,
   };
 }
@@ -91,6 +132,8 @@ function serializeNode(page: PageState, node: StoredNode): SerializedNode {
 function serializePage(page: PageState): SerializedPage {
   return {
     id: page.id,
+    status: page.status,
+    rootIds: page.rootIds,
     name: page.name,
     color: page.color,
     isVisible: page.isVisible,

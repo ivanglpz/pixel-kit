@@ -2,10 +2,12 @@ import { saveProjectChanges, ProjectConflictError } from "@/services/projects";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  carryHydratedPages,
   chunk,
   diffDocuments,
   markSaved,
   MAX_OPS_PER_REQUEST,
+  UnloadedBaselineError,
   type ProjectChanges,
 } from "../bridge/pure-core";
 import type { DocumentState } from "../core/document";
@@ -106,14 +108,20 @@ export function useSaveChanges() {
             : {
                 ...previous,
                 summary: { ...previous.summary, rev },
-                doc: markSaved(doc),
+                doc: carryHydratedPages(markSaved(doc), previous.doc),
               },
       );
       if (core.getSnapshot().doc.version === doc.version) core.markSaved();
       toast.dismiss(SAVE_TOAST_ID);
     },
     onError: (error, { notifiesFailure }) => {
-      if (!notifiesFailure || error instanceof ProjectConflictError) return;
+      if (
+        !notifiesFailure ||
+        error instanceof ProjectConflictError ||
+        error instanceof UnloadedBaselineError
+      ) {
+        return;
+      }
       toast.error(t("saveFailed"), {
         id: SAVE_TOAST_ID,
       });

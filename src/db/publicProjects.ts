@@ -1,27 +1,20 @@
 import { isValidObjectId } from "mongoose";
 import {
-  parseNodeRow,
-  parsePageRow,
-  rowsToWireProject,
-  type PageRow,
-} from "@/editor/document";
-import {
   resolveInitialPageId,
   toPublicPageIndex,
   type PublicAuthor,
-  type PublicPagePayload,
   type PublicProjectIndex,
 } from "@/utils/public-project";
 import type { PublicOrganizationLink, PublicProjectShare } from "@/utils/seo";
 import type { ServerTiming } from "@/utils/server-timing";
 import { DB_CONNECT } from "./mongodb";
+import { resolveStoredRev } from "./projectDocument";
 import {
-  keepParsed,
-  resolveStoredRev,
-  ROW_PROJECTION,
-} from "./projectDocument";
-import { Node } from "./schemas/nodes";
-import { Page } from "./schemas/pages";
+  findProjectPage,
+  findProjectPageRows,
+  type ProjectPageRead,
+  type ProjectRevisionRow,
+} from "./projectPages";
 import { Project, type ProjectStorage } from "./schemas/projects";
 import "./schemas/organizations";
 import "./schemas/users";
@@ -105,25 +98,8 @@ interface PublicIndexRow {
   } | null;
 }
 
-interface PublicRevisionRow {
-  readonly rev?: number;
-  readonly storage?: ProjectStorage;
-}
-
-declare const verifiedRevision: unique symbol;
-
-export type VerifiedPublicPage = PublicPagePayload & {
-  readonly [verifiedRevision]: true;
-};
-
 export type PublicIndexRead =
   | { readonly kind: "ok"; readonly index: PublicProjectIndex }
-  | { readonly kind: "not-found" }
-  | { readonly kind: "unreadable" };
-
-export type PublicPageRead =
-  | { readonly kind: "ok"; readonly page: VerifiedPublicPage }
-  | { readonly kind: "moved"; readonly rev: number }
   | { readonly kind: "not-found" }
   | { readonly kind: "unreadable" };
 
@@ -147,7 +123,7 @@ export async function findPublicProjectIndex(
 ): Promise<PublicIndexRead> {
   if (!isValidObjectId(projectId)) return { kind: "not-found" };
   await timing.measure("connect", () => DB_CONNECT());
-  const [project, rawPages] = await timing.measure("index", () =>
+  const [project, pageRows] = await timing.measure("index", () =>
     Promise.all([
       Project.findOne({ _id: projectId, isPublic: true })
         .select({
@@ -160,16 +136,14 @@ export async function findPublicProjectIndex(
         })
         .populate({ path: "createdBy", select: "fullName photoUrl -_id" })
         .lean<PublicIndexRow>(),
-      Page.find({ projectId }, ROW_PROJECTION).lean(),
+      findProjectPageRows(projectId),
     ]),
   );
   if (project === null) return { kind: "not-found" };
   if (project.storage !== "nodes" || typeof project.name !== "string") {
     return { kind: "unreadable" };
   }
-  const pages = toPublicPageIndex(
-    keepParsed<PageRow>(rawPages, parsePageRow, "page"),
-  );
+  const pages = toPublicPageIndex(pageRows);
   return {
     kind: "ok",
     index: {
@@ -189,20 +163,13 @@ export async function findPublicProjectIndex(
   };
 }
 
-function readPublicRevision(projectId: string) {
+function readPublicRevision(
+  projectId: string,
+): Promise<ProjectRevisionRow | null> {
   return Project.findOne({ _id: projectId, isPublic: true })
     .select({ rev: 1, storage: 1 })
-    .lean<PublicRevisionRow>();
-}
-
-function verifyPublicPage(
-  payload: PublicPagePayload,
-  recheck: PublicRevisionRow | null,
-): PublicPageRead {
-  if (recheck === null) return { kind: "not-found" };
-  const rev = resolveStoredRev(recheck);
-  if (rev !== payload.rev) return { kind: "moved", rev };
-  return { kind: "ok", page: payload as VerifiedPublicPage };
+    .lean<ProjectRevisionRow>()
+    .exec();
 }
 
 export async function findPublicPage(
@@ -210,33 +177,15 @@ export async function findPublicPage(
   pageId: string,
   rev: number | null,
   timing: ServerTiming,
-): Promise<PublicPageRead> {
+): Promise<ProjectPageRead<"public">> {
   if (!isValidObjectId(projectId)) return { kind: "not-found" };
   await timing.measure("connect", () => DB_CONNECT());
-  const project = await timing.measure("project", () =>
-    readPublicRevision(projectId),
+  return findProjectPage(
+    "public",
+    projectId,
+    pageId,
+    rev,
+    () => readPublicRevision(projectId),
+    timing,
   );
-  if (project === null) return { kind: "not-found" };
-  if (project.storage !== "nodes") return { kind: "unreadable" };
-  const currentRev = resolveStoredRev(project);
-  if (rev !== currentRev) return { kind: "moved", rev: currentRev };
-
-  const [rawPage, rawNodes] = await timing.measure("rows", () =>
-    Promise.all([
-      Page.findOne({ projectId, pageId }, ROW_PROJECTION).lean(),
-      Node.find({ projectId, pageId }, ROW_PROJECTION).lean(),
-    ]),
-  );
-  const page = rawPage === null ? null : parsePageRow(rawPage);
-  if (page === null) return { kind: "not-found" };
-  const nodes = await timing.measure("parse", () =>
-    keepParsed(rawNodes, parseNodeRow, "node"),
-  );
-  const document = await timing.measure("wire", () =>
-    rowsToWireProject({ pages: [page], nodes }, page.pageId),
-  );
-  const recheck = await timing.measure("recheck", () =>
-    readPublicRevision(projectId),
-  );
-  return verifyPublicPage({ rev: currentRev, document }, recheck);
 }

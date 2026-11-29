@@ -35,6 +35,7 @@ function frame(id: string, x: number): StoredNode {
 function docWith(nodes: readonly StoredNode[]): DocumentState {
   const page: PageState = {
     id: PAGE_ID,
+    status: "loaded",
     name: "Page 1",
     color: "#242424",
     isVisible: true,

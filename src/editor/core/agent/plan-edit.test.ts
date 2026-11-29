@@ -26,6 +26,7 @@ function stored(
 function page(id: string, nodes: readonly StoredNode[]): PageState {
   return {
     id,
+    status: "loaded",
     name: id,
     color: "#242424",
     isVisible: true,
