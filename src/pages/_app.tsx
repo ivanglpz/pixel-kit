@@ -1,6 +1,7 @@
 import { toLocale } from "@/i18n/config";
 import { MESSAGES } from "@/i18n/messages";
 import { Layout } from "@/layout/layouts";
+import { PostHogErrorBoundary } from "@/components/PostHogErrorBoundary";
 import "@/styles/globals.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Analytics } from "@vercel/analytics/react";
@@ -91,9 +92,11 @@ const App = ({ Component, pageProps }: AppPropsWithLayout) => {
           <Analytics />
 
           <Toaster richColors expand={true} className="z-[99999999999999]" />
-          <LayoutProvider>
-            <Component {...pageProps} />
-          </LayoutProvider>
+          <PostHogErrorBoundary>
+            <LayoutProvider>
+              <Component {...pageProps} />
+            </LayoutProvider>
+          </PostHogErrorBoundary>
         </ThemeProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>

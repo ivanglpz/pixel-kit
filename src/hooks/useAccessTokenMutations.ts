@@ -4,6 +4,7 @@ import {
   TokenLimitError,
 } from "@/services/accessTokens";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import posthog from "posthog-js";
 import { toast } from "sonner";
 import { ACCESS_TOKENS_QUERY_KEY } from "./useAccessTokens";
 import { useTranslations } from "next-intl";
@@ -28,6 +29,7 @@ export function useCreateAccessToken() {
       void queryClient.invalidateQueries({
         queryKey: [ACCESS_TOKENS_QUERY_KEY],
       });
+      posthog.capture("access_token_created");
     },
   });
 
@@ -49,6 +51,7 @@ export function useRevokeAccessToken() {
       void queryClient.invalidateQueries({
         queryKey: [ACCESS_TOKENS_QUERY_KEY],
       });
+      posthog.capture("access_token_revoked");
       toast.success(t("tokenRevoked"));
     },
   });

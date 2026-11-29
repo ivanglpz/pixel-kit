@@ -1,6 +1,7 @@
 import { findProjectAssetAccess } from "@/db/assetAccess";
 import { uploadProjectAsset } from "@/db/assets";
 import { withAuth } from "@/db/middleware/auth";
+import { emitPostHogLog } from "@/lib/posthog-logs";
 import {
   validateAssetUpload,
   ASSET_MAX_BYTES,
@@ -99,6 +100,10 @@ async function handler(
       });
     }
     if (outcome.kind === "failed") {
+      emitPostHogLog("error", "asset upload completed", {
+        endpoint: "/api/assets/upload",
+        outcome: outcome.reason,
+      });
       return outcome.reason === "timeout"
         ? res
             .status(504)
@@ -109,8 +114,16 @@ async function handler(
           });
     }
 
+    emitPostHogLog("info", "asset upload completed", {
+      endpoint: "/api/assets/upload",
+      outcome: "created",
+    });
     return res.status(201).json({ asset: outcome.asset });
   } catch (error) {
+    emitPostHogLog("error", "asset upload completed", {
+      endpoint: "/api/assets/upload",
+      outcome: "server_error",
+    });
     console.error("Asset upload error:", error);
     return res.status(500).json({
       error: "The image couldn't be uploaded",

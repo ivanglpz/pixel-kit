@@ -12,6 +12,7 @@ import {
 import { buildProjectHref } from "@/utils/projectList";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
+import posthog from "posthog-js";
 import { toast } from "sonner";
 import { useTabs } from "./useTabs";
 import { useTranslations } from "next-intl";
@@ -29,6 +30,7 @@ export function useCreateProject() {
         queryKey: [PROJECTS_ORGS_QUERY_KEY],
       });
       addTab(project);
+      posthog.capture("project_created");
       void router.push(buildProjectHref(project._id));
       toast.success(t("projectCreated"));
     },
@@ -47,6 +49,7 @@ export function useDuplicateProject() {
       void queryClient.invalidateQueries({
         queryKey: [PROJECTS_ORGS_QUERY_KEY],
       });
+      posthog.capture("project_duplicated");
       toast.success(t("projectDuplicated"), {
         action: {
           label: t("open"),
@@ -82,6 +85,7 @@ export function useDeleteProject() {
       void queryClient.invalidateQueries({
         queryKey: [ASSET_FACETS_QUERY_KEY],
       });
+      posthog.capture("project_deleted");
       toast.success(t("projectDeleted"));
     },
   });

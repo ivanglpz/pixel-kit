@@ -35,6 +35,9 @@ function useExpireSession() {
 
   return () => {
     toast.error(t("sessionExpired"));
+    void import("../../instrumentation-client").then(({ resetPostHogUser }) =>
+      resetPostHogUser(),
+    );
     Cookies.remove("accessToken");
     editorSessions.clear();
     queryClient.clear();

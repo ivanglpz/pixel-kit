@@ -8,6 +8,7 @@ import type { OrganizationSummary } from "@/utils/organizations";
 import { addOrganization } from "@/utils/organizations";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
+import posthog from "posthog-js";
 import { toast } from "sonner";
 import { ORGANIZATIONS_QUERY_KEY } from "./useOrganizations";
 import { useTranslations } from "next-intl";
@@ -45,6 +46,7 @@ export function useCreateOrganization() {
         queryKey: [ORGANIZATIONS_QUERY_KEY],
       });
       lastOrganizationStore.remember(organization._id);
+      posthog.capture("organization_created");
       toast.success(t("organizationCreated"));
       await router
         .push(buildOrganizationHref(organization._id))

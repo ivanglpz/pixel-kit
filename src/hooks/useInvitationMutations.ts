@@ -6,6 +6,7 @@ import type { OrganizationSummary } from "@/utils/organizations";
 import { addOrganization } from "@/utils/organizations";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
+import posthog from "posthog-js";
 import { toast } from "sonner";
 import { ORGANIZATIONS_QUERY_KEY } from "./useOrganizations";
 import { PENDING_INVITATIONS_QUERY_KEY } from "./usePendingInvitations";
@@ -40,6 +41,7 @@ export function useAcceptInvitation(onEmptied: () => void) {
       acceptInvitation(invitation._id),
     onSuccess: (organization, invitation) => {
       forgetPendingInvitation(invitation._id);
+      posthog.capture("invitation_accepted");
       queryClient.setQueryData<readonly OrganizationSummary[]>(
         [ORGANIZATIONS_QUERY_KEY],
         (current) =>

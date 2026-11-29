@@ -9,6 +9,7 @@ import type { AssetListPage, AssetSummary } from "@/utils/assets";
 import { ASSET_MAX_FILES_PER_BATCH } from "@/utils/assets";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
+import posthog from "posthog-js";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
@@ -49,6 +50,7 @@ export function useAssetUploads(projectId: string | null) {
     const validation = assetUploadsStore.enqueue(projectId, files, {
       onUploaded: (asset, file) => {
         showUploaded(projectId, asset);
+        posthog.capture("asset_uploaded");
         handlers?.onUploaded(asset, file);
       },
       onFailed: (failure, file) => handlers?.onFailed(failure, file),

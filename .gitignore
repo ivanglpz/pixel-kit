@@ -42,3 +42,4 @@ graphify-out/
 # claude code config (local, not versioned)
 /.claude
 /CLAUDE.md
+.env.local

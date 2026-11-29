@@ -14,6 +14,7 @@ import type { OrganizationMember } from "@/utils/members";
 import { removeMember, replaceMemberRole } from "@/utils/members";
 import type { AssignableRole } from "@/utils/organizationPermissions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import posthog from "posthog-js";
 import { toast } from "sonner";
 import { ORGANIZATION_INVITATIONS_QUERY_KEY } from "./useOrganizationInvitations";
 import { ORGANIZATION_MEMBERS_QUERY_KEY } from "./useOrganizationMembers";
@@ -37,10 +38,11 @@ export function useInviteMember(organizationId: string) {
       readonly email: string;
       readonly role: AssignableRole;
     }) => createInvitation({ organizationId, ...input }),
-    onSuccess: (invitation) => {
+    onSuccess: (invitation, { role }) => {
       void queryClient.invalidateQueries({
         queryKey: [ORGANIZATION_INVITATIONS_QUERY_KEY, organizationId],
       });
+      posthog.capture("member_invited", { role });
       toast.success(t("invitationSent", { email: invitation.email }));
     },
   });

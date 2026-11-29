@@ -48,6 +48,9 @@ export function AppBar() {
   };
 
   const logout = () => {
+    void import("../../../instrumentation-client").then(({ resetPostHogUser }) =>
+      resetPostHogUser(),
+    );
     editorSessions.clear();
     queryClient.clear();
     Cookies.remove("accessToken");

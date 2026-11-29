@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import posthog from "posthog-js";
 import { toast } from "sonner";
 import { useCore } from "../bridge/CoreContext";
 import { rasterizeActive } from "../canvas/activeRenderer";
@@ -34,7 +35,10 @@ export function useExportSelection() {
       );
       return jobs.length;
     },
-    onSuccess: (count) => toast.success(t("exported", { count })),
+    onSuccess: (count, format) => {
+      posthog.capture("editor_exported", { format, item_count: count });
+      toast.success(t("exported", { count }));
+    },
     onError: () => toast.error(t("exportFailed")),
   });
 }
