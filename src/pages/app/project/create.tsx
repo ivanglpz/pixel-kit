@@ -1,23 +1,12 @@
-import { CreateProjectDialog } from "@/components/dashboard/CreateProjectDialog";
+import { useRouteRedirect } from "@/hooks/useRouteRedirect";
 import type { NextPageWithLayout } from "@/pages/_app";
-import { useRouter } from "next/router";
+import { buildHomeHref } from "@/utils/organizationRoutes";
 
 const ProjectCreate: NextPageWithLayout = () => {
-  const router = useRouter();
-
-  const handleOpenChange = (open: boolean) => {
-    if (!open) void router.push("/app");
-  };
-
-  return (
-    <CreateProjectDialog
-      open
-      defaultOrganizationId={null}
-      onOpenChange={handleOpenChange}
-    />
-  );
+  useRouteRedirect(buildHomeHref());
+  return null;
 };
 
-ProjectCreate.layout = "Editor";
+ProjectCreate.layout = "App";
 
 export default ProjectCreate;

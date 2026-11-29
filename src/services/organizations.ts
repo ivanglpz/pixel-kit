@@ -1,5 +1,9 @@
 import { isRecord } from "@/editor/document";
+import { isAxiosError } from "axios";
 import { api } from "./axios";
+
+const CREATE_ORGANIZATION_TIMEOUT_MS = 15 * 1000;
+const BAD_REQUEST_STATUS = 400;
 
 export type OrganizationRole = "owner" | "admin" | "member";
 
@@ -37,4 +41,29 @@ export const fetchListOrgs = async (): Promise<
     throw new Error("The organizations response has an unexpected shape");
   }
   return data.map(toOrganizationSummary);
+};
+
+export class OrganizationNameRejectedError extends Error {
+  constructor() {
+    super("The server rejected the organization name");
+    this.name = "OrganizationNameRejectedError";
+  }
+}
+
+export const createOrganization = async (
+  name: string,
+): Promise<OrganizationSummary> => {
+  try {
+    const response = await api.post<unknown>(
+      "/organizations/create",
+      { name },
+      { timeout: CREATE_ORGANIZATION_TIMEOUT_MS },
+    );
+    return toOrganizationSummary(response.data);
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === BAD_REQUEST_STATUS) {
+      throw new OrganizationNameRejectedError();
+    }
+    throw error;
+  }
 };
