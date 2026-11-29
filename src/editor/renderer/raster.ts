@@ -15,6 +15,7 @@ export interface RasterInput<TSurface> {
   readonly nodes: Readonly<Record<string, RenderNode>>;
   readonly images: DrawImages;
   readonly layouts: WeakMap<TextRenderNode, readonly TextLine[]>;
+  readonly isFontReady: (family: string, weight: number) => boolean;
   readonly request: RasterizeRequest;
   readonly background: string | null;
   readonly createTarget: (
@@ -64,6 +65,7 @@ export function drawRaster<TSurface>(
       isShadowEnabled: true,
       shadowShift: 0,
       layouts: input.layouts,
+      isFontReady: input.isFontReady,
     },
     roots,
   );

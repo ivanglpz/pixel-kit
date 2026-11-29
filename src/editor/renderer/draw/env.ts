@@ -102,4 +102,5 @@ export interface DrawEnv {
   readonly isShadowEnabled: boolean;
   readonly shadowShift: number;
   readonly layouts: WeakMap<TextRenderNode, readonly TextLine[]>;
+  readonly isFontReady: (family: string, weight: number) => boolean;
 }
