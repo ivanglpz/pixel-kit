@@ -1,5 +1,6 @@
 import { createCanvas, type Canvas } from "@napi-rs/canvas";
 import type { PageState } from "../../core/document";
+import type { FontFaceRequest } from "../../core/fonts/types";
 import {
   buildScene,
   type RenderNode,
@@ -52,10 +53,19 @@ function iconSourcesOf(
   );
 }
 
-function fontWarnings(missing: readonly string[]): readonly string[] {
-  return missing.map(
-    (family) => `font ${family} could not be loaded; text uses a fallback`,
-  );
+function fontWarnings(
+  missing: readonly FontFaceRequest[],
+  unknownFamilies: readonly string[],
+): readonly string[] {
+  return [
+    ...missing.map(
+      (face) =>
+        `font ${face.family} ${face.weight} could not be loaded; text uses a fallback`,
+    ),
+    ...unknownFamilies.map(
+      (family) => `font ${family} is not in the catalog; text uses a fallback`,
+    ),
+  ];
 }
 
 export async function rasterizePage(
@@ -68,7 +78,7 @@ export async function rasterizePage(
   }
   const rootIds = options.nodeId === null ? scene.rootIds : [options.nodeId];
   const sources = exportSourcesOf(scene.nodes, rootIds);
-  const missingFonts = sources.hasText ? registerServerFonts() : [];
+  const missingFonts = registerServerFonts(sources.fontFaces);
   const loaded = await loadStaticImages(
     sources.images,
     iconSourcesOf(scene.nodes, sources.icons),
@@ -92,6 +102,9 @@ export async function rasterizePage(
     width: outcome.width,
     height: outcome.height,
     bounds: outcome.bounds,
-    warnings: [...fontWarnings(missingFonts), ...loaded.warnings],
+    warnings: [
+      ...fontWarnings(missingFonts, sources.unknownFamilies),
+      ...loaded.warnings,
+    ],
   };
 }

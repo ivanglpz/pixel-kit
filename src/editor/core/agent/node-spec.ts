@@ -109,7 +109,7 @@ function describeRuleIssue(rule: PropRule, value: unknown): string | null {
     case "enum":
       return typeof value === "string" && rule.values.includes(value)
         ? null
-        : `must be one of ${rule.values.join(", ")}`;
+        : (rule.issue ?? `must be one of ${rule.values.join(", ")}`);
   }
 }
 

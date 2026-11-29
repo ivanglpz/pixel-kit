@@ -9,9 +9,10 @@ import { nodeBounds, type Bounds } from "./bounds";
 import type { DrawEnv } from "./draw/env";
 import { drawScene } from "./draw";
 import { drawOverlay, viewMatrix } from "./draw/overlay";
-import { exportSourcesOf } from "./export-sources";
+import type { FontFaceRequest } from "../core/fonts/types";
+import { exportSourcesOf, fontSourcesOf } from "./export-sources";
 import { hasSameIds, hiddenIdsOf } from "./hidden";
-import { loadFonts } from "./fonts";
+import { fontFaceKey, loadFontFaces } from "./fonts";
 import { createImageCache } from "./image-cache";
 import type { RasterizeRequest, Renderer, RendererSize } from "./protocol";
 import { drawRaster, type RasterTarget } from "./raster";
@@ -65,7 +66,7 @@ interface RendererCell {
   frameHandle: number;
   isOverlayScheduled: boolean;
   overlayHandle: number;
-  isFontsRequested: boolean;
+  requestedFaces: Readonly<Record<string, true>>;
   isDisposed: boolean;
 }
 
@@ -73,6 +74,7 @@ const FRAME_BUDGET_MS = 8;
 const TILE_BYTES = TILE_SIZE * TILE_SIZE * 4;
 const EVICT_MARGIN = 1.5;
 const IMAGES_READY_TIMEOUT_MS = 30_000;
+const FONTS_READY_TIMEOUT_MS = IMAGES_READY_TIMEOUT_MS;
 
 const INITIAL_VIEWPORT: Viewport = {
   scale: { x: 1, y: 1 },
@@ -126,8 +128,18 @@ function createExportTarget(
   return context === null ? null : { surface, context };
 }
 
-function isTextNode(node: RenderNode): boolean {
-  return node.kind === "TEXT";
+function waitForFonts(
+  faces: readonly FontFaceRequest[],
+  timeoutMs: number,
+): Promise<void> {
+  if (faces.length === 0) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const timer = self.setTimeout(resolve, timeoutMs);
+    void loadFontFaces(faces).then(() => {
+      self.clearTimeout(timer);
+      resolve();
+    });
+  });
 }
 
 function isOutdated(tile: Tile | null): boolean {
@@ -180,7 +192,7 @@ export function createCanvasRenderer(
     frameHandle: 0,
     isOverlayScheduled: false,
     overlayHandle: 0,
-    isFontsRequested: false,
+    requestedFaces: {},
     isDisposed: false,
   };
 
@@ -403,16 +415,37 @@ export function createCanvasRenderer(
     cell.overlayHandle = requestFrame(runOverlay);
   };
 
-  const requestFonts = () => {
-    cell.isFontsRequested = true;
-    void loadFonts().then(() => {
+  const forgetFaces = (faces: readonly FontFaceRequest[]) => {
+    const failed = new Set(faces.map(fontFaceKey));
+    cell.requestedFaces = Object.fromEntries(
+      Object.entries(cell.requestedFaces).filter(([key]) => !failed.has(key)),
+    );
+  };
+
+  const requestFaces = (requests: readonly FontFaceRequest[]) => {
+    const faces = requests.filter(
+      (face) => !Object.hasOwn(cell.requestedFaces, fontFaceKey(face)),
+    );
+    if (faces.length === 0) return;
+    cell.requestedFaces = {
+      ...cell.requestedFaces,
+      ...Object.fromEntries(
+        faces.map((face): [string, true] => [fontFaceKey(face), true]),
+      ),
+    };
+    void loadFontFaces(faces).then((failed) => {
       if (cell.isDisposed) return;
+      forgetFaces(failed);
+      if (failed.length === faces.length) return;
       cell.layouts = new WeakMap();
       shadows.clear();
       tiles.invalidateAll();
       scheduleFrame();
     });
   };
+
+  const requestFonts = (nodes: readonly RenderNode[]) =>
+    requestFaces(fontSourcesOf(nodes).fontFaces);
 
   resizeCanvases();
   scheduleFrame();
@@ -427,7 +460,7 @@ export function createCanvasRenderer(
         : updateRenderIndex(cell.index, diff.upserts, diff.removes);
     cell.rootIds = diff.rootIds ?? cell.rootIds;
     cell.background = diff.background ?? cell.background;
-    if (!cell.isFontsRequested && diff.upserts.some(isTextNode)) requestFonts();
+    requestFonts(diff.upserts);
 
     if (diff.kind === "reset") {
       tiles.clear();
@@ -447,6 +480,7 @@ export function createCanvasRenderer(
 
   const setOverlay = (next: OverlayScene) => {
     cell.overlay = next;
+    if (next.preview !== null) requestFonts(next.preview.nodes);
     cell.previewNodes =
       next.preview === null
         ? {}
@@ -483,12 +517,13 @@ export function createCanvasRenderer(
   const rasterize = async (request: RasterizeRequest): Promise<Blob> => {
     const sources = exportSourcesOf(cell.nodes, request.rootIds);
     sources.images.forEach((src) => images.request(src));
+    requestFaces(sources.fontFaces);
     await Promise.all([
       images.settle(
         [...sources.images, ...sources.icons],
         IMAGES_READY_TIMEOUT_MS,
       ),
-      sources.hasText ? loadFonts() : Promise.resolve(),
+      waitForFonts(sources.fontFaces, FONTS_READY_TIMEOUT_MS),
     ]);
 
     images.touch([...sources.images, ...sources.icons]);
@@ -496,7 +531,7 @@ export function createCanvasRenderer(
     const outcome = drawRaster({
       nodes: cell.nodes,
       images,
-      layouts: cell.layouts,
+      layouts: new WeakMap(),
       request,
       background: null,
       createTarget: createExportTarget,

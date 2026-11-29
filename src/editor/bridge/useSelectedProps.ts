@@ -2,8 +2,10 @@ import type { EditorSnapshot } from "../core/session";
 import type { NodeKind, NodeProps } from "../core/types";
 import { splitKindsKey } from "../utils/inspector";
 import {
+  FONT_FAMILIES_KEY_SEPARATOR,
   selectCanRotateSelected,
   selectSelectedCount,
+  selectSelectedFontFamiliesKey,
   selectSelectedImageField,
   selectSelectedKind,
   selectSelectedKindsKey,
@@ -51,6 +53,16 @@ export function useSelectedKinds(): readonly NodeKind[] {
     selectSelectedKindsKey,
   );
   return splitKindsKey(kindsKey);
+}
+
+export function useSelectedFontFamilies(): readonly string[] {
+  const familiesKey = useCoreSelector(
+    SELECTED_NODE_TOPICS,
+    selectSelectedFontFamiliesKey,
+  );
+  return familiesKey === ""
+    ? []
+    : familiesKey.split(FONT_FAMILIES_KEY_SEPARATOR);
 }
 
 export function useSelectionTitle(): string | null {
