@@ -1,13 +1,12 @@
-import { DB_CONNECT } from "@/db/mongodb";
-import { Organization } from "@/db/schemas/organizations";
-import { Project } from "@/db/schemas/projects";
-import type { IProject } from "@/db/schemas/types";
-import { UserSchema } from "@/db/schemas/users";
-import { DEFAULT_AVATAR_URL } from "@/db/userAccount";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { Types } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { DB_CONNECT } from "@/db/mongodb";
+import { copyTemplateProject } from "@/db/projectCopy";
+import { Organization } from "@/db/schemas/organizations";
+import { UserSchema } from "@/db/schemas/users";
+import { DEFAULT_AVATAR_URL } from "@/db/userAccount";
 import { sanitizeInput } from "../../../utils/sanitize";
 type ResponseData =
   | {
@@ -73,20 +72,14 @@ export default async function handler(
       ],
     });
 
-    const template = await Project.findOne({
-      _id: process.env.PROJECT_TEMPLATE!,
-    }).lean<IProject>();
-
-    await Project.create({
-      name: template?.name,
-      organization: org?._id,
-      createdBy: newUser?._id,
-      data: template?.data,
-      previewUrl: template?.previewUrl,
-      version: 1,
-      mode: "DESIGN_MODE",
-      isPublic: false,
+    const templateCopy = await copyTemplateProject({
+      templateId: process.env.PROJECT_TEMPLATE!,
+      organizationId: org._id,
+      userId: newUser._id,
     });
+    if (templateCopy.kind === "not-found") {
+      console.error("Template project not found; new user starts empty");
+    }
     const token = jwt.sign(
       {
         email: newUser.email,

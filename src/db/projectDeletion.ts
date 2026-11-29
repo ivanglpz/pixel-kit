@@ -12,7 +12,7 @@ export async function deleteProjectWithDocuments(
       [new mongoose.Types.ObjectId(projectId)],
       session,
     );
-    const deleted = await Project.findByIdAndDelete(projectId, { session });
-    return deleted !== null;
+    const deleted = await Project.deleteOne({ _id: projectId }, { session });
+    return deleted.deletedCount === 1;
   });
 }

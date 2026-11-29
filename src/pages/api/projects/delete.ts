@@ -1,10 +1,11 @@
+import type { Types } from "mongoose";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { deleteProjectWithDocuments } from "@/db/projectDeletion";
 import { Project } from "@/db/schemas/projects";
 import { canManageProjects } from "@/utils/organizationPermissions";
 import { sanitizeInput } from "@/utils/sanitize";
-import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
   | { message: string; data: unknown | null }
@@ -24,7 +25,9 @@ async function handler(
   }
 
   try {
-    const project = await Project.findById(id);
+    const project = await Project.findById(id)
+      .select("organization")
+      .lean<{ _id: Types.ObjectId; organization: Types.ObjectId }>();
     if (!project) {
       return res.status(404).json({ error: "Project not found" });
     }

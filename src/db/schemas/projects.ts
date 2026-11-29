@@ -19,7 +19,6 @@ type ProjectSchema = {
   name: string;
   organization: Types.ObjectId;
   createdBy: Types.ObjectId;
-  data: string;
   previewUrl: string;
   createdAt: Date;
   updatedAt: Date;
@@ -43,19 +42,11 @@ const ProjectSchema = new Schema(
     },
     isPublic: { type: Boolean, required: false },
     createdBy: { type: Schema.Types.ObjectId, ref: "users", required: true },
-    data: {
-      type: String,
-      default: JSON.stringify({
-        DESIGN_MODE: {
-          LIST: [],
-        },
-      }),
-    },
     previewUrl: { type: String, default: "./default_bg.png" },
     version: { type: Number, default: 1 },
     rev: { type: Number, default: 0 },
     lastChangeId: { type: String, default: null },
-    storage: { type: String, enum: ["legacy", "nodes"], default: "legacy" },
+    storage: { type: String, enum: ["legacy", "nodes"], default: "nodes" },
     schemaVersion: { type: Number, default: CURRENT_SCHEMA_VERSION },
     currentPageId: { type: String, default: null },
     mode: { type: String, default: "DESIGN_MODE" },
