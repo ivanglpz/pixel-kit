@@ -1,6 +1,6 @@
 import { STORAGE_PROVIDER_IDS, type StorageProviderId } from "@/utils/assets";
 
-export const DEFAULT_STORAGE_PROVIDER: StorageProviderId = "cloudinary";
+const DEFAULT_STORAGE_PROVIDER: StorageProviderId = "cloudinary";
 
 export type StorageProviderSetting =
   | { readonly kind: "known"; readonly id: StorageProviderId }

@@ -5,7 +5,6 @@ export type { ImageTransform, StorageProviderId };
 export interface UploadRequest {
   readonly filePath: string;
   readonly key: string;
-  readonly mimeType: string | null;
   readonly overwrite: boolean;
 }
 
