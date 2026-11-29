@@ -3,6 +3,7 @@ import { useSelectedLiveBound } from "../../../bridge/useSelectedProps";
 import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
 import { DEFAULT_PRECISION } from "../../../utils/format-number";
 import { NumberInput } from "../../primitives/NumberInput";
+import { useTranslations } from "next-intl";
 
 interface LiveBoundInputProps {
   bound: Exclude<LiveBoundsKey, "rotation">;
@@ -17,6 +18,7 @@ export function LiveBoundInput({
   "aria-label": ariaLabel,
   isFilled,
 }: LiveBoundInputProps) {
+  const t = useTranslations("editor.inspector");
   const updateSelected = useUpdateSelected();
 
   const value = useSelectedLiveBound(bound);
@@ -31,7 +33,7 @@ export function LiveBoundInput({
       step={1}
       precision={DEFAULT_PRECISION}
       unit={null}
-      disabledLabel={isFilled ? "Fill" : null}
+      disabledLabel={isFilled ? t("filled") : null}
       onCommit={(next) => updateSelected({ [bound]: next })}
     />
   );

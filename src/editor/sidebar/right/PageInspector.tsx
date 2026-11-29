@@ -3,8 +3,10 @@ import { useCoreSelector } from "../../bridge/useCoreSelector";
 import { useDispatch } from "../../bridge/useDispatch";
 import { ColorInput } from "../primitives/ColorInput";
 import { PropertySection } from "../primitives/PropertySection";
+import { useTranslations } from "next-intl";
 
 export function PageInspector() {
+  const t = useTranslations("editor.inspector");
   const dispatch = useDispatch();
 
   const pageId = useCoreSelector("doc", selectCurrentPageId);
@@ -17,9 +19,9 @@ export function PageInspector() {
   };
 
   return (
-    <PropertySection title="Canvas">
+    <PropertySection title={t("canvas")}>
       <ColorInput
-        aria-label="Canvas color"
+        aria-label={t("canvasColor")}
         value={color}
         onCommit={handleChange}
       />

@@ -12,6 +12,7 @@ import { NumberInput } from "../../primitives/NumberInput";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { SelectInput } from "../../primitives/SelectInput";
 import { FontFamilyPicker } from "../dialogs/FontPickerPopover";
+import { useTranslations } from "next-intl";
 
 const MIN_FONT_SIZE = 4;
 const MAX_FONT_SIZE = 180;
@@ -29,6 +30,7 @@ interface TextStyleInputProps {
 }
 
 function TextStyleInput({ label, style, onCommit }: TextStyleInputProps) {
+  const t = useTranslations("editor.variables.chip");
   const weightSelect = fontWeightSelect([style.fontFamily], style.fontWeight);
 
   return (
@@ -39,14 +41,14 @@ function TextStyleInput({ label, style, onCommit }: TextStyleInputProps) {
       />
       <PropertyRow>
         <SelectInput
-          aria-label={`${label}, font weight`}
+          aria-label={t("fontWeightOf", { label })}
           value={weightSelect.value ?? style.fontWeight}
           options={weightSelect.options}
           disabled={weightSelect.isDisabled}
           onChange={(fontWeight) => onCommit({ ...style, fontWeight })}
         />
         <NumberInput
-          aria-label={`${label}, font size`}
+          aria-label={t("fontSizeOf", { label })}
           label={<Type />}
           value={style.fontSize}
           min={MIN_FONT_SIZE}

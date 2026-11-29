@@ -22,15 +22,14 @@ function formatKey(key: string, isMac: boolean): string {
 
 function matchesQuery(
   shortcut: EditorShortcut,
+  label: string,
   query: string,
   isMac: boolean,
 ): boolean {
   const keys = shortcut.combos.flatMap((combo) =>
     combo.map((key) => formatKey(key, isMac)),
   );
-  return [shortcut.label, ...keys].some((text) =>
-    text.toLowerCase().includes(query),
-  );
+  return [label, ...keys].some((text) => text.toLowerCase().includes(query));
 }
 
 export function ShortcutsSettings() {
@@ -40,7 +39,7 @@ export function ShortcutsSettings() {
 
   const normalizedQuery = query.trim().toLowerCase();
   const visibleShortcuts = EDITOR_SHORTCUTS.filter((shortcut) =>
-    matchesQuery(shortcut, normalizedQuery, isMac),
+    matchesQuery(shortcut, t(`actions.${shortcut.id}`), normalizedQuery, isMac),
   );
 
   const handleQueryChange = (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -87,7 +86,7 @@ export function ShortcutsSettings() {
                   key={shortcut.id}
                   className="flex items-center justify-between gap-3 py-2 text-xs"
                 >
-                  <span>{shortcut.label}</span>
+                  <span>{t(`actions.${shortcut.id}`)}</span>
                   <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
                     {shortcut.combos.map((combo, comboIndex) => (
                       <span

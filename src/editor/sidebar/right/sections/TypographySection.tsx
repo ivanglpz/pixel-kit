@@ -15,14 +15,13 @@ import { FontPickerPopover } from "../dialogs/FontPickerPopover";
 import { ApplyVariableButton } from "../fields/ApplyVariableButton";
 import { SelectedNumberInput } from "../fields/SelectedNumberInput";
 import { VariableChip } from "../fields/VariableChip";
+import { useTranslations } from "next-intl";
 
 const TEXT_ROWS = 5;
-const TEXT_STYLE_LABEL = "Text style";
-const TEXT_STYLE_TARGETS = [
-  { prop: "textStyle", label: TEXT_STYLE_LABEL },
-] as const;
+const TEXT_STYLE_TARGETS = ["textStyle"] as const;
 
 function TextStyleFields() {
+  const t = useTranslations("editor.inspector");
   const updateSelected = useUpdateSelected();
 
   const fontFamilies = useSelectedFontFamilies();
@@ -38,7 +37,7 @@ function TextStyleFields() {
       <FontPickerPopover />
       <PropertyRow>
         <SelectInput
-          aria-label="Font weight"
+          aria-label={t("fontWeight")}
           value={weightSelect.value === null ? MIXED : weightSelect.value}
           options={weightSelect.options}
           disabled={weightSelect.isDisabled}
@@ -47,7 +46,7 @@ function TextStyleFields() {
         <SelectedNumberInput
           propKey="fontSize"
           label={<Type />}
-          aria-label="Font size"
+          aria-label={t("fontSize")}
           min={4}
           max={180}
           step={1}
@@ -59,6 +58,7 @@ function TextStyleFields() {
 }
 
 export function TypographySection() {
+  const t = useTranslations("editor.inspector");
   const updateSelected = useUpdateSelected();
 
   const text = useSelectedValue("text");
@@ -66,20 +66,16 @@ export function TypographySection() {
 
   return (
     <PropertySection
-      title="Typography"
+      title={t("typography")}
       actions={<ApplyVariableButton targets={TEXT_STYLE_TARGETS} />}
     >
       {typeof textStyleId === "string" ? (
-        <VariableChip
-          prop="textStyle"
-          label={TEXT_STYLE_LABEL}
-          variableId={textStyleId}
-        />
+        <VariableChip prop="textStyle" variableId={textStyleId} />
       ) : (
         <TextStyleFields />
       )}
       <TextAreaInput
-        aria-label="Text"
+        aria-label={t("text")}
         value={text}
         rows={TEXT_ROWS}
         onCommit={(next) => updateSelected({ text: next })}

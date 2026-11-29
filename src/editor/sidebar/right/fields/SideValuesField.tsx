@@ -12,11 +12,11 @@ import {
   type NumericPropKey,
 } from "./SelectedNumberInput";
 import { VariableBoundField } from "./VariableBoundField";
+import { useTranslations } from "next-intl";
 
 interface SideField {
   readonly propKey: NumericPropKey & BindableProp;
   readonly label: ReactNode;
-  readonly ariaLabel: string;
 }
 
 interface SideValuesFieldProps {
@@ -36,6 +36,7 @@ interface UniformSideInputProps {
 }
 
 function UniformSideInput({ uniform, sides, min, max }: UniformSideInputProps) {
+  const tProps = useTranslations("editor.props");
   const updateSelected = useUpdateSelected();
 
   const value = useSelectedValue(uniform.propKey);
@@ -48,7 +49,7 @@ function UniformSideInput({ uniform, sides, min, max }: UniformSideInputProps) {
 
   return (
     <NumberInput
-      aria-label={uniform.ariaLabel}
+      aria-label={tProps(uniform.propKey)}
       label={uniform.label}
       value={sidesDiffer ? MIXED : value}
       min={min}
@@ -70,6 +71,7 @@ export function SideValuesField({
   min,
   max,
 }: SideValuesFieldProps) {
+  const tProps = useTranslations("editor.props");
   const updateSelected = useUpdateSelected();
 
   const isIndividual = useSelectedValue(modeKey) === true;
@@ -78,15 +80,11 @@ export function SideValuesField({
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1.75rem] gap-2">
       {isIndividual ? (
         sides.map((side) => (
-          <VariableBoundField
-            key={side.propKey}
-            prop={side.propKey}
-            label={side.ariaLabel}
-          >
+          <VariableBoundField key={side.propKey} prop={side.propKey}>
             <SelectedNumberInput
               propKey={side.propKey}
               label={side.label}
-              aria-label={side.ariaLabel}
+              aria-label={tProps(side.propKey)}
               min={min}
               max={max}
               step={1}
@@ -96,7 +94,7 @@ export function SideValuesField({
         ))
       ) : (
         <div className="col-span-2">
-          <VariableBoundField prop={uniform.propKey} label={uniform.ariaLabel}>
+          <VariableBoundField prop={uniform.propKey}>
             <UniformSideInput
               uniform={uniform}
               sides={sides}

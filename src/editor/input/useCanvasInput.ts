@@ -1,6 +1,5 @@
 import { useAssetUploads } from "@/hooks/useAssetUploads";
 import { ASSET_MAX_FILES_PER_BATCH } from "@/utils/assets";
-import { UPLOAD_FAILURE_MESSAGES } from "@/utils/assetUploads";
 import { useContext, useEffect, useEffectEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { v4 as createId } from "uuid";
@@ -17,16 +16,15 @@ import { CREATE_DEFAULTS } from "./defaults";
 import { attachDropInput } from "./drop-input";
 import { attachKeyboardInput } from "./keyboard-input";
 import { attachPointerInput } from "./pointer-input";
+import { useTranslations } from "next-intl";
 
 type UploadToastId = string | number;
-
-const INSERTED_MESSAGE = "Image added to the canvas and to Assets";
-const UPLOADED_TO_ASSETS_MESSAGE = "Image saved to the project's Assets";
 
 export function useCanvasInput(
   containerRef: RefObject<HTMLDivElement | null>,
   isPanDraggable: boolean,
 ) {
+  const t = useTranslations("assets.uploads");
   const core = useContext(CoreContext);
 
   const projectId = useRouteProjectId();
@@ -45,7 +43,10 @@ export function useCanvasInput(
         ? []
         : files
             .slice(0, ASSET_MAX_FILES_PER_BATCH)
-            .map((file) => [file, toast.loading(`Uploading ${file.name}...`)]),
+            .map((file) => [
+              file,
+              toast.loading(t("uploadingToast", { name: file.name })),
+            ]),
     );
     enqueue(files, {
       onUploaded: (asset, file) => {
@@ -55,15 +56,15 @@ export function useCanvasInput(
         }
         const toastId = toastIds.get(file);
         if (toastId === undefined) return;
-        toast.success(
-          session === null ? UPLOADED_TO_ASSETS_MESSAGE : INSERTED_MESSAGE,
-          { id: toastId, description: file.name },
-        );
+        toast.success(session === null ? t("savedToAssets") : t("inserted"), {
+          id: toastId,
+          description: file.name,
+        });
       },
       onFailed: (failure, file) => {
         const toastId = toastIds.get(file);
         if (toastId === undefined) return;
-        toast.error(UPLOAD_FAILURE_MESSAGES[failure], {
+        toast.error(t(`failures.${failure}`), {
           id: toastId,
           description: file.name,
         });

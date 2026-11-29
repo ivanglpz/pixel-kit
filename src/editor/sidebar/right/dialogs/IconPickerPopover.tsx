@@ -10,13 +10,10 @@ import {
 import { MIXED } from "../../../bridge/selectors";
 import { useSelectedImageField } from "../../../bridge/useSelectedProps";
 import type { IconPickHandler } from "../../../hooks/useInsertIcon";
-import {
-  parseIconName,
-  type ParsedIconName,
-} from "../../../icon-catalogs/icon-name";
+import { parseIconName } from "../../../icon-catalogs/icon-name";
 import { findCatalog } from "../../../icon-catalogs/catalog-lookup";
-import type { IconCatalog } from "../../../icon-catalogs/types";
 import { SVG } from "../../../utils/svg";
+import { useTranslations } from "next-intl";
 
 const IconBrowser = dynamic(
   () =>
@@ -34,16 +31,8 @@ function isFilledInput(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && target.value !== "";
 }
 
-function triggerLabel(
-  icon: ParsedIconName | null,
-  catalog: IconCatalog | null,
-): string {
-  if (icon === null) return "Choose icon";
-  if (catalog === null) return `Change icon: ${icon.name}`;
-  return `Change icon: ${icon.name} from ${catalog.name}`;
-}
-
 export function IconPickerPopover({ onPick }: IconPickerPopoverProps) {
+  const t = useTranslations("editor.icons");
   const [isOpen, setIsOpen] = useState(false);
   const src = useSelectedImageField("src");
   const storedName = useSelectedImageField("name");
@@ -55,7 +44,13 @@ export function IconPickerPopover({ onPick }: IconPickerPopoverProps) {
     icon === null || icon.catalogId === null
       ? null
       : findCatalog(icon.catalogId);
-  const label = triggerLabel(icon, catalog);
+  const label =
+    icon === null
+      ? t("choose")
+      : t(catalog === null ? "change" : "changeFrom", {
+          name: icon.name,
+          catalog: catalog === null ? "" : catalog.name,
+        });
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -75,7 +70,7 @@ export function IconPickerPopover({ onPick }: IconPickerPopoverProps) {
           )}
           {icon === null ? (
             <span className="min-w-0 flex-1 truncate text-subtle">
-              Choose icon
+              {t("choose")}
             </span>
           ) : (
             <span title={icon.name} className="min-w-0 flex-1 truncate">
@@ -89,7 +84,7 @@ export function IconPickerPopover({ onPick }: IconPickerPopoverProps) {
         </button>
       </PopoverTrigger>
       <PopoverContent
-        aria-label="Choose icon"
+        aria-label={t("choose")}
         side="left"
         align="start"
         sideOffset={8}

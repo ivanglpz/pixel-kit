@@ -20,8 +20,10 @@ import {
 import { VariableModeBar } from "./VariableModeBar";
 import type { VariableRowContext } from "./VariableRow";
 import { VariableTypeSection } from "./VariableTypeSection";
+import { useTranslations } from "next-intl";
 
 export function VariablesPanel() {
+  const t = useTranslations("editor.variables");
   const {
     organizationName,
     canEdit,
@@ -116,7 +118,7 @@ export function VariablesPanel() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-col gap-2 px-3 pt-2 pb-2">
         <AssetSearch
-          label="Search variables"
+          label={t("search")}
           query={query}
           isDisabled={live.length === 0}
           onQueryChange={setQuery}

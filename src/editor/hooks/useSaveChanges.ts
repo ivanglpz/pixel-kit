@@ -12,6 +12,7 @@ import type { DocumentState } from "../core/document";
 import type { EditorCore } from "../core/session";
 import { PROJECT_QUERY_KEY, type ProjectDetail } from "./useProject";
 import { PROJECT_REVISION_QUERY_KEY } from "./useProjectRevision";
+import { useTranslations } from "next-intl";
 
 const SAVE_CHANGES_SCOPE = "project-changes";
 export const SAVE_TOAST_ID = "autosave";
@@ -40,6 +41,7 @@ interface SaveChangesResult {
 export type SaveChanges = ReturnType<typeof useSaveChanges>;
 
 export function useSaveChanges() {
+  const t = useTranslations("editor.toasts");
   const queryClient = useQueryClient();
 
   const setRev = (projectId: string, rev: number) => {
@@ -112,7 +114,7 @@ export function useSaveChanges() {
     },
     onError: (error, { notifiesFailure }) => {
       if (!notifiesFailure || error instanceof ProjectConflictError) return;
-      toast.error("Your changes couldn't be saved. Trying again soon.", {
+      toast.error(t("saveFailed"), {
         id: SAVE_TOAST_ID,
       });
     },

@@ -6,10 +6,10 @@ import { AssetsPanel } from "./assets/AssetsPanel";
 import { LayersPanel } from "./LayersPanel";
 import { PagesPanel } from "./PagesPanel";
 import { VariablesPanel } from "./variables/VariablesPanel";
+import { useTranslations } from "next-intl";
 
 interface LeftSidebarTabEntry {
   readonly value: LeftSidebarTab;
-  readonly label: string;
   readonly keepMounted: boolean;
   readonly panel: ReactNode;
 }
@@ -17,7 +17,6 @@ interface LeftSidebarTabEntry {
 const LEFT_SIDEBAR_TAB_ENTRIES: readonly LeftSidebarTabEntry[] = [
   {
     value: "layers",
-    label: "Layers",
     keepMounted: true,
     panel: (
       <>
@@ -28,19 +27,18 @@ const LEFT_SIDEBAR_TAB_ENTRIES: readonly LeftSidebarTabEntry[] = [
   },
   {
     value: "assets",
-    label: "Assets",
     keepMounted: false,
     panel: <AssetsPanel />,
   },
   {
     value: "variables",
-    label: "Variables",
     keepMounted: false,
     panel: <VariablesPanel />,
   },
 ];
 
 export function LeftSidebar() {
+  const t = useTranslations("editor.sidebar");
   const { tab, setTab } = useLeftSidebarTab();
 
   const handleTabChange = (value: string) => {
@@ -54,10 +52,10 @@ export function LeftSidebar() {
         onValueChange={handleTabChange}
         className="min-h-0 flex-1 overflow-hidden"
       >
-        <TabsList aria-label="Left sidebar">
+        <TabsList aria-label={t("left")}>
           {LEFT_SIDEBAR_TAB_ENTRIES.map((entry) => (
             <TabsTrigger key={entry.value} value={entry.value}>
-              {entry.label}
+              {t(`tabs.${entry.value}`)}
             </TabsTrigger>
           ))}
         </TabsList>

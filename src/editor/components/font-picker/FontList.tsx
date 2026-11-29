@@ -7,6 +7,7 @@ import type {
 } from "react";
 import type { FontListRow } from "../../utils/font-rows";
 import { FontRow, type FontApplyHandler } from "./FontRow";
+import { useTranslations } from "next-intl";
 
 interface FontListProps {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -44,6 +45,7 @@ export function FontList({
   onLeave,
   onListKeyDown,
 }: FontListProps) {
+  const t = useTranslations("editor.fonts");
   const visibleRows = rows
     .slice(start, end)
     .map((row, offset) => ({ row, rowIndex: start + offset }));
@@ -62,7 +64,7 @@ export function FontList({
       {emptyState === null ? (
         <div
           role="listbox"
-          aria-label="Fonts"
+          aria-label={t("title")}
           className="relative"
           style={{ height: totalHeight }}
         >
@@ -80,7 +82,7 @@ export function FontList({
                   role="presentation"
                   className="flex h-full items-end px-1.5 pb-1 text-2xs font-medium text-faint"
                 >
-                  {row.label}
+                  {t(`sections.${row.section}`)}
                 </div>
               ) : (
                 <FontRow

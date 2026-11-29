@@ -49,10 +49,11 @@ export function isAlignmentCellActive(
   );
 }
 
-export function alignmentCellLabel(row: number, col: number): string {
+export type AlignmentCellKey =
+  `${(typeof VERTICAL_NAMES)[number]}-${(typeof HORIZONTAL_NAMES)[number]}`;
+
+export function alignmentCellKey(row: number, col: number): AlignmentCellKey {
   const vertical = VERTICAL_NAMES[row] ?? "top";
   const horizontal = HORIZONTAL_NAMES[col] ?? "left";
-  return vertical === "middle" && horizontal === "center"
-    ? "Align center"
-    : `Align ${vertical} ${horizontal}`;
+  return `${vertical}-${horizontal}`;
 }

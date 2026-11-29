@@ -6,6 +6,7 @@ import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import { useStopZoom } from "../hooks/useStopZoom";
 import { PublicCanvas } from "./PublicCanvas";
 import { PublicHeader } from "./PublicHeader";
+import { useTranslations } from "next-intl";
 
 type PublicProjectStatus = "ready" | "error" | "loading";
 
@@ -24,6 +25,7 @@ function resolvePublicProjectStatus({
 }
 
 export function PublicView() {
+  const t = useTranslations("editor.load");
   const projectId = useRouteProjectId();
   const project = usePublicProject(projectId);
 
@@ -62,20 +64,20 @@ export function PublicView() {
             role="alert"
             className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
           >
-            <p className="text-sm">The project couldn&apos;t be loaded</p>
+            <p className="text-sm">{t("error")}</p>
             <Button
               variant="outline"
               size="sm"
               onClick={() => project.refetch()}
             >
-              Retry
+              {t("retry")}
             </Button>
           </main>
         )}
         {status === "loading" && (
           <main
             role="status"
-            aria-label="Loading project"
+            aria-label={t("loading")}
             className="flex min-h-0 flex-1 items-center justify-center"
           >
             <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />

@@ -31,28 +31,12 @@ const ROLE_CHECK_FILES = [
 ];
 const ROLE_SCHEMA_FILES = ["src/db/schemas/**"];
 const TRANSLATED_FILES = [
-  "src/components/home/**/*.tsx",
-  "src/components/auth/**/*.tsx",
-  "src/components/canvas-art/**/*.tsx",
-  "src/components/editor-mock/**/*.tsx",
-  "src/components/dashboard/**/*.tsx",
-  "src/components/settings/**/*.tsx",
-  "src/components/members/**/*.tsx",
-  "src/components/assets/**/*.tsx",
-  "src/components/AuthProjects.tsx",
-  "src/components/PixelKitLogo.tsx",
+  "src/**/*.tsx",
   "src/hooks/**/*.ts",
   "src/stores/dashboardPrefs.ts",
-  "src/pages/app/**/*.tsx",
-  "src/components/LocaleSwitcher.tsx",
-  "src/components/seo.tsx",
-  "src/pages/index.tsx",
-  "src/pages/login.tsx",
-  "src/pages/signup.tsx",
-  "src/pages/_app.tsx",
 ];
 
-const UNTRANSLATED_TEXT = ["Pixel kit", "Pixel Kit", "GitHub"];
+const UNTRANSLATED_TEXT = ["Pixel kit", "Pixel Kit", "GitHub", "Aa"];
 
 const ROUTE_BUILDER_FILES = [
   "src/utils/organizationRoutes.ts",

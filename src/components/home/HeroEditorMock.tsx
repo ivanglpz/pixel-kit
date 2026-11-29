@@ -253,7 +253,7 @@ export function HeroEditorMock() {
       <AppBar />
       <div className="grid min-h-0 flex-1 grid-cols-[40px_minmax(0,1fr)] md:grid-cols-[184px_40px_minmax(0,1fr)] lg:grid-cols-[184px_40px_minmax(0,1fr)_208px]">
         <LeftSidebar />
-        <MockToolbar activeLabel="Move" />
+        <MockToolbar activeTool="MOVE" />
         <div className="relative min-w-0 overflow-hidden bg-bg">
           <CanvasFrame />
         </div>

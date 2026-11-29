@@ -15,8 +15,10 @@ import { AppBarLink } from "./AppBarLink";
 import { ProfileMenu } from "./ProfileMenu";
 import { ProjectTabs } from "./ProjectTabs";
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
+import { useTranslations } from "next-intl";
 
 export function AppBar() {
+  const t = useTranslations("editor.appBar");
   const router = useRouter();
   const queryClient = useQueryClient();
   const selectedId = useRouteProjectId();
@@ -64,11 +66,11 @@ export function AppBar() {
   return (
     <TooltipProvider>
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge bg-panel px-2">
-        <AppBarLink href={buildHomeHref()} label="Projects">
+        <AppBarLink href={buildHomeHref()} label={t("projects")}>
           <Home />
         </AppBarLink>
         <ProjectTabs savingTabId={savingTabId} onCloseTab={handleCloseTab} />
-        <AppBarLink href={newProjectHref} label="New project">
+        <AppBarLink href={newProjectHref} label={t("newProject")}>
           <Plus />
         </AppBarLink>
         <div className="ml-auto flex items-center">
