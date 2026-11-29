@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { MIXED, type MaybeMixed } from "../../bridge/selectors";
+import { useTranslations } from "next-intl";
 
 interface SelectOption<Value extends string> {
   readonly id: string;
@@ -24,6 +25,7 @@ export function SelectInput<Value extends string>({
   onChange,
   disabled,
 }: SelectInputProps<Value>) {
+  const t = useTranslations("editor.fields");
   const handleChange = (text: string) => {
     const picked = options.find((option) => option.value === text) ?? null;
     if (picked !== null) onChange(picked.value);
@@ -40,7 +42,7 @@ export function SelectInput<Value extends string>({
       >
         {value === MIXED ? (
           <option value={MIXED_OPTION_VALUE} disabled>
-            Mixed
+            {t("mixed")}
           </option>
         ) : null}
         {options.map((option) => (

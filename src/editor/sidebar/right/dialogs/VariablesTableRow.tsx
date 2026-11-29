@@ -8,9 +8,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { InlineRenameInput } from "../../../components/InlineRenameInput";
 import {
-  copyVariableName,
   defaultVariableValue,
   formatVariableValue,
   readVariableValue,
@@ -22,6 +22,7 @@ import type {
 } from "../../../variables";
 import { VariableGlyph } from "../../primitives/VariableGlyph";
 import { VariableValueInput } from "../fields/VariableValueInput";
+import { useTranslations } from "next-intl";
 
 export interface VariablesTableContext {
   readonly collection: VariableCollection;
@@ -48,6 +49,8 @@ export function VariablesTableRow({
   variable,
   context,
 }: VariablesTableRowProps) {
+  const t = useTranslations("editor.variables");
+  const { copy } = useCopyToClipboard();
   const [isRenamePending, setIsRenamePending] = useState(false);
 
   const { collection } = context;
@@ -77,7 +80,7 @@ export function VariablesTableRow({
           {isRenaming ? (
             <InlineRenameInput
               label={variable.name}
-              ariaLabel="Variable name"
+              ariaLabel={t("nameLabel")}
               onCommit={(name) => context.onRename(variable, name)}
               onClose={context.onRenameEnd}
             />
@@ -101,7 +104,7 @@ export function VariablesTableRow({
         >
           {context.canEdit ? (
             <VariableValueInput
-              label={`${variable.name}, ${mode.name}`}
+              label={t("valueLabel", { name: variable.name, mode: mode.name })}
               value={valueIn(mode.id)}
               onCommit={(value) =>
                 context.onValueChange(variable.id, mode.id, value)
@@ -118,7 +121,7 @@ export function VariablesTableRow({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <IconButton
-              aria-label={`More actions for ${variable.name}`}
+              aria-label={t("menu.moreActions", { name: variable.name })}
               size="icon-xs"
               className="mt-0.5"
             >
@@ -136,13 +139,13 @@ export function VariablesTableRow({
                   className="text-xs"
                   onSelect={() => setIsRenamePending(true)}
                 >
-                  Rename
+                  {t("menu.rename")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="text-xs"
                   onSelect={() => context.onDuplicate(variable)}
                 >
-                  Duplicate
+                  {t("menu.duplicate")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -150,15 +153,15 @@ export function VariablesTableRow({
                   className="text-xs"
                   onSelect={() => context.onDelete(variable)}
                 >
-                  Delete
+                  {t("menu.delete")}
                 </DropdownMenuItem>
               </>
             ) : (
               <DropdownMenuItem
                 className="text-xs"
-                onSelect={() => copyVariableName(variable.name)}
+                onSelect={() => copy(variable.name, t("menu.nameCopied"))}
               >
-                Copy name
+                {t("menu.copyName")}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>

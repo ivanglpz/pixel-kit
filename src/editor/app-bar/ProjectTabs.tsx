@@ -1,6 +1,7 @@
 import { useTabs } from "@/hooks/useTabs";
 import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import { ProjectTab } from "./ProjectTab";
+import { useTranslations } from "next-intl";
 
 interface ProjectTabsProps {
   readonly savingTabId: string | null;
@@ -16,6 +17,7 @@ function resolveArrowStep(key: string): number {
 }
 
 export function ProjectTabs({ savingTabId, onCloseTab }: ProjectTabsProps) {
+  const t = useTranslations("editor.tab");
   const selectedId = useRouteProjectId();
   const { userTabs } = useTabs();
 
@@ -35,7 +37,7 @@ export function ProjectTabs({ savingTabId, onCloseTab }: ProjectTabsProps) {
   return (
     <div
       role="tablist"
-      aria-label="Open projects"
+      aria-label={t("openProjects")}
       onKeyDown={handleKeyDown}
       className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >

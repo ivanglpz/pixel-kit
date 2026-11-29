@@ -8,19 +8,12 @@ import {
   findVariable,
   formatVariableValue,
   readVariableValue,
-  VARIABLE_TYPE_NOUNS,
 } from "../../../utils/variables";
 import { VariableValueInput } from "../../right/fields/VariableValueInput";
+import { useTranslations } from "next-intl";
 
 interface VariableQuickEditProps {
   readonly variableId: string;
-}
-
-function describeUsage(count: number): string {
-  if (count === 0) return "Not used in this project yet";
-  return count === 1
-    ? "Used by 1 layer in this project"
-    : `Used by ${count} layers in this project`;
 }
 
 function handleNameKeyDown(
@@ -32,6 +25,7 @@ function handleNameKeyDown(
 }
 
 export function VariableQuickEdit({ variableId }: VariableQuickEditProps) {
+  const t = useTranslations("editor.variables");
   const { collection, canEdit } = useEditorVariables();
   const actions = useVariableActions();
   const usage = useVariableUsageCount(variableId);
@@ -41,7 +35,7 @@ export function VariableQuickEdit({ variableId }: VariableQuickEditProps) {
   if (collection === null || variable === null || variable.deletedAt !== null) {
     return (
       <p role="status" className="text-xs text-subtle">
-        This variable was deleted.
+        {t("wasDeleted")}
       </p>
     );
   }
@@ -52,7 +46,7 @@ export function VariableQuickEdit({ variableId }: VariableQuickEditProps) {
           <Input
             key={variable.name}
             type="text"
-            aria-label="Variable name"
+            aria-label={t("nameLabel")}
             defaultValue={variable.name}
             onBlur={(event) => actions.rename(variable, event.target.value)}
             onKeyDown={(event) => handleNameKeyDown(event, variable.name)}
@@ -67,7 +61,7 @@ export function VariableQuickEdit({ variableId }: VariableQuickEditProps) {
           </p>
         )}
         <span className="shrink-0 rounded-sm bg-field px-1.5 py-0.5 text-2xs text-subtle capitalize">
-          {VARIABLE_TYPE_NOUNS[variable.type]}
+          {t(`type.${variable.type}`)}
         </span>
       </div>
       {collection.modes.map((mode) => {
@@ -87,7 +81,10 @@ export function VariableQuickEdit({ variableId }: VariableQuickEditProps) {
             </span>
             {canEdit ? (
               <VariableValueInput
-                label={`${variable.name}, ${mode.name}`}
+                label={t("valueLabel", {
+                  name: variable.name,
+                  mode: mode.name,
+                })}
                 value={value}
                 onCommit={(next) =>
                   actions.setValue(variable.id, mode.id, next)
@@ -101,7 +98,7 @@ export function VariableQuickEdit({ variableId }: VariableQuickEditProps) {
           </div>
         );
       })}
-      <p className="text-2xs text-faint">{describeUsage(usage)}</p>
+      <p className="text-2xs text-faint">{t("usage", { count: usage })}</p>
     </div>
   );
 }

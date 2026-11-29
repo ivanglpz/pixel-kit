@@ -13,23 +13,24 @@ import {
 } from "../../../bridge/useSelectedProps";
 import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
 import { hasCornerRadius } from "../../../utils/inspector";
-import { fieldBindTargets } from "../../../utils/variables";
 import { NumberInput } from "../../primitives/NumberInput";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
 import { ApplyVariableButton } from "../fields/ApplyVariableButton";
 import { SideValuesField } from "../fields/SideValuesField";
+import { useTranslations } from "next-intl";
 
 const MAX_RADIUS = 9999;
 
 function OpacityInput() {
+  const t = useTranslations("editor.inspector");
   const updateSelected = useUpdateSelected();
 
   const opacity = useSelectedValue("opacity");
 
   return (
     <NumberInput
-      aria-label="Opacity"
+      aria-label={t("opacity")}
       label={<Blend />}
       value={opacity === MIXED ? MIXED : opacity * 100}
       unit="%"
@@ -47,43 +48,39 @@ const RADIUS_SIDES = [
   {
     propKey: "borderTopLeftRadius",
     label: <CornerUpLeft />,
-    ariaLabel: "Top left radius",
   },
   {
     propKey: "borderTopRightRadius",
     label: <CornerUpRight />,
-    ariaLabel: "Top right radius",
   },
   {
     propKey: "borderBottomLeftRadius",
     label: <CornerDownLeft />,
-    ariaLabel: "Bottom left radius",
   },
   {
     propKey: "borderBottomRightRadius",
     label: <CornerDownRight />,
-    ariaLabel: "Bottom right radius",
   },
 ] as const;
 
 const RADIUS_UNIFORM = {
   propKey: "borderRadius",
   label: <Expand />,
-  ariaLabel: "Corner radius",
 } as const;
 
 export function AppearanceSection() {
+  const t = useTranslations("editor.inspector");
   const kinds = useSelectedKinds();
   const isIndividual = useSelectedValue("isAllBorderRadius") === true;
 
   const hasRadius = hasCornerRadius(kinds);
-  const radiusTargets = fieldBindTargets(
-    isIndividual ? RADIUS_SIDES : [RADIUS_UNIFORM],
-  );
+  const radiusTargets = isIndividual
+    ? RADIUS_SIDES.map((side) => side.propKey)
+    : [RADIUS_UNIFORM.propKey];
 
   return (
     <PropertySection
-      title="Appearance"
+      title={t("appearance")}
       actions={
         hasRadius ? <ApplyVariableButton targets={radiusTargets} /> : null
       }
@@ -94,7 +91,7 @@ export function AppearanceSection() {
       {hasRadius ? (
         <SideValuesField
           modeKey="isAllBorderRadius"
-          modeLabel="Individual corners"
+          modeLabel={t("individualCorners")}
           uniform={RADIUS_UNIFORM}
           sides={RADIUS_SIDES}
           min={0}

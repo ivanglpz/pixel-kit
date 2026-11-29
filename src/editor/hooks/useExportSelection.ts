@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useCore } from "../bridge/CoreContext";
 import { rasterizeActive } from "../canvas/activeRenderer";
 import { planExport, type ExportFormat } from "../utils/exportPlan";
+import { useTranslations } from "next-intl";
 
 export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -16,6 +17,7 @@ export function downloadBlob(blob: Blob, fileName: string) {
 }
 
 export function useExportSelection() {
+  const t = useTranslations("editor.toasts");
   const core = useCore();
 
   return useMutation({
@@ -32,10 +34,7 @@ export function useExportSelection() {
       );
       return jobs.length;
     },
-    onSuccess: (count) =>
-      toast.success(
-        count === 1 ? "Image exported" : `${count} images exported`,
-      ),
-    onError: () => toast.error("The selection couldn't be exported"),
+    onSuccess: (count) => toast.success(t("exported", { count })),
+    onError: () => toast.error(t("exportFailed")),
   });
 }

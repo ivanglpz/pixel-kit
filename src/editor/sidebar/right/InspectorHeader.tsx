@@ -8,9 +8,17 @@ import {
 import type { NodeKind } from "../../core/types";
 import { iconsWithTools } from "../../icons/tool-icons";
 import type { InspectorMode } from "../../utils/inspector";
+import { useTranslations } from "next-intl";
 
 interface InspectorHeaderProps {
   mode: InspectorMode;
+}
+
+interface Headings {
+  readonly page: string;
+  readonly draw: string;
+  readonly layer: string;
+  readonly selected: string;
 }
 
 interface HeaderContent {
@@ -18,9 +26,13 @@ interface HeaderContent {
   readonly icon: ReactNode;
 }
 
-function resolveSelectionHeading(count: number, title: string | null): string {
-  if (count > 1) return `${count} layers selected`;
-  return title ?? "Layer";
+function resolveSelectionHeading(
+  count: number,
+  title: string | null,
+  headings: Headings,
+): string {
+  if (count > 1) return headings.selected;
+  return title ?? headings.layer;
 }
 
 function resolveHeaderContent(
@@ -28,21 +40,29 @@ function resolveHeaderContent(
   count: number,
   kind: NodeKind | null,
   title: string | null,
+  headings: Headings,
 ): HeaderContent {
-  if (mode === "page") return { heading: "Page", icon: <File /> };
-  if (mode === "draw") return { heading: "Draw", icon: <Pencil /> };
+  if (mode === "page") return { heading: headings.page, icon: <File /> };
+  if (mode === "draw") return { heading: headings.draw, icon: <Pencil /> };
   return {
-    heading: resolveSelectionHeading(count, title),
+    heading: resolveSelectionHeading(count, title, headings),
     icon: count > 1 || kind === null ? <Layers /> : iconsWithTools[kind],
   };
 }
 
 export function InspectorHeader({ mode }: InspectorHeaderProps) {
+  const t = useTranslations("editor.inspector.headings");
   const count = useSelectedCount();
   const kind = useSelectedKind();
   const title = useSelectionTitle();
 
-  const content = resolveHeaderContent(mode, count, kind, title);
+  const headings: Headings = {
+    page: t("page"),
+    draw: t("draw"),
+    layer: t("layer"),
+    selected: t("selected", { count }),
+  };
+  const content = resolveHeaderContent(mode, count, kind, title, headings);
 
   return (
     <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge px-3">

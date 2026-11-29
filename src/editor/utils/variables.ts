@@ -1,4 +1,3 @@
-import { toast } from "sonner";
 import { v4 as createId } from "uuid";
 import { DEFAULT_NODE_PROPS } from "../core/factory";
 import type { FontWeight } from "../core/types";
@@ -23,18 +22,6 @@ export const VARIABLE_TYPE_ORDER: readonly VariableType[] = [
   "number",
   "textStyle",
 ];
-
-export const VARIABLE_TYPE_LABELS: Readonly<Record<VariableType, string>> = {
-  color: "Colors",
-  number: "Numbers",
-  textStyle: "Text styles",
-};
-
-export const VARIABLE_TYPE_NOUNS: Readonly<Record<VariableType, string>> = {
-  color: "color",
-  number: "number",
-  textStyle: "text style",
-};
 
 export const NEW_VARIABLE_NAMES: Readonly<Record<VariableType, string>> = {
   color: "New color",
@@ -67,11 +54,6 @@ export interface VariableTypeGroup {
   readonly folders: readonly VariableFolderGroup[];
   readonly loose: readonly Variable[];
   readonly count: number;
-}
-
-export interface BindTarget {
-  readonly prop: BindableProp;
-  readonly label: string;
 }
 
 export type VariableNameCheck =
@@ -263,17 +245,6 @@ export function checkVariableName(
     : { kind: "ok", name };
 }
 
-export function describeNameCheck(check: VariableNameCheck): string | null {
-  switch (check.kind) {
-    case "ok":
-      return null;
-    case "invalid":
-      return `Names can't be empty or end with "${VARIABLE_NAME_SEPARATOR}".`;
-    case "duplicate":
-      return `A variable named "${check.name}" already exists.`;
-  }
-}
-
 function valuesForEveryMode(
   modes: readonly VariableMode[],
   value: VariableValue,
@@ -384,26 +355,6 @@ export function withTextStyleFamily(
   return { ...style, fontFamily, fontWeight };
 }
 
-export interface BindableField {
-  readonly propKey: BindableProp;
-  readonly ariaLabel: string;
-}
-
-export function fieldBindTargets(
-  fields: readonly BindableField[],
-): readonly BindTarget[] {
-  return fields.map((field) => ({
-    prop: field.propKey,
-    label: field.ariaLabel,
-  }));
-}
-
-export function bindTargetsLabel(targets: readonly BindTarget[]): string {
-  return targets.length === 1
-    ? `Apply variable to ${targets[0].label.toLowerCase()}`
-    : "Apply variable";
-}
-
 export interface VariableNavTarget {
   readonly type: VariableType | "all";
   readonly folder: string | null;
@@ -427,11 +378,4 @@ export function filterVariablesForNav(
           )
           .toSorted(byName),
   );
-}
-
-export function copyVariableName(name: string) {
-  void navigator.clipboard
-    .writeText(name)
-    .then(() => toast.success("Name copied"))
-    .catch(() => toast.error("Couldn't copy the name."));
 }

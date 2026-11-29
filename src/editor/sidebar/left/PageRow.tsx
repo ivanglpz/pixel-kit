@@ -12,6 +12,7 @@ import { selectCurrentPageId, selectPageById } from "../../bridge/selectors";
 import { useCoreSelector } from "../../bridge/useCoreSelector";
 import { useDispatch } from "../../bridge/useDispatch";
 import { InlineRenameInput } from "../../components/InlineRenameInput";
+import { useTranslations } from "next-intl";
 
 interface PageRowProps {
   pageId: string;
@@ -30,6 +31,7 @@ export function PageRow({
   onEndRename,
   onDragEnd,
 }: PageRowProps) {
+  const t = useTranslations("editor.pages.menu");
   const dispatch = useDispatch();
   const dragControls = useDragControls();
 
@@ -97,7 +99,7 @@ export function PageRow({
                 <File size={14} className="shrink-0 text-subtle" />
                 <InlineRenameInput
                   label={page.name}
-                  ariaLabel="Page name"
+                  ariaLabel={t("nameLabel")}
                   onCommit={handleRename}
                   onClose={onEndRename}
                 />
@@ -123,7 +125,7 @@ export function PageRow({
         >
           <ContextMenuItem className="text-xs" onClick={handleStartRename}>
             <Pencil size={14} />
-            Rename
+            {t("rename")}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem
@@ -133,7 +135,7 @@ export function PageRow({
             onClick={handleDelete}
           >
             <Trash size={14} />
-            Delete
+            {t("delete")}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>

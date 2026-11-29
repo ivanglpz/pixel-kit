@@ -1,13 +1,14 @@
 import { Button } from "@/components/ui/button";
-import { ASSET_UPLOAD_LIMITS_HINT } from "@/utils/assetUploads";
 import { ImagePlus } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export function AssetsLoadError({ onRetry }: { readonly onRetry: () => void }) {
+  const t = useTranslations("editor.assets");
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-      <p className="text-xs text-text">We couldn&apos;t load the assets.</p>
+      <p className="text-xs text-text">{t("loadError")}</p>
       <Button type="button" variant="ghost" size="sm" onClick={onRetry}>
-        Try again
+        {t("tryAgain")}
       </Button>
     </div>
   );
@@ -19,32 +20,30 @@ interface AssetsEmptyProps {
 }
 
 export function AssetsEmpty({ canUpload, onUpload }: AssetsEmptyProps) {
+  const tUploads = useTranslations("assets.uploads");
+  const t = useTranslations("editor.assets");
   return (
     <div
       role="status"
       className="flex flex-col items-center gap-1 px-4 py-8 text-center"
     >
       <ImagePlus aria-hidden="true" size={20} className="text-faint" />
-      <p className="text-xs font-medium text-text">No images yet</p>
+      <p className="text-xs font-medium text-text">{t("emptyTitle")}</p>
       {canUpload ? (
         <>
-          <p className="text-2xs text-subtle">
-            Drop images here or paste them on the canvas.
-          </p>
+          <p className="text-2xs text-subtle">{t("emptyDescription")}</p>
           <Button
             type="button"
             size="sm"
             className="mt-2 bg-brand text-xs text-on-brand hover:bg-brand/90"
             onClick={onUpload}
           >
-            Upload images
+            {t("upload")}
           </Button>
-          <p className="mt-1 text-2xs text-faint">{ASSET_UPLOAD_LIMITS_HINT}</p>
+          <p className="mt-1 text-2xs text-faint">{tUploads("limitsHint")}</p>
         </>
       ) : (
-        <p className="text-2xs text-subtle">
-          Images added to this project will show up here.
-        </p>
+        <p className="text-2xs text-subtle">{t("emptyReadOnly")}</p>
       )}
     </div>
   );
@@ -56,16 +55,17 @@ interface AssetsNoResultsProps {
 }
 
 export function AssetsNoResults({ query, onClear }: AssetsNoResultsProps) {
+  const t = useTranslations("editor.assets");
   return (
     <div
       role="status"
       className="flex flex-col items-center gap-2 px-4 py-8 text-center"
     >
       <p className="text-xs break-words text-subtle">
-        No assets match &quot;{query.trim()}&quot;.
+        {t("noMatch", { query: query.trim() })}
       </p>
       <Button type="button" variant="ghost" size="sm" onClick={onClear}>
-        Clear search
+        {t("clearSearch")}
       </Button>
     </div>
   );
@@ -77,19 +77,18 @@ interface AssetsSearchingProps {
 }
 
 export function AssetsSearching({ isError, onRetry }: AssetsSearchingProps) {
+  const t = useTranslations("editor.assets");
   return (
     <div
       role="status"
       className="flex flex-col items-center gap-2 px-4 py-8 text-center"
     >
       <p className="text-xs text-subtle">
-        {isError
-          ? "We couldn't load the rest of the images to search them."
-          : "Searching all images..."}
+        {isError ? t("searchError") : t("searching")}
       </p>
       {isError && (
         <Button type="button" variant="ghost" size="sm" onClick={onRetry}>
-          Try again
+          {t("tryAgain")}
         </Button>
       )}
     </div>
@@ -107,6 +106,7 @@ export function LoadMoreAssets({
   isError,
   onLoadMore,
 }: LoadMoreAssetsProps) {
+  const t = useTranslations("editor.assets");
   return (
     <Button
       type="button"
@@ -116,8 +116,8 @@ export function LoadMoreAssets({
       onClick={onLoadMore}
       className="w-full text-xs"
     >
-      {isFetching && "Loading..."}
-      {!isFetching && (isError ? "Try again" : "Load more")}
+      {isFetching && t("loadMore.loading")}
+      {!isFetching && (isError ? t("loadMore.retry") : t("loadMore.more"))}
     </Button>
   );
 }

@@ -19,16 +19,6 @@ export interface FontOption<Value extends string> {
   readonly value: Value;
 }
 
-export const FONT_CATEGORY_LABELS: Readonly<Record<FontCategory, string>> = {
-  sans: "Sans serif",
-  serif: "Serif",
-  display: "Display",
-  rounded: "Rounded",
-  mono: "Monospace",
-  handwriting: "Handwriting",
-  pixel: "Pixel",
-};
-
 export const FONT_PREVIEW_SCALES: Readonly<Record<FontCategory, number>> = {
   sans: 1,
   serif: 1,

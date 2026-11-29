@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
+import { useTranslations } from "next-intl";
 
 interface DeleteAllLayersDialogProps {
   open: boolean;
@@ -21,23 +22,21 @@ export function DeleteAllLayersDialog({
   onOpenChange,
   onConfirm,
 }: DeleteAllLayersDialogProps) {
+  const t = useTranslations("editor.layers.deleteAll");
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete all layers?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Every layer on this page will be removed. You can undo this with
-            Cmd+Z.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("description")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             className={buttonVariants({ variant: "destructive" })}
             onClick={onConfirm}
           >
-            Delete all
+            {t("confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -9,8 +9,10 @@ import { NumberInput } from "../../primitives/NumberInput";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
 import { LiveBoundInput } from "../fields/LiveBoundInput";
+import { useTranslations } from "next-intl";
 
 function RotationInput() {
+  const t = useTranslations("editor.inspector");
   const rotateSelected = useRotateSelected();
 
   const rotation = useSelectedLiveBound("rotation");
@@ -18,7 +20,7 @@ function RotationInput() {
 
   return (
     <NumberInput
-      aria-label="Rotation"
+      aria-label={t("rotation")}
       label={<RotateCw />}
       value={rotation}
       min={null}
@@ -33,19 +35,20 @@ function RotationInput() {
 }
 
 export function PositionSection() {
+  const t = useTranslations("editor.inspector");
   return (
-    <PropertySection title="Position">
+    <PropertySection title={t("position")}>
       <PropertyRow>
         <LiveBoundInput
           bound="x"
           label="X"
-          aria-label="X position"
+          aria-label={t("xPosition")}
           isFilled={false}
         />
         <LiveBoundInput
           bound="y"
           label="Y"
-          aria-label="Y position"
+          aria-label={t("yPosition")}
           isFilled={false}
         />
       </PropertyRow>

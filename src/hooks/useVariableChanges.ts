@@ -9,7 +9,7 @@ import {
   VARIABLES_QUERY_KEY,
   VariableChangeError,
 } from "@/services/variables";
-import { describeVariableChangeFailure } from "@/utils/variables";
+import type { VariableChangeFailure } from "@/utils/variables";
 import {
   useMutation,
   useMutationState,
@@ -17,6 +17,7 @@ import {
   type MutationStatus,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 export type VariableOpsBuilder = (
   collection: VariableCollection,
@@ -81,13 +82,12 @@ function firstCollection(
   return collections === undefined ? null : (collections[0] ?? null);
 }
 
-function toFailureMessage(error: Error): string {
-  return describeVariableChangeFailure(
-    error instanceof VariableChangeError ? error.reason : "unknown",
-  );
+function toFailureReason(error: Error): VariableChangeFailure {
+  return error instanceof VariableChangeError ? error.reason : "unknown";
 }
 
 export function useVariableChanges(organizationId: string | null) {
+  const t = useTranslations("editor.variables");
   const queryClient = useQueryClient();
   const attempts = useMutationState<VariableChangeAttempt>({
     filters: { mutationKey: [VARIABLES_QUERY_KEY, organizationId] },
@@ -156,7 +156,7 @@ export function useVariableChanges(organizationId: string | null) {
           context.previous,
         );
       }
-      toast.error(toFailureMessage(error));
+      toast.error(t(`failures.${toFailureReason(error)}`));
       return queryClient.invalidateQueries({
         queryKey: [VARIABLES_QUERY_KEY, organizationId],
       });

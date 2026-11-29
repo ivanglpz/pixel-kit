@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { iconsWithTools, TOOL_BUTTONS } from "@/editor/ui";
+import { iconsWithTools, TOOL_BUTTONS, type Tool } from "@/editor/ui";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -55,7 +55,7 @@ interface MockChipsProps {
 }
 
 interface MockToolbarProps {
-  readonly activeLabel: string;
+  readonly activeTool: Tool;
 }
 
 const LAYER_INDENT_PX = 12;
@@ -168,7 +168,7 @@ export function MockLayerRow({
   );
 }
 
-export function MockToolbar({ activeLabel }: MockToolbarProps) {
+export function MockToolbar({ activeTool }: MockToolbarProps) {
   return (
     <div className="flex h-full w-10 flex-col items-center gap-1 border-r border-edge bg-panel py-2">
       {TOOL_BUTTONS.map((button, index) => (
@@ -179,7 +179,7 @@ export function MockToolbar({ activeLabel }: MockToolbarProps) {
           <span
             className={cn(
               "flex size-7 items-center justify-center rounded-md text-subtle [&_svg]:size-3.5",
-              button.label === activeLabel && "bg-brand-soft text-brand",
+              button.tool === activeTool && "bg-brand-soft text-brand",
             )}
           >
             {button.icon}

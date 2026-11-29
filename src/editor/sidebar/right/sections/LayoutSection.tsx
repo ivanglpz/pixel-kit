@@ -19,63 +19,65 @@ import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
-import { fieldBindTargets } from "../../../utils/variables";
+import type { BindableProp } from "../../../variables";
 import { ApplyVariableButton } from "../fields/ApplyVariableButton";
 import { SelectedNumberInput } from "../fields/SelectedNumberInput";
 import { VariableBoundField } from "../fields/VariableBoundField";
 import { SideValuesField } from "../fields/SideValuesField";
 import { LayoutAlignmentGrid } from "./LayoutAlignmentGrid";
+import { useTranslations } from "next-intl";
 
 const MAX_SPACING = 9999;
 const DIRECTION_OPTIONS = [
-  { value: "column", label: "Vertical direction", icon: <ArrowDown /> },
-  { value: "row", label: "Horizontal direction", icon: <ArrowRight /> },
+  { value: "column", icon: <ArrowDown /> },
+  { value: "row", icon: <ArrowRight /> },
 ] as const;
 const PADDING_SIDES = [
   {
     propKey: "paddingTop",
     label: <ArrowUpToLine />,
-    ariaLabel: "Top padding",
   },
   {
     propKey: "paddingRight",
     label: <ArrowRightToLine />,
-    ariaLabel: "Right padding",
   },
   {
     propKey: "paddingBottom",
     label: <ArrowDownToLine />,
-    ariaLabel: "Bottom padding",
   },
   {
     propKey: "paddingLeft",
     label: <ArrowLeftToLine />,
-    ariaLabel: "Left padding",
   },
 ] as const;
 const PADDING_UNIFORM = {
   propKey: "padding",
   label: <Maximize />,
-  ariaLabel: "Padding",
 } as const;
-const GAP_FIELD = { propKey: "gap", ariaLabel: "Gap" } as const;
 
 function DirectionControl() {
+  const t = useTranslations("editor.inspector");
   const updateSelected = useUpdateSelected();
 
   const flexDirection = useSelectedValue("flexDirection");
 
+  const options = DIRECTION_OPTIONS.map((option) => ({
+    ...option,
+    label: t(`directions.${option.value}`),
+  }));
+
   return (
     <SegmentedControl
-      aria-label="Direction"
+      aria-label={t("direction")}
       value={flexDirection === MIXED ? null : flexDirection}
-      options={DIRECTION_OPTIONS}
+      options={options}
       onChange={(next) => updateSelected({ flexDirection: next })}
     />
   );
 }
 
 function WrapToggle() {
+  const t = useTranslations("editor.inspector");
   const updateSelected = useUpdateSelected();
 
   const flexWrap = useSelectedValue("flexWrap");
@@ -84,7 +86,7 @@ function WrapToggle() {
 
   return (
     <IconButton
-      aria-label="Wrap"
+      aria-label={t("wrap")}
       pressed={isWrapped}
       onClick={() =>
         updateSelected({ flexWrap: isWrapped ? "nowrap" : "wrap" })
@@ -96,24 +98,28 @@ function WrapToggle() {
 }
 
 export function LayoutSection() {
+  const t = useTranslations("editor.inspector");
+  const tProps = useTranslations("editor.props");
   const updateSelected = useUpdateSelected();
 
   const isLayout = useSelectedValue("isLayout") === true;
   const isIndividualPadding = useSelectedValue("isAllPadding") === true;
 
-  const spacingTargets = fieldBindTargets([
-    GAP_FIELD,
-    ...(isIndividualPadding ? PADDING_SIDES : [PADDING_UNIFORM]),
-  ]);
+  const spacingTargets: readonly BindableProp[] = [
+    "gap",
+    ...(isIndividualPadding
+      ? PADDING_SIDES.map((side) => side.propKey)
+      : [PADDING_UNIFORM.propKey]),
+  ];
 
   return (
     <PropertySection
-      title="Layout"
+      title={t("layout")}
       actions={
         <>
           {isLayout ? <ApplyVariableButton targets={spacingTargets} /> : null}
           <IconButton
-            aria-label={isLayout ? "Remove auto layout" : "Add auto layout"}
+            aria-label={isLayout ? t("removeAutoLayout") : t("addAutoLayout")}
             size="icon-xs"
             onClick={() => updateSelected({ isLayout: !isLayout })}
           >
@@ -133,11 +139,11 @@ export function LayoutSection() {
           <PropertyRow>
             <LayoutAlignmentGrid />
             <div>
-              <VariableBoundField prop="gap" label="Gap">
+              <VariableBoundField prop="gap">
                 <SelectedNumberInput
                   propKey="gap"
                   label={<Columns />}
-                  aria-label="Gap"
+                  aria-label={tProps("gap")}
                   min={0}
                   max={MAX_SPACING}
                   step={1}
@@ -148,7 +154,7 @@ export function LayoutSection() {
           </PropertyRow>
           <SideValuesField
             modeKey="isAllPadding"
-            modeLabel="Individual padding"
+            modeLabel={t("individualPadding")}
             uniform={PADDING_UNIFORM}
             sides={PADDING_SIDES}
             min={0}

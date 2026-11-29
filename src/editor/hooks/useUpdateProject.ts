@@ -7,8 +7,10 @@ import {
   PROJECTS_ORGS_QUERY_KEY,
   type ProjectDetail,
 } from "./useProject";
+import { useTranslations } from "next-intl";
 
 export function useUpdateProject() {
+  const t = useTranslations("editor.toasts");
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -41,6 +43,6 @@ export function useUpdateProject() {
               },
       );
     },
-    onError: () => toast.error("The project couldn't be updated"),
+    onError: () => toast.error(t("updateFailed")),
   });
 }
