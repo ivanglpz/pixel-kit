@@ -1,0 +1,121 @@
+import { NO_RESOURCES, runAgentEdit } from "../agent-edit";
+import { AgentToolError, defineTool } from "../define-tool";
+import { toToon } from "../encode";
+import { requireProjectAccess } from "../project-context";
+import {
+  colorSchema,
+  expectedRevSchema,
+  indexSchema,
+  nameSchema,
+  pageIdSchema,
+  projectIdSchema,
+} from "../schemas";
+
+const NEW_PAGE_REF = "page";
+
+export const createPageTool = defineTool({
+  name: "create_page",
+  access: "write",
+  title: "Create page",
+  description:
+    "Adds an empty page to a project and returns its pageId and the new rev. Fill it with apply_operations. The user's open page doesn't change.",
+  input: {
+    projectId: projectIdSchema,
+    name: nameSchema.describe("Page name"),
+    color: colorSchema
+      .nullable()
+      .default(null)
+      .describe("Canvas background color, or null for the default"),
+    index: indexSchema.describe("Position among the pages, or null for last"),
+    expectedRev: expectedRevSchema,
+  },
+  run: async (ctx, input) => {
+    const access = await requireProjectAccess(ctx, input.projectId, "edit");
+    const outcome = await runAgentEdit({
+      access,
+      pageId: null,
+      operations: [
+        {
+          kind: "create_page",
+          ref: NEW_PAGE_REF,
+          name: input.name,
+          color: input.color,
+          index: input.index,
+        },
+      ],
+      resources: NO_RESOURCES,
+      expectedRev: input.expectedRev,
+    });
+    return {
+      text: toToon({
+        pageId: outcome.created[NEW_PAGE_REF],
+        rev: outcome.rev,
+      }),
+    };
+  },
+});
+
+export const updatePageTool = defineTool({
+  name: "update_page",
+  access: "write",
+  title: "Update page",
+  description:
+    "Renames a page, changes its canvas color or moves it among the pages. Pass null for what stays the same.",
+  input: {
+    projectId: projectIdSchema,
+    pageId: pageIdSchema,
+    name: nameSchema.nullable().default(null).describe("New name, or null"),
+    color: colorSchema.nullable().default(null),
+    index: indexSchema.describe("New position among the pages, or null"),
+    expectedRev: expectedRevSchema,
+  },
+  run: async (ctx, input) => {
+    if (input.name === null && input.color === null && input.index === null) {
+      throw new AgentToolError(
+        "invalid_input",
+        "nothing to change. Pass name, color or index.",
+      );
+    }
+    const access = await requireProjectAccess(ctx, input.projectId, "edit");
+    const outcome = await runAgentEdit({
+      access,
+      pageId: null,
+      operations: [
+        {
+          kind: "update_page",
+          page: input.pageId,
+          name: input.name,
+          color: input.color,
+          index: input.index,
+        },
+      ],
+      resources: NO_RESOURCES,
+      expectedRev: input.expectedRev,
+    });
+    return { text: toToon({ pageId: input.pageId, rev: outcome.rev }) };
+  },
+});
+
+export const deletePageTool = defineTool({
+  name: "delete_page",
+  access: "destructive",
+  title: "Delete page",
+  description:
+    "Deletes a page and every layer on it. A project always keeps at least one page.",
+  input: {
+    projectId: projectIdSchema,
+    pageId: pageIdSchema,
+    expectedRev: expectedRevSchema,
+  },
+  run: async (ctx, input) => {
+    const access = await requireProjectAccess(ctx, input.projectId, "edit");
+    const outcome = await runAgentEdit({
+      access,
+      pageId: null,
+      operations: [{ kind: "delete_page", page: input.pageId }],
+      resources: NO_RESOURCES,
+      expectedRev: input.expectedRev,
+    });
+    return { text: toToon({ rev: outcome.rev }) };
+  },
+});

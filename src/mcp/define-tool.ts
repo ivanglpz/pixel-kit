@@ -9,6 +9,8 @@ export const AGENT_ERROR_CODES = [
   "forbidden",
   "unreadable",
   "too_large",
+  "conflict",
+  "rejected",
   "rate_limited",
   "internal",
 ] as const;

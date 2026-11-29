@@ -25,15 +25,20 @@ export function toProjectDetail(project: IProject): ProjectDetail {
   return { summary, doc: loaded.doc, droppedCount: loaded.dropped.length };
 }
 
-async function loadProjectDetail(projectId: string): Promise<ProjectDetail> {
-  return toProjectDetail(await fetchProjectById(projectId));
+export async function loadProjectDetail(
+  projectId: string,
+  signal: AbortSignal | null,
+): Promise<ProjectDetail> {
+  return toProjectDetail(await fetchProjectById(projectId, signal));
 }
 
 export function useProject(projectId: string | null) {
   return useQuery({
     queryKey: [PROJECT_QUERY_KEY, projectId],
     queryFn:
-      projectId === null ? skipToken : () => loadProjectDetail(projectId),
+      projectId === null
+        ? skipToken
+        : ({ signal }) => loadProjectDetail(projectId, signal),
     staleTime: NEVER_STALE_TIME,
     refetchOnWindowFocus: false,
     structuralSharing: false,

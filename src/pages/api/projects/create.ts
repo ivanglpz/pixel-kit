@@ -1,16 +1,9 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
-import { readProjectStorage } from "@/db/projectStorage";
-import { Page } from "@/db/schemas/pages";
-import { Project } from "@/db/schemas/projects";
-import { DEFAULT_PAGE_COLOR } from "@/editor/document";
+import { createProjectWithFirstPage } from "@/db/projectCreation";
 import { canManageProjects } from "@/utils/organizationPermissions";
 import { sanitizeInput } from "@/utils/sanitize";
-import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { v4 as uuidv4 } from "uuid";
-
-const FIRST_PAGE_NAME = "Page 1";
 
 type ResponseData =
   | { message: string; data: Record<string, unknown> }
@@ -46,66 +39,12 @@ async function handler(
       });
     }
 
-    const pageId = uuidv4();
-    const storage = readProjectStorage();
-    const createdProject = await mongoose.connection.transaction(
-      async (session) => {
-        const [project] = await Project.create(
-          [
-            {
-              name,
-              organization,
-              createdBy: req.userId,
-              data: JSON.stringify({
-                DESIGN_MODE: {
-                  LIST: [
-                    {
-                      id: pageId,
-                      name: FIRST_PAGE_NAME,
-                      color: DEFAULT_PAGE_COLOR,
-                      isVisible: true,
-                      SHAPES: {
-                        LIST: [],
-                      },
-                    },
-                  ],
-                },
-              }),
-              ...(storage === "nodes"
-                ? { storage, currentPageId: pageId }
-                : {}),
-              previewUrl: "./default_bg.png",
-              version: 1,
-              mode: "DESIGN_MODE",
-              isPublic: false,
-            },
-          ],
-          { session },
-        );
-        if (storage === "legacy") return project.toObject();
-
-        await Page.create(
-          [
-            {
-              projectId: project._id,
-              pageId,
-              name: FIRST_PAGE_NAME,
-              color: DEFAULT_PAGE_COLOR,
-              isVisible: true,
-              viewport: {
-                scale: { x: 1, y: 1 },
-                position: { x: 0, y: 0 },
-              },
-              rootIds: [],
-              order: 0,
-            },
-          ],
-          { session },
-        );
-        return project.toObject();
-      },
-    );
-    const newProject = withoutData(createdProject);
+    const created = await createProjectWithFirstPage({
+      name,
+      organizationId: organization,
+      userId: req.userId,
+    });
+    const newProject = withoutData(created.project);
 
     return res.status(201).json({
       message: "Project created successfully",
