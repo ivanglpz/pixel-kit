@@ -26,6 +26,14 @@ function selectOnFocus(event: FocusEvent<HTMLInputElement>) {
   event.currentTarget.select();
 }
 
+function formatTextDraft(value: MaybeMixed<string>): string {
+  return value === MIXED ? "" : formatColorLabel(value);
+}
+
+function formatPickerDraft(value: MaybeMixed<string>): string {
+  return value === MIXED ? "" : toPickerColor(value);
+}
+
 export function ColorInput({
   "aria-label": ariaLabel,
   value,
@@ -33,26 +41,19 @@ export function ColorInput({
 }: ColorInputProps) {
   const { isInvalid, flash } = useInvalidFlash();
 
+  const textDraft = useDraftValue(formatTextDraft(value), (text) => {
+    const parsed = parseColorInput(text);
+    if (parsed === null) {
+      flash();
+      return;
+    }
+    if (parsed !== value) onCommit(parsed);
+  });
+  const pickerDraft = useDraftValue(formatPickerDraft(value), onCommit);
+
   const isMixed = value === MIXED;
   const color = isMixed ? null : value;
   const isTransparent = color === TRANSPARENT;
-
-  const textDraft = useDraftValue(
-    color === null ? "" : formatColorLabel(color),
-    (text) => {
-      const parsed = parseColorInput(text);
-      if (parsed === null) {
-        flash();
-        return;
-      }
-      if (parsed !== color) onCommit(parsed);
-    },
-  );
-  const pickerDraft = useDraftValue(
-    color === null ? "" : toPickerColor(color),
-    onCommit,
-  );
-
   const swatchColor =
     pickerDraft.displayed === "" ? null : pickerDraft.displayed;
 

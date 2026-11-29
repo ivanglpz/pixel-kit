@@ -97,6 +97,9 @@ export function IconGrid({
     group === "logos" ? "h-18 w-20" : "size-9",
   );
   const stickyHeader = visibleStickyHeader(grid);
+  const visibleRows = grid.rows
+    .slice(grid.start, grid.end)
+    .map((row, offset) => ({ row, rowIndex: grid.start + offset }));
 
   const renderCells = (row: CellsRow, rowIndex: number) => {
     const previous = grid.rows[rowIndex - 1];
@@ -172,10 +175,6 @@ export function IconGrid({
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) onLeave();
   };
-
-  const visibleRows = grid.rows
-    .slice(grid.start, grid.end)
-    .map((row, offset) => ({ row, rowIndex: grid.start + offset }));
 
   return (
     <div

@@ -38,6 +38,13 @@ function resolvePlaceholder(
   return isMixed ? "Mixed" : undefined;
 }
 
+function formatNumberDraft(
+  value: MaybeMixed<number>,
+  precision: number,
+): string {
+  return value === MIXED ? "" : formatNumber(value, precision);
+}
+
 function selectOnFocus(event: FocusEvent<HTMLInputElement>) {
   event.currentTarget.select();
 }
@@ -56,23 +63,17 @@ export function NumberInput({
 }: NumberInputProps) {
   const { isInvalid, flash } = useInvalidFlash();
 
-  const disabled = disabledLabel !== null;
-  const numericValue = value === MIXED ? null : value;
-
-  const draft = useDraftValue(
-    numericValue === null ? "" : formatNumber(numericValue, precision),
-    (text) => {
-      const parsed = parseNumberInput(text);
-      if (parsed === null) {
-        flash();
-        return;
-      }
-      const next = clampNumber(roundTo(parsed, precision), min, max);
-      if (next !== numericValue) onCommit(next);
-    },
-  );
+  const draft = useDraftValue(formatNumberDraft(value, precision), (text) => {
+    const parsed = parseNumberInput(text);
+    if (parsed === null) {
+      flash();
+      return;
+    }
+    const next = clampNumber(roundTo(parsed, precision), min, max);
+    if (next !== value) onCommit(next);
+  });
   const scrub = useScrub({
-    value: numericValue,
+    value: value === MIXED ? null : value,
     step,
     precision,
     min,
@@ -80,6 +81,8 @@ export function NumberInput({
     onCommit,
   });
 
+  const disabled = disabledLabel !== null;
+  const numericValue = value === MIXED ? null : value;
   const isScrubbing = scrub.scrubbedValue !== null;
   const canScrub = numericValue !== null && !disabled;
   const displayed = resolveDisplayed(

@@ -26,8 +26,6 @@ export function InlineRenameInput({
 }: InlineRenameInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useFocusAndSelectOnMount(inputRef);
-
   const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     const nextLabel = event.currentTarget.value.trim();
     if (nextLabel !== "" && nextLabel !== label) onCommit(nextLabel);
@@ -40,6 +38,8 @@ export function InlineRenameInput({
       event.currentTarget.blur();
     }
   };
+
+  useFocusAndSelectOnMount(inputRef);
 
   return (
     <input

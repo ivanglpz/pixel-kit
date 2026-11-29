@@ -147,7 +147,7 @@ function calculateInitialCrossOffset(
       return availableSpace / 2;
     case "flex-end":
       return availableSpace;
-    default:
+    case "flex-start":
       return 0;
   }
 }
@@ -169,7 +169,7 @@ function calculateCrossPosition(
       return (crossContainerSize - childSize) / 2;
     case "flex-end":
       return crossContainerSize - childSize;
-    default:
+    case "flex-start":
       return 0;
   }
 }
@@ -265,7 +265,7 @@ function computeMainLayout(
       const spacing = (mainContainerSize - contentSize) / line.length;
       return { startMain: spacing / 2, spacing };
     }
-    default:
+    case "flex-start":
       return { startMain: 0, spacing: container.gap };
   }
 }
