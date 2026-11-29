@@ -35,3 +35,10 @@ yarn-error.log*
 next-env.d.ts
 .env
 styled-system
+
+# graphify knowledge graph (generated locally, not versioned)
+graphify-out/
+
+# claude code config (local, not versioned)
+/.claude
+/CLAUDE.md

@@ -57,8 +57,6 @@ const createMainSitemap = (nSitemaps: number) => {
   return START_SITEMAP_INDEX + urlset + END_SITEMAP_INDEX;
 };
 
-const normalizeSlug = (value: string) => value?.split?.("\r")?.[0];
-
 const handle = async () => {
   const mainSitemap = createMainSitemap(1);
 
@@ -87,4 +85,4 @@ const handle = async () => {
     });
   }
 };
-handle();
+void handle();

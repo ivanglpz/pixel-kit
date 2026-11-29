@@ -1,28 +1,44 @@
 import { withAuth } from "@/db/middleware/auth";
+import type { IOrganizationMember } from "@/db/schemas/organizations";
 import { Organization } from "@/db/schemas/organizations";
-import { IOrganization } from "@/db/schemas/types";
+import { normalizeRole } from "@/utils/organizationPermissions";
+import type { OrganizationSummary } from "@/utils/organizations";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
-  | { message: string; data: IOrganization[] }
+  | { message: string; data: readonly OrganizationSummary[] }
   | { error: string };
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const organizations = await Organization.find(
-      { "members.user": req.userId },
-      { members: 0 } // 0 significa excluir esta propiedad
-    );
+    const organizations = await Organization.find({
+      "members.user": req.userId,
+    }).lean();
+    const summaries = organizations.flatMap((organization) => {
+      const member = organization.members.find(
+        (candidate: IOrganizationMember) =>
+          candidate.user.toString() === req.userId,
+      );
+      return member
+        ? [
+            {
+              _id: String(organization._id),
+              name: organization.name,
+              role: normalizeRole(member.role),
+            },
+          ]
+        : [];
+    });
     return res.status(200).json({
       message: "Organizations fetched successfully",
-      data: organizations,
+      data: summaries,
     });
   } catch (error) {
     console.error("Error while fetching organizations:", error);

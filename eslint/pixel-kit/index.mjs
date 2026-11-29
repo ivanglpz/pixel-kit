@@ -1,0 +1,40 @@
+import { appRoutesThroughBuilders } from "./rules/app-routes-through-builders.mjs";
+import { cachePolicyConstant } from "./rules/cache-policy-constant.mjs";
+import { effectsInHooks } from "./rules/effects-in-hooks.mjs";
+import { fontsThroughCatalog } from "./rules/fonts-through-catalog.mjs";
+import { hookBodyOrder } from "./rules/hook-body-order.mjs";
+import { importBoundaries } from "./rules/import-boundaries.mjs";
+import { lazyIconSets } from "./rules/lazy-icon-sets.mjs";
+import { noAllocInHot } from "./rules/no-alloc-in-hot.mjs";
+import { noComments } from "./rules/no-comments.mjs";
+import { noDefaultExport } from "./rules/no-default-export.mjs";
+import { noLiteralUiText } from "./rules/no-literal-ui-text.mjs";
+import { noManualMemoization } from "./rules/no-manual-memoization.mjs";
+import { noMutatingArrayMethods } from "./rules/no-mutating-array-methods.mjs";
+import { queryKeyConstant } from "./rules/query-key-constant.mjs";
+import { requireDisableReason } from "./rules/require-disable-reason.mjs";
+import { restrictTimers } from "./rules/restrict-timers.mjs";
+import { roleChecksThroughPermissions } from "./rules/role-checks-through-permissions.mjs";
+
+export const pixelKitPlugin = {
+  meta: { name: "pixel-kit" },
+  rules: {
+    "app-routes-through-builders": appRoutesThroughBuilders,
+    "cache-policy-constant": cachePolicyConstant,
+    "effects-in-hooks": effectsInHooks,
+    "fonts-through-catalog": fontsThroughCatalog,
+    "hook-body-order": hookBodyOrder,
+    "import-boundaries": importBoundaries,
+    "lazy-icon-sets": lazyIconSets,
+    "no-alloc-in-hot": noAllocInHot,
+    "no-comments": noComments,
+    "no-default-export": noDefaultExport,
+    "no-literal-ui-text": noLiteralUiText,
+    "no-manual-memoization": noManualMemoization,
+    "no-mutating-array-methods": noMutatingArrayMethods,
+    "query-key-constant": queryKeyConstant,
+    "require-disable-reason": requireDisableReason,
+    "restrict-timers": restrictTimers,
+    "role-checks-through-permissions": roleChecksThroughPermissions,
+  },
+};

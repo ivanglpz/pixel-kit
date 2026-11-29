@@ -1,7 +1,12 @@
 import { withAuth } from "@/db/middleware/auth";
+import { findMembership } from "@/db/organizationMembers";
+import { deleteProjectDocuments } from "@/db/projectDocument";
 import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
-import { IOrganization } from "@/db/schemas/types";
+import { deleteOrganizationVariables } from "@/db/variables";
+import type { IOrganization } from "@/db/schemas/types";
+import { canDeleteOrganization } from "@/utils/organizationPermissions";
+import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
@@ -10,7 +15,7 @@ type ResponseData =
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "DELETE") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -23,11 +28,11 @@ async function handler(
   }
 
   try {
-    // Verificar que el usuario sea owner
-    const org = await Organization.findOne({
-      _id: id,
-      members: { $elemMatch: { user: req.userId, role: "owner" } },
-    });
+    const membership = await findMembership(req.userId, id);
+    const org =
+      membership !== null && canDeleteOrganization(membership.role)
+        ? await Organization.findById(membership.organizationId)
+        : null;
 
     if (!org) {
       return res
@@ -35,11 +40,18 @@ async function handler(
         .json({ error: "Organization not found or not authorized" });
     }
 
-    // Eliminar todos los proyectos de la organización
-    await Project.deleteMany({ organization: org._id });
+    const projectIds = await Project.find({ organization: org._id }).distinct(
+      "_id",
+    );
+    const deletedOrganization = await mongoose.connection.transaction(
+      async (session) => {
+        await deleteProjectDocuments(projectIds, session);
+        await Project.deleteMany({ organization: org._id }, { session });
+        await deleteOrganizationVariables(org._id, session);
 
-    // Eliminar la organización
-    const deletedOrganization = await Organization.findByIdAndDelete(id);
+        return Organization.findByIdAndDelete(id, { session });
+      },
+    );
 
     return res.status(200).json({
       message: "Organization and its projects deleted successfully",

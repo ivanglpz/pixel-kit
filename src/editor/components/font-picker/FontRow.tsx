@@ -1,0 +1,110 @@
+import { Check } from "lucide-react";
+import type { CSSProperties, KeyboardEvent } from "react";
+import { cn } from "@/lib/utils";
+import {
+  FONT_PREVIEW_SCALES,
+  fontFamilyStack,
+  previewFontFace,
+} from "../../constants/fonts";
+import type { FontCatalogEntry } from "../../core/fonts/types";
+import { useDocumentFont } from "../../hooks/useDocumentFont";
+
+export type FontApplyHandler = (family: string, shouldClose: boolean) => void;
+
+interface FontRowProps {
+  family: string;
+  entry: FontCatalogEntry | null;
+  index: number;
+  isTabStop: boolean;
+  isSelected: boolean;
+  onApply: FontApplyHandler;
+  onFocusIndex: (index: number) => void;
+  onListKeyDown: (
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => void;
+}
+
+const PREVIEW_FONT_SIZE_REM = 0.875;
+
+function weightCount(entry: FontCatalogEntry): string {
+  return entry.weights.length === 1
+    ? "1 weight"
+    : `${entry.weights.length} weights`;
+}
+
+function previewStyle(
+  family: string,
+  entry: FontCatalogEntry,
+  weight: number,
+): CSSProperties {
+  return {
+    fontFamily: fontFamilyStack(family),
+    fontWeight: weight,
+    fontSize: `${PREVIEW_FONT_SIZE_REM * FONT_PREVIEW_SCALES[entry.category]}rem`,
+  };
+}
+
+export function FontRow({
+  family,
+  entry,
+  index,
+  isTabStop,
+  isSelected,
+  onApply,
+  onFocusIndex,
+  onListKeyDown,
+}: FontRowProps) {
+  const status = useDocumentFont(
+    entry === null ? null : previewFontFace(family),
+  );
+
+  const face = entry === null ? null : previewFontFace(family);
+  const isPreviewReady = status === "ready" && entry !== null && face !== null;
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      onApply(family, !event.shiftKey);
+      return;
+    }
+    onListKeyDown(event, index);
+  };
+
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={isSelected}
+      data-row-index={index}
+      tabIndex={isTabStop ? 0 : -1}
+      onClick={() => onApply(family, true)}
+      onKeyDown={handleKeyDown}
+      onFocus={() => onFocusIndex(index)}
+      className={cn(
+        "flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left outline-none transition-colors duration-100 hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none",
+        isSelected && "bg-selected",
+      )}
+    >
+      <span
+        title={family}
+        className={cn(
+          "min-w-0 flex-1 truncate text-sm transition-colors duration-100 motion-reduce:transition-none",
+          isPreviewReady ? "text-text" : "text-subtle",
+        )}
+        style={
+          isPreviewReady ? previewStyle(family, entry, face.weight) : undefined
+        }
+      >
+        {family}
+      </span>
+      {isSelected ? (
+        <Check aria-hidden className="size-3.5 shrink-0 text-brand" />
+      ) : (
+        <span className="shrink-0 text-2xs text-faint">
+          {entry === null ? "Not in catalog" : weightCount(entry)}
+        </span>
+      )}
+    </button>
+  );
+}

@@ -1,0 +1,223 @@
+import {
+  getNode,
+  getPage,
+  type DocumentState,
+  type PageState,
+} from "./document";
+import {
+  parseNodeRow,
+  parsePageRow,
+  toNodeRow,
+  toPageRow,
+  type NodeRow,
+  type PageRow,
+  type ProjectRows,
+} from "./records";
+import { isRecord, readNullableString } from "./schema";
+
+export const MAX_OPS_PER_REQUEST = 20000;
+export const MAX_CHANGE_ID_LENGTH = 128;
+
+export type ProjectOp =
+  | { readonly kind: "upsertPage"; readonly page: PageRow }
+  | { readonly kind: "deletePage"; readonly pageId: string }
+  | { readonly kind: "upsertNode"; readonly node: NodeRow }
+  | {
+      readonly kind: "deleteNode";
+      readonly pageId: string;
+      readonly nodeId: string;
+    };
+
+export interface ProjectChanges {
+  readonly baseRev: number;
+  readonly changeId: string;
+  readonly currentPageId: string | null;
+  readonly ops: readonly ProjectOp[];
+}
+
+function hasSameIds(
+  left: readonly string[],
+  right: readonly string[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((id, index) => id === right[index])
+  );
+}
+
+function hasSamePageRow(
+  saved: PageState,
+  savedOrder: number,
+  page: PageState,
+  order: number,
+): boolean {
+  return (
+    savedOrder === order &&
+    saved.name === page.name &&
+    saved.color === page.color &&
+    saved.isVisible === page.isVisible &&
+    saved.viewport === page.viewport &&
+    saved.variableModeId === page.variableModeId &&
+    hasSameIds(saved.rootIds, page.rootIds)
+  );
+}
+
+interface PageDiff {
+  readonly pageOps: readonly ProjectOp[];
+  readonly upserts: readonly ProjectOp[];
+  readonly removals: readonly ProjectOp[];
+}
+
+function diffPage(
+  saved: PageState | null,
+  savedOrder: number,
+  page: PageState,
+  order: number,
+): PageDiff {
+  const pageOps: readonly ProjectOp[] =
+    saved !== null && hasSamePageRow(saved, savedOrder, page, order)
+      ? []
+      : [{ kind: "upsertPage", page: toPageRow(page, order) }];
+
+  const upserts = Object.values(page.nodes)
+    .filter((node) => saved === null || getNode(saved, node.id) !== node)
+    .map(
+      (node): ProjectOp => ({
+        kind: "upsertNode",
+        node: toNodeRow(page.id, node),
+      }),
+    );
+  const removals =
+    saved === null
+      ? []
+      : Object.keys(saved.nodes)
+          .filter((nodeId) => getNode(page, nodeId) === null)
+          .map(
+            (nodeId): ProjectOp => ({
+              kind: "deleteNode",
+              pageId: page.id,
+              nodeId,
+            }),
+          );
+
+  return { pageOps, upserts, removals };
+}
+
+export function diffDocuments(
+  saved: DocumentState,
+  current: DocumentState,
+): readonly ProjectOp[] {
+  const deletedPages = saved.pages
+    .filter((page) => getPage(current, page.id) === null)
+    .map((page): ProjectOp => ({ kind: "deletePage", pageId: page.id }));
+  const diffs = current.pages.map((page, order) =>
+    diffPage(
+      getPage(saved, page.id),
+      saved.pages.findIndex((candidate) => candidate.id === page.id),
+      page,
+      order,
+    ),
+  );
+  return [
+    ...diffs.flatMap((diff) => diff.upserts),
+    ...diffs.flatMap((diff) => diff.removals),
+    ...deletedPages,
+    ...diffs.flatMap((diff) => diff.pageOps),
+  ];
+}
+
+export function chunk<Item>(
+  items: readonly Item[],
+  size: number,
+): readonly (readonly Item[])[] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size),
+  );
+}
+
+function toNodeKey(pageId: string, nodeId: string): string {
+  return `${pageId}\u0000${nodeId}`;
+}
+
+export function applyOpsToRows(
+  rows: ProjectRows,
+  ops: readonly ProjectOp[],
+): ProjectRows {
+  const upsertedPages = ops.flatMap((op): [string, PageRow][] =>
+    op.kind === "upsertPage" ? [[op.page.pageId, op.page]] : [],
+  );
+  const deletedPageIds = ops.flatMap((op): string[] =>
+    op.kind === "deletePage" ? [op.pageId] : [],
+  );
+  const upsertedNodes = ops.flatMap((op): [string, NodeRow][] =>
+    op.kind === "upsertNode" ? [[op.node.nodeId, op.node]] : [],
+  );
+  const deletedNodeKeys = Object.fromEntries(
+    ops.flatMap((op): [string, true][] =>
+      op.kind === "deleteNode" ? [[toNodeKey(op.pageId, op.nodeId), true]] : [],
+    ),
+  );
+
+  const pages = Object.values({
+    ...Object.fromEntries(rows.pages.map((page) => [page.pageId, page])),
+    ...Object.fromEntries(upsertedPages),
+  }).filter((page) => !deletedPageIds.includes(page.pageId));
+  const nodes = Object.values({
+    ...Object.fromEntries(rows.nodes.map((node) => [node.nodeId, node])),
+    ...Object.fromEntries(upsertedNodes),
+  }).filter(
+    (node) =>
+      !deletedPageIds.includes(node.pageId) &&
+      !Object.hasOwn(deletedNodeKeys, toNodeKey(node.pageId, node.nodeId)),
+  );
+
+  return { pages, nodes };
+}
+
+function parseOp(raw: unknown): ProjectOp | null {
+  if (!isRecord(raw)) return null;
+  switch (raw.kind) {
+    case "upsertPage": {
+      const page = parsePageRow(raw.page);
+      return page === null ? null : { kind: "upsertPage", page };
+    }
+    case "deletePage": {
+      const pageId = readNullableString(raw.pageId);
+      return pageId === null ? null : { kind: "deletePage", pageId };
+    }
+    case "upsertNode": {
+      const node = parseNodeRow(raw.node);
+      return node === null ? null : { kind: "upsertNode", node };
+    }
+    case "deleteNode": {
+      const pageId = readNullableString(raw.pageId);
+      const nodeId = readNullableString(raw.nodeId);
+      return pageId === null || nodeId === null
+        ? null
+        : { kind: "deleteNode", pageId, nodeId };
+    }
+    default:
+      return null;
+  }
+}
+
+export function parseProjectChanges(raw: unknown): ProjectChanges | null {
+  if (!isRecord(raw)) return null;
+  const { baseRev, changeId, ops } = raw;
+  if (typeof baseRev !== "number" || !Number.isInteger(baseRev)) return null;
+  if (typeof changeId !== "string" || changeId.length === 0) return null;
+  if (changeId.length > MAX_CHANGE_ID_LENGTH) return null;
+  if (baseRev < 0 || !Array.isArray(ops)) return null;
+  if (ops.length > MAX_OPS_PER_REQUEST) return null;
+
+  const parsed = ops.map(parseOp);
+  const valid = parsed.flatMap((op) => (op === null ? [] : [op]));
+  if (valid.length !== parsed.length) return null;
+
+  return {
+    baseRev,
+    changeId,
+    currentPageId: readNullableString(raw.currentPageId),
+    ops: valid,
+  };
+}

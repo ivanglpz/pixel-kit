@@ -1,5 +1,7 @@
-import mongoose, { Document, Schema, Types } from "mongoose";
-import { Role } from "./organizations";
+import type { Document, Types } from "mongoose";
+import mongoose, { Schema } from "mongoose";
+import type { Role } from "./organizations";
+import { ASSIGNABLE_ROLES } from "@/utils/organizationPermissions";
 
 export type InvitationStatus =
   | "pending"
@@ -9,9 +11,9 @@ export type InvitationStatus =
 
 export interface IOrganizationInvitation extends Document {
   organization: Types.ObjectId;
-  email: string; // correo del invitado
+  email: string;
   role: Role;
-  invitedBy: Types.ObjectId; // quien envió la invitación
+  invitedBy: Types.ObjectId;
   status: InvitationStatus;
   createdAt: Date;
   expiresAt: Date;
@@ -23,8 +25,8 @@ const OrganizationInvitationSchema = new Schema<IOrganizationInvitation>({
     ref: "organizations",
     required: true,
   },
-  email: { type: String, required: true },
-  role: { type: String, enum: ["admin", "member"], required: true },
+  email: { type: String, required: true, lowercase: true, trim: true },
+  role: { type: String, enum: ASSIGNABLE_ROLES, required: true },
   invitedBy: { type: Schema.Types.ObjectId, ref: "users", required: true },
   status: {
     type: String,
@@ -35,9 +37,13 @@ const OrganizationInvitationSchema = new Schema<IOrganizationInvitation>({
   expiresAt: { type: Date, required: true },
 });
 
+OrganizationInvitationSchema.index({ email: 1, status: 1 });
+OrganizationInvitationSchema.index({ organization: 1 });
+OrganizationInvitationSchema.index({ organization: 1, email: 1, status: 1 });
+
 export const OrganizationInvitation =
   mongoose.models.organizationinvitations ||
   mongoose.model<IOrganizationInvitation>(
     "organizationinvitations",
-    OrganizationInvitationSchema
+    OrganizationInvitationSchema,
   );

@@ -1,18 +1,19 @@
-import mongoose, { Document, Schema, Types } from "mongoose";
+import type { Document, Types } from "mongoose";
+import mongoose, { Schema } from "mongoose";
 
 export type NotificationType =
-  | "organization_invite" // invitación pendiente
-  | "organization_joined" // usuario aceptó la invitación
-  | "organization_removed" // usuario fue removido de la organización
+  | "organization_invite"
+  | "organization_joined"
+  | "organization_removed"
   | "project_update"
   | "general";
 
 export interface IUserNotification extends Document {
-  user: Types.ObjectId; // destinatario
+  user: Types.ObjectId;
   type: NotificationType;
-  message: string; // mensaje descriptivo
-  referenceId?: Types.ObjectId; // referencia a invitación, proyecto u otro recurso
-  read: boolean; // si el usuario ya leyó la notificación
+  message: string;
+  referenceId?: Types.ObjectId;
+  read: boolean;
   createdAt: Date;
 }
 
@@ -35,9 +36,12 @@ const UserNotificationSchema = new Schema<IUserNotification>({
   createdAt: { type: Date, default: Date.now },
 });
 
+UserNotificationSchema.index({ user: 1, read: 1, createdAt: -1 });
+UserNotificationSchema.index({ referenceId: 1 });
+
 export const UserNotification =
   mongoose.models.usernotifications ||
   mongoose.model<IUserNotification>(
     "usernotifications",
-    UserNotificationSchema
+    UserNotificationSchema,
   );

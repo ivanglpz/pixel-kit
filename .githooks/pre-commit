@@ -1,0 +1,24 @@
+#!/bin/sh
+tracked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(\.claude/|CLAUDE\.md$)' || true)
+if [ -n "$tracked" ]; then
+  echo "pre-commit: .claude/ y CLAUDE.md son config local de Ivan y el repo es público; no se versionan (están en .gitignore)."
+  echo "$tracked"
+  echo "Quítalos con: git restore --staged .claude CLAUDE.md"
+  exit 1
+fi
+
+if git diff --cached --name-only | grep -qx 'package.json'; then
+  node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-exact-deps.ts || exit 1
+fi
+
+files=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(src|scripts)/.*\.(ts|tsx)$')
+
+if [ -n "$files" ]; then
+  echo "pre-commit: eslint on staged files"
+  # shellcheck disable=SC2086
+  pnpm exec eslint $files || exit 1
+fi
+
+echo "pre-commit: typecheck"
+rm -rf .next/dev/types
+pnpm typecheck || exit 1

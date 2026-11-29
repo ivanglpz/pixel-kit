@@ -1,0 +1,461 @@
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
+import { defineConfig, globalIgnores } from "eslint/config";
+import { pixelKitPlugin } from "./eslint/pixel-kit/index.mjs";
+
+const SOURCE_FILES = ["src/**/*.{ts,tsx}", "scripts/**/*.ts"];
+const SERVER_FILES = [
+  "src/pages/api/**/*.ts",
+  "src/db/**/*.ts",
+  "src/mcp/**/*.ts",
+  "scripts/**/*.ts",
+];
+const HOOK_FILES = [
+  "src/editor/hooks/**",
+  "src/editor/bridge/**",
+  "src/hooks/**",
+  "**/use*.{ts,tsx}",
+];
+const TIMER_FILES = [
+  ...HOOK_FILES,
+  "src/editor/renderer/**",
+  "src/editor/core/**",
+];
+const ROUTE_FILES = ["src/pages/**"];
+const ROLE_CHECK_FILES = [
+  "src/pages/api/**",
+  "src/db/**",
+  "src/components/**",
+  "src/hooks/**",
+  "src/mcp/**",
+];
+const ROLE_SCHEMA_FILES = ["src/db/schemas/**"];
+const TRANSLATED_FILES = [
+  "src/components/home/**/*.tsx",
+  "src/components/auth/**/*.tsx",
+  "src/components/canvas-art/**/*.tsx",
+  "src/components/editor-mock/**/*.tsx",
+  "src/components/LocaleSwitcher.tsx",
+  "src/components/seo.tsx",
+  "src/pages/index.tsx",
+  "src/pages/login.tsx",
+  "src/pages/signup.tsx",
+  "src/pages/_app.tsx",
+];
+
+const UNTRANSLATED_TEXT = ["Pixel kit", "Pixel Kit", "GitHub"];
+
+const ROUTE_BUILDER_FILES = [
+  "src/utils/organizationRoutes.ts",
+  "src/utils/projectList.ts",
+];
+
+const FORBIDDEN_LIBRARIES =
+  "^(jotai|jotai-tanstack-query|konva|react-konva)(/|$)";
+const EDITOR_PUBLIC_API_HINT =
+  "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/document`, `@/editor/shell`, `@/editor/agent`, `@/editor/server-raster`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
+
+const ICON_REGISTRY_HINT =
+  "Icon set imported outside the icon registry. Every catalog goes through catalogs.ts and a provider so it loads lazily, is searchable from the index, shows its license and is sanitized before insertion. Fix: add the set to src/editor/icon-catalogs/catalogs.ts (or a provider in providers/) and use useIconSets/useInsertIcon. See: planning/icon-catalogs/spec.md";
+
+const IMPORT_BOUNDARIES = [
+  {
+    files: "^src/editor/core/",
+    forbid: [
+      {
+        source: "^(react|react-dom|next)(/|$)",
+        allowTypeImports: false,
+        message:
+          "The editor core is pure TypeScript: no React, no Next. React reaches the core only through `src/editor/bridge` hooks. Move this code to a hook in `bridge/` that calls the core (`.claude/project.md`, Settled decisions; skill feature-architecture).",
+      },
+      {
+        source: "^src/(?!editor/core/)",
+        allowTypeImports: false,
+        message:
+          "The editor core never imports bridge, renderer, canvas, components, hooks or anything outside `src/editor/core`: dependencies point towards the core, never out of it. Pass what you need in as an argument, or move the caller to `bridge/` (`.claude/project.md`, Settled decisions; skill feature-architecture).",
+      },
+    ],
+  },
+  {
+    files: "^src/editor/(components|sidebar|canvas|hooks)/",
+    forbid: [
+      {
+        source: "^src/editor/core/",
+        allowTypeImports: true,
+        message:
+          'Components, sidebar, canvas and hooks import the core only as types: `import type { Shape } from "../core/types"`. Behavior goes through the `bridge/` hooks (`useDispatch`, `useCoreSelector`), so React never touches core state directly (`.claude/project.md`, Settled decisions).',
+      },
+    ],
+  },
+  {
+    files: ".*",
+    forbid: [
+      {
+        source: FORBIDDEN_LIBRARIES,
+        allowTypeImports: false,
+        message:
+          "Jotai and Konva were removed from the app. Client state outside the editor is a small `useSyncExternalStore` store in `src/stores`; the canvas is drawn by `src/editor/renderer`; server data goes through TanStack Query (`.claude/project.md`, Settled decisions).",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/editor/icon-catalogs/(catalogs\\.ts|providers/)|scripts/)",
+    forbid: [
+      {
+        source:
+          "^(@iconify-json/|@iconify/utils(/|$)|lucide-static(/|$))|^src/editor/icon-catalogs/data/",
+        allowTypeImports: false,
+        message: ICON_REGISTRY_HINT,
+      },
+    ],
+  },
+  {
+    files: "^src/editor/icon-catalogs/",
+    forbid: [
+      {
+        source: "^(react|react-dom|next)(/|$)|^@tanstack/",
+        allowTypeImports: false,
+        message:
+          "The icon registry and its providers are pure TypeScript: no React, Next or TanStack. React reaches them through the hooks in `src/editor/hooks` (useIconSets, useIconSearch, useInsertIcon). See: planning/icon-catalogs/spec.md",
+      },
+    ],
+  },
+  {
+    files: "^src/editor/(components|sidebar)/",
+    forbid: [
+      {
+        source: "^src/editor/icon-catalogs/providers/",
+        allowTypeImports: false,
+        message:
+          "Components never build icon SVG through a provider. Insert through useInsertIcon, which sanitizes the markup, and read previews through the registry. See: planning/icon-catalogs/spec.md",
+      },
+    ],
+  },
+  {
+    files: "^(src/(?!editor/)|scripts/)",
+    forbid: [
+      {
+        source: "^src/editor/[^/]+/",
+        allowTypeImports: false,
+        message: EDITOR_PUBLIC_API_HINT,
+      },
+    ],
+  },
+  {
+    files: "^src/mcp/",
+    forbid: [
+      {
+        source:
+          "^src/db/schemas/|^mongoose(/|$)|^src/services/|^(react|react-dom)(/|$)|^@tanstack/",
+        allowTypeImports: false,
+        message:
+          "The MCP server reads and writes data only through the services in `src/db/*` (authorizeProject, loadAgentDocument, accessTokens…) and the editor only through `@/editor/agent` or `@/editor/server-raster`. Models, mongoose, client services, React and TanStack stay out of `src/mcp`. Fix: add the function you need to a service in `src/db/` and call it (planning/mcp-server/spec.md, Guardrails).",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/editor/renderer/server/)",
+    forbid: [
+      {
+        source: "^@napi-rs/canvas(/|$)",
+        allowTypeImports: false,
+        message:
+          "`@napi-rs/canvas` is a native binary that only runs on the server. Importing it elsewhere pulls it into the client bundle. Fix: rasterize through `@/editor/server-raster`, which wraps `src/editor/renderer/server/` (planning/mcp-server/spec.md, Guardrails).",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/mcp/|src/pages/api/mcp\\.ts$)",
+    forbid: [
+      {
+        source:
+          "^(src/editor/server-raster|@modelcontextprotocol/sdk|@toon-format/toon)(/|\\.|$)",
+        allowTypeImports: false,
+        message:
+          "The MCP SDK, TOON and the server rasterizer belong to the MCP server only, so they never reach the client bundle. Fix: move this code into `src/mcp/` and expose what the app needs through a `src/db` service or an API route (planning/mcp-server/spec.md, Guardrails).",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/storage/providers/)",
+    forbid: [
+      {
+        source: "^cloudinary(/|$)",
+        allowTypeImports: false,
+        message:
+          "Cloudinary imported outside its adapter. Once the SDK shows up in another file, switching providers stops being a matter of writing an adapter. Fix: use `getStorageProvider` or `getActiveStorageProvider` from `src/storage/registry.ts` and the services in `src/db/assets.ts`; if an operation is missing, add it to `StorageProvider` and to `src/storage/providers/cloudinary.ts` (planning/asset-storage/spec.md).",
+      },
+    ],
+  },
+  {
+    files: "^src/(?!storage/|db/|pages/api/)",
+    forbid: [
+      {
+        source: "^src/storage/",
+        allowTypeImports: false,
+        message:
+          "Server storage imported from client code. It drags the provider SDK and its credentials into the bundle. Fix: call `src/services/assets.ts` from a hook; the shared types live in `src/utils/assets.ts` (skill feature-architecture).",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/db/|scripts/)",
+    forbid: [
+      {
+        source: "^src/db/schemas/assets",
+        allowTypeImports: false,
+        message:
+          "The Asset model is used outside its service. Routes are thin, and a loose query skips the provider deletion and the usage count. Fix: use the functions in `src/db/assets.ts` and add the missing one there (`.claude/project.md`, Settled decisions).",
+      },
+    ],
+  },
+  {
+    files:
+      "^src/(?!hooks/|services/|stores/assetUploads\\.ts$|editor/hooks/useSaveThumbnail\\.ts$)",
+    forbid: [
+      {
+        source: "^src/services/assets",
+        allowTypeImports: true,
+        message:
+          "Servicio de assets importado fuera de un hook. Subir o borrar desde un componente o desde el input del editor salta la cola, el progreso y las invalidaciones. Arreglo: usa useAssetUploads, useDeleteAssets, useProjectAssets o useOrganizationAssets de src/hooks. Ver: planning/asset-library/spec.md.",
+      },
+    ],
+  },
+  {
+    files: "^src/editor/renderer/",
+    forbid: [
+      {
+        source: "^src/editor/(core/variables(/|$)|variables$)",
+        allowTypeImports: true,
+        message:
+          "El renderer importó variables. El Worker solo dibuja valores ya resueltos en el core. Arreglo: lee el literal del RenderNode; la resolución vive en src/editor/core/variables/resolve.ts y corre en reduceCommand. Ver: planning/design-system/spec.md.",
+      },
+    ],
+  },
+  {
+    files: "^src/(?!hooks/|services/)",
+    forbid: [
+      {
+        source: "^src/services/variables",
+        allowTypeImports: true,
+        message:
+          "Servicio de variables importado fuera de un hook. Leer o cambiar variables desde un componente o el editor salta el caché optimista, el refetch y el estado de guardado. Arreglo: usa useOrganizationVariables o useVariableChanges de src/hooks; los tipos compartidos viven en src/utils/variables.ts. Ver: planning/design-system/spec.md.",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/db/|scripts/)",
+    forbid: [
+      {
+        source: "^src/db/schemas/variableCollections",
+        allowTypeImports: false,
+        message:
+          "El modelo de variables se usa fuera de su servicio. Una query suelta salta el CAS por rev y el parseo de la colección. Arreglo: usa las funciones de src/db/variables.ts y agrega ahí la que falte. Ver: planning/design-system/spec.md.",
+      },
+    ],
+  },
+];
+
+const RESTRICTED_SYNTAX = [
+  {
+    selector: "TSEnumDeclaration",
+    message:
+      '`enum` emits runtime code and breaks tree shaking. Use an `as const` array or object and derive the union: `export const SHAPE_TOOLS = ["rect", "frame"] as const; export type ShapeTool = (typeof SHAPE_TOOLS)[number];` (skill functional-react).',
+  },
+  {
+    selector: "VariableDeclaration[kind='let']",
+    message:
+      "`let` invites mutation. Build the value with an expression: `map`, `filter`, `reduce`, `Object.fromEntries`, or a module-level function with early returns that returns it. For a value assigned inside `try`, write a function that returns `T | null` (skill functional-react).",
+  },
+  {
+    selector:
+      "CallExpression[callee.type=/^(ArrowFunctionExpression|FunctionExpression)$/]",
+    message:
+      'An IIFE hides a branch inside an expression. Extract a named module-level function with early returns (`function formatSaveLabel(...)`), or derive a `status` value and render one `{status === "loading" && ...}` block per state (skills functional-react, component-structure).',
+  },
+  {
+    selector:
+      "LogicalExpression[operator='??'][right.type='Literal'][right.value='']",
+    message:
+      '`?? ""` invents a value for missing data and the UI shows an empty string as if it were real. Fix the type so the value cannot be missing, or render the empty/error state when it is `null` (rule .claude/rules/errors.md, No silent fallbacks). Never just change the operator.',
+  },
+  {
+    selector:
+      "LogicalExpression[operator='??'][right.type='Literal'][right.value=0]",
+    message:
+      "`?? 0` hides a missing number (a total, a size, a count). Fix the type or the origin so it always arrives, or branch on `null` and show the empty/error state (rule .claude/rules/errors.md, No silent fallbacks).",
+  },
+  {
+    selector:
+      "LogicalExpression[operator='??'][right.type='Identifier'][right.name='undefined']",
+    message:
+      "`?? undefined` is a no-op fallback that hides a missing value. Convert at the source with `?? null` where absence is real, or fix the type (rule .claude/rules/code-style.md, No `undefined` returns).",
+  },
+  {
+    selector:
+      "LogicalExpression[operator='||'][right.type='Literal'][right.value='']",
+    message:
+      '`|| ""` turns every falsy value into an invented empty string. Fix the type or the origin so the value always exists, or render the empty/error state (rule .claude/rules/errors.md, No silent fallbacks).',
+  },
+  {
+    selector:
+      "LogicalExpression[operator='||'][right.type='Literal'][right.value=0]",
+    message:
+      "`|| 0` turns a missing value, or a real 0, into 0. Fix the type or the origin so the number always arrives (rule .claude/rules/errors.md, No silent fallbacks).",
+  },
+];
+
+export default defineConfig([
+  ...nextVitals,
+  ...nextTypescript,
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "graphify-out/**",
+    ".claude/**",
+    "node_modules/**",
+  ]),
+  {
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+    plugins: { "pixel-kit": pixelKitPlugin },
+    rules: {
+      "pixel-kit/no-comments": "error",
+      "pixel-kit/require-disable-reason": "error",
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": [
+        "error",
+        { checksVoidReturn: { attributes: false } },
+      ],
+      "@typescript-eslint/only-throw-error": "error",
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        {
+          allowDefaultCaseForExhaustiveSwitch: false,
+          requireDefaultForNonUnion: true,
+        },
+      ],
+      "@typescript-eslint/no-unused-vars": "error",
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        {
+          "ts-ignore": true,
+          "ts-nocheck": true,
+          "ts-check": false,
+          "ts-expect-error": "allow-with-description",
+          minimumDescriptionLength: 10,
+        },
+      ],
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        { prefer: "type-imports", fixStyle: "separate-type-imports" },
+      ],
+      "pixel-kit/no-mutating-array-methods": "error",
+    },
+  },
+  {
+    files: SOURCE_FILES,
+    rules: {
+      "prefer-const": "error",
+      "no-var": "error",
+      eqeqeq: "error",
+      "no-eval": "error",
+      "no-new-func": "error",
+      "no-nested-ternary": "error",
+      "no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX],
+      "no-console": "error",
+      "import/no-cycle": "error",
+      "react/no-array-index-key": "error",
+      "react/no-unstable-nested-components": "error",
+      "react/display-name": "error",
+      "react/no-unescaped-entities": "error",
+      "react-hooks/exhaustive-deps": "error",
+      "react-hooks/no-deriving-state-in-effects": "error",
+      "react-hooks/rule-suppression": "error",
+      "@next/next/no-img-element": "error",
+      "jsx-a11y/alt-text": "error",
+      "pixel-kit/import-boundaries": ["error", IMPORT_BOUNDARIES],
+      "pixel-kit/no-manual-memoization": "error",
+      "pixel-kit/effects-in-hooks": "error",
+      "pixel-kit/hook-body-order": "error",
+      "pixel-kit/restrict-timers": "error",
+      "pixel-kit/query-key-constant": "error",
+      "pixel-kit/cache-policy-constant": "error",
+      "pixel-kit/no-default-export": "error",
+      "pixel-kit/lazy-icon-sets": "error",
+      "pixel-kit/fonts-through-catalog": "error",
+      "react/no-danger": "error",
+      "pixel-kit/app-routes-through-builders": "error",
+    },
+  },
+  {
+    files: ROUTE_BUILDER_FILES,
+    rules: { "pixel-kit/app-routes-through-builders": "off" },
+  },
+  {
+    files: TRANSLATED_FILES,
+    rules: {
+      "pixel-kit/no-literal-ui-text": ["error", { allow: UNTRANSLATED_TEXT }],
+    },
+  },
+  {
+    files: ROLE_CHECK_FILES,
+    ignores: ROLE_SCHEMA_FILES,
+    rules: { "pixel-kit/role-checks-through-permissions": "error" },
+  },
+  {
+    files: SERVER_FILES,
+    rules: { "no-console": ["error", { allow: ["error"] }] },
+  },
+  {
+    files: HOOK_FILES,
+    rules: { "pixel-kit/effects-in-hooks": "off" },
+  },
+  {
+    files: TIMER_FILES,
+    rules: { "pixel-kit/restrict-timers": "off" },
+  },
+  {
+    files: ROUTE_FILES,
+    rules: { "pixel-kit/no-default-export": "off" },
+  },
+  {
+    files: ["src/editor/renderer/**/*.hot.ts"],
+    rules: { "pixel-kit/no-alloc-in-hot": "error" },
+  },
+  {
+    files: ["src/editor/core/**/*.ts"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        ...[
+          "window",
+          "document",
+          "navigator",
+          "localStorage",
+          "sessionStorage",
+          "HTMLElement",
+          "OffscreenCanvas",
+          "requestAnimationFrame",
+        ].map((name) => ({
+          name,
+          message:
+            "The editor core is pure TypeScript and runs without a DOM: no browser globals. Receive what you need as an argument from `src/editor/bridge` or the renderer (`.claude/project.md`, Settled decisions).",
+        })),
+      ],
+    },
+  },
+]);

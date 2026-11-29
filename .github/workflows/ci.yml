@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: .claude y CLAUDE.md fuera del repo
+        run: |
+          tracked=$(git ls-files .claude CLAUDE.md)
+          if [ -n "$tracked" ]; then
+            echo "::error::.claude/ y CLAUDE.md son config local y el repo es público; no se versionan. Quítalos con git rm -r --cached .claude CLAUDE.md"
+            echo "$tracked"
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
+      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-exact-deps.ts
+      - run: pnpm lint
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - run: pnpm typecheck
+      - run: pnpm test

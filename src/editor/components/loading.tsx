@@ -1,4 +1,3 @@
-import { css } from "@stylespixelkit/css";
 import { constants } from "../constants/color";
 
 type PropsLoading = {
@@ -6,15 +5,7 @@ type PropsLoading = {
 };
 export const Loading = (props: PropsLoading) => {
   return (
-    <div
-      className={css({
-        display: "flex",
-        width: 20,
-        height: 20,
-        alignItems: "center",
-        justifyContent: "center",
-      })}
-    >
+    <div className="flex w-5 h-5 items-center justify-center">
       <svg
         fill={props?.color ?? constants.theme.colors.primary}
         viewBox="0 0 24 24"

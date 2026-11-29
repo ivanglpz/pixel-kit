@@ -1,4 +1,5 @@
 import { DB_CONNECT } from "@/db/mongodb";
+import { withResolvedData } from "@/db/projectDocument";
 import { Project } from "@/db/schemas/projects";
 import type { IProject } from "@/db/schemas/types";
 import "@/db/schemas/users";
@@ -51,7 +52,7 @@ export default async function handler(
 
     res.status(200).json({
       message: "Public project retrieved successfully",
-      data: project,
+      data: await withResolvedData(project),
     });
   } catch {
     res.status(500).json({ error: "Internal Server Error" });

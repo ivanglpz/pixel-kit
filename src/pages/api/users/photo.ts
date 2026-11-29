@@ -1,7 +1,8 @@
 import { withAuth } from "@/db/middleware/auth";
-import { UserSchema } from "@/db/schemas/users";
-import { v2 as cloudinary, UploadApiOptions } from "cloudinary";
-import { File, IncomingForm } from "formidable";
+import { removeAvatar, setAvatar } from "@/db/userAccount";
+import { ACCOUNT_LIMITS, validateAvatarFile } from "@/utils/account";
+import type { File } from "formidable";
+import { IncomingForm } from "formidable";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 export const config = {
@@ -10,99 +11,99 @@ export const config = {
   },
 };
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME!,
-  api_key: process.env.CLOUDINARY_API_KEY!,
-  api_secret: process.env.CLOUDINARY_API_SECRET!,
-});
+type ResponseData =
+  | { message: string; url: string }
+  | { message: string }
+  | { error: string };
 
-type SuccessResponse = {
-  message: string;
-  data: {
-    url: string;
-    width: number;
-    height: number;
-  };
-};
-
-type ErrorResponse = {
-  error: string;
-};
-
-type ResponseData = SuccessResponse | ErrorResponse;
+type ParsedImage =
+  | { readonly kind: "file"; readonly file: File }
+  | { readonly kind: "missing" }
+  | { readonly kind: "unreadable" };
 
 type AuthenticatedRequest = NextApiRequest & { userId: string };
 
-async function handler(
+const FORM_FIELD_NAME = "image";
+
+function parseImage(req: NextApiRequest): Promise<ParsedImage> {
+  const form = new IncomingForm({
+    keepExtensions: true,
+    maxFiles: 1,
+    maxFileSize: ACCOUNT_LIMITS.avatarMaxBytes,
+  });
+
+  return new Promise((resolve) => {
+    form.parse(req, (error, _fields, files) => {
+      if (error) {
+        resolve({ kind: "unreadable" });
+        return;
+      }
+      const file = files[FORM_FIELD_NAME]?.[0] ?? null;
+      resolve(file === null ? { kind: "missing" } : { kind: "file", file });
+    });
+  });
+}
+
+async function uploadPhoto(
   req: AuthenticatedRequest,
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+  const parsed = await parseImage(req);
+  if (parsed.kind === "unreadable") {
+    return res.status(400).json({ error: "The image could not be read" });
+  }
+  if (parsed.kind === "missing") {
+    return res.status(400).json({ error: "No image file found" });
+  }
+  const { file } = parsed;
+
+  const fileError = validateAvatarFile({
+    type: file.mimetype,
+    size: file.size,
+  });
+  if (fileError !== null) {
+    return res.status(400).json({ error: fileError });
   }
 
-  const form = new IncomingForm({ keepExtensions: true });
-
-  form.parse(req, async (err, _fields, files) => {
-    if (err) {
-      return res.status(500).json({ error: "Error parsing form data" });
+  try {
+    const url = await setAvatar(req.userId, file.filepath);
+    if (url === null) {
+      return res.status(404).json({ error: "User not found" });
     }
 
-    const file: File | undefined = files.image?.[0];
-    if (!file) {
-      return res.status(400).json({ error: "No image file found" });
+    return res
+      .status(200)
+      .json({ message: "Profile photo updated successfully", url });
+  } catch (error) {
+    console.error("Upload error:", error);
+    return res.status(502).json({ error: "Error uploading profile image" });
+  }
+}
+
+async function deletePhoto(
+  req: AuthenticatedRequest,
+  res: NextApiResponse<ResponseData>,
+) {
+  try {
+    const wasRemoved = await removeAvatar(req.userId);
+    if (!wasRemoved) {
+      return res.status(404).json({ error: "User not found" });
     }
 
-    const maxSizeInBytes = 1 * 1024 * 1024;
-    if (file.size && file.size > maxSizeInBytes) {
-      return res.status(400).json({
-        error: "Image exceeds maximum size of 1MB",
-      });
-    }
+    return res.status(200).json({ message: "Profile photo removed" });
+  } catch (error) {
+    console.error("Error while removing the photo:", error);
+    return res.status(500).json({ error: "Internal Server Error" });
+  }
+}
 
-    try {
-      const folder = `app/pixelkit/users/${req.userId}/photo`;
-      const publicId = "avatar";
-
-      const payload: UploadApiOptions = {
-        folder,
-        public_id: publicId,
-        overwrite: true,
-        resource_type: "image",
-      };
-
-      const result = await cloudinary.uploader.upload(file.filepath, payload);
-
-      const cacheBuster = Date.now();
-      const photoUrl = `${result.secure_url}?v=${cacheBuster}`;
-
-      const updatedUser = await UserSchema.findByIdAndUpdate(
-        req.userId,
-        {
-          $set: {
-            photoUrl,
-          },
-        },
-        { new: true }
-      );
-
-      if (!updatedUser) {
-        return res.status(404).json({ error: "User not found" });
-      }
-
-      return res.status(200).json({
-        message: "Profile photo updated successfully",
-        data: {
-          url: photoUrl,
-          width: result.width,
-          height: result.height,
-        },
-      });
-    } catch (error) {
-      console.error("Upload error:", error);
-      return res.status(500).json({ error: "Error uploading profile image" });
-    }
-  });
+async function handler(
+  req: AuthenticatedRequest,
+  res: NextApiResponse<ResponseData>,
+) {
+  if (req.method === "POST") return uploadPhoto(req, res);
+  if (req.method === "DELETE") return deletePhoto(req, res);
+  return res.status(405).json({ error: "Method not allowed" });
 }
 
 export default withAuth(handler);

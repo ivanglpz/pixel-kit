@@ -1,42 +1,35 @@
 import { withAuth } from "@/db/middleware/auth";
-import { Organization } from "@/db/schemas/organizations";
-import { IOrganization } from "@/db/schemas/types";
-import { Types } from "mongoose";
+import { createOrganization } from "@/db/organizations";
+import type { OrganizationSummary } from "@/utils/organizations";
+import type { OrganizationNameInvalidReason } from "@/utils/organizations";
+import { validateOrganizationName } from "@/utils/organizations";
+import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
-  | { message: string; data: IOrganization | null }
+  | OrganizationSummary
+  | { error: string; reason: OrganizationNameInvalidReason }
   | { error: string };
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { name } = req.body;
-
-  if (!name) {
-    return res.status(400).json({ error: "Missing required field: name" });
+  const { name } = sanitizeInput(req.body ?? {});
+  const validation = validateOrganizationName(name);
+  if (validation.kind === "invalid") {
+    return res
+      .status(400)
+      .json({ error: "Invalid organization name", reason: validation.reason });
   }
 
   try {
-    const newOrganization = await Organization.create({
-      name,
-      members: [
-        {
-          user: new Types.ObjectId(req.userId),
-          role: "owner",
-        },
-      ],
-    });
-
-    return res.status(201).json({
-      message: "Organization created successfully",
-      data: newOrganization,
-    });
+    const organization = await createOrganization(req.userId, validation.name);
+    return res.status(201).json(organization);
   } catch (error) {
     console.error("Error while creating organization:", error);
     return res.status(500).json({ error: "Internal Server Error" });
