@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
+import { copyProjectAssets } from "./assets";
 import {
   migrateLegacyProject,
   withResolvedData,
   type ProjectDataSource,
 } from "./projectDocument";
 import { readProjectStorage } from "./projectStorage";
-import { PhotoSchema } from "./schemas/photos";
 import { Project } from "./schemas/projects";
 
 const COPY_SUFFIX = " copy";
@@ -39,7 +39,6 @@ export async function duplicateProject(
   if (source === null) return { kind: "not-found" };
 
   const resolved = await withResolvedData(source);
-  const photos = await PhotoSchema.find({ projectId: source._id }).lean();
   const writesNodes = readProjectStorage() === "nodes";
 
   return mongoose.connection.transaction(
@@ -72,15 +71,12 @@ export async function duplicateProject(
         }
       }
 
-      if (photos.length > 0) {
-        await PhotoSchema.insertMany(
-          photos.map((photo) => ({
-            ...omitKeys(photo, ["_id"]),
-            projectId: project._id,
-          })),
-          { session },
-        );
-      }
+      await copyProjectAssets({
+        sourceProjectId: String(source._id),
+        targetProjectId: project._id.toString(),
+        organizationId: String(source.organization),
+        session,
+      });
 
       return {
         kind: "duplicated",

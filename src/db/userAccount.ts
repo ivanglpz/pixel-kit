@@ -1,20 +1,18 @@
 import { UserSchema } from "@/db/schemas/users";
+import { getActiveStorageProvider } from "@/storage/registry";
+import {
+  AVATAR_TRANSFORM,
+  buildAvatarKey,
+  withCacheBust,
+} from "@/utils/assets";
 import bcrypt from "bcrypt";
-import { v2 as cloudinary } from "cloudinary";
 import jwt from "jsonwebtoken";
-
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME!,
-  api_key: process.env.CLOUDINARY_API_KEY!,
-  api_secret: process.env.CLOUDINARY_API_SECRET!,
-});
 
 export const DEFAULT_AVATAR_URL =
   "https://res.cloudinary.com/whil/image/upload/v1759465443/app/pixelkit/profile/i5aos6iqnm6eifuryrls.jpg";
 
 const TOKEN_EXPIRES_IN = "24h";
 const PASSWORD_SALT_ROUNDS = 10;
-const AVATAR_SIZE_PX = 512;
 
 export interface AccountProfile {
   readonly userId: string;
@@ -46,7 +44,9 @@ function toIso(date: Date | null | undefined): string | null {
   return date ? new Date(date).toISOString() : null;
 }
 
-function toOwnPhotoUrl(photoUrl: string | null | undefined): string | null {
+export function toOwnPhotoUrl(
+  photoUrl: string | null | undefined,
+): string | null {
   if (!photoUrl || photoUrl === DEFAULT_AVATAR_URL) return null;
   return photoUrl;
 }
@@ -97,23 +97,21 @@ export async function setAvatar(
   userId: string,
   filepath: string,
 ): Promise<string | null> {
-  const result = await cloudinary.uploader.upload(filepath, {
-    folder: `app/pixelkit/users/${userId}/photo`,
-    public_id: "avatar",
+  const provider = getActiveStorageProvider();
+  const stored = await provider.upload({
+    filePath: filepath,
+    key: buildAvatarKey(userId),
+    mimeType: null,
     overwrite: true,
-    invalidate: true,
-    resource_type: "image",
-    transformation: [
-      {
-        width: AVATAR_SIZE_PX,
-        height: AVATAR_SIZE_PX,
-        crop: "fill",
-        gravity: "face",
-      },
-    ],
   });
+  if (stored.kind === "failed") {
+    throw new Error(`The avatar couldn't be uploaded: ${stored.detail}`);
+  }
 
-  const photoUrl = `${result.secure_url}?v=${Date.now()}`;
+  const photoUrl = withCacheBust(
+    provider.publicUrl(stored.value.key, AVATAR_TRANSFORM),
+    Date.now(),
+  );
   const user = await UserSchema.findByIdAndUpdate(
     userId,
     { $set: { photoUrl } },
@@ -123,13 +121,11 @@ export async function setAvatar(
 }
 
 export async function removeAvatar(userId: string): Promise<boolean> {
-  try {
-    await cloudinary.uploader.destroy(
-      `app/pixelkit/users/${userId}/photo/avatar`,
-      { invalidate: true },
-    );
-  } catch (error) {
-    console.error("Cloudinary avatar delete failed:", error);
+  const removed = await getActiveStorageProvider().remove([
+    buildAvatarKey(userId),
+  ]);
+  if (removed.kind === "failed") {
+    console.error("Avatar delete failed:", removed.detail);
   }
 
   const user = await UserSchema.findByIdAndUpdate(
