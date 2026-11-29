@@ -1,5 +1,6 @@
 import type { Command } from "../commands/types";
 import { getCurrentPage, type PageState } from "../document";
+import { rootContentBounds } from "../fit";
 import { fitViewport, type ViewSize } from "../viewport";
 import {
   buildSpatialIndex,
@@ -24,7 +25,7 @@ import {
   planMove,
 } from "./drag";
 import type { PointerInput } from "./input";
-import { rectFromPoints, unionRects } from "./rect";
+import { rectFromPoints } from "./rect";
 import {
   resolveShortcut,
   type KeyInput,
@@ -331,11 +332,7 @@ export function createInputController(
   const fitToContent = (size: ViewSize) => {
     const page = getCurrentPage(core.getSnapshot().doc);
     if (page === null) return;
-    const bounds = unionRects(
-      indexFor(page)
-        .entries.filter((entry) => entry.depth === 0)
-        .map((entry) => entry.bounds),
-    );
+    const bounds = rootContentBounds(indexFor(page));
     if (bounds !== null) core.setViewport(fitViewport(bounds, size));
   };
 
