@@ -154,8 +154,10 @@ export const AGENT_PROP_RULES: AgentPropRules = {
   opacity: numberRule(0, 1, "Opacity from 0 to 1"),
   visible: booleanRule("Whether the layer is drawn"),
   isLocked: booleanRule("Locked layers can't be selected on the canvas"),
-  fillColor: colorRule("Fill color (#rrggbb, #rrggbbaa or a CSS color)"),
-  strokeColor: colorRule("Border color"),
+  fillColor: colorRule(
+    "Fill color (#rrggbb, #rrggbbaa or a CSS color); on an ICON it sets the icon color unless strokeColor is given",
+  ),
+  strokeColor: colorRule("Border color; on an ICON, the icon color"),
   strokeWidth: numberRule(0, MAX_STROKE, "Border width in px; 0 hides it"),
   dash: numberRule(0, MAX_STROKE, "Dash length of the border; 0 is solid"),
   shadowColor: colorRule("Shadow color"),

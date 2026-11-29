@@ -200,6 +200,12 @@ function readName(raw: unknown): string | null {
   return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : null;
 }
 
+export function withIconColor(patch: AgentPropPatch): AgentPropPatch {
+  return patch.fillColor === undefined || patch.strokeColor !== undefined
+    ? patch
+    : { ...patch, strokeColor: patch.fillColor };
+}
+
 function completeProps(
   kind: AgentNodeKind,
   name: string | null,
@@ -208,7 +214,7 @@ function completeProps(
   return {
     ...DEFAULT_NODE_PROPS,
     ...KIND_DEFAULTS[kind],
-    ...patch,
+    ...(kind === "ICON" ? withIconColor(patch) : patch),
     label: name ?? KIND_LABELS[kind],
   };
 }
