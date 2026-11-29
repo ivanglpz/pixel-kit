@@ -2,11 +2,13 @@ import type { EditorSnapshot } from "../core/session";
 import type { NodeKind, NodeProps } from "../core/types";
 import { splitKindsKey } from "../utils/inspector";
 import {
+  selectCanRotateSelected,
   selectSelectedCount,
   selectSelectedImageField,
   selectSelectedKind,
   selectSelectedKindsKey,
   selectSelectedLiveHeight,
+  selectSelectedLiveRotation,
   selectSelectedLiveWidth,
   selectSelectedLiveX,
   selectSelectedLiveY,
@@ -28,6 +30,7 @@ const LIVE_BOUND_SELECTORS: Readonly<
   y: selectSelectedLiveY,
   width: selectSelectedLiveWidth,
   height: selectSelectedLiveHeight,
+  rotation: selectSelectedLiveRotation,
 };
 
 export function useSelectedValue<Key extends PrimitivePropKey>(
@@ -60,6 +63,10 @@ export function useSelectedCount(): number {
 
 export function useSelectedLiveBound(key: LiveBoundsKey): MaybeMixed<number> {
   return useCoreSelector(LIVE_BOUNDS_TOPICS, LIVE_BOUND_SELECTORS[key]);
+}
+
+export function useCanRotateSelected(): boolean {
+  return useCoreSelector(SELECTED_NODE_TOPICS, selectCanRotateSelected);
 }
 
 export function useSelectedImageField(key: ImageTextKey): MaybeMixed<string> {
