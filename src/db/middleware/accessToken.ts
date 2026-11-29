@@ -1,4 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import {
+  MCP_RATE_LIMIT,
+  SCREENSHOT_CALL_COST,
+  type RequestCost,
+} from "@/utils/rateLimit";
 import { readBearerToken } from "../accessTokenCodec";
 import { verifyToken, type AgentContext } from "../accessTokens";
 import { DB_CONNECT } from "../mongodb";
@@ -40,13 +45,21 @@ function rejectUnauthorized(req: NextApiRequest, res: NextApiResponse) {
   );
 }
 
-export function withAccessToken(handler: AgentHandler) {
+type CallCost = (req: NextApiRequest) => RequestCost;
+
+const BATCH_TOO_LARGE_MESSAGE = `batch_too_large: a request can cost at most ${MCP_RATE_LIMIT.limit} (a screenshot costs ${SCREENSHOT_CALL_COST}). Split the batch.`;
+
+export function withAccessToken(costOf: CallCost, handler: AgentHandler) {
   return async (req: NextApiRequest, res: NextApiResponse) => {
     const token = readBearerToken(req.headers.authorization);
     if (token === null) return rejectUnauthorized(req, res);
+    const cost = costOf(req);
+    if (cost.kind === "too-expensive") {
+      return sendJsonRpcError(req, res, 400, BATCH_TOO_LARGE_MESSAGE);
+    }
     try {
       await DB_CONNECT();
-      const result = await verifyToken(token, new Date());
+      const result = await verifyToken(token, new Date(), cost.cost);
       if (result.kind === "invalid") return rejectUnauthorized(req, res);
       if (result.kind === "rate-limited") {
         res.setHeader("Retry-After", String(result.retryAfterSeconds));

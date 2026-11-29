@@ -1,6 +1,7 @@
 export const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 export const RATE_LIMIT_PER_WINDOW = 120;
 export const DEFAULT_CALL_COST = 1;
+export const SCREENSHOT_CALL_COST = 5;
 
 export interface RateLimitWindow {
   readonly startedAt: number;
@@ -11,6 +12,10 @@ export interface RateLimitPolicy {
   readonly limit: number;
   readonly windowMs: number;
 }
+
+export type RequestCost =
+  | { readonly kind: "ok"; readonly cost: number }
+  | { readonly kind: "too-expensive"; readonly cost: number };
 
 export type RateLimitDecision =
   | { readonly kind: "allowed"; readonly window: RateLimitWindow }
