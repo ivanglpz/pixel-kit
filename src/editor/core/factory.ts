@@ -69,6 +69,7 @@ export const DEFAULT_NODE_PROPS: NodeProps = {
   paddingBottom: 0,
   paddingLeft: 0,
   padding: 0,
+  bindings: [],
 };
 
 export const DEFAULT_PAGE_COLOR = "#242424";

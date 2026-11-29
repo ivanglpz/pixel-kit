@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_VARIABLE_INDEX } from "@/editor/core/document";
 import { applyCommands } from "@/editor/core/batch";
 import type { DocumentState, PageState } from "@/editor/core/document";
 import { DEFAULT_NODE_PROPS } from "@/editor/core/factory";
@@ -10,6 +11,7 @@ const PAGE: PageState = {
   color: "#242424",
   isVisible: true,
   viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
+  variableModeId: null,
   rootIds: [],
   nodes: {},
 };
@@ -21,6 +23,7 @@ const DOC: DocumentState = {
   version: 0,
   savedVersion: 0,
   dirty: [],
+  variables: EMPTY_VARIABLE_INDEX,
 };
 
 function frame(

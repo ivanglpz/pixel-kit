@@ -1,5 +1,6 @@
 import type { DocumentState } from "../document";
 import type { NodeProps, NodeTree } from "../types";
+import type { BindableProp } from "../variables/types";
 
 export interface CreateNodeCommand {
   readonly kind: "createNode";
@@ -19,7 +20,27 @@ export interface SetPropsCommand {
   readonly kind: "setProps";
   readonly pageId: string;
   readonly nodeIds: readonly string[];
-  readonly props: Partial<NodeProps>;
+  readonly props: Partial<Omit<NodeProps, "bindings">>;
+}
+
+export interface BindVariableCommand {
+  readonly kind: "bindVariable";
+  readonly pageId: string;
+  readonly nodeIds: readonly string[];
+  readonly prop: BindableProp;
+  readonly variableId: string | null;
+}
+
+export interface SetPageVariableModeCommand {
+  readonly kind: "setPageVariableMode";
+  readonly pageId: string;
+  readonly modeId: string | null;
+}
+
+export interface SyncVariablesCommand {
+  readonly kind: "syncVariables";
+  readonly pageId: string;
+  readonly nodeIds: readonly string[] | null;
 }
 
 export interface MoveByCommand {
@@ -110,7 +131,10 @@ export type Command =
   | SetPageCommand
   | RenamePageCommand
   | SetPageColorCommand
-  | ReorderPageCommand;
+  | ReorderPageCommand
+  | BindVariableCommand
+  | SetPageVariableModeCommand
+  | SyncVariablesCommand;
 
 export type RejectReason =
   | "unknown-page"
@@ -124,7 +148,9 @@ export type RejectReason =
   | "different-parents"
   | "missing-id-map"
   | "last-page"
-  | "cross-page-transaction";
+  | "cross-page-transaction"
+  | "unknown-variable"
+  | "incompatible-variable";
 
 export type CommandResult =
   | {

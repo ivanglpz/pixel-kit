@@ -47,7 +47,11 @@ export {
   type AgentResources,
   type OperationErrorReason,
 } from "./core/agent/to-commands";
-export { planAgentEdit, type AgentEditPlan } from "./core/agent/plan-edit";
+export {
+  planAgentEdit,
+  planAgentEditFrom,
+  type AgentEditPlan,
+} from "./core/agent/plan-edit";
 export { applyCommands, type BatchResult } from "./core/batch";
 export type { Command, RejectReason } from "./core/commands/types";
 export {
