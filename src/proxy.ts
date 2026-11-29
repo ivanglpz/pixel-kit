@@ -6,8 +6,15 @@ import { buildHomeHref } from "@/utils/organizationRoutes";
 const SESSION_COOKIE = "accessToken";
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET!);
 
+const redirectTo = (request: NextRequest, pathname: string): NextResponse => {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = "";
+  return NextResponse.redirect(url);
+};
+
 const redirectToHome = (request: NextRequest): NextResponse => {
-  const response = NextResponse.redirect(new URL("/", request.url));
+  const response = redirectTo(request, "/");
   response.cookies.delete(SESSION_COOKIE);
   return response;
 };
@@ -25,7 +32,7 @@ export async function proxy(request: NextRequest) {
     const { payload } = await jwtVerify(token, JWT_SECRET);
 
     if (pathname === "/login" || pathname === "/") {
-      return NextResponse.redirect(new URL(buildHomeHref(), request.url));
+      return redirectTo(request, buildHomeHref());
     }
 
     const headers = new Headers(request.headers);

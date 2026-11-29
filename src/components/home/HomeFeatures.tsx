@@ -17,11 +17,11 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 interface Feature {
-  readonly title: string;
-  readonly description: string;
+  readonly key: "canvas" | "autoLayout" | "catalog" | "layers" | "history";
   readonly Illustration: () => ReactNode;
   readonly wide: boolean;
 }
@@ -47,34 +47,33 @@ const ICON_GRID: readonly {
   { name: "move-right", Icon: MoveRight },
 ];
 
-const CATALOG_QUERY = "Search fonts";
+const TYPE_SAMPLE = "Aa";
 
 const FONT_SAMPLES = [
-  { name: "Sans serif", className: "font-sans font-semibold" },
-  { name: "Serif", className: "font-serif" },
-  { name: "Monospace", className: "font-mono" },
+  { nameKey: "fontSans", className: "font-sans font-semibold" },
+  { nameKey: "fontSerif", className: "font-serif" },
+  { nameKey: "fontMono", className: "font-mono" },
 ] as const;
 
 const LAYER_TREE: readonly {
-  readonly name: string;
+  readonly nameKey:
+    | "layerHome"
+    | "layerHeader"
+    | "layerTitle"
+    | "layerCover"
+    | "layerCard";
   readonly Icon: LucideIcon;
   readonly depth: number;
   readonly active: boolean;
 }[] = [
-  { name: "Home", Icon: Frame, depth: 0, active: false },
-  { name: "Header", Icon: Frame, depth: 1, active: false },
-  { name: "Title", Icon: Type, depth: 1, active: true },
-  { name: "Cover", Icon: ImageIcon, depth: 1, active: false },
-  { name: "Card", Icon: Square, depth: 1, active: false },
+  { nameKey: "layerHome", Icon: Frame, depth: 0, active: false },
+  { nameKey: "layerHeader", Icon: Frame, depth: 1, active: false },
+  { nameKey: "layerTitle", Icon: Type, depth: 1, active: true },
+  { nameKey: "layerCover", Icon: ImageIcon, depth: 1, active: false },
+  { nameKey: "layerCard", Icon: Square, depth: 1, active: false },
 ];
 
-const CANVAS_BADGE = "Own renderer · Web Worker";
-
-const PAGE_TABS = ["Desktop", "Tablet", "Mobile"] as const;
-
-const HISTORY_LABELS = { undo: "Undo", saved: "Saved" } as const;
-
-const EXPORT_BADGE = "PNG · 2x";
+const PAGE_TABS = ["pageDesktop", "pageTablet", "pageMobile"] as const;
 
 const HISTORY_STEPS = [0, 1, 2, 3, 4] as const;
 
@@ -93,6 +92,8 @@ function IllustrationFrame({ children, className }: IllustrationFrameProps) {
 }
 
 function CanvasIllustration() {
+  const t = useTranslations("landing.features");
+
   return (
     <IllustrationFrame>
       <DotGrid />
@@ -145,7 +146,7 @@ function CanvasIllustration() {
         </motion.g>
       </svg>
       <span className="absolute right-3 bottom-3 rounded-md border border-border bg-card px-2 py-1 text-2xs font-medium text-muted-foreground tabular-nums">
-        {CANVAS_BADGE}
+        {t("canvasBadge")}
       </span>
     </IllustrationFrame>
   );
@@ -153,13 +154,14 @@ function CanvasIllustration() {
 
 function AutoLayoutIllustration() {
   const reduceMotion = useReducedMotion();
+  const t = useTranslations("landing.features");
 
   return (
     <IllustrationFrame className="flex items-center justify-center">
       <DotGrid />
       <div className="relative flex flex-col items-start gap-2">
         <span className="rounded-md bg-brand px-1.5 py-0.5 text-2xs font-semibold text-on-brand">
-          gap 16 · padding 16
+          {t("autoLayoutBadge")}
         </span>
         <div className="flex items-center gap-4 rounded-xl border border-dashed border-brand bg-card p-4">
           <span className="h-10 w-12 rounded-lg bg-chart-2" />
@@ -177,25 +179,29 @@ function AutoLayoutIllustration() {
 }
 
 function CatalogIllustration() {
+  const t = useTranslations("landing.features");
+
   return (
     <IllustrationFrame className="flex flex-col gap-2.5 p-4">
       <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground">
         <Search className="size-3.5 text-muted-foreground" />
-        {CATALOG_QUERY}
+        {t("searchFonts")}
         <span className="h-3.5 w-px animate-pulse bg-brand motion-reduce:animate-none" />
       </div>
       <ul className="flex flex-col gap-0.5 rounded-lg bg-card p-1.5">
-        {FONT_SAMPLES.map(({ name, className }, index) => (
+        {FONT_SAMPLES.map(({ nameKey, className }, index) => (
           <li
-            key={name}
+            key={nameKey}
             className={cn(
               "flex items-center justify-between rounded-md px-2 py-1 text-sm text-foreground",
               className,
               index === 0 && "bg-brand-soft",
             )}
           >
-            {name}
-            <span className="font-sans text-2xs text-muted-foreground">Aa</span>
+            {t(nameKey)}
+            <span className="font-sans text-2xs text-muted-foreground">
+              {TYPE_SAMPLE}
+            </span>
           </li>
         ))}
       </ul>
@@ -217,6 +223,8 @@ function CatalogIllustration() {
 }
 
 function LayersIllustration() {
+  const t = useTranslations("landing.features");
+
   return (
     <IllustrationFrame className="flex flex-col gap-2 p-4">
       <div className="flex gap-1">
@@ -228,14 +236,14 @@ function LayersIllustration() {
               index === 0 && "bg-brand-soft text-foreground",
             )}
           >
-            {page}
+            {t(page)}
           </span>
         ))}
       </div>
       <ul className="flex flex-col gap-0.5 rounded-lg bg-card p-1.5">
-        {LAYER_TREE.map(({ name, Icon, depth, active }) => (
+        {LAYER_TREE.map(({ nameKey, Icon, depth, active }) => (
           <li
-            key={name}
+            key={nameKey}
             className={cn(
               "flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-muted-foreground",
               depth === 1 && "pl-6",
@@ -244,7 +252,7 @@ function LayersIllustration() {
           >
             {depth === 0 && <ChevronDown className="size-3" />}
             <Icon className={cn("size-3.5", active && "text-brand")} />
-            {name}
+            {t(nameKey)}
           </li>
         ))}
       </ul>
@@ -253,6 +261,8 @@ function LayersIllustration() {
 }
 
 function HistoryIllustration() {
+  const t = useTranslations("landing.features");
+
   return (
     <IllustrationFrame className="flex flex-col justify-center gap-5 px-6">
       <div className="relative flex items-center justify-between">
@@ -274,65 +284,32 @@ function HistoryIllustration() {
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
           <Undo2 className="size-3.5 text-muted-foreground" />
-          {HISTORY_LABELS.undo}
+          {t("undo")}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
           <Check className="size-3.5 text-chart-2" />
-          {HISTORY_LABELS.saved}
+          {t("saved")}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
           <Download className="size-3.5 text-brand" />
-          {EXPORT_BADGE}
+          {t("exportBadge")}
         </span>
       </div>
     </IllustrationFrame>
   );
 }
 
-const COPY = {
-  eyebrow: "Features",
-  title: "A real design editor, built for the web.",
-} as const;
-
 const FEATURES: readonly Feature[] = [
-  {
-    title: "A native canvas, built for speed",
-    description:
-      "Our own renderer draws every frame in a Web Worker, so panning and zooming stay smooth even on big files.",
-    Illustration: CanvasIllustration,
-    wide: true,
-  },
-  {
-    title: "Auto layout",
-    description:
-      "Stack, space and align with flex rules that adapt as content changes.",
-    Illustration: AutoLayoutIllustration,
-    wide: false,
-  },
-  {
-    title: "Fonts and icons",
-    description:
-      "Search a catalog of web fonts and icon sets, then drop them straight onto the canvas.",
-    Illustration: CatalogIllustration,
-    wide: false,
-  },
-  {
-    title: "Pages and layers",
-    description:
-      "Split a project into pages and organize each one in nested layers.",
-    Illustration: LayersIllustration,
-    wide: false,
-  },
-  {
-    title: "Undo, autosave, export",
-    description:
-      "Every change is saved as you go. Undo anything, then export any frame to PNG.",
-    Illustration: HistoryIllustration,
-    wide: false,
-  },
+  { key: "canvas", Illustration: CanvasIllustration, wide: true },
+  { key: "autoLayout", Illustration: AutoLayoutIllustration, wide: false },
+  { key: "catalog", Illustration: CatalogIllustration, wide: false },
+  { key: "layers", Illustration: LayersIllustration, wide: false },
+  { key: "history", Illustration: HistoryIllustration, wide: false },
 ];
 
 export function HomeFeatures() {
+  const t = useTranslations("landing.features");
+
   return (
     <section
       id="features"
@@ -341,18 +318,18 @@ export function HomeFeatures() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-sm font-medium text-brand">{COPY.eyebrow}</p>
+          <p className="text-sm font-medium text-brand">{t("eyebrow")}</p>
           <h2
             id="features-title"
             className="mt-2 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            {COPY.title}
+            {t("title")}
           </h2>
         </div>
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ title, description, Illustration, wide }, index) => (
+          {FEATURES.map(({ key, Illustration, wide }, index) => (
             <motion.li
-              key={title}
+              key={key}
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
@@ -365,10 +342,10 @@ export function HomeFeatures() {
               <Illustration />
               <div className="px-1 pb-1">
                 <h3 className="text-base font-semibold text-foreground">
-                  {title}
+                  {t(`${key}Title`)}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {description}
+                  {t(`${key}Description`)}
                 </p>
               </div>
             </motion.li>

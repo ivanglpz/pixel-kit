@@ -8,6 +8,7 @@ import {
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 
 export type AuthVariant = "login" | "signup";
@@ -20,21 +21,6 @@ interface CollageCard {
   readonly design: ShowcaseDesign;
   readonly className: string;
 }
-
-const COPY = {
-  badge: "Designed by AI with the Pixel Kit MCP",
-} as const;
-
-const CAPTIONS = {
-  login: {
-    title: "Pick up where you left off.",
-    body: "Your pages, layers and AI-made designs are right where you left them.",
-  },
-  signup: {
-    title: "Design it yourself, or let AI do it.",
-    body: "A native canvas in your browser, with an MCP server for Claude Code, Codex, Cursor and VS Code.",
-  },
-} as const satisfies Record<AuthVariant, { title: string; body: string }>;
 
 const COLLAGE_SLUGS = {
   login: ["metricly", "neo", "wander"],
@@ -55,7 +41,8 @@ function collageCards(variant: AuthVariant): readonly CollageCard[] {
 }
 
 export function AuthCanvasHero({ variant }: AuthCanvasHeroProps) {
-  const caption = CAPTIONS[variant];
+  const t = useTranslations("auth.hero");
+
   const cards = collageCards(variant);
   const [mobileCard] = cards;
 
@@ -103,12 +90,14 @@ export function AuthCanvasHero({ variant }: AuthCanvasHeroProps) {
       <div className="absolute bottom-6 left-6 max-w-md rounded-xl border border-border bg-background/80 px-5 py-4 backdrop-blur-md max-lg:hidden">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand">
           <Sparkles className="size-3.5" />
-          {COPY.badge}
+          {t("badge")}
         </span>
         <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-          {caption.title}
+          {t(`${variant}.title`)}
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">{caption.body}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(`${variant}.body`)}
+        </p>
       </div>
     </div>
   );

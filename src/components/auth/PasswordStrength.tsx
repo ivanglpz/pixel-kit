@@ -1,12 +1,14 @@
 import { cn } from "@/lib/utils";
-import { PASSWORD_RULES_ERROR, scorePassword } from "@/utils/account";
+import { scorePassword } from "@/utils/account";
+import { AUTH_ERROR_VALUES } from "@/utils/authForms";
+import { useTranslations } from "next-intl";
 
 interface PasswordStrengthProps {
   readonly password: string;
   readonly showRules: boolean;
 }
 
-const STRENGTH_LABELS = ["", "Weak", "Fair", "Good", "Strong"] as const;
+const STRENGTH_LABELS = [null, "weak", "fair", "good", "strong"] as const;
 const STRENGTH_SEGMENTS = [1, 2, 3, 4] as const;
 const WEAK_SCORE = 1;
 
@@ -14,8 +16,10 @@ export function PasswordStrength({
   password,
   showRules,
 }: PasswordStrengthProps) {
+  const t = useTranslations("auth");
+
   const score = scorePassword(password);
-  const label = STRENGTH_LABELS[score];
+  const labelKey = STRENGTH_LABELS[score];
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -24,7 +28,7 @@ export function PasswordStrength({
           aria-hidden="true"
           className={cn(
             "flex flex-1 items-center gap-1",
-            label === "" && "hidden",
+            labelKey === null && "hidden",
           )}
         >
           {STRENGTH_SEGMENTS.map((segment) => (
@@ -39,11 +43,13 @@ export function PasswordStrength({
           ))}
         </div>
         <span role="status" className="w-12 text-right text-xs font-medium">
-          {label}
+          {labelKey === null ? null : t(`strength.${labelKey}`)}
         </span>
       </div>
       {showRules && (
-        <p className="text-xs text-muted-foreground">{PASSWORD_RULES_ERROR}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("errors.passwordRules", AUTH_ERROR_VALUES)}
+        </p>
       )}
     </div>
   );

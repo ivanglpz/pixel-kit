@@ -1,5 +1,6 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { MotionConfig, motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuthCanvasHero, type AuthVariant } from "./AuthCanvasHero";
@@ -19,6 +20,8 @@ export function AuthLayout({
   footer,
   children,
 }: AuthLayoutProps) {
+  const t = useTranslations("common");
+
   return (
     <MotionConfig reducedMotion="user">
       <main className="flex min-h-dvh w-full flex-col overflow-y-auto bg-background text-foreground lg:grid lg:grid-cols-[minmax(420px,520px)_1fr]">
@@ -26,7 +29,7 @@ export function AuthLayout({
           <header className="flex h-14 items-center px-6 lg:px-8">
             <Link
               href="/"
-              aria-label="Pixel kit home"
+              aria-label={t("homeLink")}
               className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <PixelKitLogo />

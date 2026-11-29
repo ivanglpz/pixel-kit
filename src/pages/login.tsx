@@ -1,21 +1,24 @@
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 const LoginPage = () => {
+  const t = useTranslations("auth.login");
+
   return (
     <AuthLayout
       variant="login"
-      title="Welcome back"
-      description="Log in to keep designing in Pixel kit."
+      title={t("title")}
+      description={t("description")}
       footer={
         <>
-          Don&apos;t have an account?{" "}
+          {t("noAccount")}{" "}
           <Link
             href="/signup"
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Create one
+            {t("createOne")}
           </Link>
         </>
       }

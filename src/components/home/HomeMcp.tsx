@@ -15,51 +15,24 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 interface Step {
-  readonly title: string;
-  readonly description: string;
+  readonly key: "settings" | "token" | "install";
   readonly Icon: LucideIcon;
 }
 
 interface AgentAbility {
   readonly tool: string;
-  readonly label: string;
+  readonly labelKey: "read" | "build" | "pick" | "check";
   readonly Icon: LucideIcon;
 }
 
-const COPY = {
-  eyebrow: "MCP server",
-  title: "Connect your AI in a minute.",
-  description:
-    "Pixel Kit ships an MCP server. Create an access token, plug it into the coding agent you already use and ask it to design: it reads your pages, builds layers on the canvas and checks its own work.",
-  cta: "Connect your AI",
-  panelTitle: "Connect an AI client",
-  panelSubtitle: "Settings · Integrations · Access tokens",
-  oneClick: "1-click install",
-  copyConfig: "Copy config",
-  abilitiesTitle: "What the agent can do",
-  tokenNote: "Tokens belong to your account and can be revoked anytime.",
-} as const;
-
 const STEPS: readonly Step[] = [
-  {
-    title: "Open Settings",
-    description: "Go to Integrations → Access tokens.",
-    Icon: Settings,
-  },
-  {
-    title: "Create a token",
-    description: "Name it after the tool that will use it, like “Cursor”.",
-    Icon: KeyRound,
-  },
-  {
-    title: "Install in one click",
-    description:
-      "Add it to Cursor or VS Code with one click, or copy the ready-made config for any other client.",
-    Icon: MousePointerClick,
-  },
+  { key: "settings", Icon: Settings },
+  { key: "token", Icon: KeyRound },
+  { key: "install", Icon: MousePointerClick },
 ];
 
 const CLIENT_LABELS = {
@@ -78,14 +51,10 @@ const ONE_CLICK_CLIENTS: ReadonlySet<ConnectClient> = new Set([
 ]);
 
 const AGENT_ABILITIES: readonly AgentAbility[] = [
-  { tool: "get_page_tree", label: "Read pages and layers", Icon: Layers },
-  { tool: "apply_operations", label: "Build on the canvas", Icon: PenTool },
-  {
-    tool: "search_fonts · search_icons",
-    label: "Pick fonts and icons",
-    Icon: Search,
-  },
-  { tool: "screenshot", label: "Check its own work", Icon: Camera },
+  { tool: "get_page_tree", labelKey: "read", Icon: Layers },
+  { tool: "apply_operations", labelKey: "build", Icon: PenTool },
+  { tool: "search_fonts · search_icons", labelKey: "pick", Icon: Search },
+  { tool: "screenshot", labelKey: "check", Icon: Camera },
 ];
 
 function clientMonogram(label: string): string {
@@ -97,6 +66,8 @@ function clientMonogram(label: string): string {
 }
 
 function ConnectPanel() {
+  const t = useTranslations("landing.mcp");
+
   return (
     <div className="relative isolate overflow-hidden rounded-3xl border border-border bg-muted/40 p-4 sm:p-6">
       <DotGrid className="-z-10" />
@@ -108,10 +79,10 @@ function ConnectPanel() {
           </span>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-foreground">
-              {COPY.panelTitle}
+              {t("panelTitle")}
             </p>
             <p className="text-xs text-muted-foreground">
-              {COPY.panelSubtitle}
+              {t("panelSubtitle")}
             </p>
           </div>
         </div>
@@ -146,7 +117,7 @@ function ConnectPanel() {
                   ) : (
                     <Copy aria-hidden="true" className="size-3" />
                   )}
-                  {oneClick ? COPY.oneClick : COPY.copyConfig}
+                  {oneClick ? t("oneClick") : t("copyConfig")}
                 </span>
               </li>
             );
@@ -155,16 +126,18 @@ function ConnectPanel() {
       </div>
       <div className="mt-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
         <p className="text-xs font-medium text-muted-foreground">
-          {COPY.abilitiesTitle}
+          {t("abilitiesTitle")}
         </p>
         <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {AGENT_ABILITIES.map(({ tool, label, Icon }) => (
+          {AGENT_ABILITIES.map(({ tool, labelKey, Icon }) => (
             <li key={tool} className="flex items-center gap-2.5">
               <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand">
                 <Icon aria-hidden="true" className="size-3.5" />
               </span>
               <span className="min-w-0">
-                <span className="block text-sm text-foreground">{label}</span>
+                <span className="block text-sm text-foreground">
+                  {t(`abilities.${labelKey}`)}
+                </span>
                 <code className="block truncate font-mono text-2xs text-muted-foreground">
                   {tool}
                 </code>
@@ -178,6 +151,8 @@ function ConnectPanel() {
 }
 
 export function HomeMcp() {
+  const t = useTranslations("landing.mcp");
+
   return (
     <section
       id="mcp"
@@ -186,20 +161,20 @@ export function HomeMcp() {
     >
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
         <div>
-          <p className="text-sm font-medium text-brand">{COPY.eyebrow}</p>
+          <p className="text-sm font-medium text-brand">{t("eyebrow")}</p>
           <h2
             id="mcp-title"
             className="mt-2 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            {COPY.title}
+            {t("title")}
           </h2>
           <p className="mt-4 max-w-lg text-lg text-pretty text-muted-foreground">
-            {COPY.description}
+            {t("description")}
           </p>
           <ol className="mt-8 flex flex-col gap-5">
-            {STEPS.map(({ title, description, Icon }, index) => (
+            {STEPS.map(({ key, Icon }, index) => (
               <motion.li
-                key={title}
+                key={key}
                 initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.5 }}
@@ -213,9 +188,11 @@ export function HomeMcp() {
                   </span>
                 </span>
                 <div>
-                  <p className="font-semibold text-foreground">{title}</p>
+                  <p className="font-semibold text-foreground">
+                    {t(`steps.${key}.title`)}
+                  </p>
                   <p className="mt-0.5 text-sm text-muted-foreground">
-                    {description}
+                    {t(`steps.${key}.description`)}
                   </p>
                 </div>
               </motion.li>
@@ -224,11 +201,11 @@ export function HomeMcp() {
           <div className="mt-8 flex flex-col items-start gap-3">
             <Button asChild size="lg" className="max-sm:w-full">
               <Link href="/signup">
-                {COPY.cta}
+                {t("cta")}
                 <ArrowRight />
               </Link>
             </Button>
-            <p className="text-xs text-muted-foreground">{COPY.tokenNote}</p>
+            <p className="text-xs text-muted-foreground">{t("tokenNote")}</p>
           </div>
         </div>
         <ConnectPanel />
