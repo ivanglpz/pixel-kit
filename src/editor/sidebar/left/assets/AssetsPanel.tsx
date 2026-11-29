@@ -97,7 +97,6 @@ export function AssetsPanel() {
 
   const { assetSort, setAssetSort } = useLeftSidebarTab();
   const projectAssets = useProjectAssets(projectId, assetSort);
-  useLoadRemainingPages(projectAssets, query.trim() !== "");
   const { uploads, enqueue, retry, dismiss } = useAssetUploads(projectId);
   const recentAssetIds = useRecentUploadHighlight(projectId);
   const { insertAtCenter, applyFill } = useInsertImage();
@@ -169,6 +168,8 @@ export function AssetsPanel() {
       </AssetTileMenu>
     );
   };
+
+  useLoadRemainingPages(projectAssets, query.trim() !== "");
 
   return (
     <AssetsDropZone

@@ -8,15 +8,20 @@ interface ActiveCoreProviderProps {
   children: ReactNode;
 }
 
+function readActiveCore(projectId: string | null) {
+  return projectId === null ? null : editorSessions.get(projectId);
+}
+
 export function ActiveCoreProvider({
   projectId,
   fallback,
   children,
 }: ActiveCoreProviderProps) {
-  const getCore = () =>
-    projectId === null ? null : editorSessions.get(projectId);
-
-  const core = useSyncExternalStore(editorSessions.subscribe, getCore, getCore);
+  const core = useSyncExternalStore(
+    editorSessions.subscribe,
+    () => readActiveCore(projectId),
+    () => readActiveCore(projectId),
+  );
 
   if (core === null) return fallback;
   return <CoreProvider core={core}>{children}</CoreProvider>;

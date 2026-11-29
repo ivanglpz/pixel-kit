@@ -32,6 +32,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
         env:
           PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
+      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-exact-deps.ts
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

@@ -31,19 +31,6 @@ export function useVirtualGrid(
   const [size, setSize] = useState(EMPTY_SIZE);
   const [scrollTop, setScrollTop] = useState(0);
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (container === null) return;
-    const observer = new ResizeObserver(([entry]) => {
-      setSize({
-        width: entry.contentRect.width,
-        height: entry.contentRect.height,
-      });
-    });
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [containerRef]);
-
   const columns = columnsFor(size.width, layout.cellWidth, layout.gap);
   const rows = buildRows(columns);
   const offsets = rowOffsets(rows, layout.cellRowHeight);
@@ -51,16 +38,6 @@ export function useVirtualGrid(
   const totalHeight = offsets[offsets.length - 1];
   const { start, end } = visible;
   const pageRows = Math.max(1, Math.floor(size.height / layout.cellRowHeight));
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (focusedIndex === null || container === null) return;
-    const cell = container.querySelector<HTMLElement>(
-      `[data-item-index="${focusedIndex}"]`,
-    );
-    if (cell === null || cell === document.activeElement) return;
-    cell.focus({ preventScroll: true });
-  }, [containerRef, focusedIndex, start, end]);
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
     setScrollTop(event.currentTarget.scrollTop);
@@ -91,6 +68,29 @@ export function useVirtualGrid(
     const rowIndex = rowOfItem(rows, index);
     if (rowIndex !== null) scrollToRow(rowIndex);
   };
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container === null) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setSize({
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      });
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [containerRef]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (focusedIndex === null || container === null) return;
+    const cell = container.querySelector<HTMLElement>(
+      `[data-item-index="${focusedIndex}"]`,
+    );
+    if (cell === null || cell === document.activeElement) return;
+    cell.focus({ preventScroll: true });
+  }, [containerRef, focusedIndex, start, end]);
 
   return {
     columns,

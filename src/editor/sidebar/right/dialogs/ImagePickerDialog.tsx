@@ -62,7 +62,6 @@ export function ImagePickerDialog({
     isOpen ? projectId : null,
     PICKER_SORT,
   );
-  useLoadRemainingPages(projectAssets, query.trim() !== "");
   const { uploads, enqueue, retry, dismiss } = useAssetUploads(projectId);
   const recentAssetIds = useRecentUploadHighlight(projectId);
 
@@ -116,6 +115,8 @@ export function ImagePickerDialog({
       onDragStart={null}
     />
   );
+
+  useLoadRemainingPages(projectAssets, query.trim() !== "");
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
