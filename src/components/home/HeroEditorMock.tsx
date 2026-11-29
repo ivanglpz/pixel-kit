@@ -1,148 +1,232 @@
-import { CanvasScene } from "@/components/canvas-art/CanvasScene";
-import { DotGrid } from "@/components/canvas-art/DotGrid";
-import { FakeToolbar } from "@/components/canvas-art/FakeToolbar";
+import {
+  MockDimensionsSection,
+  MockExportSection,
+  MockFillSection,
+  MockInspectorHeader,
+  MockPositionSection,
+  MockTypographySection,
+} from "@/components/editor-mock/MockInspector";
+import {
+  MockLayerRow,
+  MockSectionHeader,
+  MockTabs,
+  MockToolbar,
+  type MockLayerKind,
+} from "@/components/editor-mock/MockPrimitives";
+import { useCatalogFontStyle } from "@/components/editor-mock/useCatalogFontStyle";
 import { cn } from "@/lib/utils";
-import { Circle, Frame, Square, Type, type LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
+import { Coffee, House, Plus, Type, User } from "lucide-react";
 
-interface LayerRow {
+interface MockLayer {
+  readonly id: string;
+  readonly kind: MockLayerKind;
   readonly name: string;
-  readonly Icon: LucideIcon;
-  readonly depth: 0 | 1;
-  readonly selected: boolean;
+  readonly depth: number;
+  readonly expanded: boolean | null;
 }
 
-interface PanelLabelProps {
-  readonly children: string;
-}
+const COPY = {
+  pages: "Pages",
+  layers: "Layers",
+  frameName: "Home",
+  brand: "Aurora",
+  headline: "Slow mornings, good coffee.",
+  intro: "Small-batch roasts, delivered every week.",
+  button: "Order now",
+  size: "420 × 96",
+} as const;
 
-const LAYERS: readonly LayerRow[] = [
-  { name: "Hero", Icon: Frame, depth: 0, selected: false },
-  { name: "Title", Icon: Type, depth: 1, selected: false },
-  { name: "Button", Icon: Square, depth: 1, selected: true },
-  { name: "Ellipse", Icon: Circle, depth: 1, selected: false },
-  { name: "Footer", Icon: Frame, depth: 0, selected: false },
+const SIDEBAR_TABS = ["Layers", "Assets", "Variables"] as const;
+
+const PROJECT_TABS = ["Coffee shop", "Mobile app", "Brand kit"] as const;
+
+const PAGES = ["Home", "Menu", "Checkout"] as const;
+
+const SELECTED_LAYER = "headline";
+
+const HEADLINE_FONT = "Playfair Display";
+
+const DESIGN_COLORS = {
+  primary: "#6D5DFC",
+  accent: "#F97362",
+  surface: "#FFFDF8",
+  text: "#1C1917",
+  muted: "#78716C",
+} as const;
+
+const LAYERS: readonly MockLayer[] = [
+  { id: "home", kind: "FRAME", name: "Home", depth: 0, expanded: true },
+  { id: "nav", kind: "FRAME", name: "Nav", depth: 1, expanded: false },
+  { id: "headline", kind: "TEXT", name: "Headline", depth: 1, expanded: null },
+  { id: "intro", kind: "TEXT", name: "Intro", depth: 1, expanded: null },
+  { id: "button", kind: "FRAME", name: "Button", depth: 1, expanded: false },
+  { id: "cover", kind: "IMAGE", name: "Cover", depth: 1, expanded: null },
 ];
 
-const GEOMETRY = [
-  ["X", "392"],
-  ["Y", "300"],
-  ["W", "240"],
-  ["H", "160"],
+const HANDLE_POSITIONS = [
+  "-top-1 -left-1",
+  "-top-1 -right-1",
+  "-bottom-1 -left-1",
+  "-bottom-1 -right-1",
 ] as const;
 
-const SWATCHES = [
-  "bg-chart-1",
-  "bg-chart-2",
-  "bg-chart-3",
-  "bg-chart-4",
-  "bg-brand",
-] as const;
-
-const AVATARS = [
-  { initial: "M", className: "bg-chart-1" },
-  { initial: "L", className: "bg-chart-2" },
-] as const;
-
-function PanelLabel({ children }: PanelLabelProps) {
+function AppBar() {
   return (
-    <p className="px-3 pt-3 pb-2 text-2xs font-semibold tracking-wide text-muted-foreground uppercase">
-      {children}
-    </p>
-  );
-}
-
-function LayersPanel() {
-  return (
-    <div className="w-44 shrink-0 border-r border-border bg-card max-md:hidden">
-      <PanelLabel>Layers</PanelLabel>
-      <ul className="flex flex-col gap-0.5 px-1.5">
-        {LAYERS.map(({ name, Icon, depth, selected }) => (
-          <li
-            key={name}
-            className={cn(
-              "flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground",
-              depth === 1 && "pl-6",
-              selected && "bg-brand-soft text-foreground",
-            )}
-          >
-            <Icon className={cn("size-3.5", selected && "text-brand")} />
-            {name}
-          </li>
-        ))}
-      </ul>
-      <PanelLabel>Pages</PanelLabel>
-      <div className="flex flex-col gap-0.5 px-1.5 text-xs text-muted-foreground">
-        <span className="rounded-md px-2 py-1.5 text-foreground">Desktop</span>
-        <span className="rounded-md px-2 py-1.5">Mobile</span>
-      </div>
+    <div className="flex h-10 shrink-0 items-center gap-1 border-b border-edge bg-panel px-2">
+      <span className="flex size-8 items-center justify-center rounded-md text-subtle">
+        <House className="size-4" />
+      </span>
+      {PROJECT_TABS.map((name, index) => (
+        <span
+          key={name}
+          className={cn(
+            "flex h-8 w-36 min-w-0 items-center rounded-md pr-1 pl-2 text-xs text-subtle",
+            index === 0 && "bg-selected font-medium text-text",
+            index > 0 && "max-sm:hidden",
+          )}
+        >
+          <span className="truncate">{name}</span>
+        </span>
+      ))}
+      <span className="flex size-8 items-center justify-center rounded-md text-subtle">
+        <Plus className="size-4" />
+      </span>
+      <span className="ml-auto flex size-6 items-center justify-center rounded-full bg-field text-subtle">
+        <User className="size-3.5" />
+      </span>
     </div>
   );
 }
 
-function PropertiesPanel() {
+function LeftSidebar() {
   return (
-    <div className="w-52 shrink-0 border-l border-border bg-card max-lg:hidden">
-      <PanelLabel>Position</PanelLabel>
-      <div className="grid grid-cols-2 gap-1.5 px-3">
-        {GEOMETRY.map(([axis, value]) => (
-          <span
-            key={axis}
-            className="flex items-center gap-2 rounded-md bg-muted px-2 py-1.5 text-xs"
-          >
-            <span className="text-muted-foreground">{axis}</span>
-            <span className="tabular-nums text-foreground">{value}</span>
-          </span>
-        ))}
+    <div className="flex min-h-0 flex-col overflow-hidden border-r border-edge bg-panel max-md:hidden">
+      <MockTabs tabs={SIDEBAR_TABS} active="Layers" />
+      <div className="border-b border-edge">
+        <MockSectionHeader title={COPY.pages} />
+        <div className="flex flex-col gap-px px-2 pb-2">
+          {PAGES.map((page, index) => (
+            <span
+              key={page}
+              className={cn(
+                "flex h-7 items-center rounded-md px-2 text-xs text-text",
+                index === 0 && "bg-selected",
+              )}
+            >
+              {page}
+            </span>
+          ))}
+        </div>
       </div>
-      <PanelLabel>Fill</PanelLabel>
-      <div className="flex gap-1.5 px-3">
-        {SWATCHES.map((swatch) => (
-          <span
-            key={swatch}
-            className={cn(
-              "size-6 rounded-md ring-offset-2 ring-offset-card",
-              swatch,
-              swatch === "bg-brand" && "ring-2 ring-brand",
-            )}
+      <MockSectionHeader title={COPY.layers} />
+      <div className="flex flex-col gap-px px-2">
+        {LAYERS.map((layer) => (
+          <MockLayerRow
+            key={layer.id}
+            kind={layer.kind}
+            name={layer.name}
+            depth={layer.depth}
+            expanded={layer.expanded}
+            selected={layer.id === SELECTED_LAYER}
           />
         ))}
       </div>
-      <PanelLabel>Layout</PanelLabel>
-      <div className="mx-3 flex items-center justify-between rounded-md bg-muted px-2 py-1.5 text-xs text-foreground">
-        Auto layout
-        <span className="flex h-4 w-7 items-center justify-end rounded-full bg-brand p-0.5">
-          <span className="size-3 rounded-full bg-background" />
+    </div>
+  );
+}
+
+function CanvasFrame() {
+  const headlineStyle = useCatalogFontStyle(HEADLINE_FONT, 1);
+
+  return (
+    <div className="absolute top-1/2 left-1/2 w-[min(78%,24rem)] -translate-x-1/2 -translate-y-1/2">
+      <p className="mb-1 text-2xs text-subtle">{COPY.frameName}</p>
+      <div
+        className="flex flex-col gap-3 p-4 shadow-sm sm:gap-4 sm:p-5"
+        style={{ backgroundColor: DESIGN_COLORS.surface }}
+      >
+        <div className="flex items-center gap-1.5">
+          <Coffee
+            className="size-3.5"
+            style={{ color: DESIGN_COLORS.primary }}
+          />
+          <span
+            className="text-2xs font-semibold"
+            style={{ color: DESIGN_COLORS.text }}
+          >
+            {COPY.brand}
+          </span>
+          <span className="ml-auto flex gap-1.5">
+            <span
+              className="h-1 w-5 rounded-full opacity-20"
+              style={{ backgroundColor: DESIGN_COLORS.text }}
+            />
+            <span
+              className="h-1 w-5 rounded-full opacity-20"
+              style={{ backgroundColor: DESIGN_COLORS.text }}
+            />
+          </span>
+        </div>
+        <div className="relative outline-1 outline-brand">
+          <p
+            className="text-xl leading-tight sm:text-2xl"
+            style={{
+              color: DESIGN_COLORS.text,
+              fontFamily: headlineStyle.style.fontFamily,
+            }}
+          >
+            {COPY.headline}
+          </p>
+          {HANDLE_POSITIONS.map((position) => (
+            <span
+              key={position}
+              className={cn(
+                "absolute size-2 border border-brand bg-white",
+                position,
+              )}
+            />
+          ))}
+          <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 rounded-sm bg-brand px-1 text-2xs text-on-brand tabular-nums">
+            {COPY.size}
+          </span>
+        </div>
+        <p
+          className="mt-3 text-2xs sm:text-xs"
+          style={{ color: DESIGN_COLORS.muted }}
+        >
+          {COPY.intro}
+        </p>
+        <span
+          className="w-fit rounded-full px-3 py-1 text-2xs font-medium text-white"
+          style={{ backgroundColor: DESIGN_COLORS.primary }}
+        >
+          {COPY.button}
         </span>
+        <span
+          className="h-14 rounded-lg sm:h-20"
+          style={{
+            backgroundImage: `linear-gradient(135deg, ${DESIGN_COLORS.accent}, ${DESIGN_COLORS.primary})`,
+          }}
+        />
       </div>
     </div>
   );
 }
 
-function TitleBar() {
+function Inspector() {
   return (
-    <div className="flex h-9 shrink-0 items-center gap-3 border-b border-border bg-card px-3">
-      <div className="flex gap-1.5">
-        <span className="size-2.5 rounded-full bg-muted-foreground/30" />
-        <span className="size-2.5 rounded-full bg-muted-foreground/30" />
-        <span className="size-2.5 rounded-full bg-muted-foreground/30" />
-      </div>
-      <span className="flex-1 text-center text-xs font-medium text-muted-foreground">
-        Landing page
-      </span>
-      <div className="flex -space-x-1.5">
-        {AVATARS.map(({ initial, className }) => (
-          <span
-            key={initial}
-            className={cn(
-              "flex size-5 items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-card",
-              className,
-            )}
-          >
-            {initial}
-          </span>
-        ))}
-      </div>
+    <div className="flex min-h-0 flex-col overflow-hidden border-l border-edge bg-panel max-lg:hidden">
+      <MockInspectorHeader name="Headline" icon={<Type />} />
+      <MockPositionSection />
+      <MockDimensionsSection />
+      <MockTypographySection
+        family={HEADLINE_FONT}
+        weight="Regular"
+        size="40"
+      />
+      <MockFillSection hex={DESIGN_COLORS.text} variable="text/strong" />
+      <MockExportSection />
     </div>
   );
 }
@@ -154,17 +238,16 @@ export function HeroEditorMock() {
       initial={{ opacity: 0, y: 24, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.5, delay: 0.15, ease: "easeOut" }}
-      className="relative mx-auto flex aspect-[4/3] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl shadow-foreground/5 md:aspect-[16/10]"
+      className="relative mx-auto flex aspect-[4/3] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-edge bg-panel text-text shadow-xl shadow-foreground/5 select-none md:aspect-[16/10]"
     >
-      <TitleBar />
-      <div className="flex min-h-0 flex-1">
-        <LayersPanel />
-        <div className="relative min-w-0 flex-1 overflow-hidden bg-muted/40">
-          <DotGrid />
-          <CanvasScene />
-          <FakeToolbar className="bottom-4" />
+      <AppBar />
+      <div className="grid min-h-0 flex-1 grid-cols-[40px_minmax(0,1fr)] md:grid-cols-[184px_40px_minmax(0,1fr)] lg:grid-cols-[184px_40px_minmax(0,1fr)_208px]">
+        <LeftSidebar />
+        <MockToolbar activeLabel="Move" />
+        <div className="relative min-w-0 overflow-hidden bg-bg">
+          <CanvasFrame />
         </div>
-        <PropertiesPanel />
+        <Inspector />
       </div>
     </motion.div>
   );
