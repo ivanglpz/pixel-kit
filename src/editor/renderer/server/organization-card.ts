@@ -1,24 +1,14 @@
 import type { Image, SKRSContext2D } from "@napi-rs/canvas";
-import { getInitials } from "@/utils/initials";
+import { OG_CARD_LAYOUT, OG_CARD_MAX_PROJECTS } from "@/utils/ogCard";
 import {
-  OG_CARD_LAYOUT,
-  OG_CARD_MAX_PROJECTS,
-  truncateToWidth,
-  wrapLines,
-} from "@/utils/ogCard";
-import {
-  CARD_COLORS,
-  cardFont,
   createCard,
   drawBackground,
-  drawBrand,
+  drawCardText,
+  drawFrameLabel,
   drawImageCover,
   drawPlaceholder,
   drawSelection,
-  drawShadowedSurface,
-  loadBrandIcon,
   loadThumbnail,
-  roundedRectPath,
 } from "./card-canvas";
 
 export interface OrganizationCardProject {
@@ -31,6 +21,9 @@ export interface OrganizationCardInput {
   readonly description: string;
   readonly countLabel: string;
   readonly projects: readonly OrganizationCardProject[];
+  readonly badge: string;
+  readonly madeWith: string;
+  readonly site: string;
 }
 
 interface LoadedProject {
@@ -41,92 +34,18 @@ interface LoadedProject {
 function drawCells(
   context: SKRSContext2D,
   projects: readonly LoadedProject[],
-  icon: Image | null,
 ): void {
-  const { cells, cellLabelFontSize, cellLabelGap } =
-    OG_CARD_LAYOUT.organization;
-  const measure = (value: string) => context.measureText(value).width;
-  cells.forEach((cell, index) => {
+  OG_CARD_LAYOUT.organization.cells.forEach((cell, index) => {
     const project = projects.at(index);
-    drawShadowedSurface(context, cell);
     if (project === undefined || project.thumbnail === null) {
-      drawPlaceholder(context, cell, icon);
+      drawPlaceholder(context, cell);
     } else {
       drawImageCover(context, project.thumbnail, cell);
     }
-    if (project !== undefined) {
-      context.font = cardFont(500, cellLabelFontSize);
-      context.fillStyle = CARD_COLORS.muted;
-      context.textAlign = "left";
-      context.textBaseline = "alphabetic";
-      context.fillText(
-        truncateToWidth(project.name, cell.width, measure),
-        cell.x,
-        cell.y - cellLabelGap,
-      );
-    }
-    if (index === 0 && project !== undefined) drawSelection(context, cell);
+    if (project === undefined) return;
+    drawFrameLabel(context, project.name, cell);
+    if (index === 0) drawSelection(context, cell);
   });
-}
-
-function drawAvatar(context: SKRSContext2D, name: string): void {
-  const { avatar, avatarRadius, avatarFontSize } = OG_CARD_LAYOUT.organization;
-  roundedRectPath(context, avatar, avatarRadius);
-  context.fillStyle = CARD_COLORS.selection;
-  context.fill();
-  context.font = cardFont(700, avatarFontSize);
-  context.fillStyle = CARD_COLORS.onAccent;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(
-    getInitials(name),
-    avatar.x + avatar.width / 2,
-    avatar.y + avatar.height / 2 + 1,
-  );
-}
-
-function drawText(context: SKRSContext2D, input: OrganizationCardInput): void {
-  const { margin, footerBaseline } = OG_CARD_LAYOUT;
-  const {
-    nameBaseline,
-    nameFontSize,
-    descriptionBaseline,
-    descriptionFontSize,
-    descriptionLineHeight,
-    descriptionMaxLines,
-    descriptionWidth,
-    countFontSize,
-  } = OG_CARD_LAYOUT.organization;
-  const measure = (value: string) => context.measureText(value).width;
-  context.textAlign = "left";
-  context.textBaseline = "alphabetic";
-
-  context.font = cardFont(700, nameFontSize);
-  context.fillStyle = CARD_COLORS.title;
-  context.fillText(
-    truncateToWidth(input.name, descriptionWidth, measure),
-    margin,
-    nameBaseline,
-  );
-
-  context.font = cardFont(400, descriptionFontSize);
-  context.fillStyle = CARD_COLORS.muted;
-  wrapLines(
-    input.description,
-    descriptionWidth,
-    descriptionMaxLines,
-    measure,
-  ).forEach((line, index) => {
-    context.fillText(
-      line,
-      margin,
-      descriptionBaseline + index * descriptionLineHeight,
-    );
-  });
-
-  context.font = cardFont(600, countFontSize);
-  context.fillStyle = CARD_COLORS.title;
-  context.fillText(input.countLabel, margin, footerBaseline);
 }
 
 async function loadProjects(
@@ -143,15 +62,21 @@ async function loadProjects(
 export async function renderOrganizationCard(
   input: OrganizationCardInput,
 ): Promise<Buffer> {
-  const [projects, icon] = await Promise.all([
-    loadProjects(input.projects),
-    loadBrandIcon(),
-  ]);
+  const projects = await loadProjects(input.projects);
+  const description = input.description.trim();
   const { canvas, context } = createCard();
   drawBackground(context);
-  drawCells(context, projects, icon);
-  drawBrand(context, icon);
-  drawAvatar(context, input.name);
-  drawText(context, input);
+  drawCells(context, projects);
+  drawCardText(context, {
+    badge: input.badge,
+    title: input.name,
+    byline: {
+      initialsOf: input.name,
+      primary: input.countLabel,
+      secondary: description === "" ? input.madeWith : description,
+    },
+    secondaryOnly: input.madeWith,
+    site: input.site,
+  });
   return canvas.encode("png");
 }

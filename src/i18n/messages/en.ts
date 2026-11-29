@@ -689,6 +689,12 @@ export const en = {
       failed: "We couldn't save the settings. Try again.",
     },
   },
+  ogCard: {
+    projectBadge: "Shared design",
+    organizationBadge: "Public gallery",
+    madeWith: "Design made with Pixel Kit",
+    galleryMadeWith: "Designs made with Pixel Kit",
+  },
   publicGallery: {
     homeLink: "Pixel Kit home",
     eyebrow: "Public designs",
