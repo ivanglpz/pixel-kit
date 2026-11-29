@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- photo URLs come from Cloudinary and user uploads, hosts that next.config does not allow-list for next/image */
 import { Button as UiButton } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ASSET_MAX_BYTES } from "@/utils/assets";
 import { optimizeImageFile } from "@/utils/opt-img";
 import { ImageIcon, SquareMenu, Trash, Upload } from "lucide-react";
 import { useRef, useState } from "react";
@@ -16,8 +17,6 @@ import { useDeletePhotos } from "../../../hooks/useDeletePhotos";
 import { usePhotos, type ProjectPhoto } from "../../../hooks/usePhotos";
 import { useUploadPhoto } from "../../../hooks/useUploadPhoto";
 import { DeletePhotosDialog } from "./DeletePhotosDialog";
-
-const MAX_IMAGE_UPLOAD_SIZE_BYTES = 1 * 1024 * 1024;
 
 interface ImagePickerDialogProps {
   isOpen: boolean;
@@ -103,7 +102,7 @@ export function ImagePickerDialog({
     const handleUploaded = () => setSelectedPhotos([]);
 
     try {
-      if (file.size <= MAX_IMAGE_UPLOAD_SIZE_BYTES) {
+      if (file.size <= ASSET_MAX_BYTES) {
         uploadPhoto.mutate(file, { onSuccess: handleUploaded });
         return;
       }
@@ -114,7 +113,7 @@ export function ImagePickerDialog({
       const optimizedFile = await optimizeImageFile({
         file,
         quality: 80,
-        maxSizeBytes: MAX_IMAGE_UPLOAD_SIZE_BYTES,
+        maxSizeBytes: ASSET_MAX_BYTES,
       });
 
       uploadPhoto.mutate(optimizedFile, { onSuccess: handleUploaded });

@@ -1,11 +1,9 @@
+import { findProjectAssetAccess } from "@/db/assetAccess";
+import { saveProjectThumbnail } from "@/db/assets";
 import { withAuth } from "@/db/middleware/auth";
-import { PhotoSchema } from "@/db/schemas/photos";
-import { Project } from "@/db/schemas/projects";
-import type { UploadApiOptions } from "cloudinary";
-import { v2 as cloudinary } from "cloudinary";
-import type { File } from "formidable";
+import { readAssetMimeType } from "@/utils/assets";
+import { parseMultipartForm, readFormField } from "@/utils/parse-form";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { parseMultipartForm } from "@/utils/parse-form";
 
 export const config = {
   api: {
@@ -13,11 +11,7 @@ export const config = {
   },
 };
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME!,
-  api_key: process.env.CLOUDINARY_API_KEY!,
-  api_secret: process.env.CLOUDINARY_API_SECRET!,
-});
+const THUMBNAIL_MAX_BYTES = 5 * 1024 * 1024;
 
 type SuccessResponse = {
   message: string;
@@ -43,98 +37,55 @@ async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const parsedForm = await parseMultipartForm(req);
-  if (parsedForm.kind === "failed") {
-    return res.status(500).json({ error: "Error parsing form data" });
-  }
-  const { fields, files } = parsedForm;
-
-  const file: File | undefined = files.image?.[0];
-  if (!file) {
-    return res.status(400).json({ error: "No image file found" });
-  }
-
-  const projectId = fields.projectId?.[0] ?? fields.projectId;
-  if (!projectId) {
-    return res.status(400).json({ error: "Missing projectId" });
-  }
-
-  const project = await Project.findById(projectId);
-  if (!project) {
-    return res.status(404).json({ error: "Project not found" });
-  }
-
   try {
-    const folder = `app/pixelkit/projects/${projectId}/preview`;
-    const publicId = "preview";
+    const form = await parseMultipartForm(req, {
+      maxFileSize: THUMBNAIL_MAX_BYTES,
+    });
+    if (form.kind === "failed") {
+      return res.status(400).json({ error: "Error parsing form data" });
+    }
 
-    const payload: UploadApiOptions = {
-      folder,
-      public_id: publicId,
-      overwrite: true,
-      resource_type: "image",
-    };
+    const file = form.files.image?.[0];
+    if (file === undefined) {
+      return res.status(400).json({ error: "No image file found" });
+    }
 
-    const result = await cloudinary.uploader.upload(file.filepath, payload);
+    const projectId = readFormField(form.fields, "projectId");
+    if (projectId === null) {
+      return res.status(400).json({ error: "Missing projectId" });
+    }
 
-    const cacheBust = Date.now();
-    const secureUrlWithCache = `${result.secure_url}?v=${cacheBust}`;
+    const found = await findProjectAssetAccess(req.userId, projectId);
+    if (found.kind === "not-found") {
+      return res.status(404).json({ error: "Project not found" });
+    }
+    if (found.access.kind !== "member" || !found.access.canWrite) {
+      return res.status(403).json({ error: "Not authorized" });
+    }
 
-    const photo = await PhotoSchema.findOneAndUpdate(
-      {
-        projectId: project._id,
-        folder,
-        name: publicId,
-        type: "PREVIEW",
-      },
-      {
-        projectId: project._id,
+    if (readAssetMimeType(file.mimetype) === null || file.size === 0) {
+      return res.status(400).json({ error: "Invalid image" });
+    }
 
-        name: publicId,
-        url: secureUrlWithCache,
-        secureUrl: result.secure_url,
-        mimeType: file.mimetype ?? `image/${result.format}`,
-        format: result.format,
-        size: result.bytes,
-        width: result.width,
-        height: result.height,
-        folder,
-
-        createdBy: req.userId,
-        type: "PREVIEW",
-
-        cloudinaryPublicId: result.public_id,
-        cloudinaryAssetId: result.asset_id,
-        cloudinaryResourceType: result.resource_type,
-        cloudinaryVersion: result.version,
-        cloudinarySignature: result.signature,
-        cloudinaryOriginalFilename: result.original_filename,
-        cloudinaryAccessMode: result.access_mode,
-        cloudinaryEtag: result.etag,
-        tags: result.tags ?? [],
-        colors: result.colors,
-        metadata: result.metadata,
-        context: result.context,
-      },
-      {
-        new: true,
-        upsert: true,
-      },
-    );
+    const outcome = await saveProjectThumbnail({
+      project: found.project,
+      userId: req.userId,
+      file: { filePath: file.filepath, name: "preview" },
+    });
+    if (outcome.kind === "unsupported-type") {
+      return res.status(400).json({ error: "Invalid image" });
+    }
+    if (outcome.kind === "failed") {
+      return res.status(502).json({ error: "Error uploading preview image" });
+    }
 
     return res.status(200).json({
       message: "Preview image uploaded successfully",
-      data: {
-        url: photo.url,
-        width: photo.width,
-        height: photo.height,
-        name: photo.name,
-      },
+      data: outcome.thumbnail,
     });
-  } catch {
-    return res.status(500).json({
-      error: "Error uploading preview image",
-    });
+  } catch (error) {
+    console.error("Preview upload error:", error);
+    return res.status(500).json({ error: "Error uploading preview image" });
   }
 }
 
