@@ -1,5 +1,6 @@
 import { FONT_ALIASES, FONT_CATALOG } from "../fonts/font-catalog.data";
 import type { CatalogFontFamily } from "../fonts/types";
+import { MAX_VARIABLE_NUMBER } from "../variables/parse";
 import {
   ALIGN_ITEMS,
   FLEX_DIRECTIONS,
@@ -18,8 +19,8 @@ const MAX_NAME_LENGTH = 200;
 const MAX_FONT_FAMILY_LENGTH = 100;
 const MAX_STROKE = 1_000;
 const MAX_BLUR = 1_000;
-const MAX_RADIUS = 10_000;
-const MAX_SPACING = 10_000;
+const MAX_RADIUS = MAX_VARIABLE_NUMBER;
+const MAX_SPACING = MAX_VARIABLE_NUMBER;
 const MAX_FONT_SIZE = 2_000;
 
 export const AGENT_PROP_KEYS = [
