@@ -30,6 +30,8 @@ type EventArgs<E extends AnalyticsEvent> =
     ? []
     : [properties: AnalyticsEvents[E]];
 
+const ANALYTICS_APP_NAME = "pixel-kit";
+
 const CONFIG = readAnalyticsConfig({
   token: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
   host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -54,6 +56,7 @@ export function initAnalytics(): void {
       blockClass: ANALYTICS_NO_CAPTURE_CLASS,
     },
   });
+  posthog.register({ app: ANALYTICS_APP_NAME });
 }
 
 export function track<E extends AnalyticsEvent>(
