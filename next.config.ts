@@ -42,7 +42,7 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   rewrites: async () =>
     buildAnalyticsRewrites(
-      resolvePosthogRegion(process.env.NEXT_PUBLIC_POSTHOG_REGION),
+      resolvePosthogRegion(process.env.NEXT_PUBLIC_POSTHOG_HOST),
     ),
 };
 

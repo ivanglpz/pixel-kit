@@ -1,3 +1,4 @@
+import { track } from "@/services/analytics";
 import {
   createAccessToken,
   revokeAccessToken,
@@ -25,6 +26,7 @@ export function useCreateAccessToken() {
   const mutation = useMutation({
     mutationFn: createAccessToken,
     onSuccess: () => {
+      track("access_token_created");
       void queryClient.invalidateQueries({
         queryKey: [ACCESS_TOKENS_QUERY_KEY],
       });
@@ -46,6 +48,7 @@ export function useRevokeAccessToken() {
   return useMutation({
     mutationFn: revokeAccessToken,
     onSuccess: () => {
+      track("access_token_revoked");
       void queryClient.invalidateQueries({
         queryKey: [ACCESS_TOKENS_QUERY_KEY],
       });

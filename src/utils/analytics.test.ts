@@ -6,23 +6,35 @@ import {
 } from "./analytics";
 
 describe("readAnalyticsConfig", () => {
-  it("disables analytics when the key is missing or blank", () => {
-    expect(readAnalyticsConfig({ key: undefined, region: "eu" })).toBeNull();
-    expect(readAnalyticsConfig({ key: "   ", region: undefined })).toBeNull();
+  it("disables analytics when the token is missing or blank", () => {
+    expect(
+      readAnalyticsConfig({ token: undefined, host: undefined }),
+    ).toBeNull();
+    expect(readAnalyticsConfig({ token: "   ", host: undefined })).toBeNull();
   });
 
-  it("enables analytics with the trimmed key and the region", () => {
-    expect(readAnalyticsConfig({ key: " phc_abc ", region: "EU" })).toEqual({
-      key: "phc_abc",
-      region: "eu",
-    });
+  it("enables analytics with the trimmed token and the host region", () => {
+    expect(
+      readAnalyticsConfig({
+        token: " phc_abc ",
+        host: "https://eu.i.posthog.com",
+      }),
+    ).toEqual({ token: "phc_abc", region: "eu" });
   });
 });
 
 describe("resolvePosthogRegion", () => {
-  it("falls back to us for unknown or missing values", () => {
+  it("reads eu from the eu hosts", () => {
+    expect(resolvePosthogRegion("https://eu.i.posthog.com")).toBe("eu");
+    expect(resolvePosthogRegion("https://EU.posthog.com/")).toBe("eu");
+  });
+
+  it("falls back to us for us, unknown or missing hosts", () => {
+    expect(resolvePosthogRegion("https://us.i.posthog.com")).toBe("us");
+    expect(resolvePosthogRegion("https://example.com/eu.posthog.com")).toBe(
+      "us",
+    );
     expect(resolvePosthogRegion(undefined)).toBe("us");
-    expect(resolvePosthogRegion("asia")).toBe("us");
   });
 });
 

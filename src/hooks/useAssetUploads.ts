@@ -1,3 +1,4 @@
+import { track } from "@/services/analytics";
 import { ASSET_FACETS_QUERY_KEY, ASSETS_QUERY_KEY } from "@/services/assets";
 import {
   assetUploadsStore,
@@ -48,6 +49,7 @@ export function useAssetUploads(projectId: string | null) {
     if (projectId === null || files.length === 0) return false;
     const validation = assetUploadsStore.enqueue(projectId, files, {
       onUploaded: (asset, file) => {
+        track("asset_uploaded");
         showUploaded(projectId, asset);
         handlers?.onUploaded(asset, file);
       },

@@ -1,3 +1,4 @@
+import { track } from "@/services/analytics";
 import {
   createInvitation,
   cancelInvitation,
@@ -37,7 +38,8 @@ export function useInviteMember(organizationId: string) {
       readonly email: string;
       readonly role: AssignableRole;
     }) => createInvitation({ organizationId, ...input }),
-    onSuccess: (invitation) => {
+    onSuccess: (invitation, { role }) => {
+      track("member_invited", { role });
       void queryClient.invalidateQueries({
         queryKey: [ORGANIZATION_INVITATIONS_QUERY_KEY, organizationId],
       });
