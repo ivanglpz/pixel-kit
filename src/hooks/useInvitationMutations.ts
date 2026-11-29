@@ -1,3 +1,4 @@
+import { track } from "@/services/analytics";
 import { acceptInvitation, rejectInvitation } from "@/services/invitations";
 import type { PendingInvitation } from "@/utils/invitations";
 import { removeInvitation } from "@/utils/invitations";
@@ -39,6 +40,7 @@ export function useAcceptInvitation(onEmptied: () => void) {
     mutationFn: (invitation: PendingInvitation) =>
       acceptInvitation(invitation._id),
     onSuccess: (organization, invitation) => {
+      track("invitation_accepted");
       forgetPendingInvitation(invitation._id);
       queryClient.setQueryData<readonly OrganizationSummary[]>(
         [ORGANIZATIONS_QUERY_KEY],

@@ -1,3 +1,4 @@
+import { track } from "@/services/analytics";
 import {
   createOrganization,
   OrganizationNameRejectedError,
@@ -44,6 +45,7 @@ export function useCreateOrganization() {
       void queryClient.invalidateQueries({
         queryKey: [ORGANIZATIONS_QUERY_KEY],
       });
+      track("organization_created");
       lastOrganizationStore.remember(organization._id);
       toast.success(t("organizationCreated"));
       await router

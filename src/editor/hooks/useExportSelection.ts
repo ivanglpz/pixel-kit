@@ -1,3 +1,4 @@
+import { track } from "@/services/analytics";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useCore } from "../bridge/CoreContext";
@@ -34,7 +35,10 @@ export function useExportSelection() {
       );
       return jobs.length;
     },
-    onSuccess: (count) => toast.success(t("exported", { count })),
+    onSuccess: (count, format) => {
+      track("selection_exported", { format, count });
+      toast.success(t("exported", { count }));
+    },
     onError: () => toast.error(t("exportFailed")),
   });
 }

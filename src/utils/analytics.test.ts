@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildAnalyticsRewrites,
+  readAnalyticsConfig,
+  resolvePosthogRegion,
+} from "./analytics";
+
+describe("readAnalyticsConfig", () => {
+  it("disables analytics when the token is missing or blank", () => {
+    expect(
+      readAnalyticsConfig({ token: undefined, host: undefined }),
+    ).toBeNull();
+    expect(readAnalyticsConfig({ token: "   ", host: undefined })).toBeNull();
+  });
+
+  it("enables analytics with the trimmed token and the host region", () => {
+    expect(
+      readAnalyticsConfig({
+        token: " phc_abc ",
+        host: "https://eu.i.posthog.com",
+      }),
+    ).toEqual({ token: "phc_abc", region: "eu" });
+  });
+});
+
+describe("resolvePosthogRegion", () => {
+  it("reads eu from the eu hosts", () => {
+    expect(resolvePosthogRegion("https://eu.i.posthog.com")).toBe("eu");
+    expect(resolvePosthogRegion("https://EU.posthog.com/")).toBe("eu");
+  });
+
+  it("falls back to us for us, unknown or missing hosts", () => {
+    expect(resolvePosthogRegion("https://us.i.posthog.com")).toBe("us");
+    expect(resolvePosthogRegion("https://example.com/eu.posthog.com")).toBe(
+      "us",
+    );
+    expect(resolvePosthogRegion(undefined)).toBe("us");
+  });
+});
+
+describe("buildAnalyticsRewrites", () => {
+  it("sends assets before the catch-all api route of the region", () => {
+    const rewrites = buildAnalyticsRewrites("eu");
+    expect(rewrites.map((rewrite) => rewrite.destination)).toEqual([
+      "https://eu-assets.i.posthog.com/static/:path*",
+      "https://eu-assets.i.posthog.com/array/:path*",
+      "https://eu.i.posthog.com/:path*",
+    ]);
+  });
+});
