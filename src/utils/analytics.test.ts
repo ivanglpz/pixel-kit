@@ -47,4 +47,9 @@ describe("buildAnalyticsRewrites", () => {
       "https://eu.i.posthog.com/:path*",
     ]);
   });
+
+  it("keeps the locale handling so /ingest matches without a locale prefix", () => {
+    const rewrites = buildAnalyticsRewrites("us");
+    expect(rewrites.every((rewrite) => !("locale" in rewrite))).toBe(true);
+  });
 });
