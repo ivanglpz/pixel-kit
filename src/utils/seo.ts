@@ -9,9 +9,6 @@ export const OG_IMAGE_WIDTH = 1200;
 
 export const OG_IMAGE_HEIGHT = 630;
 
-export const DEFAULT_OG_IMAGE_URL =
-  "https://res.cloudinary.com/whil/image/upload/v1712288225/app/pixel-kit/images/qvx8i84doj1fgfemx2th.png";
-
 export const DESCRIPTION_MAX_LENGTH = 160;
 
 const WORD_BREAK_MIN_RATIO = 0.6;
@@ -126,6 +123,15 @@ export function organizationGalleryPath(slug: string): string {
 
 const CARD_DESIGN = "black-1";
 
+const SITE_CARD_COPY_REVISION_BUMP_WHEN_OG_CARD_SITE_MESSAGES_CHANGE = 1;
+
+export const SITE_CARD_SHOWCASE = [
+  "metricly",
+  "neo",
+  "blunt-studio",
+  "violet-bloom",
+] as const;
+
 const ORGANIZATION_CARD_PROJECTS = 4;
 
 type ProjectCardShare = Pick<
@@ -155,6 +161,20 @@ export function projectCardPath(
   locale: Locale,
 ): string {
   return `/api/og/project/${encodeURIComponent(share.id)}?v=${projectCardVersion(share)}&locale=${locale}`;
+}
+
+export function siteCardVersion(): string {
+  return hashString(
+    JSON.stringify([
+      CARD_DESIGN,
+      SITE_CARD_COPY_REVISION_BUMP_WHEN_OG_CARD_SITE_MESSAGES_CHANGE,
+      SITE_CARD_SHOWCASE,
+    ]),
+  );
+}
+
+export function siteCardPath(locale: Locale): string {
+  return `/api/og/site?v=${siteCardVersion()}&locale=${locale}`;
 }
 
 export function organizationCardProjects(
