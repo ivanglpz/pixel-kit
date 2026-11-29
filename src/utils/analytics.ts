@@ -49,17 +49,14 @@ export function buildAnalyticsRewrites(region: PosthogRegion) {
     {
       source: `${ANALYTICS_PROXY_PATH}/static/:path*`,
       destination: `${hosts.assets}/static/:path*`,
-      locale: false as const,
     },
     {
       source: `${ANALYTICS_PROXY_PATH}/array/:path*`,
       destination: `${hosts.assets}/array/:path*`,
-      locale: false as const,
     },
     {
       source: `${ANALYTICS_PROXY_PATH}/:path*`,
       destination: `${hosts.api}/:path*`,
-      locale: false as const,
     },
   ];
 }
