@@ -1,6 +1,7 @@
 import { cachePolicyConstant } from "./rules/cache-policy-constant.mjs";
 import { effectsInHooks } from "./rules/effects-in-hooks.mjs";
 import { importBoundaries } from "./rules/import-boundaries.mjs";
+import { lazyIconSets } from "./rules/lazy-icon-sets.mjs";
 import { noAllocInHot } from "./rules/no-alloc-in-hot.mjs";
 import { noComments } from "./rules/no-comments.mjs";
 import { noDefaultExport } from "./rules/no-default-export.mjs";
@@ -16,6 +17,7 @@ export const pixelKitPlugin = {
     "cache-policy-constant": cachePolicyConstant,
     "effects-in-hooks": effectsInHooks,
     "import-boundaries": importBoundaries,
+    "lazy-icon-sets": lazyIconSets,
     "no-alloc-in-hot": noAllocInHot,
     "no-comments": noComments,
     "no-default-export": noDefaultExport,
