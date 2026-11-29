@@ -1,7 +1,6 @@
 import { isAxiosError } from "axios";
 import {
   ASSET_FACET_FILE_TYPES,
-  ASSET_PAGE_MAX,
   ASSET_UPLOAD_ERROR_REASONS,
   type AssetDeletionResult,
   type AssetFacets,
@@ -347,36 +346,4 @@ export async function uploadProjectThumbnail(params: {
     timeout: UPLOAD_TIMEOUT_MS,
   });
   return toThumbnail(response.data);
-}
-
-async function listProjectAssetsFrom(
-  projectId: string,
-  offset: number,
-  signal: AbortSignal | null,
-): Promise<readonly AssetSummary[]> {
-  const page = await listAssets(
-    {
-      scope: { kind: "project", projectId },
-      types: [],
-      uploadedBy: null,
-      usage: "all",
-      sort: "newest",
-      offset,
-      limit: ASSET_PAGE_MAX,
-    },
-    signal,
-  );
-  return page.nextOffset === null
-    ? page.items
-    : [
-        ...page.items,
-        ...(await listProjectAssetsFrom(projectId, page.nextOffset, signal)),
-      ];
-}
-
-export function listAllProjectAssets(
-  projectId: string,
-  signal: AbortSignal | null,
-): Promise<readonly AssetSummary[]> {
-  return listProjectAssetsFrom(projectId, 0, signal);
 }

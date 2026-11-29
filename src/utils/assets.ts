@@ -138,26 +138,6 @@ export const ASSET_UPLOAD_ERROR_REASONS = [
 export type AssetUploadErrorReason =
   (typeof ASSET_UPLOAD_ERROR_REASONS)[number];
 
-const UPLOAD_FAILED_MESSAGE = "The image couldn't be uploaded";
-const SERVICE_DOWN_MESSAGE = "The upload service isn't responding. Try again.";
-
-export const ASSET_UPLOAD_ERROR_MESSAGES: Readonly<
-  Record<AssetUploadErrorReason, string>
-> = {
-  "missing-file": UPLOAD_FAILED_MESSAGE,
-  "missing-project": UPLOAD_FAILED_MESSAGE,
-  "unreadable-form": UPLOAD_FAILED_MESSAGE,
-  "unsupported-type": "Use a PNG, JPEG, WebP or GIF image.",
-  empty: "The image is empty.",
-  "too-large": "The image is larger than 1 MB.",
-  forbidden: "You don't have permission to upload images to this project.",
-  "project-not-found": "The project no longer exists.",
-  "provider-failed": SERVICE_DOWN_MESSAGE,
-  timeout: SERVICE_DOWN_MESSAGE,
-  "server-error": UPLOAD_FAILED_MESSAGE,
-  network: "Check your connection and try again.",
-};
-
 export type AssetAccess =
   | { readonly kind: "member"; readonly canWrite: boolean }
   | { readonly kind: "not-member" }

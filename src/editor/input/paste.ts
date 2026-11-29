@@ -6,21 +6,10 @@ import {
   type SvgSizeAttributes,
 } from "../utils/sanitize-svg";
 
-const SUPPORTED_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/svg+xml",
-];
-
 export interface PastedSvg {
   readonly src: string;
   readonly width: number;
   readonly height: number;
-}
-
-export function isSupportedImageType(type: string): boolean {
-  return SUPPORTED_IMAGE_TYPES.includes(type.toLowerCase());
 }
 
 export function looksLikeSvg(text: string): boolean {
