@@ -34,3 +34,4 @@ jobs:
           PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm test
