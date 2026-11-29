@@ -1,0 +1,69 @@
+import { IconButton } from "@/components/ui/icon-button";
+import { Input } from "@/components/ui/input";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+import { Check, Copy } from "lucide-react";
+import type { FocusEvent } from "react";
+
+interface CopyFieldProps {
+  readonly id: string;
+  readonly label: string;
+  readonly value: string;
+  readonly copyLabel: string;
+  readonly copiedMessage: string;
+  readonly display: "input" | "code";
+  readonly autoFocus: boolean;
+}
+
+function selectAll(event: FocusEvent<HTMLInputElement>) {
+  event.currentTarget.select();
+}
+
+export function CopyField({
+  id,
+  label,
+  value,
+  copyLabel,
+  copiedMessage,
+  display,
+  autoFocus,
+}: CopyFieldProps) {
+  const { isCopied, copy } = useCopyToClipboard();
+
+  const handleCopy = () => copy(value, copiedMessage);
+
+  const copyButton = (
+    <IconButton aria-label={copyLabel} onClick={handleCopy}>
+      {isCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+    </IconButton>
+  );
+
+  if (display === "code") {
+    return (
+      <div className="relative">
+        <pre
+          id={id}
+          aria-label={label}
+          className="overflow-x-auto rounded-md bg-field p-3 pr-10 font-mono text-2xs whitespace-pre text-text"
+        >
+          {value}
+        </pre>
+        <div className="absolute top-1.5 right-1.5">{copyButton}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-1">
+      <Input
+        id={id}
+        aria-label={label}
+        readOnly
+        value={value}
+        autoFocus={autoFocus}
+        onFocus={selectAll}
+        className="h-8 font-mono text-xs md:text-xs"
+      />
+      {copyButton}
+    </div>
+  );
+}
