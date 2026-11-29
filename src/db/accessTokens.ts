@@ -6,7 +6,6 @@ import {
 } from "@/utils/accessTokens";
 import {
   decideRateLimit,
-  DEFAULT_CALL_COST,
   MCP_RATE_LIMIT,
   resolveRateLimitCharge,
 } from "@/utils/rateLimit";
@@ -108,12 +107,9 @@ function toValidResult(token: ChargedToken): VerifyTokenResult {
 function chargeLiveWindow(
   hash: string,
   now: Date,
+  cost: number,
 ): Promise<ChargedToken | null> {
-  const charge = resolveRateLimitCharge(
-    now.getTime(),
-    DEFAULT_CALL_COST,
-    MCP_RATE_LIMIT,
-  );
+  const charge = resolveRateLimitCharge(now.getTime(), cost, MCP_RATE_LIMIT);
   return AccessToken.findOneAndUpdate(
     {
       hash,
@@ -121,7 +117,7 @@ function chargeLiveWindow(
       windowStartedAt: { $gt: new Date(charge.expiredUntil) },
       windowCount: { $lte: charge.maxCountBeforeCharge },
     },
-    { $inc: { windowCount: DEFAULT_CALL_COST }, $set: { lastUsedAt: now } },
+    { $inc: { windowCount: cost }, $set: { lastUsedAt: now } },
   )
     .select("_id userId")
     .lean<ChargedToken>();
@@ -130,12 +126,9 @@ function chargeLiveWindow(
 function restartExpiredWindow(
   hash: string,
   now: Date,
+  cost: number,
 ): Promise<ChargedToken | null> {
-  const charge = resolveRateLimitCharge(
-    now.getTime(),
-    DEFAULT_CALL_COST,
-    MCP_RATE_LIMIT,
-  );
+  const charge = resolveRateLimitCharge(now.getTime(), cost, MCP_RATE_LIMIT);
   return AccessToken.findOneAndUpdate(
     {
       hash,
@@ -145,7 +138,7 @@ function restartExpiredWindow(
     {
       $set: {
         windowStartedAt: now,
-        windowCount: DEFAULT_CALL_COST,
+        windowCount: cost,
         lastUsedAt: now,
       },
     },
@@ -157,6 +150,7 @@ function restartExpiredWindow(
 async function explainRejection(
   hash: string,
   now: Date,
+  cost: number,
 ): Promise<VerifyTokenResult> {
   const stored = await AccessToken.findOne({ hash, revokedAt: null })
     .select("windowStartedAt windowCount")
@@ -168,7 +162,7 @@ async function explainRejection(
       count: stored.windowCount,
     },
     now.getTime(),
-    DEFAULT_CALL_COST,
+    cost,
     MCP_RATE_LIMIT,
   );
   return {
@@ -181,13 +175,14 @@ async function explainRejection(
 export async function verifyToken(
   token: string,
   now: Date,
+  cost: number,
 ): Promise<VerifyTokenResult> {
   const hash = hashAccessToken(token);
-  const live = await chargeLiveWindow(hash, now);
+  const live = await chargeLiveWindow(hash, now, cost);
   if (live !== null) return toValidResult(live);
-  const restarted = await restartExpiredWindow(hash, now);
+  const restarted = await restartExpiredWindow(hash, now, cost);
   if (restarted !== null) return toValidResult(restarted);
-  const liveAfterRestart = await chargeLiveWindow(hash, now);
+  const liveAfterRestart = await chargeLiveWindow(hash, now, cost);
   if (liveAfterRestart !== null) return toValidResult(liveAfterRestart);
-  return explainRejection(hash, now);
+  return explainRejection(hash, now, cost);
 }

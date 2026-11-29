@@ -31,7 +31,7 @@ export function registerPrompts(server: McpServer): void {
           "3. Use list_assets for images and search_icons for icons.",
           "4. Lay the page out as nested auto layout frames with clear layer names.",
           "5. Build it with apply_operations, one call per section, passing the rev you read as expectedRev and $refs to nest new layers.",
-          "6. Call get_page_tree again to check the result and fix what's off.",
+          "6. Call screenshot to see the result, compare it with the brief and fix what's off.",
         ].join("\n"),
       ),
   );
@@ -51,7 +51,7 @@ export function registerPrompts(server: McpServer): void {
         [
           `Review page "${pageId}" of pixel-kit project "${projectId}".`,
           "1. Read pixelkit://docs/design-guide.",
-          "2. Call get_page_tree, then get_nodes for the layers you need in detail.",
+          "2. Call screenshot to see the page, then get_page_tree and get_nodes for the layers you need in detail.",
           "3. Report problems with alignment, spacing scale, contrast, text sizes, auto layout use and layer names, each with the layer id and the exact prop change that fixes it.",
         ].join("\n"),
       ),

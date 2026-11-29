@@ -4,6 +4,7 @@ import {
 } from "@/db/agentProjects";
 import { createProjectWithFirstPage } from "@/db/projectCreation";
 import { canManageProjects } from "@/utils/organizationPermissions";
+import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { sanitizeInput } from "@/utils/sanitize";
 import { AgentToolError, defineTool } from "../define-tool";
 import { toToon } from "../encode";
@@ -26,6 +27,7 @@ import {
 export const listProjectsTool = defineTool({
   name: "list_projects",
   access: "read",
+  cost: DEFAULT_CALL_COST,
   title: "List projects",
   description:
     "Lists the projects of an organization, most recently updated first. Filter by name with query and page with the returned nextCursor.",
@@ -58,6 +60,7 @@ export const listProjectsTool = defineTool({
 export const getProjectTool = defineTool({
   name: "get_project",
   access: "read",
+  cost: DEFAULT_CALL_COST,
   title: "Get project",
   description:
     "Returns a project's name, its current rev and its pages (id, name, order, color, nodeCount). Use a pageId with get_page_tree.",
@@ -86,6 +89,7 @@ export const getProjectTool = defineTool({
 export const createProjectTool = defineTool({
   name: "create_project",
   access: "write",
+  cost: DEFAULT_CALL_COST,
   title: "Create project",
   description:
     'Creates a project with one empty page ("Page 1") in an organization and returns projectId, pageId and rev. Fill the page with apply_operations.',
@@ -119,6 +123,7 @@ export const createProjectTool = defineTool({
 export const renameProjectTool = defineTool({
   name: "rename_project",
   access: "write",
+  cost: DEFAULT_CALL_COST,
   title: "Rename project",
   description: "Changes a project's name.",
   input: {
