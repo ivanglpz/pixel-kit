@@ -1,5 +1,6 @@
 import { Alert } from "@/components/ui/alert";
 import { useSignup } from "@/hooks/useAuth";
+import { useAuthErrorText } from "@/hooks/useAuthErrorText";
 import {
   readAuthFailure,
   signupSchema,
@@ -8,6 +9,7 @@ import {
 } from "@/utils/authForms";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { AuthField, PasswordField } from "./AuthField";
@@ -16,6 +18,8 @@ import { PasswordStrength } from "./PasswordStrength";
 
 export function SignupForm() {
   const signup = useSignup();
+  const t = useTranslations("auth");
+  const errorText = useAuthErrorText();
 
   const {
     register,
@@ -37,9 +41,9 @@ export function SignupForm() {
   const formError = failure?.field === null ? failure : null;
   const isLocked = signup.isPending || signup.isSuccess;
   const isEmailTaken = failure?.field === "email";
-  const emailError = isEmailTaken
-    ? failure.message
-    : (errors.email?.message ?? null);
+  const emailError = errorText(
+    isEmailTaken ? failure.message : errors.email?.message,
+  );
 
   const handleFieldChange = () => {
     if (signup.isError) signup.reset();
@@ -63,21 +67,21 @@ export function SignupForm() {
     >
       <AuthField
         id="fullName"
-        label="Full name"
+        label={t("fields.fullName")}
         type="text"
         autoComplete="name"
-        placeholder="Ada Lovelace"
+        placeholder={t("fields.fullNamePlaceholder")}
         readOnly={isLocked}
-        error={errors.fullName?.message ?? null}
+        error={errorText(errors.fullName?.message)}
         {...register("fullName", { onChange: handleFieldChange })}
       />
       <AuthField
         id="email"
-        label="Email"
+        label={t("fields.email")}
         type="email"
         autoComplete="email"
         inputMode="email"
-        placeholder="you@studio.com"
+        placeholder={t("fields.emailPlaceholder")}
         readOnly={isLocked}
         error={emailError}
         errorAction={
@@ -86,7 +90,7 @@ export function SignupForm() {
               href="/login"
               className="font-medium text-foreground underline underline-offset-4"
             >
-              Log in instead
+              {t("signup.loginInstead")}
             </Link>
           ) : undefined
         }
@@ -94,10 +98,10 @@ export function SignupForm() {
       />
       <PasswordField
         id="password"
-        label="Password"
+        label={t("fields.password")}
         autoComplete="new-password"
         readOnly={isLocked}
-        error={errors.password?.message ?? null}
+        error={errorText(errors.password?.message)}
         hint={
           <PasswordStrength
             password={password}
@@ -109,13 +113,13 @@ export function SignupForm() {
       {formError !== null && (
         <Alert variant="destructive" className="border-destructive/30">
           <CircleAlert aria-hidden="true" />
-          <span>{formError.message}</span>
+          <span>{errorText(formError.message)}</span>
         </Alert>
       )}
       <div className="pt-2">
         <AuthSubmitButton
-          label="Create account"
-          pendingLabel="Creating account…"
+          label={t("signup.submit")}
+          pendingLabel={t("signup.pending")}
           isPending={signup.isPending}
           isSuccess={signup.isSuccess}
         />

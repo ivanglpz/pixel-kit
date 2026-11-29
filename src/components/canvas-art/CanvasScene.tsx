@@ -1,9 +1,11 @@
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { CollaboratorCursor } from "./CollaboratorCursor";
 import { Floating } from "./Floating";
 
 const SELECTION = { x: 392, y: 300, width: 240, height: 160 } as const;
 const HANDLE_SIZE = 9;
+const TYPE_SAMPLE = "Aa";
 const SELECTION_CORNERS = [
   [SELECTION.x, SELECTION.y],
   [SELECTION.x + SELECTION.width, SELECTION.y],
@@ -12,6 +14,8 @@ const SELECTION_CORNERS = [
 ] as const;
 
 export function CanvasScene() {
+  const t = useTranslations("landing.mock");
+
   return (
     <svg
       viewBox="0 0 960 720"
@@ -20,7 +24,7 @@ export function CanvasScene() {
     >
       <g className="max-lg:hidden">
         <text x={150} y={128} fontSize={13} className="fill-muted-foreground">
-          Landing · 1440
+          {t("frameLabel")}
         </text>
       </g>
       <rect
@@ -65,7 +69,7 @@ export function CanvasScene() {
         letterSpacing={-2}
         className="fill-foreground"
       >
-        Aa
+        {TYPE_SAMPLE}
       </text>
       <rect
         x={186}

@@ -30,6 +30,20 @@ const ROLE_CHECK_FILES = [
   "src/mcp/**",
 ];
 const ROLE_SCHEMA_FILES = ["src/db/schemas/**"];
+const TRANSLATED_FILES = [
+  "src/components/home/**/*.tsx",
+  "src/components/auth/**/*.tsx",
+  "src/components/canvas-art/**/*.tsx",
+  "src/components/LocaleSwitcher.tsx",
+  "src/components/seo.tsx",
+  "src/pages/index.tsx",
+  "src/pages/login.tsx",
+  "src/pages/signup.tsx",
+  "src/pages/_app.tsx",
+];
+
+const UNTRANSLATED_TEXT = ["Pixel kit", "Pixel Kit", "GitHub"];
+
 const ROUTE_BUILDER_FILES = [
   "src/utils/organizationRoutes.ts",
   "src/utils/projectList.ts",
@@ -389,6 +403,12 @@ export default defineConfig([
   {
     files: ROUTE_BUILDER_FILES,
     rules: { "pixel-kit/app-routes-through-builders": "off" },
+  },
+  {
+    files: TRANSLATED_FILES,
+    rules: {
+      "pixel-kit/no-literal-ui-text": ["error", { allow: UNTRANSLATED_TEXT }],
+    },
   },
   {
     files: ROLE_CHECK_FILES,

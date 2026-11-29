@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Check, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface AuthSubmitButtonProps {
   readonly label: string;
@@ -8,19 +9,17 @@ interface AuthSubmitButtonProps {
   readonly isSuccess: boolean;
 }
 
-function resolveLabel({
+export function AuthSubmitButton({
   label,
   pendingLabel,
   isPending,
   isSuccess,
 }: AuthSubmitButtonProps) {
-  if (isSuccess) return "Redirecting…";
-  return isPending ? pendingLabel : label;
-}
+  const t = useTranslations("auth");
 
-export function AuthSubmitButton(props: AuthSubmitButtonProps) {
-  const { isPending, isSuccess } = props;
   const isBusy = isPending || isSuccess;
+  const idleLabel = isPending ? pendingLabel : label;
+  const currentLabel = isSuccess ? t("redirecting") : idleLabel;
 
   return (
     <Button
@@ -37,7 +36,7 @@ export function AuthSubmitButton(props: AuthSubmitButtonProps) {
         />
       )}
       {isSuccess && <Check aria-hidden="true" />}
-      {resolveLabel(props)}
+      {currentLabel}
     </Button>
   );
 }

@@ -13,14 +13,6 @@ export interface ShowcaseDesign {
   readonly height: number;
 }
 
-export const SHOWCASE_KIND_LABELS = {
-  mobileApp: "Mobile app",
-  website: "Website",
-  store: "Online store",
-  dashboard: "Dashboard",
-  guide: "Product guide",
-} as const satisfies Record<ShowcaseKind, string>;
-
 export const SHOWCASE_DESIGNS = [
   {
     slug: "field-guide",
@@ -112,10 +104,6 @@ export type ShowcaseSlug = (typeof SHOWCASE_DESIGNS)[number]["slug"];
 
 export function showcaseImageSrc(slug: string): string {
   return `/showcase/${slug}.webp`;
-}
-
-export function showcaseAlt(design: ShowcaseDesign): string {
-  return `${design.title}: ${SHOWCASE_KIND_LABELS[design.kind].toLowerCase()} designed by AI in Pixel Kit`;
 }
 
 export function findShowcaseDesign(slug: ShowcaseSlug): ShowcaseDesign {

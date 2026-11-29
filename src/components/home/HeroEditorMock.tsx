@@ -4,9 +4,15 @@ import { FakeToolbar } from "@/components/canvas-art/FakeToolbar";
 import { cn } from "@/lib/utils";
 import { Circle, Frame, Square, Type, type LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 
 interface LayerRow {
-  readonly name: string;
+  readonly nameKey:
+    | "layerHero"
+    | "layerTitle"
+    | "layerButton"
+    | "layerEllipse"
+    | "layerFooter";
   readonly Icon: LucideIcon;
   readonly depth: 0 | 1;
   readonly selected: boolean;
@@ -17,11 +23,11 @@ interface PanelLabelProps {
 }
 
 const LAYERS: readonly LayerRow[] = [
-  { name: "Hero", Icon: Frame, depth: 0, selected: false },
-  { name: "Title", Icon: Type, depth: 1, selected: false },
-  { name: "Button", Icon: Square, depth: 1, selected: true },
-  { name: "Ellipse", Icon: Circle, depth: 1, selected: false },
-  { name: "Footer", Icon: Frame, depth: 0, selected: false },
+  { nameKey: "layerHero", Icon: Frame, depth: 0, selected: false },
+  { nameKey: "layerTitle", Icon: Type, depth: 1, selected: false },
+  { nameKey: "layerButton", Icon: Square, depth: 1, selected: true },
+  { nameKey: "layerEllipse", Icon: Circle, depth: 1, selected: false },
+  { nameKey: "layerFooter", Icon: Frame, depth: 0, selected: false },
 ];
 
 const GEOMETRY = [
@@ -53,13 +59,15 @@ function PanelLabel({ children }: PanelLabelProps) {
 }
 
 function LayersPanel() {
+  const t = useTranslations("landing.mock");
+
   return (
     <div className="w-44 shrink-0 border-r border-border bg-card max-md:hidden">
-      <PanelLabel>Layers</PanelLabel>
+      <PanelLabel>{t("layers")}</PanelLabel>
       <ul className="flex flex-col gap-0.5 px-1.5">
-        {LAYERS.map(({ name, Icon, depth, selected }) => (
+        {LAYERS.map(({ nameKey, Icon, depth, selected }) => (
           <li
-            key={name}
+            key={nameKey}
             className={cn(
               "flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground",
               depth === 1 && "pl-6",
@@ -67,23 +75,27 @@ function LayersPanel() {
             )}
           >
             <Icon className={cn("size-3.5", selected && "text-brand")} />
-            {name}
+            {t(nameKey)}
           </li>
         ))}
       </ul>
-      <PanelLabel>Pages</PanelLabel>
+      <PanelLabel>{t("pages")}</PanelLabel>
       <div className="flex flex-col gap-0.5 px-1.5 text-xs text-muted-foreground">
-        <span className="rounded-md px-2 py-1.5 text-foreground">Desktop</span>
-        <span className="rounded-md px-2 py-1.5">Mobile</span>
+        <span className="rounded-md px-2 py-1.5 text-foreground">
+          {t("pageDesktop")}
+        </span>
+        <span className="rounded-md px-2 py-1.5">{t("pageMobile")}</span>
       </div>
     </div>
   );
 }
 
 function PropertiesPanel() {
+  const t = useTranslations("landing.mock");
+
   return (
     <div className="w-52 shrink-0 border-l border-border bg-card max-lg:hidden">
-      <PanelLabel>Position</PanelLabel>
+      <PanelLabel>{t("position")}</PanelLabel>
       <div className="grid grid-cols-2 gap-1.5 px-3">
         {GEOMETRY.map(([axis, value]) => (
           <span
@@ -95,7 +107,7 @@ function PropertiesPanel() {
           </span>
         ))}
       </div>
-      <PanelLabel>Fill</PanelLabel>
+      <PanelLabel>{t("fill")}</PanelLabel>
       <div className="flex gap-1.5 px-3">
         {SWATCHES.map((swatch) => (
           <span
@@ -108,9 +120,9 @@ function PropertiesPanel() {
           />
         ))}
       </div>
-      <PanelLabel>Layout</PanelLabel>
+      <PanelLabel>{t("layout")}</PanelLabel>
       <div className="mx-3 flex items-center justify-between rounded-md bg-muted px-2 py-1.5 text-xs text-foreground">
-        Auto layout
+        {t("autoLayout")}
         <span className="flex h-4 w-7 items-center justify-end rounded-full bg-brand p-0.5">
           <span className="size-3 rounded-full bg-background" />
         </span>
@@ -120,6 +132,8 @@ function PropertiesPanel() {
 }
 
 function TitleBar() {
+  const t = useTranslations("landing.mock");
+
   return (
     <div className="flex h-9 shrink-0 items-center gap-3 border-b border-border bg-card px-3">
       <div className="flex gap-1.5">
@@ -128,7 +142,7 @@ function TitleBar() {
         <span className="size-2.5 rounded-full bg-muted-foreground/30" />
       </div>
       <span className="flex-1 text-center text-xs font-medium text-muted-foreground">
-        Landing page
+        {t("fileName")}
       </span>
       <div className="flex -space-x-1.5">
         {AVATARS.map(({ initial, className }) => (
