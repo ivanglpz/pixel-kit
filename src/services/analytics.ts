@@ -15,6 +15,12 @@ export interface AnalyticsEvents {
     readonly format: string;
     readonly count: number;
   };
+  readonly organization_created: Record<string, never>;
+  readonly member_invited: { readonly role: string };
+  readonly invitation_accepted: Record<string, never>;
+  readonly asset_uploaded: Record<string, never>;
+  readonly access_token_created: Record<string, never>;
+  readonly access_token_revoked: Record<string, never>;
 }
 
 export type AnalyticsEvent = keyof AnalyticsEvents;
@@ -25,8 +31,8 @@ type EventArgs<E extends AnalyticsEvent> =
     : [properties: AnalyticsEvents[E]];
 
 const CONFIG = readAnalyticsConfig({
-  key: process.env.NEXT_PUBLIC_POSTHOG_KEY,
-  region: process.env.NEXT_PUBLIC_POSTHOG_REGION,
+  token: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
+  host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
 });
 
 function isActive(): boolean {
@@ -37,7 +43,7 @@ export function initAnalytics(): void {
   if (CONFIG === null || typeof window === "undefined" || posthog.__loaded) {
     return;
   }
-  posthog.init(CONFIG.key, {
+  posthog.init(CONFIG.token, {
     api_host: ANALYTICS_PROXY_PATH,
     ui_host: posthogHosts(CONFIG.region).ui,
     capture_pageview: "history_change",

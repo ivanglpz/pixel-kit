@@ -18,12 +18,15 @@ const POSTHOG_HOSTS = {
 export type PosthogRegion = keyof typeof POSTHOG_HOSTS;
 
 export interface AnalyticsConfig {
-  readonly key: string;
+  readonly token: string;
   readonly region: PosthogRegion;
 }
 
-export function resolvePosthogRegion(value: string | undefined): PosthogRegion {
-  return value?.trim().toLowerCase() === "eu" ? "eu" : "us";
+const EU_HOST_PATTERN = /^https:\/\/eu(-assets)?\.(i\.)?posthog\.com\/?$/;
+
+export function resolvePosthogRegion(host: string | undefined): PosthogRegion {
+  if (host === undefined) return "us";
+  return EU_HOST_PATTERN.test(host.trim().toLowerCase()) ? "eu" : "us";
 }
 
 export function posthogHosts(region: PosthogRegion) {
@@ -31,13 +34,13 @@ export function posthogHosts(region: PosthogRegion) {
 }
 
 export function readAnalyticsConfig(env: {
-  readonly key: string | undefined;
-  readonly region: string | undefined;
+  readonly token: string | undefined;
+  readonly host: string | undefined;
 }): AnalyticsConfig | null {
-  if (env.key === undefined) return null;
-  const key = env.key.trim();
-  if (key.length === 0) return null;
-  return { key, region: resolvePosthogRegion(env.region) };
+  if (env.token === undefined) return null;
+  const token = env.token.trim();
+  if (token.length === 0) return null;
+  return { token, region: resolvePosthogRegion(env.host) };
 }
 
 export function buildAnalyticsRewrites(region: PosthogRegion) {
