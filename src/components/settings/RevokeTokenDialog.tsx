@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useRevokeAccessToken } from "@/hooks/useAccessTokenMutations";
 import type { AccessTokenSummary } from "@/utils/accessTokens";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface RevokeTokenDialogProps {
   readonly token: AccessTokenSummary | null;
@@ -19,6 +20,7 @@ interface RevokeTokenDialogProps {
 }
 
 export function RevokeTokenDialog({ token, onClose }: RevokeTokenDialogProps) {
+  const t = useTranslations("settings.tokens.revokeDialog");
   const revokeToken = useRevokeAccessToken();
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -42,21 +44,20 @@ export function RevokeTokenDialog({ token, onClose }: RevokeTokenDialogProps) {
       <AlertDialogContent className="border-edge bg-panel text-text">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-base">
-            Revoke &quot;{token?.name}&quot;?
+            {token !== null && t("title", { name: token.name })}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs">
-            Any tool using this token will lose access to your projects right
-            away. This can&apos;t be undone.
+            {t("description")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {revokeToken.isError && (
           <Alert variant="destructive" className="py-2 text-xs">
-            We couldn&apos;t revoke this token. Try again.
+            {t("error")}
           </Alert>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={revokeToken.isPending}>
-            Cancel
+            {t("cancel")}
           </AlertDialogCancel>
           <Button
             type="button"
@@ -70,7 +71,7 @@ export function RevokeTokenDialog({ token, onClose }: RevokeTokenDialogProps) {
                 className="animate-spin motion-reduce:animate-none"
               />
             )}
-            {revokeToken.isPending ? "Revoking..." : "Revoke"}
+            {revokeToken.isPending ? t("revoking") : t("confirm")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

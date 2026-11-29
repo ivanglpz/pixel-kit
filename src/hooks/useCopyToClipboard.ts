@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 const COPIED_RESET_MS = 2000;
-const COPY_FAILED_MESSAGE =
-  "Couldn't copy. Select the text and copy it manually.";
 
 export function useCopyToClipboard() {
+  const t = useTranslations("toasts");
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isCopied, setIsCopied] = useState(false);
@@ -21,7 +21,7 @@ export function useCopyToClipboard() {
 
   const copy = (text: string, successMessage: string) => {
     if (typeof navigator === "undefined" || !navigator.clipboard) {
-      toast.error(COPY_FAILED_MESSAGE);
+      toast.error(t("copyFailed"));
       return;
     }
     navigator.clipboard
@@ -30,7 +30,7 @@ export function useCopyToClipboard() {
         showCopied();
         toast.success(successMessage);
       })
-      .catch(() => toast.error(COPY_FAILED_MESSAGE));
+      .catch(() => toast.error(t("copyFailed")));
   };
 
   useEffect(

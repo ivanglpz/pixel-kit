@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { ProjectsStatus, ProjectsViewMode } from "@/utils/projectList";
 import { LayoutDashboard, Plus } from "lucide-react";
 import { OrganizationNotFoundState } from "./OrganizationNotFoundState";
 import { ProjectsErrorState } from "./ProjectsErrorState";
 import { ProjectsLoadingState } from "./ProjectsLoadingState";
+import { useTranslations } from "next-intl";
 
 interface ProjectsStatesProps {
   readonly status: ProjectsStatus;
@@ -16,6 +18,14 @@ interface ProjectsStatesProps {
   readonly onClearSearch: () => void;
 }
 
+function renderOrganizationName(chunks: ReactNode) {
+  return (
+    <span className="inline-block max-w-64 truncate align-bottom">
+      {chunks}
+    </span>
+  );
+}
+
 function EmptyProjectsTitle({
   organizationName,
   canCreate,
@@ -23,19 +33,16 @@ function EmptyProjectsTitle({
   readonly organizationName: string | null;
   readonly canCreate: boolean;
 }) {
+  const t = useTranslations("dashboard.empty");
   if (!canCreate || organizationName === null) {
-    return <p className="text-sm font-semibold">No projects yet</p>;
+    return <p className="text-sm font-semibold">{t("title")}</p>;
   }
   return (
-    <p className="text-sm font-semibold">
-      No projects in{" "}
-      <span
-        className="inline-block max-w-64 truncate align-bottom"
-        title={organizationName}
-      >
-        {organizationName}
-      </span>{" "}
-      yet
+    <p className="text-sm font-semibold" title={organizationName}>
+      {t.rich("titleIn", {
+        name: organizationName,
+        organization: renderOrganizationName,
+      })}
     </p>
   );
 }
@@ -50,6 +57,7 @@ export function ProjectsStates({
   onCreate,
   onClearSearch,
 }: ProjectsStatesProps) {
+  const t = useTranslations("dashboard.empty");
   return (
     <>
       {status === "loading" && <ProjectsLoadingState view={view} />}
@@ -66,9 +74,7 @@ export function ProjectsStates({
               canCreate={canCreate}
             />
             <p className="text-xs text-subtle">
-              {canCreate
-                ? "Create your first project to start designing."
-                : "Projects created in this organization will show up here."}
+              {canCreate ? t("createFirst") : t("willShowUp")}
             </p>
           </div>
           {canCreate && (
@@ -79,7 +85,7 @@ export function ProjectsStates({
               onClick={onCreate}
             >
               <Plus aria-hidden="true" />
-              New project
+              {t("newProject")}
             </Button>
           )}
         </div>
@@ -87,7 +93,7 @@ export function ProjectsStates({
       {status === "no-results" && (
         <div className="flex flex-col items-center gap-2 py-16 text-center">
           <p className="text-xs text-subtle">
-            No projects match &quot;{query.trim()}&quot;.
+            {t("noMatch", { query: query.trim() })}
           </p>
           <Button
             type="button"
@@ -96,7 +102,7 @@ export function ProjectsStates({
             className="text-xs"
             onClick={onClearSearch}
           >
-            Clear search
+            {t("clearSearch")}
           </Button>
         </div>
       )}

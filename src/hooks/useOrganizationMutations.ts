@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { toast } from "sonner";
 import { ORGANIZATIONS_QUERY_KEY } from "./useOrganizations";
+import { useTranslations } from "next-intl";
 
 export const CREATE_ORGANIZATION_MUTATION_KEY = "create-organization";
 
@@ -25,6 +26,7 @@ function toCreateOrganizationErrorKind(
 }
 
 export function useCreateOrganization() {
+  const t = useTranslations("toasts");
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -43,7 +45,7 @@ export function useCreateOrganization() {
         queryKey: [ORGANIZATIONS_QUERY_KEY],
       });
       lastOrganizationStore.remember(organization._id);
-      toast.success("Organization created");
+      toast.success(t("organizationCreated"));
       await router
         .push(buildOrganizationHref(organization._id))
         .catch(() => false);

@@ -22,8 +22,8 @@ import { useOrganizations } from "@/hooks/useOrganizations";
 import { canManageProjects } from "@/utils/organizationPermissions";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
-const DEFAULT_PROJECT_NAME = "Untitled";
 const PROJECT_NAME_MAX_LENGTH = 100;
 
 interface CreateProjectDialogProps {
@@ -39,10 +39,11 @@ function CreateProjectForm({
   readonly defaultOrganizationId: string | null;
   readonly onCancel: () => void;
 }) {
+  const t = useTranslations("dashboard.createProject");
   const organizations = useOrganizations();
   const createProject = useCreateProject();
 
-  const [name, setName] = useState(DEFAULT_PROJECT_NAME);
+  const [name, setName] = useState(() => t("defaultName"));
   const [selectedOrganizationId, setSelectedOrganizationId] = useState(
     defaultOrganizationId,
   );
@@ -75,9 +76,9 @@ function CreateProjectForm({
   return (
     <DialogContent className="max-w-sm gap-5 sm:max-w-sm">
       <DialogHeader>
-        <DialogTitle>New project</DialogTitle>
+        <DialogTitle>{t("title")}</DialogTitle>
         <DialogDescription>
-          Name your project. You can change it later.
+          {t("description")}
         </DialogDescription>
       </DialogHeader>
       {organizations.isPending && (
@@ -89,7 +90,7 @@ function CreateProjectForm({
             aria-hidden="true"
             className="size-3.5 animate-spin motion-reduce:animate-none"
           />
-          Loading organizations
+          {t("loadingOrganizations")}
         </div>
       )}
       {organizations.isError && (
@@ -97,7 +98,7 @@ function CreateProjectForm({
           variant="destructive"
           className="flex items-center justify-between gap-3"
         >
-          <span>We couldn&apos;t load your organizations.</span>
+          <span>{t("organizationsError")}</span>
           <Button
             type="button"
             variant="outline"
@@ -105,20 +106,20 @@ function CreateProjectForm({
             className="text-xs text-text"
             onClick={() => organizations.refetch()}
           >
-            Try again
+            {t("tryAgain")}
           </Button>
         </Alert>
       )}
       {organizations.isSuccess && organization === null && (
         <p className="text-xs text-subtle">
-          You don&apos;t have permission to create projects.
+          {t("noPermission")}
         </p>
       )}
       {organization !== null && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Label htmlFor="create-project-name" className="text-xs">
-              Name
+              {t("name")}
             </Label>
             <Input
               id="create-project-name"
@@ -132,14 +133,14 @@ function CreateProjectForm({
           </div>
           {manageableOrganizations.length > 1 && (
             <div className="flex flex-col gap-2">
-              <Label className="text-xs">Organization</Label>
+              <Label className="text-xs">{t("organization")}</Label>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
                     variant="outline"
                     className="justify-between text-xs"
-                    aria-label="Organization"
+                    aria-label={t("organization")}
                   >
                     <span className="truncate">{organization.name}</span>
                     <ChevronDown aria-hidden="true" className="size-3.5" />
@@ -169,7 +170,7 @@ function CreateProjectForm({
           )}
           {createProject.isError && (
             <Alert variant="destructive" className="py-2 text-xs">
-              We couldn&apos;t create the project. Try again.
+              {t("error")}
             </Alert>
           )}
           <DialogFooter>
@@ -181,7 +182,7 @@ function CreateProjectForm({
               disabled={isSubmitting}
               onClick={onCancel}
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               type="submit"
@@ -195,7 +196,7 @@ function CreateProjectForm({
                   className="animate-spin motion-reduce:animate-none"
                 />
               )}
-              {isSubmitting ? "Creating..." : "Create project"}
+              {isSubmitting ? t("creating") : t("submit")}
             </Button>
           </DialogFooter>
         </form>

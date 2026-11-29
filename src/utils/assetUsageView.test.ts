@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { AssetUsage } from "@/utils/assets";
 import {
-  describeAssetDeletion,
-  describeAssetUsage,
-  describeSeveralAssetsUsage,
   hasDeletionFailure,
   mergeAssetUsage,
   resolveAssetDeleteState,
   summarizeAssetDeletion,
+  summarizeAssetUsage,
+  summarizeSeveralAssetsUsage,
   sumProjectUsage,
   toAssetDeletionBatches,
 } from "@/utils/assetUsageView";
@@ -54,9 +53,9 @@ describe("mergeAssetUsage", () => {
   });
 });
 
-describe("describeAssetUsage", () => {
+describe("summarizeAssetUsage", () => {
   it("says when nothing uses the image", () => {
-    expect(describeAssetUsage(unused, "p1")).toBe("Not used in any project.");
+    expect(summarizeAssetUsage(unused, "p1")).toEqual({ kind: "unused" });
   });
 
   it("names this project when it is the only one", () => {
@@ -65,10 +64,16 @@ describe("describeAssetUsage", () => {
       layerCount: 1,
       projects: [{ _id: "p1", name: "Open", layerCount: 1 }],
     };
-    expect(describeAssetUsage(usage, "p1")).toBe(
-      "Used in 1 layer in this project",
-    );
-    expect(describeAssetUsage(usage, "p9")).toBe("Used in 1 layer in Open");
+    expect(summarizeAssetUsage(usage, "p1")).toEqual({
+      kind: "one-project",
+      layerCount: 1,
+      projectName: null,
+    });
+    expect(summarizeAssetUsage(usage, "p9")).toEqual({
+      kind: "one-project",
+      layerCount: 1,
+      projectName: "Open",
+    });
   });
 
   it("sums layers across several projects", () => {
@@ -80,9 +85,11 @@ describe("describeAssetUsage", () => {
         { _id: "p2", name: "Other", layerCount: 1 },
       ],
     };
-    expect(describeAssetUsage(usage, "p1")).toBe(
-      "Used in 4 layers across 2 projects",
-    );
+    expect(summarizeAssetUsage(usage, "p1")).toEqual({
+      kind: "several-projects",
+      layerCount: 4,
+      projectCount: 2,
+    });
   });
 });
 
@@ -112,7 +119,7 @@ describe("resolveAssetDeleteState", () => {
   });
 });
 
-describe("sumProjectUsage and describeSeveralAssetsUsage", () => {
+describe("sumProjectUsage and summarizeSeveralAssetsUsage", () => {
   const usages: readonly AssetUsage[] = [
     {
       assetId: "a1",
@@ -138,16 +145,24 @@ describe("sumProjectUsage and describeSeveralAssetsUsage", () => {
   });
 
   it("summarizes how many of the assets are used and where", () => {
-    expect(describeSeveralAssetsUsage(usages)).toBe(
-      "2 of them are used in 9 layers across 2 projects.",
-    );
-    expect(describeSeveralAssetsUsage([usages[1], unused])).toBe(
-      "1 of them is used in 4 layers in Landing.",
-    );
+    expect(summarizeSeveralAssetsUsage(usages)).toEqual({
+      kind: "used",
+      usedCount: 2,
+      layerCount: 9,
+      projectCount: 2,
+      projectName: "Landing",
+    });
+    expect(summarizeSeveralAssetsUsage([usages[1], unused])).toEqual({
+      kind: "used",
+      usedCount: 1,
+      layerCount: 4,
+      projectCount: 1,
+      projectName: "Landing",
+    });
   });
 });
 
-describe("summarizeAssetDeletion and describeAssetDeletion", () => {
+describe("summarizeAssetDeletion", () => {
   it("counts missing assets as deleted and forbidden ones as failed", () => {
     expect(
       summarizeAssetDeletion([
@@ -195,20 +210,5 @@ describe("summarizeAssetDeletion and describeAssetDeletion", () => {
       { kind: "fulfilled", results: [{ assetId: "a", kind: "deleted" }] },
       { kind: "rejected", assetIds: ["b", "c"] },
     ]);
-  });
-
-  it("writes the toast for one, several and a partial result", () => {
-    expect(describeAssetDeletion({ deletedIds: ["a"], failures: [] })).toBe(
-      "Image deleted",
-    );
-    expect(
-      describeAssetDeletion({ deletedIds: ["a", "b", "c"], failures: [] }),
-    ).toBe("3 images deleted");
-    expect(
-      describeAssetDeletion({
-        deletedIds: ["a", "b"],
-        failures: [{ assetId: "c", reason: "server" }],
-      }),
-    ).toBe("2 images deleted. 1 couldn't be deleted.");
   });
 });

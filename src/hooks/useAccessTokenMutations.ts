@@ -6,6 +6,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ACCESS_TOKENS_QUERY_KEY } from "./useAccessTokens";
+import { useTranslations } from "next-intl";
 
 export type CreateTokenError =
   | { readonly kind: "limit-reached"; readonly limit: number }
@@ -39,6 +40,7 @@ export function useCreateAccessToken() {
 }
 
 export function useRevokeAccessToken() {
+  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -47,7 +49,7 @@ export function useRevokeAccessToken() {
       void queryClient.invalidateQueries({
         queryKey: [ACCESS_TOKENS_QUERY_KEY],
       });
-      toast.success("Token revoked");
+      toast.success(t("tokenRevoked"));
     },
   });
 }

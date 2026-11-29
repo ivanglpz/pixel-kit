@@ -3,12 +3,13 @@ import { InlineRenameInput } from "@/editor/ui";
 import { useUpdateProject } from "@/editor/projects";
 import { useTabs } from "@/hooks/useTabs";
 import type { OrganizationRole } from "@/utils/organizationPermissions";
-import { formatEditedAt } from "@/utils/edited";
+import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import { buildProjectHref } from "@/utils/projectList";
 import Link from "next/link";
 import { useState } from "react";
 import { ProjectActionsMenu } from "./ProjectActionsMenu";
 import { ProjectPreview } from "./ProjectPreview";
+import { useTranslations } from "next-intl";
 
 const MIDDLE_BUTTON = 1;
 const CARD_CLASS =
@@ -27,7 +28,9 @@ export function ProjectCard({
   now,
   onDelete,
 }: ProjectCardProps) {
+  const t = useTranslations("dashboard");
   const { addTab } = useTabs();
+  const { formatEditedAt } = usePastDateFormat();
   const updateProject = useUpdateProject();
 
   const [isRenaming, setIsRenaming] = useState(false);
@@ -64,7 +67,7 @@ export function ProjectCard({
         {isRenaming ? (
           <InlineRenameInput
             label={project.name}
-            ariaLabel="Project name"
+            ariaLabel={t("projectName")}
             onCommit={handleRename}
             onClose={handleEndRename}
             variant="underline"

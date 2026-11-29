@@ -8,13 +8,11 @@ import { IconButton } from "@/components/ui/icon-button";
 import { useUpdateMemberRole } from "@/hooks/useMemberMutations";
 import type { OrganizationMember } from "@/utils/members";
 import type { AssignableRole } from "@/utils/organizationPermissions";
-import {
-  readAssignableRole,
-  ROLE_LABELS,
-} from "@/utils/organizationPermissions";
+import { readAssignableRole } from "@/utils/organizationPermissions";
 import { MoreHorizontal } from "lucide-react";
 import { MemberAvatar } from "./MemberAvatar";
 import { RoleMenu } from "./RoleMenu";
+import { useTranslations } from "next-intl";
 
 export const MEMBER_ROW_CLASS =
   "grid h-14 grid-cols-[1fr_auto] items-center gap-3 border-b border-edge px-3 hover:bg-field-hover md:grid-cols-[1fr_minmax(0,14rem)_auto]";
@@ -34,6 +32,8 @@ export function MemberRow({
   isEditable,
   onRemove,
 }: MemberRowProps) {
+  const t = useTranslations("members.row");
+  const tRoles = useTranslations("members.roles");
   const updateRole = useUpdateMemberRole(organizationId);
 
   const assignableRole = readAssignableRole(member.role);
@@ -59,7 +59,7 @@ export function MemberRow({
             </span>
             {isCurrentUser && (
               <span className="shrink-0 rounded-full bg-field px-1.5 text-2xs">
-                You
+                {t("you")}
               </span>
             )}
           </div>
@@ -81,20 +81,23 @@ export function MemberRow({
         {isEditable && displayedRole !== null ? (
           <RoleMenu
             value={displayedRole}
-            ariaLabel={`Role for ${member.fullName}: ${ROLE_LABELS[displayedRole]}`}
+            ariaLabel={t("roleFor", {
+              name: member.fullName,
+              role: tRoles(displayedRole),
+            })}
             isPending={updateRole.isPending}
             isFullWidth={false}
             onValueChange={handleRoleChange}
           />
         ) : (
           <span className="text-xs text-subtle">
-            {ROLE_LABELS[member.role]}
+            {tRoles(member.role)}
           </span>
         )}
         {isEditable && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <IconButton aria-label={`More actions for ${member.fullName}`}>
+              <IconButton aria-label={t("moreActions", { name: member.fullName })}>
                 <MoreHorizontal aria-hidden="true" />
               </IconButton>
             </DropdownMenuTrigger>
@@ -103,7 +106,7 @@ export function MemberRow({
                 className="text-xs text-destructive focus:text-destructive"
                 onSelect={handleRemoveSelect}
               >
-                Remove from organization
+                {t("remove")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

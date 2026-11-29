@@ -12,7 +12,6 @@ import {
   type RawQuery,
   type RawQueryValue,
 } from "./assets";
-import { formatBytes } from "./format-bytes";
 import { normalizeSearchText } from "./projectList";
 
 export const ASSET_LIST_VIEWS = ["grid", "list"] as const;
@@ -87,12 +86,6 @@ export const ASSET_TYPE_LABELS: Readonly<Record<KnownAssetFileType, string>> = {
   jpeg: "JPG",
   webp: "WebP",
   gif: "GIF",
-};
-
-export const ASSET_USAGE_LABELS: Readonly<Record<AssetUsageFilter, string>> = {
-  all: "All",
-  used: "In use",
-  unused: "Not used",
 };
 
 export const ASSET_SORT_LABELS: Readonly<Record<AssetSort, string>> = {
@@ -445,11 +438,6 @@ export function resolveAssetTotals(input: {
     count: input.visibleAssets.length,
     bytes: input.visibleAssets.reduce((sum, item) => sum + item.sizeBytes, 0),
   };
-}
-
-export function formatAssetTotals(totals: AssetTotals): string {
-  const noun = totals.count === 1 ? "asset" : "assets";
-  return `${totals.count} ${noun} · ${formatBytes(totals.bytes)}`;
 }
 
 export function resolveOrganizationAssetLookup(input: {

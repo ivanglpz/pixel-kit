@@ -13,8 +13,8 @@ import {
 } from "@/hooks/useInvitationMutations";
 import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import type { PendingInvitation } from "@/utils/invitations";
-import { ROLE_LABELS } from "@/utils/organizationPermissions";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface InvitationsDialogProps {
   readonly open: boolean;
@@ -28,6 +28,8 @@ function InvitationRow({
   readonly invitation: PendingInvitation;
   readonly onEmptied: () => void;
 }) {
+  const t = useTranslations("members.invitations");
+  const tRoles = useTranslations("members.roles");
   const accept = useAcceptInvitation(onEmptied);
   const decline = useDeclineInvitation(onEmptied);
 
@@ -54,8 +56,10 @@ function InvitationRow({
             {invitation.organization.name}
           </span>
           <span className="truncate text-2xs text-subtle">
-            {invitation.invitedByName} invited you as{" "}
-            {ROLE_LABELS[invitation.role]}
+            {t("invitedYou", {
+              name: invitation.invitedByName,
+              role: tRoles(invitation.role),
+            })}
           </span>
         </div>
         <Button
@@ -72,7 +76,7 @@ function InvitationRow({
               className="animate-spin motion-reduce:animate-none"
             />
           )}
-          {decline.isPending ? "Declining..." : "Decline"}
+          {decline.isPending ? t("declining") : t("decline")}
         </Button>
         <Button
           type="button"
@@ -87,12 +91,12 @@ function InvitationRow({
               className="animate-spin motion-reduce:animate-none"
             />
           )}
-          {accept.isPending ? "Accepting..." : "Accept"}
+          {accept.isPending ? t("accepting") : t("accept")}
         </Button>
       </div>
       {hasFailed && (
         <p role="alert" className="text-2xs text-destructive">
-          We couldn&apos;t update this invitation. Try again.
+          {t("updateError")}
         </p>
       )}
     </li>
@@ -103,6 +107,7 @@ export function InvitationsDialog({
   open,
   onOpenChange,
 }: InvitationsDialogProps) {
+  const t = useTranslations("members.invitations");
   const invitations = usePendingInvitations();
 
   const invitationList = invitations.data ?? [];
@@ -113,9 +118,9 @@ export function InvitationsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md gap-4 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Invitations</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            Accept to join the organization and see its projects.
+            {t("description")}
           </DialogDescription>
         </DialogHeader>
         {invitations.isPending && (
@@ -127,7 +132,7 @@ export function InvitationsDialog({
               aria-hidden="true"
               className="size-3.5 animate-spin motion-reduce:animate-none"
             />
-            Loading invitations
+            {t("loading")}
           </div>
         )}
         {invitations.isError && (
@@ -135,7 +140,7 @@ export function InvitationsDialog({
             variant="destructive"
             className="flex items-center justify-between gap-3"
           >
-            <span>We couldn&apos;t load your invitations.</span>
+            <span>{t("loadError")}</span>
             <Button
               type="button"
               variant="outline"
@@ -143,13 +148,13 @@ export function InvitationsDialog({
               className="text-xs text-text"
               onClick={() => invitations.refetch()}
             >
-              Try again
+              {t("tryAgain")}
             </Button>
           </Alert>
         )}
         {invitations.isSuccess && invitationList.length === 0 && (
           <p role="status" className="text-xs text-subtle">
-            No pending invitations.
+            {t("empty")}
           </p>
         )}
         {invitationList.length > 0 && (
