@@ -1,5 +1,6 @@
 import type { OrganizationSummary } from "@/services/organizations";
 import type { Route } from "next";
+import { buildAssetListUrl, type AssetListFilters } from "./assetList";
 
 const ORGANIZATION_ID_PATTERN = /^[0-9a-f]{24}$/i;
 
@@ -33,4 +34,17 @@ export function buildOrganizationHref(organizationId: string): Route {
 
 export function buildNewProjectHref(organizationId: string): Route {
   return `/app/${organizationId}/projects/new` as Route;
+}
+
+export function buildOrganizationAssetsHref(
+  organizationId: string,
+  filters: AssetListFilters | null,
+  assetId: string | null,
+): Route {
+  const search = new URLSearchParams({
+    ...(filters === null ? {} : buildAssetListUrl(filters)),
+    ...(assetId === null ? {} : { asset: assetId }),
+  }).toString();
+  const path = `/app/${organizationId}/assets`;
+  return (search === "" ? path : `${path}?${search}`) as Route;
 }
