@@ -30,6 +30,10 @@ function TextEditorField({ nodeId }: TextEditorFieldProps) {
 
   const matrix = page === null ? null : resolveScreenMatrix(page, nodeId);
 
+  if (node === null || matrix === null) return null;
+
+  const { props } = node;
+
   const handleBlur = () => commitTextEdit(core, nodeId, text);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -37,10 +41,6 @@ function TextEditorField({ nodeId }: TextEditorFieldProps) {
     event.preventDefault();
     commitTextEdit(core, nodeId, text);
   };
-
-  if (node === null || matrix === null) return null;
-
-  const { props } = node;
 
   return (
     <div

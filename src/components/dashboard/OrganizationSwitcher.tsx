@@ -12,10 +12,11 @@ import { useOrganizations } from "@/hooks/useOrganizations";
 import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import {
   buildMembersHref,
+  buildOrganizationAssetsHref,
   buildOrganizationHref,
 } from "@/utils/organizationRoutes";
 import { findOrganization } from "@/utils/projectList";
-import { Check, ChevronDown, Mail, Plus, Users } from "lucide-react";
+import { Check, ChevronDown, Images, Mail, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { CreateOrganizationDialog } from "./CreateOrganizationDialog";
@@ -107,15 +108,29 @@ export function OrganizationSwitcher({
           </div>
           <DropdownMenuSeparator />
           {activeOrganization !== null && (
-            <DropdownMenuItem asChild>
-              <Link
-                href={buildMembersHref(activeOrganization._id)}
-                className="text-xs"
-              >
-                <Users aria-hidden="true" />
-                Members
-              </Link>
-            </DropdownMenuItem>
+            <>
+              <DropdownMenuItem asChild>
+                <Link
+                  href={buildMembersHref(activeOrganization._id)}
+                  className="text-xs"
+                >
+                  <Users aria-hidden="true" />
+                  Members
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="text-xs">
+                <Link
+                  href={buildOrganizationAssetsHref(
+                    activeOrganization._id,
+                    null,
+                    null,
+                  )}
+                >
+                  <Images aria-hidden="true" />
+                  Assets
+                </Link>
+              </DropdownMenuItem>
+            </>
           )}
           {pendingCount > 0 && (
             <DropdownMenuItem

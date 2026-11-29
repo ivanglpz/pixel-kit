@@ -256,6 +256,13 @@ export default defineConfig([
       ],
       "@typescript-eslint/only-throw-error": "error",
       "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        {
+          allowDefaultCaseForExhaustiveSwitch: false,
+          requireDefaultForNonUnion: true,
+        },
+      ],
       "@typescript-eslint/no-unused-vars": "error",
       "@typescript-eslint/ban-ts-comment": [
         "error",
@@ -298,6 +305,7 @@ export default defineConfig([
       "pixel-kit/import-boundaries": ["error", IMPORT_BOUNDARIES],
       "pixel-kit/no-manual-memoization": "error",
       "pixel-kit/effects-in-hooks": "error",
+      "pixel-kit/hook-body-order": "error",
       "pixel-kit/restrict-timers": "error",
       "pixel-kit/query-key-constant": "error",
       "pixel-kit/cache-policy-constant": "error",

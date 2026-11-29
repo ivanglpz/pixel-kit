@@ -15,19 +15,23 @@ export type IconSetState =
   | { readonly kind: "error"; readonly retry: () => void }
   | { readonly kind: "ready"; readonly set: LoadedIconSet };
 
-export function useIconSets(
+function findUniqueCatalogs(
   catalogIds: readonly string[],
-): ReadonlyMap<string, IconSetState> {
+): readonly IconCatalog[] {
   const uniqueIds = catalogIds.filter(
     (catalogId, index) => catalogIds.indexOf(catalogId) === index,
   );
-  const catalogs = uniqueIds.flatMap((catalogId) => {
+  return uniqueIds.flatMap((catalogId) => {
     const catalog = findCatalog(catalogId);
     return catalog === null ? [] : [catalog];
   });
+}
 
+export function useIconSets(
+  catalogIds: readonly string[],
+): ReadonlyMap<string, IconSetState> {
   const queries = useQueries({
-    queries: catalogs.map((catalog: IconCatalog) => ({
+    queries: findUniqueCatalogs(catalogIds).map((catalog: IconCatalog) => ({
       queryKey: [ICON_SET_QUERY_KEY, catalog.id],
       queryFn: () => loadIconSet(catalog),
       staleTime: NEVER_STALE_TIME,
@@ -36,6 +40,8 @@ export function useIconSets(
       structuralSharing: false,
     })),
   });
+
+  const catalogs = findUniqueCatalogs(catalogIds);
 
   return new Map(
     catalogs.map((catalog, index): [string, IconSetState] => {
