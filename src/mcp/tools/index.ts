@@ -1,5 +1,6 @@
 import type { AgentTool } from "../define-tool";
 import { listAssetsTool } from "./assets";
+import { searchFontsTool } from "./fonts";
 import { searchIconsTool } from "./icons";
 import { applyOperationsTool, getNodesTool, getPageTreeTool } from "./nodes";
 import { listOrganizationsTool } from "./organizations";
@@ -20,6 +21,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   getNodesTool,
   listAssetsTool,
   searchIconsTool,
+  searchFontsTool,
   createProjectTool,
   renameProjectTool,
   createPageTool,

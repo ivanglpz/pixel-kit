@@ -36,6 +36,7 @@ export function ExportSection() {
           aria-label="Export quality"
           value={format}
           options={FORMAT_OPTIONS}
+          disabled={false}
           onChange={setFormat}
         />
         <Button

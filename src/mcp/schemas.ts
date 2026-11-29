@@ -110,7 +110,7 @@ function ruleSchema(rule: PropRule) {
       return z
         .string()
         .refine((value) => rule.values.includes(value), {
-          message: `must be one of ${rule.values.join(", ")}`,
+          message: rule.issue ?? `must be one of ${rule.values.join(", ")}`,
         })
         .describe(`${rule.description}. One of ${rule.values.join(", ")}`);
   }

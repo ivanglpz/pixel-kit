@@ -12,6 +12,7 @@ interface SelectInputProps<Value extends string> {
   value: MaybeMixed<Value>;
   options: readonly SelectOption<Value>[];
   onChange: (value: Value) => void;
+  disabled: boolean;
 }
 
 const MIXED_OPTION_VALUE = "";
@@ -21,6 +22,7 @@ export function SelectInput<Value extends string>({
   value,
   options,
   onChange,
+  disabled,
 }: SelectInputProps<Value>) {
   const handleChange = (text: string) => {
     const picked = options.find((option) => option.value === text) ?? null;
@@ -31,9 +33,10 @@ export function SelectInput<Value extends string>({
     <div className="relative h-7 min-w-0">
       <select
         aria-label={ariaLabel}
+        disabled={disabled}
         value={value === MIXED ? MIXED_OPTION_VALUE : value}
         onChange={(event) => handleChange(event.target.value)}
-        className="h-full w-full appearance-none rounded-md bg-field pl-2 pr-6 text-xs text-text outline-none transition-colors duration-100 hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none"
+        className="h-full w-full appearance-none rounded-md bg-field pl-2 pr-6 text-xs text-text outline-none transition-colors duration-100 hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60 disabled:opacity-50 motion-reduce:transition-none"
       >
         {value === MIXED ? (
           <option value={MIXED_OPTION_VALUE} disabled>
