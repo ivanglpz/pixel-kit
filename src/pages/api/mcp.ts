@@ -1,14 +1,15 @@
-import { withAccessToken } from "@/db/middleware/accessToken";
-import { handleMcpRequest } from "@/mcp/http";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { withAccessToken } from "@/db/middleware/accessToken";
+import { handleMcpRequest, mcpCallCost } from "@/mcp/http";
 
 export const config = {
   api: { bodyParser: { sizeLimit: "4mb" } },
   maxDuration: 60,
 };
 
-const handleAgentRequest = withAccessToken((req, res, context) =>
-  handleMcpRequest(context, req, res, req.body),
+const handleAgentRequest = withAccessToken(
+  (req) => mcpCallCost(req.body),
+  (req, res, context) => handleMcpRequest(context, req, res, req.body),
 );
 
 export default async function handler(

@@ -1,9 +1,16 @@
+import { createHash } from "node:crypto";
 import { Types } from "mongoose";
 import { loadProjectJson } from "@/editor/document";
-import type { DocumentState } from "@/editor/agent";
+import {
+  planAgentEdit,
+  type Command,
+  type DocumentState,
+  type ProjectChanges,
+  type RejectReason,
+} from "@/editor/agent";
 import { escapeRegExp } from "@/utils/regex";
 import type { AllowedProjectAccess } from "./projectAccess";
-import { withResolvedData } from "./projectDocument";
+import { applyProjectChanges, withResolvedData } from "./projectDocument";
 import { Project, type ProjectStorage } from "./schemas/projects";
 
 export interface AgentProjectSummary {
@@ -105,4 +112,116 @@ export async function loadAgentDocument(
     rev: resolved.rev,
     name: project.name,
   };
+}
+
+export type AgentBuild<Value, Failure> =
+  | {
+      readonly kind: "commands";
+      readonly commands: readonly Command[];
+      readonly value: Value;
+    }
+  | { readonly kind: "failed"; readonly failure: Failure };
+
+export type AgentCommit<Value, Failure> =
+  | {
+      readonly kind: "committed";
+      readonly rev: number;
+      readonly value: Value;
+      readonly changedCount: number;
+    }
+  | { readonly kind: "failed"; readonly failure: Failure }
+  | {
+      readonly kind: "rejected";
+      readonly index: number;
+      readonly reason: RejectReason;
+    }
+  | { readonly kind: "too-large"; readonly opCount: number }
+  | { readonly kind: "conflict"; readonly rev: number }
+  | { readonly kind: "forbidden" }
+  | { readonly kind: "not-found" }
+  | { readonly kind: "unreadable"; readonly reason: string };
+
+const COMMIT_ATTEMPTS = 2;
+
+function computeChangeId(changes: Omit<ProjectChanges, "changeId">): string {
+  return createHash("sha256").update(JSON.stringify(changes)).digest("hex");
+}
+
+async function attemptAgentEdit<Value, Failure>(
+  access: AllowedProjectAccess,
+  build: (doc: DocumentState) => AgentBuild<Value, Failure>,
+  expectedRev: number | null,
+  attemptsLeft: number,
+): Promise<AgentCommit<Value, Failure>> {
+  const loaded = await loadAgentDocument(access);
+  if (loaded.kind !== "loaded") return loaded;
+  if (expectedRev !== null && expectedRev !== loaded.rev) {
+    return { kind: "conflict", rev: loaded.rev };
+  }
+
+  const built = build(loaded.doc);
+  if (built.kind === "failed") return built;
+  const plan = planAgentEdit(loaded.doc, built.commands);
+  if (plan.kind !== "planned") return plan;
+  if (
+    plan.ops.length === 0 &&
+    plan.currentPageId === loaded.doc.currentPageId
+  ) {
+    return {
+      kind: "committed",
+      rev: loaded.rev,
+      value: built.value,
+      changedCount: 0,
+    };
+  }
+
+  const pending = {
+    baseRev: loaded.rev,
+    currentPageId: plan.currentPageId,
+    ops: plan.ops,
+  };
+  const result = await applyProjectChanges(access.projectId, {
+    ...pending,
+    changeId: computeChangeId(pending),
+  });
+  switch (result.kind) {
+    case "applied":
+      return {
+        kind: "committed",
+        rev: result.saved.rev,
+        value: built.value,
+        changedCount: plan.changed.length,
+      };
+    case "conflict":
+      return expectedRev === null && attemptsLeft > 1
+        ? attemptAgentEdit(access, build, expectedRev, attemptsLeft - 1)
+        : result;
+    case "not-found":
+    case "unreadable":
+      return result;
+  }
+}
+
+export async function commitAgentEdit<Value, Failure>(
+  access: AllowedProjectAccess,
+  build: (doc: DocumentState) => AgentBuild<Value, Failure>,
+  expectedRev: number | null,
+): Promise<AgentCommit<Value, Failure>> {
+  if (!access.canEdit) return { kind: "forbidden" };
+  return attemptAgentEdit(access, build, expectedRev, COMMIT_ATTEMPTS);
+}
+
+export type AgentRename = "renamed" | "forbidden" | "not-found";
+
+export async function renameAgentProject(
+  access: AllowedProjectAccess,
+  name: string,
+): Promise<AgentRename> {
+  if (!access.canEdit) return "forbidden";
+  const updated = await Project.findOneAndUpdate(
+    { _id: new Types.ObjectId(access.projectId) },
+    { name },
+    { new: true, projection: { _id: 1 } },
+  ).lean();
+  return updated === null ? "not-found" : "renamed";
 }

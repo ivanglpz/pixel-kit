@@ -14,7 +14,7 @@ export function registerPrompts(server: McpServer): void {
     "design_page",
     {
       title: "Design a page",
-      description: "Plan a design for a page of a pixel-kit project.",
+      description: "Design a page of a pixel-kit project and build it.",
       argsSchema: {
         projectId: z.string().describe("Project id from list_projects"),
         pageId: z.string().describe("Page id from get_project"),
@@ -29,7 +29,9 @@ export function registerPrompts(server: McpServer): void {
           "1. Read pixelkit://docs/design-guide and pixelkit://docs/node-schema.",
           "2. Call get_project and get_page_tree to see what is already there.",
           "3. Use list_assets for images and search_icons for icons.",
-          "4. Lay the page out as nested auto layout frames and list every layer with its kind, name, parent and the props that differ from the defaults.",
+          "4. Lay the page out as nested auto layout frames with clear layer names.",
+          "5. Build it with apply_operations, one call per section, passing the rev you read as expectedRev and $refs to nest new layers.",
+          "6. Call screenshot to see the result, compare it with the brief and fix what's off.",
         ].join("\n"),
       ),
   );
@@ -49,7 +51,7 @@ export function registerPrompts(server: McpServer): void {
         [
           `Review page "${pageId}" of pixel-kit project "${projectId}".`,
           "1. Read pixelkit://docs/design-guide.",
-          "2. Call get_page_tree, then get_nodes for the layers you need in detail.",
+          "2. Call screenshot to see the page, then get_page_tree and get_nodes for the layers you need in detail.",
           "3. Report problems with alignment, spacing scale, contrast, text sizes, auto layout use and layer names, each with the layer id and the exact prop change that fixes it.",
         ].join("\n"),
       ),

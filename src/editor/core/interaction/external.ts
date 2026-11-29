@@ -5,8 +5,8 @@ import type { ImageRef, NodeKind, NodeProps, NodeTree, Point } from "../types";
 const PASTED_TEXT_WIDTH = 300;
 const PASTED_TEXT_LINE_HEIGHT = 35;
 const IMAGE_SCALE = 3;
-const ICON_STROKE_COLOR = "#000000";
-const ICON_STROKE_WIDTH = 1;
+export const ICON_STROKE_COLOR = "#000000";
+export const ICON_STROKE_WIDTH = 1;
 
 function buildNode(
   id: string,

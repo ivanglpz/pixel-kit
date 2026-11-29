@@ -1,6 +1,6 @@
 const ICON_RASTER_SIDE = 512;
 
-function fitSize(width: number, height: number) {
+export function iconRasterSize(width: number, height: number) {
   const longSide = Math.max(width, height, 1);
   const factor = ICON_RASTER_SIDE / longSide;
   return {
@@ -19,7 +19,7 @@ export async function rasterizeIcon(
     image.crossOrigin = "anonymous";
     image.src = source;
     await image.decode();
-    const size = fitSize(sourceWidth, sourceHeight);
+    const size = iconRasterSize(sourceWidth, sourceHeight);
     const canvas = document.createElement("canvas");
     canvas.width = size.width;
     canvas.height = size.height;

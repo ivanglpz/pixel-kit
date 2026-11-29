@@ -18,10 +18,45 @@ export {
 export {
   describeNodes,
   type AgentNodeDetails,
+  type AgentNodeLimits,
   type AgentNodeLookup,
 } from "./core/agent/node-details";
-export { getPage, type DocumentState, type PageState } from "./core/document";
-export { DEFAULT_NODE_PROPS } from "./core/factory";
+export {
+  AGENT_NODE_KINDS,
+  collectDraftSources,
+  COLOR_PATTERN,
+  DEFAULT_ICON_VARIANT,
+  iconSourceKey,
+  MAX_COLOR_LENGTH,
+  MAX_NODE_SPEC_DEPTH,
+  parseNodeSpec,
+  parsePropPatch,
+  type AgentIconSource,
+  type AgentImageSource,
+  type AgentNodeKind,
+  type AgentPropPatch,
+  type DraftSources,
+  type NodeDraft,
+} from "./core/agent/node-spec";
+export {
+  MAX_AGENT_CREATED_NODES,
+  REF_PREFIX,
+  toCommands,
+  type AgentOperation,
+  type AgentResources,
+  type OperationErrorReason,
+} from "./core/agent/to-commands";
+export { planAgentEdit, type AgentEditPlan } from "./core/agent/plan-edit";
+export { applyCommands, type BatchResult } from "./core/batch";
+export type { Command, RejectReason } from "./core/commands/types";
+export {
+  createDocumentState,
+  getPage,
+  type DocumentState,
+  type PageState,
+} from "./core/document";
+export { DEFAULT_NODE_PROPS, DEFAULT_PAGE_COLOR } from "./core/factory";
+export { diffDocuments, type ProjectChanges, type ProjectOp } from "./core/ops";
 export {
   ALIGN_ITEMS,
   FLEX_DIRECTIONS,
@@ -31,13 +66,16 @@ export {
   NODE_KINDS,
   TEXT_ALIGNS,
   VERTICAL_ALIGNS,
+  type ImageRef,
   type NodeKind,
 } from "./core/types";
 export {
+  buildAgentIconSource,
   listAgentIconCatalogs,
   loadAgentIconIndex,
   searchAgentIcons,
   type AgentIcon,
   type AgentIconCatalog,
+  type AgentIconRequest,
   type AgentIconSearch,
 } from "./icon-catalogs/agent-icons";
