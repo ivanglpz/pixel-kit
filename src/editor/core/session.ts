@@ -3,9 +3,11 @@ import {
   getCurrentPage,
   getNode,
   hasUnsavedChanges,
+  hydratePage as hydrateDocumentPage,
   markSaved as markSavedDocument,
   setPageViewport,
   type DocumentState,
+  type PageHydration,
   type PageState,
 } from "./document";
 import {
@@ -74,6 +76,7 @@ export interface EditorCore {
   readonly setInteraction: (interaction: Interaction) => void;
   readonly setViewport: (viewport: Viewport) => void;
   readonly setVariables: (index: VariableIndex) => void;
+  readonly hydratePage: (pageId: string, hydration: PageHydration) => void;
   readonly undo: () => DispatchResult;
   readonly redo: () => DispatchResult;
   readonly canUndo: () => boolean;
@@ -311,6 +314,13 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     commit({ ...current, doc: synced.doc }, synced.changed, []);
   };
 
+  const hydratePage = (pageId: string, hydration: PageHydration) => {
+    const current = store.getState();
+    const doc = hydrateDocumentPage(current.doc, pageId, hydration);
+    if (doc === current.doc) return;
+    store.setState({ ...current, doc }, ["doc"]);
+  };
+
   const markSaved = () => {
     const current = store.getState();
     const doc = markSavedDocument(current.doc);
@@ -328,6 +338,7 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     setInteraction,
     setViewport,
     setVariables,
+    hydratePage,
     undo: () => moveInHistory(undo),
     redo: () => moveInHistory(redo),
     canUndo: () => hasHistory(canUndo),

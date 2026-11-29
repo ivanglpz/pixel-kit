@@ -1,4 +1,4 @@
-import type { PageRow, WireProject } from "@/editor/document";
+import type { PageRow } from "@/editor/document";
 
 export interface PublicPageEntry {
   readonly id: string;
@@ -18,11 +18,6 @@ export interface PublicProjectIndex {
   readonly author: PublicAuthor | null;
   readonly pages: readonly PublicPageEntry[];
   readonly initialPageId: string | null;
-}
-
-export interface PublicPagePayload {
-  readonly rev: number;
-  readonly document: WireProject;
 }
 
 export function toPublicPageIndex(

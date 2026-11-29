@@ -13,6 +13,8 @@ import { LeftSidebar } from "../sidebar/left/LeftSidebar";
 import { VariablesDialog } from "../sidebar/right/dialogs/VariablesDialog";
 import { Toolbar } from "../toolbar/Toolbar";
 import { Autosave } from "./Autosave";
+import { PageLoadOverlay } from "./PageLoadOverlay";
+import { ProjectPageLoader } from "./ProjectPageLoader";
 import { ThumbnailSync } from "./ThumbnailSync";
 import { VariablesSync } from "./VariablesSync";
 import { useTranslations } from "next-intl";
@@ -64,20 +66,23 @@ export function EditorView() {
           </div>
         }
       >
-        <Autosave />
-        <ThumbnailSync key={projectId} />
-        <VariablesSync />
-        <TooltipProvider>
-          <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
-            <LeftSidebar />
-            <Toolbar />
-            <main className="relative min-w-0 overflow-hidden">
-              <NativeStage isPanDraggable={false} canEdit={canEdit} />
-            </main>
-            <RightSidebar />
-          </div>
-          <VariablesDialog />
-        </TooltipProvider>
+        <ProjectPageLoader>
+          <Autosave />
+          <ThumbnailSync key={projectId} />
+          <VariablesSync />
+          <TooltipProvider>
+            <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
+              <LeftSidebar />
+              <Toolbar />
+              <main className="relative min-w-0 overflow-hidden">
+                <NativeStage isPanDraggable={false} canEdit={canEdit} />
+                <PageLoadOverlay />
+              </main>
+              <RightSidebar />
+            </div>
+            <VariablesDialog />
+          </TooltipProvider>
+        </ProjectPageLoader>
       </ActiveCoreProvider>
     </div>
   );

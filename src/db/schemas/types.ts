@@ -46,5 +46,4 @@ export type IProject = {
   createdAt: string;
   updatedAt: string;
 };
-export type IProjectWithData = IProject & { data: string };
 export type IProjectSaved = Pick<IProject, "_id" | "updatedAt" | "rev">;

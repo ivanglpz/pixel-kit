@@ -15,11 +15,27 @@ import {
 import { reorder } from "./commands/reorder";
 import { reparent } from "./commands/reparent";
 import { setProps } from "./commands/set-props";
-import type { Command, CommandResult } from "./commands/types";
+import { rejected, type Command, type CommandResult } from "./commands/types";
 import { setPageVariableMode, syncVariables } from "./commands/variables";
-import type { DocumentState } from "./document";
+import { getPage, isPagePending, type DocumentState } from "./document";
 import { relayoutPage } from "./layout/relayout";
 import { syncBindings } from "./variables/resolve";
+
+const PAGE_COMMANDS: readonly Command["kind"][] = [
+  "addPage",
+  "deletePage",
+  "setPage",
+  "renamePage",
+  "setPageColor",
+  "reorderPage",
+  "setPageVariableMode",
+];
+
+function touchesUnloadedNodes(doc: DocumentState, command: Command): boolean {
+  if (PAGE_COMMANDS.includes(command.kind)) return false;
+  const page = getPage(doc, command.pageId);
+  return page !== null && isPagePending(page);
+}
 
 function applyCommand(doc: DocumentState, command: Command): CommandResult {
   switch (command.kind) {
@@ -80,6 +96,7 @@ export function reduceCommand(
   doc: DocumentState,
   command: Command,
 ): CommandResult {
+  if (touchesUnloadedNodes(doc, command)) return rejected("page-not-loaded");
   const result = applyCommand(doc, command);
   if (result.kind === "rejected") return result;
 

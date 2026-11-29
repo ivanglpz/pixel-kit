@@ -1,4 +1,10 @@
-import { createDocumentState, type DocumentState } from "./document";
+import {
+  createDocumentState,
+  getPage,
+  type DocumentState,
+  type PageHydration,
+  type PageState,
+} from "./document";
 import { CURRENT_SCHEMA_VERSION } from "./migrations";
 import {
   buildPage,
@@ -24,15 +30,6 @@ import { NODE_KINDS, type NodeKind, type PageData } from "./types";
 
 export const WIRE_FORMAT = "rows-v1";
 
-export type RowsRead =
-  | {
-      readonly kind: "ok";
-      readonly rows: ProjectRows;
-      readonly currentPageId: string | null;
-      readonly droppedCount: number;
-    }
-  | { readonly kind: "unreadable"; readonly reason: string };
-
 export interface WireNode {
   readonly id: string;
   readonly kind: NodeKind;
@@ -50,6 +47,19 @@ export interface WireProject {
   readonly currentPageId: string | null;
   readonly pages: readonly WirePage[];
 }
+
+export interface WirePagePayload {
+  readonly rev: number;
+  readonly document: WireProject;
+}
+
+export type PageHydrationRead =
+  | {
+      readonly kind: "ok";
+      readonly hydration: PageHydration;
+      readonly dropped: readonly DroppedNode[];
+    }
+  | { readonly kind: "invalid"; readonly reason: string };
 
 type ParsedWireNode =
   | { readonly kind: "ok"; readonly row: NodeRow }
@@ -74,6 +84,40 @@ export function rowsToDocumentState(
     pages,
     currentPageId,
   });
+}
+
+function toPendingPage(row: PageRow): PageState {
+  return {
+    id: row.pageId,
+    status: "pending",
+    name: row.name,
+    color: row.color,
+    isVisible: row.isVisible,
+    viewport: row.viewport,
+    variableModeId: row.variableModeId,
+    rootIds: row.rootIds,
+    nodes: {},
+  };
+}
+
+export function pageRowsToDocumentState(
+  rows: readonly PageRow[],
+  selectedId: string | null,
+): DocumentState {
+  const pages = rows
+    .toSorted((first, second) => first.order - second.order)
+    .map(toPendingPage);
+  const currentPageId = pages.some((page) => page.id === selectedId)
+    ? selectedId
+    : (pages[0]?.id ?? null);
+  return {
+    ...createDocumentState({
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      pages: [],
+      currentPageId,
+    }),
+    pages,
+  };
 }
 
 function toWireNode(row: NodeRow): WireNode {
@@ -196,6 +240,21 @@ export function wireToDocument(wire: unknown): LoadResult {
     kind: "ok",
     doc: rowsToDocumentState(rows, readNullableString(wire.currentPageId)),
     dropped: parsed.flatMap((page) => page.dropped),
+  };
+}
+
+export function wireToPageHydration(
+  wire: unknown,
+  pageId: string,
+): PageHydrationRead {
+  const loaded = wireToDocument(wire);
+  if (loaded.kind === "invalid") return loaded;
+  const page = getPage(loaded.doc, pageId);
+  if (page === null) return { kind: "invalid", reason: "missing-page" };
+  return {
+    kind: "ok",
+    hydration: { rootIds: page.rootIds, nodes: page.nodes },
+    dropped: loaded.dropped,
   };
 }
 

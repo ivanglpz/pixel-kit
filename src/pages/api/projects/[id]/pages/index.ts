@@ -2,26 +2,47 @@ import { isValidObjectId } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { withAuth } from "@/db/middleware/auth";
 import { authorizeProject } from "@/db/projectAccess";
-import { readProjectRows, resolveStoredRev } from "@/db/projectDocument";
-import { Project } from "@/db/schemas/projects";
+import { resolveStoredRev } from "@/db/projectDocument";
+import { findProjectPageRows } from "@/db/projectPages";
+import { Project, type ProjectStorage } from "@/db/schemas/projects";
 import type { IProject } from "@/db/schemas/types";
-import { rowsToWireProject, type WireProject } from "@/editor/document";
+import type { PageRow } from "@/editor/document";
 import { PRIVATE_NO_STORE_CACHE_CONTROL } from "@/utils/cache-control";
 import { createServerTiming } from "@/utils/server-timing";
 
+const SUMMARY_FIELDS =
+  "name isPublic organization previewUrl createdBy rev version mode createdAt updatedAt storage currentPageId";
+
 type StoredProject = Omit<IProject, "rev"> & {
   readonly rev?: number;
+  readonly storage?: ProjectStorage;
   readonly currentPageId?: string | null;
 };
 
-interface ProjectDocumentBody {
+interface ProjectPagesBody {
   readonly rev: number;
   readonly summary: IProject;
-  readonly document: WireProject;
-  readonly droppedCount: number;
+  readonly currentPageId: string | null;
+  readonly pages: readonly PageRow[];
 }
 
-type ResponseData = { data: ProjectDocumentBody } | { error: string };
+type ResponseData = { data: ProjectPagesBody } | { error: string };
+
+function toSummary(project: StoredProject, rev: number): IProject {
+  return {
+    _id: project._id,
+    name: project.name,
+    isPublic: project.isPublic === true,
+    organization: project.organization,
+    previewUrl: project.previewUrl,
+    createdBy: project.createdBy,
+    rev,
+    version: project.version,
+    mode: project.mode,
+    createdAt: project.createdAt,
+    updatedAt: project.updatedAt,
+  };
+}
 
 async function handler(
   req: NextApiRequest & { userId: string },
@@ -44,7 +65,7 @@ async function handler(
     const [access, project] = await timing.measure("project", () =>
       Promise.all([
         authorizeProject(req.userId, id, "view"),
-        Project.findById(id).select("-data").lean<StoredProject>(),
+        Project.findById(id).select(SUMMARY_FIELDS).lean<StoredProject>(),
       ]),
     );
     if (access.kind === "not-found" || project === null) {
@@ -55,28 +76,27 @@ async function handler(
         .status(403)
         .json({ error: "Not authorized to view this project" });
     }
-
-    const read = await readProjectRows(project, timing);
-    if (read.kind === "unreadable") {
-      console.error(`The project data couldn't be read (${read.reason})`);
+    if (project.storage !== "nodes") {
+      console.error("The project pages couldn't be read (not-nodes-storage)");
       return res.status(500).json({ error: "Internal Server Error" });
     }
 
-    const document = await timing.measure("wire", () =>
-      rowsToWireProject(read.rows, read.currentPageId),
-    );
+    const pages = await timing.measure("rows", () => findProjectPageRows(id));
     const rev = resolveStoredRev(project);
     res.setHeader("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
     return res.status(200).json({
       data: {
         rev,
-        summary: { ...project, rev },
-        document,
-        droppedCount: read.droppedCount,
+        summary: toSummary(project, rev),
+        currentPageId:
+          typeof project.currentPageId === "string"
+            ? project.currentPageId
+            : null,
+        pages,
       },
     });
   } catch (error) {
-    console.error("Error while fetching the project document:", error);
+    console.error("Error while fetching the project pages:", error);
     return res.status(500).json({ error: "Internal Server Error" });
   }
 }

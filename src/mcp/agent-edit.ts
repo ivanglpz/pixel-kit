@@ -68,6 +68,7 @@ const REASON_HINTS: Readonly<Record<OperationErrorReason, string>> = {
     "that asset isn't in this organization. Call list_assets and use its assetId",
   "missing-icon":
     "that icon doesn't exist. Call search_icons and use its catalogId, name and variant",
+  "page-not-loaded": "the page isn't loaded yet. Call the tool again",
   "too-many-nodes": `one batch can create at most ${MAX_AGENT_CREATED_NODES} layers. Split it into smaller batches`,
 };
 

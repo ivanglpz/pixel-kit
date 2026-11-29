@@ -20,8 +20,11 @@ export interface StoredNode extends NodeRecord {
   readonly version: number;
 }
 
+export type PageStatus = "loaded" | "pending";
+
 export interface PageState {
   readonly id: string;
+  readonly status: PageStatus;
   readonly name: string;
   readonly color: string;
   readonly isVisible: boolean;
@@ -46,6 +49,11 @@ export const EMPTY_VARIABLE_INDEX: VariableIndex = {
   variables: {},
 };
 
+export interface PageHydration {
+  readonly rootIds: readonly string[];
+  readonly nodes: Readonly<Record<string, StoredNode>>;
+}
+
 export interface NodeChanges {
   readonly upserts: readonly NodeRecord[];
   readonly removals: readonly string[];
@@ -66,6 +74,7 @@ function toPageState(page: PageData): PageState {
   const nodes = page.roots.flatMap(flattenTree);
   return {
     id: page.id,
+    status: "loaded",
     name: page.name,
     color: page.color,
     isVisible: page.isVisible,
@@ -97,6 +106,52 @@ export function getCurrentPage(doc: DocumentState): PageState | null {
   return getPage(doc, doc.currentPageId);
 }
 
+export function isPagePending(page: PageState): boolean {
+  return page.status === "pending";
+}
+
+export function hasPendingPages(doc: DocumentState): boolean {
+  return doc.pages.some(isPagePending);
+}
+
+export function pendingPageIds(doc: DocumentState): readonly string[] {
+  return doc.pages.filter(isPagePending).map((page) => page.id);
+}
+
+export function hydratePage(
+  doc: DocumentState,
+  pageId: string,
+  hydration: PageHydration,
+): DocumentState {
+  const page = getPage(doc, pageId);
+  if (page === null || !isPagePending(page)) return doc;
+  const loaded: PageState = {
+    ...page,
+    status: "loaded",
+    rootIds: hydration.rootIds,
+    nodes: hydration.nodes,
+  };
+  return {
+    ...doc,
+    pages: doc.pages.map((candidate) =>
+      candidate.id === pageId ? loaded : candidate,
+    ),
+  };
+}
+
+export function carryHydratedPages(
+  next: DocumentState,
+  previous: DocumentState,
+): DocumentState {
+  return previous.pages
+    .filter((page) => !isPagePending(page))
+    .reduce(
+      (doc, page) =>
+        hydratePage(doc, page.id, { rootIds: page.rootIds, nodes: page.nodes }),
+      next,
+    );
+}
+
 export function getNode(page: PageState, nodeId: string): StoredNode | null {
   return Object.hasOwn(page.nodes, nodeId) ? page.nodes[nodeId] : null;
 }
@@ -115,7 +170,7 @@ export function applyNodeChanges(
   changes: NodeChanges,
 ): DocumentState {
   const page = getPage(doc, pageId);
-  if (page === null) return doc;
+  if (page === null || isPagePending(page)) return doc;
 
   const kept = Object.entries(page.nodes).filter(
     ([id]) => !changes.removals.includes(id),

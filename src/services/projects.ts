@@ -1,6 +1,11 @@
-import type { IProject, IProjectWithData } from "@/db/schemas/types";
-import { isRecord, type ProjectChanges } from "@/editor/document";
 import { isAxiosError } from "axios";
+import type { IProject } from "@/db/schemas/types";
+import {
+  isRecord,
+  parsePageRow,
+  type PageRow,
+  type ProjectChanges,
+} from "@/editor/document";
 import { api } from "./axios";
 
 const SAVE_CHANGES_TIMEOUT_MS = 30_000;
@@ -12,15 +17,30 @@ export interface SavedChanges {
   readonly updatedAt: string;
 }
 
-export interface ProjectDocumentPayload {
+export type ProjectSummary = Pick<
+  IProject,
+  "_id" | "name" | "isPublic" | "organization" | "rev"
+>;
+
+export interface ProjectPagesPayload {
   readonly rev: number;
-  readonly summary: IProject;
-  readonly document: unknown;
-  readonly droppedCount: number;
+  readonly summary: ProjectSummary;
+  readonly currentPageId: string | null;
+  readonly pages: readonly PageRow[];
 }
 
-interface ProjectDocumentResponse {
-  readonly data: ProjectDocumentPayload;
+export interface ProjectPagePayload {
+  readonly rev: number;
+  readonly document: unknown;
+}
+
+export class ProjectPageMovedError extends Error {
+  readonly rev: number;
+
+  constructor(rev: number) {
+    super("The project has a newer revision");
+    this.rev = rev;
+  }
 }
 
 export class ProjectConflictError extends Error {
@@ -52,18 +72,98 @@ export const createProject = async (
   return api.post(`/projects/create`, payload).then((e) => e.data?.data);
 };
 
-export const fetchProjectDocument = async (
-  id: string,
+function toProjectSummary(value: unknown): ProjectSummary | null {
+  if (
+    !isRecord(value) ||
+    typeof value._id !== "string" ||
+    typeof value.name !== "string" ||
+    typeof value.isPublic !== "boolean" ||
+    typeof value.organization !== "string" ||
+    typeof value.rev !== "number"
+  ) {
+    return null;
+  }
+  return {
+    _id: value._id,
+    name: value.name,
+    isPublic: value.isPublic,
+    organization: value.organization,
+    rev: value.rev,
+  };
+}
+
+function toProjectPagesPayload(body: unknown): ProjectPagesPayload {
+  const data = isRecord(body) ? body.data : null;
+  const summary = isRecord(data) ? toProjectSummary(data.summary) : null;
+  if (
+    !isRecord(data) ||
+    summary === null ||
+    typeof data.rev !== "number" ||
+    !(data.currentPageId === null || typeof data.currentPageId === "string") ||
+    !Array.isArray(data.pages)
+  ) {
+    throw new Error("The project pages response has an unexpected shape");
+  }
+  return {
+    rev: data.rev,
+    summary,
+    currentPageId: data.currentPageId,
+    pages: data.pages.flatMap((raw: unknown) => {
+      const page = parsePageRow(raw);
+      return page === null ? [] : [page];
+    }),
+  };
+}
+
+function toProjectPagePayload(body: unknown): ProjectPagePayload {
+  const data = isRecord(body) ? body.data : null;
+  if (!isRecord(data) || typeof data.rev !== "number") {
+    throw new Error("The project page response has an unexpected shape");
+  }
+  return { rev: data.rev, document: data.document };
+}
+
+function readMovedRevision(error: unknown): number | null {
+  if (!isAxiosError(error) || error.response?.status !== 409) return null;
+  const body: unknown = error.response.data;
+  return isRecord(body) && typeof body.rev === "number" ? body.rev : null;
+}
+
+function requestOptions(signal: AbortSignal | null) {
+  return {
+    timeout: PROJECT_TIMEOUT_MS,
+    ...(signal === null ? {} : { signal }),
+  };
+}
+
+export const fetchProjectPages = async (
+  projectId: string,
   signal: AbortSignal | null,
-): Promise<ProjectDocumentPayload> => {
-  const response = await api.get<ProjectDocumentResponse>(
-    `/projects/${id}/document`,
-    {
-      timeout: PROJECT_TIMEOUT_MS,
-      ...(signal === null ? {} : { signal }),
-    },
+): Promise<ProjectPagesPayload> => {
+  const response = await api.get<unknown>(
+    `/projects/${projectId}/pages`,
+    requestOptions(signal),
   );
-  return response.data.data;
+  return toProjectPagesPayload(response.data);
+};
+
+export const fetchProjectPage = async (
+  projectId: string,
+  pageId: string,
+  rev: number,
+  signal: AbortSignal | null,
+): Promise<ProjectPagePayload> => {
+  try {
+    const response = await api.get<unknown>(
+      `/projects/${projectId}/pages/${encodeURIComponent(pageId)}`,
+      { params: { rev }, ...requestOptions(signal) },
+    );
+    return toProjectPagePayload(response.data);
+  } catch (error) {
+    const movedRev = readMovedRevision(error);
+    if (movedRev !== null) throw new ProjectPageMovedError(movedRev);
+    throw error;
+  }
 };
 
 export type UpdateProjectPayload = Pick<IProject, "_id" | "name" | "isPublic">;
@@ -78,12 +178,6 @@ export const updateProject = async (
 export const deleteProject = async (id: string) => {
   return api.delete(`/projects/delete?id=${id}`).then((e) => e.data?.data);
 };
-export const fetchProjectPublicById = async (
-  id: string | undefined | null,
-): Promise<IProjectWithData> => {
-  return api.get(`/projects/byPublicId?id=${id}`).then((e) => e.data?.data);
-};
-
 function readSavedChanges(body: unknown): SavedChanges {
   const saved = isRecord(body) ? body.data : null;
   if (
