@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import { copyProjectAssets } from "./assets";
 import {
   migrateLegacyProject,
@@ -38,7 +39,7 @@ export async function duplicateProject(
   const source = await Project.findById(projectId).lean<SourceProject>();
   if (source === null) return { kind: "not-found" };
 
-  const resolved = await withResolvedData(source);
+  const resolved = await withResolvedData(source, NO_SERVER_TIMING);
   const writesNodes = readProjectStorage() === "nodes";
 
   return mongoose.connection.transaction(

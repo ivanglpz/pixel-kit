@@ -2,6 +2,7 @@ import { PublicGalleryView } from "@/components/public-gallery/PublicGalleryView
 import { Seo } from "@/components/seo";
 import { findPublicOrganizationGallery } from "@/db/publicOrganizations";
 import { toLocale } from "@/i18n/config";
+import { PUBLIC_PAGE_CACHE_CONTROL } from "@/utils/cache-control";
 import { readOrganizationSlugParam } from "@/utils/organizationSlug";
 import type { PublicOrganizationGallery } from "@/utils/organizationVisibility";
 import { reportError } from "@/utils/report-error";
@@ -22,8 +23,6 @@ type PublicGalleryPageProps = {
   readonly path: string;
   readonly now: string;
 };
-
-const GALLERY_CACHE_CONTROL = "public, s-maxage=60, stale-while-revalidate=300";
 
 const MISSING_GALLERY_CACHE_CONTROL = "public, s-maxage=60";
 
@@ -52,7 +51,9 @@ export const getServerSideProps: GetServerSideProps<
   if (!failed) {
     res.setHeader(
       "Cache-Control",
-      gallery === null ? MISSING_GALLERY_CACHE_CONTROL : GALLERY_CACHE_CONTROL,
+      gallery === null
+        ? MISSING_GALLERY_CACHE_CONTROL
+        : PUBLIC_PAGE_CACHE_CONTROL,
     );
   }
   return {
