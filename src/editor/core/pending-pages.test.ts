@@ -157,7 +157,9 @@ describe("diffDocuments with pending pages", () => {
 
   it("keeps the saved rootIds of a page that is pending in the editor", () => {
     const saved = doc([loadedPage("home", [CARD, stored("b", null, [])])]);
-    const current = doc([pendingPage("home", ["card"])]);
+    const current = doc([
+      { ...saved.pages[0], status: "pending", rootIds: ["card"], nodes: {} },
+    ]);
 
     expect(diffDocuments(saved, current)).toEqual([]);
 
