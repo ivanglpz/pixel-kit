@@ -1,23 +1,31 @@
-import { fetchProjectPublicById } from "@/services/projects";
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { toProjectDetail, type ProjectDetail } from "./useProject";
+import { fetchPublicProjectIndex } from "@/services/publicProjects";
+import type { PublicProjectIndex } from "@/utils/public-project";
 import { NEVER_STALE_TIME } from "../constants/cache";
 
 export const PUBLIC_PROJECT_QUERY_KEY = "public_project";
 
-async function loadPublicProjectDetail(
-  projectId: string,
-): Promise<ProjectDetail> {
-  return toProjectDetail(await fetchProjectPublicById(projectId));
+function isSeedFor(
+  projectId: string | null,
+  initialIndex: PublicProjectIndex | null,
+): initialIndex is PublicProjectIndex {
+  return initialIndex !== null && initialIndex.id === projectId;
 }
 
-export function usePublicProject(projectId: string | null) {
+export function usePublicProjectIndex(
+  projectId: string | null,
+  initialIndex: PublicProjectIndex | null,
+) {
   return useQuery({
     queryKey: [PUBLIC_PROJECT_QUERY_KEY, projectId],
     queryFn:
-      projectId === null ? skipToken : () => loadPublicProjectDetail(projectId),
+      projectId === null
+        ? skipToken
+        : ({ signal }) => fetchPublicProjectIndex(projectId, signal),
+    ...(isSeedFor(projectId, initialIndex)
+      ? { initialData: initialIndex }
+      : {}),
     staleTime: NEVER_STALE_TIME,
     refetchOnWindowFocus: false,
-    structuralSharing: false,
   });
 }

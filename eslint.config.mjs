@@ -331,6 +331,9 @@ const PROJECT_DATA_SYNTAX = [
   },
 ];
 
+const IMMUTABLE_CACHE_FILE =
+  "src/pages/api/projects/[[]id]/public/[[]pageId].ts";
+
 export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
@@ -491,6 +494,25 @@ export default defineConfig([
           message:
             "The editor core is pure TypeScript and runs without a DOM: no browser globals. Receive what you need as an argument from `src/editor/bridge` or the renderer (`.claude/project.md`, Settled decisions).",
         })),
+      ],
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [IMMUTABLE_CACHE_FILE],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/utils/cache-control",
+              importNames: ["IMMUTABLE_CACHE_CONTROL"],
+              message:
+                "An immutable response is cached for a year with no purge. Only `sendImmutablePublicPage` in src/pages/api/projects/[id]/public/[pageId].ts sets it, and it takes a `VerifiedPublicPage` whose rev was read again after the rows (src/db/publicProjects.ts).",
+            },
+          ],
+        },
       ],
     },
   },

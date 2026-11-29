@@ -1,8 +1,15 @@
 import { Seo } from "@/components/seo";
-import { findPublicProjectShare } from "@/db/publicProjects";
+import {
+  findPublicProjectIndex,
+  findPublicProjectShare,
+} from "@/db/publicProjects";
 import { PixelKitPublicApp, PublicOrganizationContext } from "@/editor";
 import { toLocale } from "@/i18n/config";
 import { PUBLIC_PAGE_CACHE_CONTROL } from "@/utils/cache-control";
+import {
+  initialPublicPagePath,
+  type PublicProjectIndex,
+} from "@/utils/public-project";
 import { reportError } from "@/utils/report-error";
 import {
   OG_IMAGE_HEIGHT,
@@ -13,13 +20,16 @@ import {
   SITE_URL,
   type PublicProjectShare,
 } from "@/utils/seo";
+import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import type { GetServerSideProps } from "next";
 import { useTranslations } from "next-intl";
+import Head from "next/head";
 import { useRouter } from "next/router";
 
 type PublicProjectPageProps = {
   readonly share: PublicProjectShare | null;
   readonly path: string;
+  readonly index: PublicProjectIndex | null;
 };
 
 async function readShare(projectId: string): Promise<{
@@ -34,23 +44,42 @@ async function readShare(projectId: string): Promise<{
   }
 }
 
+async function readIndex(
+  projectId: string,
+): Promise<PublicProjectIndex | null> {
+  try {
+    const read = await findPublicProjectIndex(projectId, NO_SERVER_TIMING);
+    return read.kind === "ok" ? read.index : null;
+  } catch (error) {
+    reportError("Public project index lookup failed:", error);
+    return null;
+  }
+}
+
 export const getServerSideProps: GetServerSideProps<
   PublicProjectPageProps
 > = async ({ params, res }) => {
   const projectId = typeof params?.id === "string" ? params.id : null;
   if (projectId === null) return { notFound: true };
-  const { share, failed } = await readShare(projectId);
+  const [{ share, failed }, index] = await Promise.all([
+    readShare(projectId),
+    readIndex(projectId),
+  ]);
   if (share === null && !failed) res.statusCode = 404;
   if (!failed) res.setHeader("Cache-Control", PUBLIC_PAGE_CACHE_CONTROL);
   return {
     props: {
       share,
       path: projectSharePath(projectId),
+      index,
     },
   };
 };
 
-function PublicProjectSeo({ share, path }: PublicProjectPageProps) {
+function PublicProjectSeo({
+  share,
+  path,
+}: Pick<PublicProjectPageProps, "share" | "path">) {
   const t = useTranslations("seo");
   const router = useRouter();
   const locale = toLocale(router.locale);
@@ -104,15 +133,28 @@ function PublicProjectSeo({ share, path }: PublicProjectPageProps) {
   );
 }
 
-const PublicProjectPage = ({ share, path }: PublicProjectPageProps) => {
+const PublicProjectPage = ({ share, path, index }: PublicProjectPageProps) => {
+  const initialPagePath = index === null ? null : initialPublicPagePath(index);
+
   return (
     <>
       <PublicProjectSeo share={share} path={path} />
+      {initialPagePath !== null && (
+        <Head>
+          <link
+            key="public-initial-page"
+            rel="preload"
+            as="fetch"
+            crossOrigin="anonymous"
+            href={initialPagePath}
+          />
+        </Head>
+      )}
       <PublicOrganizationContext
         value={share === null ? null : share.organization}
       >
         <div className="flex h-dvh w-full flex-col overflow-hidden">
-          <PixelKitPublicApp />
+          <PixelKitPublicApp initialIndex={index} />
         </div>
       </PublicOrganizationContext>
     </>

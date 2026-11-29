@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/button";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { buildProjectHref, buildProjectShareUrl } from "@/utils/projectList";
 import { buildPublicGalleryHref } from "@/utils/organizationRoutes";
+import type { PublicProjectIndex } from "@/utils/public-project";
 import { Building2, ExternalLink, Link as LinkIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { ProjectSummary } from "../hooks/useProject";
 import { useIsOrganizationMember } from "../hooks/useIsOrganizationMember";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { usePublicOrganization } from "./PublicOrganizationContext";
@@ -14,7 +14,7 @@ import { useTranslations } from "next-intl";
 
 interface PublicHeaderProps {
   readonly projectId: string | null;
-  readonly summary: ProjectSummary | null;
+  readonly summary: PublicProjectIndex | null;
   readonly isLoading: boolean;
   readonly children?: ReactNode;
 }
@@ -27,7 +27,9 @@ export function PublicHeader({
 }: PublicHeaderProps) {
   const tCommon = useTranslations("common");
   const t = useTranslations("editor.public");
-  const isMember = useIsOrganizationMember(summary?.organization ?? null);
+  const isMember = useIsOrganizationMember(
+    summary === null ? null : summary.organizationId,
+  );
   const { copy } = useCopyToClipboard();
   const tToasts = useTranslations("toasts");
   const organization = usePublicOrganization();
@@ -62,16 +64,20 @@ export function PublicHeader({
             {summary.name}
           </h1>
           <p className="flex min-w-0 items-center gap-1.5 text-2xs text-subtle">
-            <AuthorAvatar
-              fullName={summary.createdBy.fullName}
-              photoUrl={summary.createdBy.photoUrl}
-            />
-            <span title={summary.createdBy.fullName} className="truncate">
-              {t("by", { name: summary.createdBy.fullName })}
-            </span>
+            {summary.author !== null && (
+              <>
+                <AuthorAvatar
+                  fullName={summary.author.fullName}
+                  photoUrl={summary.author.photoUrl}
+                />
+                <span title={summary.author.fullName} className="truncate">
+                  {t("by", { name: summary.author.fullName })}
+                </span>
+              </>
+            )}
             {organization !== null && (
               <>
-                <span aria-hidden="true">·</span>
+                {summary.author !== null && <span aria-hidden="true">·</span>}
                 <Link
                   href={buildPublicGalleryHref(organization.slug)}
                   aria-label={t("organizationLink", {
