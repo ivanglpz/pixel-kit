@@ -21,6 +21,7 @@ export type ProjectActionId =
 export type ProjectsStatus =
   | "loading"
   | "error"
+  | "not-found"
   | "empty"
   | "no-results"
   | "ready";
@@ -111,31 +112,31 @@ export function buildProjectActions(
   ];
 }
 
-export function resolveActiveOrganization(
+export function findOrganization(
   organizations: readonly OrganizationSummary[],
-  organizationParam: string | string[] | undefined,
+  organizationId: string | null,
 ): OrganizationSummary | null {
-  const requested =
-    typeof organizationParam === "string"
-      ? organizations.find(
-          (organization) => organization._id === organizationParam,
-        )
-      : null;
-  return requested ?? organizations[0] ?? null;
+  return (
+    organizations.find((organization) => organization._id === organizationId) ??
+    null
+  );
 }
 
 export function resolveProjectsStatus({
   isLoading,
   isError,
+  isOrganizationMissing,
   projectCount,
   visibleCount,
 }: {
   readonly isLoading: boolean;
   readonly isError: boolean;
+  readonly isOrganizationMissing: boolean;
   readonly projectCount: number;
   readonly visibleCount: number;
 }): ProjectsStatus {
   if (isError) return "error";
+  if (isOrganizationMissing) return "not-found";
   if (isLoading) return "loading";
   if (projectCount === 0) return "empty";
   if (visibleCount === 0) return "no-results";

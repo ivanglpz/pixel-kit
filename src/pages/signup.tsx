@@ -1,6 +1,7 @@
 import { Loading } from "@/editor/ui";
 import { createUser } from "@/services/users";
 import { cn } from "@/lib/utils";
+import { buildHomeHref } from "@/utils/organizationRoutes";
 import { useMutation } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { useFormik } from "formik";
@@ -26,7 +27,7 @@ const LoginPage = () => {
       toast.success("Registration Successful!", {
         description: "Your account has been created successfully.",
       });
-      void router.push("/app");
+      void router.push(buildHomeHref());
     },
     onError: (error) => {
       if (error instanceof AxiosError) {

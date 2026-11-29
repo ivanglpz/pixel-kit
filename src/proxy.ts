@@ -1,6 +1,7 @@
 import { jwtVerify } from "jose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { buildHomeHref } from "@/utils/organizationRoutes";
 
 const SESSION_COOKIE = "accessToken";
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET!);
@@ -24,7 +25,7 @@ export async function proxy(request: NextRequest) {
     const { payload } = await jwtVerify(token, JWT_SECRET);
 
     if (pathname === "/login" || pathname === "/") {
-      return NextResponse.redirect(new URL("/app", request.url));
+      return NextResponse.redirect(new URL(buildHomeHref(), request.url));
     }
 
     const headers = new Headers(request.headers);
