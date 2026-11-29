@@ -46,17 +46,3 @@ export type IProject = {
   updatedAt: string;
 };
 export type IProjectSaved = Pick<IProject, "_id" | "updatedAt" | "rev">;
-
-export type IPhoto = {
-  _id: string;
-  projectId: string;
-  url: string;
-  mimeType: string;
-  size: number;
-  createdAt: string;
-  folder: string;
-  createdBy: string;
-  name: string;
-  width: number;
-  height: number;
-};

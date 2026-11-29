@@ -10,7 +10,6 @@ import { Node } from "../src/db/schemas/nodes";
 import { UserNotification } from "../src/db/schemas/notifications";
 import { Organization } from "../src/db/schemas/organizations";
 import { Page } from "../src/db/schemas/pages";
-import { PhotoSchema } from "../src/db/schemas/photos";
 import { Project } from "../src/db/schemas/projects";
 import { documentToRows, loadProjectJson } from "../src/editor/document";
 
@@ -35,7 +34,6 @@ const MODELS = [
   Organization,
   OrganizationInvitation,
   UserNotification,
-  PhotoSchema,
 ];
 
 async function readSource(
