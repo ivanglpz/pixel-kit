@@ -1,6 +1,5 @@
 @import "tailwindcss";
-@import "./fonts.css";
-@import "./editor/fonts.css";
+@import "./ui-font.css";
 @import "./effects.css";
 @import "tw-animate-css";
 

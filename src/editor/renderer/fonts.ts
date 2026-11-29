@@ -1,19 +1,17 @@
-export interface FontSource {
-  readonly family: string;
-  readonly url: string;
-}
+import { findFontEntry } from "../core/fonts/font-entry";
+import { fontFileUrl } from "../core/fonts/resolve-font";
+import type { FontFaceRequest } from "../core/fonts/types";
 
-export const FONT_SOURCES: readonly FontSource[] = [
-  { family: "Roboto", url: "/fonts/Roboto.ttf" },
-  { family: "Open Sans", url: "/fonts/OpenSans.ttf" },
-];
+const loading: {
+  faces: Readonly<Record<string, Promise<void>>>;
+  loaded: ReadonlySet<string>;
+} = {
+  faces: {},
+  loaded: new Set(),
+};
 
-async function loadFont(fonts: FontFaceSet, source: FontSource) {
-  const face = new FontFace(source.family, `url(${source.url})`, {
-    weight: "100 900",
-  });
-  await face.load();
-  fonts.add(face);
+export function fontFaceKey(request: FontFaceRequest): string {
+  return `${request.family}:${request.weight}`;
 }
 
 function fontSetOf(): FontFaceSet | null {
@@ -22,19 +20,51 @@ function fontSetOf(): FontFaceSet | null {
   return null;
 }
 
-async function loadAllFonts(): Promise<void> {
+async function addFontFace(request: FontFaceRequest): Promise<void> {
   const fonts = fontSetOf();
-  if (fonts === null) return;
-  await Promise.allSettled(
-    FONT_SOURCES.map((source) => loadFont(fonts, source)),
+  if (fonts === null) throw new Error("FontFaceSet is unavailable");
+  const entry = findFontEntry(request.family);
+  if (entry === null) {
+    throw new Error(`Font ${request.family} is not in the catalog`);
+  }
+  const face = new FontFace(
+    request.family,
+    `url("${fontFileUrl(entry, request.weight)}")`,
+    { weight: String(request.weight) },
+  );
+  await face.load();
+  fonts.add(face);
+}
+
+function forget(key: string) {
+  loading.faces = Object.fromEntries(
+    Object.entries(loading.faces).filter(([candidate]) => candidate !== key),
   );
 }
 
-const loading: { promise: Promise<void> | null } = { promise: null };
-
-export function loadFonts(): Promise<void> {
-  if (loading.promise !== null) return loading.promise;
-  const promise = loadAllFonts();
-  loading.promise = promise;
+export function loadFontFace(request: FontFaceRequest): Promise<void> {
+  const key = fontFaceKey(request);
+  if (Object.hasOwn(loading.faces, key)) return loading.faces[key];
+  const promise = addFontFace(request).then(
+    () => {
+      loading.loaded = new Set([...loading.loaded, key]);
+    },
+    (error: unknown) => {
+      forget(key);
+      throw error;
+    },
+  );
+  loading.faces = { ...loading.faces, [key]: promise };
   return promise;
+}
+
+export function isFontFaceLoaded(request: FontFaceRequest): boolean {
+  return loading.loaded.has(fontFaceKey(request));
+}
+
+export async function loadFontFaces(
+  requests: readonly FontFaceRequest[],
+): Promise<readonly FontFaceRequest[]> {
+  const results = await Promise.allSettled(requests.map(loadFontFace));
+  return requests.filter((_, index) => results[index].status === "rejected");
 }

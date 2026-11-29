@@ -1,3 +1,4 @@
+import { DEFAULT_FONT_FAMILY } from "./fonts/resolve-font";
 import type { NodeProps } from "./types";
 
 export const DEFAULT_NODE_PROPS: NodeProps = {
@@ -37,7 +38,7 @@ export const DEFAULT_NODE_PROPS: NodeProps = {
   shadowOffsetY: 0,
   shadowOpacity: 0,
   text: "Hello World",
-  fontFamily: "Roboto",
+  fontFamily: DEFAULT_FONT_FAMILY,
   fontSize: 24,
   fontStyle: "Roboto",
   fontWeight: "normal",

@@ -28,7 +28,7 @@ export function registerPrompts(server: McpServer): void {
           `Brief: ${brief}`,
           "1. Read pixelkit://docs/design-guide and pixelkit://docs/node-schema.",
           "2. Call get_project and get_page_tree to see what is already there.",
-          "3. Use list_assets for images and search_icons for icons.",
+          "3. Use list_assets for images, search_icons for icons and search_fonts for text families.",
           "4. Lay the page out as nested auto layout frames with clear layer names.",
           "5. Build it with apply_operations, one call per section, passing the rev you read as expectedRev and $refs to nest new layers.",
           "6. Call screenshot to see the result, compare it with the brief and fix what's off.",

@@ -348,6 +348,7 @@ export default defineConfig([
       "pixel-kit/cache-policy-constant": "error",
       "pixel-kit/no-default-export": "error",
       "pixel-kit/lazy-icon-sets": "error",
+      "pixel-kit/fonts-through-catalog": "error",
       "react/no-danger": "error",
       "pixel-kit/app-routes-through-builders": "error",
     },
