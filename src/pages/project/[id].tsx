@@ -91,7 +91,7 @@ function PublicProjectSeo({ share, path }: PublicProjectPageProps) {
       keywords={null}
       modifiedTime={share.updatedAt}
       image={{
-        url: projectCardPath(share),
+        url: projectCardPath(share, locale),
         alt: t("project.imageAlt", { name }),
         width: OG_IMAGE_WIDTH,
         height: OG_IMAGE_HEIGHT,

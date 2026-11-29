@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  firstName,
   fitContain,
   fitCover,
-  gridDots,
   insetRect,
+  siteHost,
+  sizeLabel,
   truncateToWidth,
   wrapLines,
 } from "./ogCard";
@@ -72,18 +72,6 @@ describe("truncateToWidth", () => {
   });
 });
 
-describe("gridDots", () => {
-  it("covers the area including both edges", () => {
-    const dots = gridDots({ x: 0, y: 0, width: 48, height: 24 }, 24);
-    expect(dots).toHaveLength(6);
-    expect(dots.at(-1)).toEqual({ x: 48, y: 24 });
-  });
-
-  it("returns nothing for a non-positive step", () => {
-    expect(gridDots(BOX, 0)).toEqual([]);
-  });
-});
-
 describe("fitCover", () => {
   it("crops the sides of a wide image to fill the box", () => {
     expect(
@@ -136,8 +124,17 @@ describe("wrapLines", () => {
   });
 });
 
-describe("firstName", () => {
-  it("keeps only the first word of the name", () => {
-    expect(firstName("  Ada   Lovelace ")).toBe("Ada");
+describe("siteHost", () => {
+  it("keeps only the host of the site url", () => {
+    expect(siteHost("https://pixel-kit.vercel.app")).toBe(
+      "pixel-kit.vercel.app",
+    );
+    expect(siteHost("http://localhost:3000/")).toBe("localhost:3000");
+  });
+});
+
+describe("sizeLabel", () => {
+  it("rounds the size and joins it with a multiplication sign", () => {
+    expect(sizeLabel({ width: 1440, height: 899.6 })).toBe("1440 × 900");
   });
 });
