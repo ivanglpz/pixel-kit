@@ -2,12 +2,14 @@ import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { buildProjectHref, buildProjectShareUrl } from "@/utils/projectList";
-import { ExternalLink, Link as LinkIcon } from "lucide-react";
+import { buildPublicGalleryHref } from "@/utils/organizationRoutes";
+import { Building2, ExternalLink, Link as LinkIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ProjectSummary } from "../hooks/useProject";
 import { useIsOrganizationMember } from "../hooks/useIsOrganizationMember";
 import { AuthorAvatar } from "./AuthorAvatar";
+import { usePublicOrganization } from "./PublicOrganizationContext";
 import { useTranslations } from "next-intl";
 
 interface PublicHeaderProps {
@@ -28,6 +30,7 @@ export function PublicHeader({
   const isMember = useIsOrganizationMember(summary?.organization ?? null);
   const { copy } = useCopyToClipboard();
   const tToasts = useTranslations("toasts");
+  const organization = usePublicOrganization();
 
   const handleCopyLink = () => {
     if (projectId === null) return;
@@ -66,6 +69,22 @@ export function PublicHeader({
             <span title={summary.createdBy.fullName} className="truncate">
               {t("by", { name: summary.createdBy.fullName })}
             </span>
+            {organization !== null && (
+              <>
+                <span aria-hidden="true">·</span>
+                <Link
+                  href={buildPublicGalleryHref(organization.slug)}
+                  aria-label={t("organizationLink", {
+                    name: organization.name,
+                  })}
+                  title={organization.name}
+                  className="flex min-w-0 items-center gap-1 truncate rounded-sm font-medium text-text outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand/60"
+                >
+                  <Building2 aria-hidden="true" className="size-3 shrink-0" />
+                  <span className="truncate">{organization.name}</span>
+                </Link>
+              </>
+            )}
           </p>
         </div>
       )}

@@ -1,0 +1,9 @@
+import type { PublicOrganizationLink } from "@/utils/seo";
+import { createContext, useContext } from "react";
+
+export const PublicOrganizationContext =
+  createContext<PublicOrganizationLink | null>(null);
+
+export function usePublicOrganization(): PublicOrganizationLink | null {
+  return useContext(PublicOrganizationContext);
+}

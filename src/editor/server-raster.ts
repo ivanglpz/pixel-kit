@@ -1,4 +1,8 @@
 export {
+  renderOrganizationCard,
+  type OrganizationCardInput,
+} from "./renderer/server/organization-card";
+export {
   renderProjectCard,
   type ProjectCardInput,
 } from "./renderer/server/project-card";
