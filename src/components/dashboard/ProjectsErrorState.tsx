@@ -1,17 +1,19 @@
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useTranslations } from "next-intl";
 
 export function ProjectsErrorState({
   onRetry,
 }: {
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("dashboard");
   return (
     <Alert
       variant="destructive"
       className="flex max-w-md items-center justify-between gap-3"
     >
-      <span>We couldn&apos;t load your projects.</span>
+      <span>{t("loadError")}</span>
       <Button
         type="button"
         variant="outline"
@@ -19,7 +21,7 @@ export function ProjectsErrorState({
         className="text-xs text-text"
         onClick={onRetry}
       >
-        Try again
+        {t("tryAgain")}
       </Button>
     </Alert>
   );

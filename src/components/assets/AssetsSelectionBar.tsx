@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Check, Minus } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface AssetsSelectionBarProps {
   readonly selectedCount: number;
@@ -16,6 +17,7 @@ export function AssetsSelectionBar({
   onClear,
   onDelete,
 }: AssetsSelectionBarProps) {
+  const t = useTranslations("assets.selection");
   const isAllSelected = selectedCount === loadedCount;
 
   const handleCheckboxClick = () => {
@@ -32,7 +34,7 @@ export function AssetsSelectionBar({
         type="button"
         role="checkbox"
         aria-checked={isAllSelected ? true : "mixed"}
-        aria-label="Select all assets"
+        aria-label={t("selectAllAssets")}
         onClick={handleCheckboxClick}
         className="flex size-4 items-center justify-center rounded-sm bg-brand text-on-brand outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
       >
@@ -47,7 +49,7 @@ export function AssetsSelectionBar({
         className="text-xs font-medium tabular-nums"
         aria-live="polite"
       >
-        {selectedCount} selected
+        {t("selected", { count: selectedCount })}
       </span>
       {!isAllSelected && (
         <Button
@@ -57,7 +59,7 @@ export function AssetsSelectionBar({
           className="text-xs"
           onClick={onSelectAll}
         >
-          Select all {loadedCount}
+          {t("selectAll", { count: loadedCount })}
         </Button>
       )}
       <Button
@@ -68,7 +70,7 @@ export function AssetsSelectionBar({
         aria-keyshortcuts="Escape"
         onClick={onClear}
       >
-        Clear
+        {t("clear")}
       </Button>
       <Button
         type="button"
@@ -77,7 +79,7 @@ export function AssetsSelectionBar({
         className="ml-auto text-xs"
         onClick={onDelete}
       >
-        Delete {selectedCount}
+        {t("delete", { count: selectedCount })}
       </Button>
     </div>
   );

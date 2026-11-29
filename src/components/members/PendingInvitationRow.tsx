@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { useCancelInvitation } from "@/hooks/useMemberMutations";
 import type { OrganizationInvitation } from "@/utils/invitations";
-import { describeInvitationExpiry } from "@/utils/members";
-import { ROLE_LABELS } from "@/utils/organizationPermissions";
+import { invitationDaysLeft } from "@/utils/members";
 import { Loader2, Mail } from "lucide-react";
 import { MEMBER_ROW_CLASS } from "./MemberRow";
+import { useTranslations } from "next-intl";
 
 interface PendingInvitationRowProps {
   readonly organizationId: string;
@@ -19,9 +19,14 @@ export function PendingInvitationRow({
   canCancel,
   now,
 }: PendingInvitationRowProps) {
+  const t = useTranslations("members.pending");
+  const tRoles = useTranslations("members.roles");
   const cancelInvitation = useCancelInvitation(organizationId);
 
-  const meta = `Invited by ${invitation.invitedByName} · ${describeInvitationExpiry(invitation.expiresAt, now)}`;
+  const daysLeft = invitationDaysLeft(invitation.expiresAt, now);
+  const expiry =
+    daysLeft === null ? t("expired") : t("expiresIn", { count: daysLeft });
+  const meta = t("meta", { name: invitation.invitedByName, expiry });
 
   const handleCancel = () => cancelInvitation.mutate(invitation._id);
 
@@ -54,7 +59,7 @@ export function PendingInvitationRow({
       </span>
       <div className="flex items-center justify-end gap-1">
         <span className="text-xs text-subtle">
-          {ROLE_LABELS[invitation.role]}
+          {tRoles(invitation.role)}
         </span>
         {canCancel && (
           <Button
@@ -71,7 +76,7 @@ export function PendingInvitationRow({
                 className="animate-spin motion-reduce:animate-none"
               />
             )}
-            {cancelInvitation.isPending ? "Cancelling..." : "Cancel invite"}
+            {cancelInvitation.isPending ? t("cancelling") : t("cancel")}
           </Button>
         )}
       </div>

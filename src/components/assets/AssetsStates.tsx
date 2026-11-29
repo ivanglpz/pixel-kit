@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { OrganizationNotFoundState } from "@/components/dashboard/OrganizationNotFoundState";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import {
   AssetCardSkeletons,
   ASSET_CARD_SKELETON_MAX,
 } from "./AssetCardSkeletons";
+import { useTranslations } from "next-intl";
 
 const LIST_SKELETON_KEYS = Array.from(
   { length: 8 },
@@ -29,18 +31,27 @@ interface AssetsStatesProps {
   readonly onClearSearch: () => unknown;
 }
 
+function renderOrganizationName(chunks: ReactNode) {
+  return (
+    <span className="inline-block max-w-64 truncate align-bottom">
+      {chunks}
+    </span>
+  );
+}
+
 function AssetsLoadingState({ view }: { readonly view: AssetListView }) {
+  const t = useTranslations("assets.states");
   if (view === "grid") {
     return (
       <div role="status" className={ASSET_GRID_CLASS}>
-        <span className="sr-only">Loading assets</span>
+        <span className="sr-only">{t("loading")}</span>
         <AssetCardSkeletons count={ASSET_CARD_SKELETON_MAX} />
       </div>
     );
   }
   return (
     <div role="status" className="flex flex-col">
-      <span className="sr-only">Loading assets</span>
+      <span className="sr-only">{t("loading")}</span>
       {LIST_SKELETON_KEYS.map((key) => (
         <div
           key={key}
@@ -63,36 +74,30 @@ function AssetsEmptyState({
   readonly organizationId: string | null;
   readonly organizationName: string | null;
 }) {
+  const t = useTranslations("assets.states");
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
       <span className="flex size-12 items-center justify-center rounded-full bg-field">
         <Images aria-hidden="true" className="size-5 text-faint" />
       </span>
       <div className="flex flex-col gap-1">
-        <p className="text-sm font-semibold">
-          {organizationName === null ? (
-            "No assets yet"
-          ) : (
-            <>
-              No assets in{" "}
-              <span
-                className="inline-block max-w-64 truncate align-bottom"
-                title={organizationName}
-              >
-                {organizationName}
-              </span>{" "}
-              yet
-            </>
-          )}
+        <p
+          className="text-sm font-semibold"
+          title={organizationName === null ? undefined : organizationName}
+        >
+          {organizationName === null
+            ? t("emptyTitle")
+            : t.rich("emptyTitleIn", {
+                name: organizationName,
+                organization: renderOrganizationName,
+              })}
         </p>
-        <p className="text-xs text-subtle">
-          Images you upload to a project show up here.
-        </p>
+        <p className="text-xs text-subtle">{t("emptyDescription")}</p>
       </div>
       {organizationId !== null && (
         <Button asChild variant="outline" size="sm" className="text-xs">
           <Link href={buildOrganizationHref(organizationId)}>
-            Go to projects
+            {t("goToProjects")}
           </Link>
         </Button>
       )}
@@ -112,6 +117,7 @@ export function AssetsStates({
   onClearFilters,
   onClearSearch,
 }: AssetsStatesProps) {
+  const t = useTranslations("assets.states");
   return (
     <>
       {status === "loading" && <AssetsLoadingState view={view} />}
@@ -121,7 +127,7 @@ export function AssetsStates({
           variant="destructive"
           className="flex max-w-md items-center justify-between gap-3"
         >
-          <span>We couldn&apos;t load the assets.</span>
+          <span>{t("loadError")}</span>
           <Button
             type="button"
             variant="outline"
@@ -129,7 +135,7 @@ export function AssetsStates({
             className="text-xs text-text"
             onClick={onRetry}
           >
-            Try again
+            {t("tryAgain")}
           </Button>
         </Alert>
       )}
@@ -145,9 +151,7 @@ export function AssetsStates({
           className="flex flex-col items-center gap-2 py-16 text-center"
         >
           <p className="text-xs text-subtle">
-            {isSearchError
-              ? "We couldn't load the rest of the images to search them."
-              : "Searching all images..."}
+            {isSearchError ? t("searchError") : t("searching")}
           </p>
           {isSearchError && (
             <Button
@@ -157,7 +161,7 @@ export function AssetsStates({
               className="text-xs"
               onClick={onRetrySearch}
             >
-              Try again
+              {t("tryAgain")}
             </Button>
           )}
         </div>
@@ -167,7 +171,7 @@ export function AssetsStates({
           role="status"
           className="flex flex-col items-center gap-2 py-16 text-center"
         >
-          <p className="text-xs text-subtle">No assets match your filters.</p>
+          <p className="text-xs text-subtle">{t("noMatch")}</p>
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -176,7 +180,7 @@ export function AssetsStates({
               className="text-xs"
               onClick={onClearFilters}
             >
-              Clear filters
+              {t("clearFilters")}
             </Button>
             {query.trim() !== "" && (
               <Button
@@ -186,7 +190,7 @@ export function AssetsStates({
                 className="text-xs"
                 onClick={onClearSearch}
               >
-                Clear search
+                {t("clearSearch")}
               </Button>
             )}
           </div>

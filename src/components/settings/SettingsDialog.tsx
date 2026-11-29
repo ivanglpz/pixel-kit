@@ -32,6 +32,7 @@ import { AppearanceSettings } from "./AppearanceSettings";
 import { ProfileSettings } from "./ProfileSettings";
 import { SecuritySettings } from "./SecuritySettings";
 import { ShortcutsSettings } from "./ShortcutsSettings";
+import { useTranslations } from "next-intl";
 
 export type SettingsSectionId =
   | "profile"
@@ -52,60 +53,34 @@ type PendingAction =
 
 interface SectionItem {
   readonly id: SettingsSectionId;
-  readonly label: string;
   readonly icon: LucideIcon;
 }
 
 interface SectionGroup {
-  readonly label: string;
+  readonly id: "account" | "preferences" | "integrations";
   readonly items: readonly SectionItem[];
 }
 
 const SECTION_GROUPS: readonly SectionGroup[] = [
   {
-    label: "Account",
+    id: "account",
     items: [
-      { id: "profile", label: "Profile", icon: User },
-      { id: "security", label: "Security", icon: Shield },
+      { id: "profile", icon: User },
+      { id: "security", icon: Shield },
     ],
   },
   {
-    label: "Preferences",
+    id: "preferences",
     items: [
-      { id: "appearance", label: "Appearance", icon: Palette },
-      { id: "shortcuts", label: "Shortcuts", icon: Keyboard },
+      { id: "appearance", icon: Palette },
+      { id: "shortcuts", icon: Keyboard },
     ],
   },
   {
-    label: "Integrations",
-    items: [{ id: "tokens", label: "Access tokens", icon: KeyRound }],
+    id: "integrations",
+    items: [{ id: "tokens", icon: KeyRound }],
   },
 ];
-
-const LEAVE_CONFIRMATIONS: Readonly<
-  Record<
-    LeaveBlocker,
-    {
-      readonly title: string;
-      readonly description: string;
-      readonly cancelLabel: string;
-      readonly confirmLabel: string;
-    }
-  >
-> = {
-  profile: {
-    title: "Discard changes?",
-    description: "You have unsaved changes in your profile.",
-    cancelLabel: "Keep editing",
-    confirmLabel: "Discard",
-  },
-  token: {
-    title: "Close without copying?",
-    description: "You won't be able to see this token again.",
-    cancelLabel: "Cancel",
-    confirmLabel: "Close",
-  },
-};
 
 function resolveLeaveBlocker(
   isProfileDirty: boolean,
@@ -150,6 +125,7 @@ function SettingsContent({
   onOpenChange,
   onCloseAutoFocus,
 }: SettingsContentProps) {
+  const t = useTranslations("settings");
   const activeNavRef = useRef<HTMLButtonElement>(null);
 
   const [section, setSection] = useState(initialSection);
@@ -160,8 +136,7 @@ function SettingsContent({
   );
 
   const leaveBlocker = resolveLeaveBlocker(isProfileDirty, isTokenRevealed);
-  const confirmation =
-    pendingAction === null ? null : LEAVE_CONFIRMATIONS[pendingAction.blocker];
+  const blocker = pendingAction === null ? null : pendingAction.blocker;
 
   const handleSelectSection = (nextSection: SettingsSectionId) => {
     if (nextSection === section) return;
@@ -223,20 +198,20 @@ function SettingsContent({
         className="h-[min(620px,calc(100vh-4rem))] w-[calc(100vw-2rem)] max-w-[820px] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:grid-cols-[208px_minmax(0,1fr)] sm:grid-rows-1"
       >
         <nav
-          aria-label="Settings sections"
+          aria-label={t("sectionsNav")}
           className="flex flex-col gap-3 border-b border-edge bg-bg/50 p-3 sm:border-r sm:border-b-0"
         >
           <div className="px-2 pt-1">
-            <DialogTitle className="text-sm">Settings</DialogTitle>
+            <DialogTitle className="text-sm">{t("title")}</DialogTitle>
             <DialogDescription className="sr-only">
-              Manage your account and preferences.
+              {t("description")}
             </DialogDescription>
           </div>
           <div className="flex gap-3 overflow-x-auto sm:flex-col sm:overflow-visible">
             {SECTION_GROUPS.map((group) => (
-              <div key={group.label} className="flex gap-1 sm:flex-col">
+              <div key={group.id} className="flex gap-1 sm:flex-col">
                 <p className="hidden px-2 pb-1 text-2xs font-medium tracking-wide text-faint uppercase sm:block">
-                  {group.label}
+                  {t(`groups.${group.id}`)}
                 </p>
                 {group.items.map((item) => {
                   const isActive = item.id === section;
@@ -255,7 +230,7 @@ function SettingsContent({
                       )}
                     >
                       <item.icon aria-hidden="true" className="size-3.5" />
-                      {item.label}
+                      {t(`sections.${item.id}`)}
                     </Button>
                   );
                 })}
@@ -271,7 +246,7 @@ function SettingsContent({
             onTokenRevealChange={setIsTokenRevealed}
           />
           <IconButton
-            aria-label="Close settings"
+            aria-label={t("close")}
             className="absolute top-3 right-3"
             onClick={handleRequestClose}
           >
@@ -283,21 +258,23 @@ function SettingsContent({
         open={pendingAction !== null}
         onOpenChange={handleDiscardDialogOpenChange}
       >
-        {confirmation !== null && (
+        {blocker !== null && (
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>{confirmation.title}</AlertDialogTitle>
+              <AlertDialogTitle>{t(`leave.${blocker}.title`)}</AlertDialogTitle>
               <AlertDialogDescription>
-                {confirmation.description}
+                {t(`leave.${blocker}.description`)}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>{confirmation.cancelLabel}</AlertDialogCancel>
+              <AlertDialogCancel>
+                {t(`leave.${blocker}.cancel`)}
+              </AlertDialogCancel>
               <AlertDialogAction
                 onClick={handleDiscard}
                 className="bg-destructive text-white hover:bg-destructive/90"
               >
-                {confirmation.confirmLabel}
+                {t(`leave.${blocker}.confirm`)}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

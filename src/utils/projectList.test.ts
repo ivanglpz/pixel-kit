@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildProjectActions } from "./projectList";
 
 function actionIds(role: Parameters<typeof buildProjectActions>[0]) {
-  return buildProjectActions(role, false)
+  return buildProjectActions(role)
     .flat()
     .map((action) => action.id);
 }

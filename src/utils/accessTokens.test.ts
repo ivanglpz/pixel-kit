@@ -124,9 +124,7 @@ describe("buildConnectSnippets", () => {
   });
 
   it("links Add to Cursor with the server config in base64", () => {
-    const link = installLinkFor("cursor");
-    expect(link.label).toBe("Add to Cursor");
-    const { href } = link;
+    const { href } = installLinkFor("cursor");
     expect(
       href.startsWith("cursor://anysphere.cursor-deeplink/mcp/install?"),
     ).toBe(true);
@@ -140,9 +138,7 @@ describe("buildConnectSnippets", () => {
   });
 
   it("links Add to VS Code with the named server config", () => {
-    const link = installLinkFor("vscode");
-    expect(link.label).toBe("Add to VS Code");
-    const { href } = link;
+    const { href } = installLinkFor("vscode");
     const prefix = "vscode:mcp/install?";
     expect(href.startsWith(prefix)).toBe(true);
     expect(JSON.parse(decodeURIComponent(href.slice(prefix.length)))).toEqual({

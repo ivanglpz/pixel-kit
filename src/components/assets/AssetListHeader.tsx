@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { AssetSort } from "@/utils/assets";
 import { ASSET_ROW_GRID_CLASS } from "./AssetRow";
+import { useTranslations } from "next-intl";
 
 interface AssetListHeaderProps {
   readonly sort: AssetSort;
@@ -49,16 +50,17 @@ function SortHeader({
 }
 
 export function AssetListHeader({ sort, onSortChange }: AssetListHeaderProps) {
+  const t = useTranslations("assets.columns");
   return (
     <div
       role="row"
       className={`${ASSET_ROW_GRID_CLASS} h-8 border-b border-edge px-3 text-2xs text-subtle`}
     >
       <span role="columnheader">
-        <span className="sr-only">Select</span>
+        <span className="sr-only">{t("select")}</span>
       </span>
       <SortHeader
-        label="Name"
+        label={t("name")}
         value="name"
         sort={sort}
         direction="ascending"
@@ -66,10 +68,10 @@ export function AssetListHeader({ sort, onSortChange }: AssetListHeaderProps) {
         onSortChange={onSortChange}
       />
       <span role="columnheader" className="hidden md:block">
-        Project
+        {t("project")}
       </span>
       <SortHeader
-        label="Size"
+        label={t("size")}
         value="largest"
         sort={sort}
         direction="descending"
@@ -77,13 +79,13 @@ export function AssetListHeader({ sort, onSortChange }: AssetListHeaderProps) {
         onSortChange={onSortChange}
       />
       <span role="columnheader" className="hidden lg:block">
-        Dimensions
+        {t("dimensions")}
       </span>
       <span role="columnheader" className="hidden lg:block">
-        Uploaded by
+        {t("uploadedBy")}
       </span>
       <SortHeader
-        label="Uploaded"
+        label={t("uploaded")}
         value="newest"
         sort={sort}
         direction="descending"
@@ -91,7 +93,7 @@ export function AssetListHeader({ sort, onSortChange }: AssetListHeaderProps) {
         onSortChange={onSortChange}
       />
       <span role="columnheader">
-        <span className="sr-only">Actions</span>
+        <span className="sr-only">{t("actions")}</span>
       </span>
     </div>
   );

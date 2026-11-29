@@ -14,6 +14,7 @@ import { CreateTokenForm } from "./CreateTokenForm";
 import { NewTokenReveal } from "./NewTokenReveal";
 import { RevokeTokenDialog } from "./RevokeTokenDialog";
 import { TokenRow } from "./TokenRow";
+import { useTranslations } from "next-intl";
 
 interface AccessTokensSettingsProps {
   readonly onRevealChange: (isRevealed: boolean) => void;
@@ -23,9 +24,10 @@ const CARD_CLASS = "max-w-lg gap-4 border-edge bg-bg/50 p-4 shadow-none";
 const SKELETON_ROWS = ["first", "second"] as const;
 
 function TokenListSkeleton() {
+  const t = useTranslations("settings.tokens");
   return (
     <div role="status" className="flex flex-col">
-      <span className="sr-only">Loading tokens</span>
+      <span className="sr-only">{t("loading")}</span>
       {SKELETON_ROWS.map((row) => (
         <div
           key={row}
@@ -43,6 +45,7 @@ function TokenListSkeleton() {
 export function AccessTokensSettings({
   onRevealChange,
 }: AccessTokensSettingsProps) {
+  const t = useTranslations("settings.tokens");
   const tokens = useAccessTokens();
   const createToken = useCreateAccessToken();
 
@@ -85,14 +88,11 @@ export function AccessTokensSettings({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
       <div className="flex flex-col gap-1 pr-8">
-        <h2 className="text-sm font-semibold">Access tokens</h2>
-        <p className="text-xs text-subtle">
-          Personal tokens let AI tools like Claude Code, Codex, Cursor or VS
-          Code read and edit your projects. Treat them like a password.
-        </p>
+        <h2 className="text-sm font-semibold">{t("title")}</h2>
+        <p className="text-xs text-subtle">{t("description")}</p>
       </div>
       <Card className={CARD_CLASS}>
-        <p className="text-xs font-medium">Create token</p>
+        <p className="text-xs font-medium">{t("create")}</p>
         {createdToken === null ? (
           <CreateTokenForm
             isPending={createToken.isPending}
@@ -105,12 +105,12 @@ export function AccessTokensSettings({
         )}
       </Card>
       <Card className={CARD_CLASS}>
-        <p className="text-xs font-medium">Your tokens</p>
+        <p className="text-xs font-medium">{t("yourTokens")}</p>
         {listStatus === "loading" && <TokenListSkeleton />}
         {listStatus === "error" && (
           <div className="flex flex-col items-start gap-2">
             <Alert variant="destructive" className="py-2 text-xs">
-              We couldn&apos;t load your tokens.
+              {t("loadError")}
             </Alert>
             <Button
               type="button"
@@ -119,14 +119,13 @@ export function AccessTokensSettings({
               className="text-xs"
               onClick={handleRetry}
             >
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         )}
         {listStatus === "empty" && (
           <p role="status" className="text-xs text-subtle">
-            No tokens yet. Create one to connect Claude Code, Codex, Cursor or
-            VS Code.
+            {t("empty")}
           </p>
         )}
         {listStatus === "ready" && (
@@ -144,7 +143,7 @@ export function AccessTokensSettings({
       </Card>
       {createdToken === null && (
         <Card className={CARD_CLASS}>
-          <p className="text-xs font-medium">How to connect</p>
+          <p className="text-xs font-medium">{t("howToConnect")}</p>
           <ConnectInstructions token={null} />
         </Card>
       )}

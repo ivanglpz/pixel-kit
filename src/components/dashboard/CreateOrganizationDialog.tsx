@@ -17,6 +17,7 @@ import {
 } from "@/utils/organizations";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 const NAME_INPUT_ID = "create-organization-name";
 const NAME_ERROR_ID = "create-organization-name-error";
@@ -27,6 +28,7 @@ interface CreateOrganizationDialogProps {
 }
 
 function CreateOrganizationForm({ onClose }: { readonly onClose: () => void }) {
+  const t = useTranslations("dashboard.createOrganization");
   const createOrganization = useCreateOrganization();
 
   const [name, setName] = useState("");
@@ -49,22 +51,22 @@ function CreateOrganizationForm({ onClose }: { readonly onClose: () => void }) {
   return (
     <DialogContent className="max-w-sm gap-5 sm:max-w-sm">
       <DialogHeader>
-        <DialogTitle>New organization</DialogTitle>
+        <DialogTitle>{t("title")}</DialogTitle>
         <DialogDescription>
-          Organizations group your projects and the people you work with.
+          {t("description")}
         </DialogDescription>
       </DialogHeader>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <Label htmlFor={NAME_INPUT_ID} className="text-xs">
-            Name
+            {t("name")}
           </Label>
           <Input
             id={NAME_INPUT_ID}
             value={name}
             autoFocus
             autoComplete="off"
-            placeholder="Acme Inc."
+            placeholder={t("namePlaceholder")}
             maxLength={ORGANIZATION_NAME_MAX_LENGTH}
             disabled={isSubmitting}
             aria-invalid={isNameRejected}
@@ -73,14 +75,13 @@ function CreateOrganizationForm({ onClose }: { readonly onClose: () => void }) {
           />
           {isNameRejected && (
             <p id={NAME_ERROR_ID} className="text-xs text-destructive">
-              Enter a name between 1 and {ORGANIZATION_NAME_MAX_LENGTH}{" "}
-              characters.
+              {t("nameError", { max: ORGANIZATION_NAME_MAX_LENGTH })}
             </p>
           )}
         </div>
         {createOrganization.errorKind === "failed" && (
           <Alert variant="destructive" className="py-2 text-xs">
-            We couldn&apos;t create the organization. Try again.
+            {t("error")}
           </Alert>
         )}
         <DialogFooter>
@@ -92,7 +93,7 @@ function CreateOrganizationForm({ onClose }: { readonly onClose: () => void }) {
             disabled={isSubmitting}
             onClick={onClose}
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             type="submit"
@@ -106,7 +107,7 @@ function CreateOrganizationForm({ onClose }: { readonly onClose: () => void }) {
                 className="animate-spin motion-reduce:animate-none"
               />
             )}
-            {isSubmitting ? "Creating..." : "Create organization"}
+            {isSubmitting ? t("creating") : t("submit")}
           </Button>
         </DialogFooter>
       </form>

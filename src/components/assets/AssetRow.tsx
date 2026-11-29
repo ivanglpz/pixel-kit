@@ -10,13 +10,14 @@ import {
 import { cn } from "@/lib/utils";
 import { formatAssetType, isRangeSelection } from "@/utils/assetList";
 import type { AssetSummary } from "@/utils/assets";
-import { formatPastDate } from "@/utils/edited";
 import { formatBytes } from "@/utils/format-bytes";
 import { buildProjectHref } from "@/utils/projectList";
 import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import type { ChangeEvent, MouseEvent as ReactMouseEvent } from "react";
+import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import { AssetUploaderAvatar } from "./AssetUploaderAvatar";
+import { useTranslations } from "next-intl";
 
 export const ASSET_ROW_GRID_CLASS =
   "grid grid-cols-[16px_minmax(0,1fr)_28px] items-center gap-3 md:grid-cols-[16px_minmax(0,1fr)_160px_120px_28px] lg:grid-cols-[16px_minmax(0,1fr)_160px_80px_100px_160px_120px_28px]";
@@ -61,6 +62,9 @@ export function AssetRow({
   onSelectRange,
   onDelete,
 }: AssetRowProps) {
+  const t = useTranslations("assets.item");
+  const { formatPastDate } = usePastDateFormat();
+
   const uploaded = formatPastDate(asset.createdAt, now);
   const projectHref = buildProjectHref(asset.project._id);
   const dimensions = `${asset.width} × ${asset.height}`;
@@ -97,7 +101,7 @@ export function AssetRow({
         {canSelect && (
           <input
             type="checkbox"
-            aria-label={`Select ${asset.name}`}
+            aria-label={t("select", { name: asset.name })}
             checked={isSelected}
             onChange={handleCheckboxChange}
             className="size-4 accent-brand"
@@ -107,7 +111,7 @@ export function AssetRow({
       <span role="cell" className="min-w-0">
         <button
           type="button"
-          aria-label={`Open ${asset.name}`}
+          aria-label={t("open", { name: asset.name })}
           onClick={handleClick}
           className="flex w-full min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
         >
@@ -152,7 +156,7 @@ export function AssetRow({
       </span>
       <span role="cell" className="hidden min-w-0 items-center gap-2 lg:flex">
         {asset.uploadedBy === null ? (
-          <span className="text-xs text-subtle">Unknown</span>
+          <span className="text-xs text-subtle">{t("unknown")}</span>
         ) : (
           <>
             <AssetUploaderAvatar
@@ -183,7 +187,7 @@ export function AssetRow({
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={`More actions for ${asset.name}`}
+              aria-label={t("moreActions", { name: asset.name })}
               className="text-subtle hover:text-text"
             >
               <MoreHorizontal aria-hidden="true" />
@@ -191,14 +195,14 @@ export function AssetRow({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuItem className="text-xs" onSelect={handleViewDetails}>
-              View details
+              {t("viewDetails")}
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="text-xs">
-              <Link href={projectHref}>Open project</Link>
+              <Link href={projectHref}>{t("openProject")}</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="text-xs">
               <a href={downloadHref} download={asset.name}>
-                Download
+                {t("download")}
               </a>
             </DropdownMenuItem>
             {onDelete !== null && (
@@ -209,7 +213,7 @@ export function AssetRow({
                   className="text-xs"
                   onSelect={handleDelete}
                 >
-                  Delete image...
+                  {t("deleteImage")}
                 </DropdownMenuItem>
               </>
             )}

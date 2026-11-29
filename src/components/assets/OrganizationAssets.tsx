@@ -5,7 +5,8 @@ import { useOrganizationAssetList } from "@/hooks/useOrganizationAssetList";
 import { useUser } from "@/hooks/useUser";
 import { useWindowKeyDown } from "@/hooks/useWindowKeyDown";
 import type { OrganizationSummary } from "@/utils/organizations";
-import { clearAssetFilters, formatAssetTotals } from "@/utils/assetList";
+import { clearAssetFilters } from "@/utils/assetList";
+import { formatBytes } from "@/utils/format-bytes";
 import {
   canWriteAssets,
   type AssetSort,
@@ -25,6 +26,7 @@ import { AssetsSelectionBar } from "./AssetsSelectionBar";
 import { AssetsStates } from "./AssetsStates";
 import { AssetsToolbar } from "./AssetsToolbar";
 import { DeleteAssetsDialog } from "./DeleteAssetsDialog";
+import { useTranslations } from "next-intl";
 
 interface OrganizationAssetsProps {
   readonly organization: OrganizationSummary;
@@ -46,12 +48,16 @@ function isDialogOpen(): boolean {
   );
 }
 
-function resolveLoadMoreLabel(isFetching: boolean, isError: boolean): string {
-  if (isFetching) return "Loading...";
-  return isError ? "Try again" : "Load more";
+function resolveLoadMoreState(
+  isFetching: boolean,
+  isError: boolean,
+): "loading" | "retry" | "more" {
+  if (isFetching) return "loading";
+  return isError ? "retry" : "more";
 }
 
 export function OrganizationAssets({ organization }: OrganizationAssetsProps) {
+  const t = useTranslations("assets");
   const searchRef = useRef<HTMLInputElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -144,7 +150,7 @@ export function OrganizationAssets({ organization }: OrganizationAssetsProps) {
               >
                 <Link href={buildOrganizationHref(organization._id)}>
                   <ChevronLeft aria-hidden="true" className="size-3.5" />
-                  Projects
+                  {t("projects")}
                 </Link>
               </Button>
               <span
@@ -153,10 +159,13 @@ export function OrganizationAssets({ organization }: OrganizationAssetsProps) {
               >
                 {organization.name}
               </span>
-              <h1 className="text-base font-semibold">Assets</h1>
+              <h1 className="text-base font-semibold">{t("title")}</h1>
               {assetList.totals !== null && (
                 <span className="text-2xs text-faint tabular-nums">
-                  {formatAssetTotals(assetList.totals)}
+                  {t("totals", {
+                    count: assetList.totals.count,
+                    size: formatBytes(assetList.totals.bytes),
+                  })}
                 </span>
               )}
             </div>
@@ -212,7 +221,7 @@ export function OrganizationAssets({ organization }: OrganizationAssetsProps) {
             </div>
           )}
           {status === "data" && filters.view === "list" && (
-            <div role="table" aria-label="Assets" className="flex flex-col">
+            <div role="table" aria-label={t("title")} className="flex flex-col">
               <AssetListHeader
                 sort={filters.sort}
                 onSortChange={handleSortChange}
@@ -244,9 +253,11 @@ export function OrganizationAssets({ organization }: OrganizationAssetsProps) {
                 onClick={assetList.loadMore}
                 className="w-full text-xs"
               >
-                {resolveLoadMoreLabel(
-                  assetList.isFetchingNextPage,
-                  assetList.isFetchNextPageError,
+                {t(
+                  `loadMore.${resolveLoadMoreState(
+                    assetList.isFetchingNextPage,
+                    assetList.isFetchNextPageError,
+                  )}`,
                 )}
               </Button>
             </div>

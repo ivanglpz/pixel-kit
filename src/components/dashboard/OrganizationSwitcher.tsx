@@ -20,6 +20,7 @@ import { Check, ChevronDown, Images, Mail, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { CreateOrganizationDialog } from "./CreateOrganizationDialog";
+import { useTranslations } from "next-intl";
 
 interface OrganizationSwitcherProps {
   readonly activeOrganizationId: string | null;
@@ -28,6 +29,7 @@ interface OrganizationSwitcherProps {
 export function OrganizationSwitcher({
   activeOrganizationId,
 }: OrganizationSwitcherProps) {
+  const t = useTranslations("dashboard.organizationSwitcher");
   const organizations = useOrganizations();
   const pendingInvitations = usePendingInvitations();
 
@@ -39,7 +41,7 @@ export function OrganizationSwitcher({
     organizationList,
     activeOrganizationId,
   );
-  const triggerName = activeOrganization?.name ?? "Organizations";
+  const triggerName = activeOrganization?.name ?? t("organizations");
   const pendingCount =
     pendingInvitations.data === undefined ? 0 : pendingInvitations.data.length;
 
@@ -55,7 +57,7 @@ export function OrganizationSwitcher({
         variant="ghost"
         size="sm"
         disabled
-        aria-label="Loading organizations"
+        aria-label={t("loading")}
         className="max-w-48 gap-1 text-xs"
       >
         <span className="h-3 w-24 animate-pulse rounded-sm bg-field motion-reduce:animate-none" />
@@ -72,7 +74,7 @@ export function OrganizationSwitcher({
             type="button"
             variant="ghost"
             size="sm"
-            aria-label={`Switch organization, current: ${triggerName}`}
+            aria-label={t("switch", { name: triggerName })}
             className="max-w-48 gap-1 text-xs"
           >
             <span className="truncate" title={triggerName}>
@@ -83,7 +85,7 @@ export function OrganizationSwitcher({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-60">
           <DropdownMenuLabel className="text-2xs text-subtle">
-            Organizations
+            {t("organizations")}
           </DropdownMenuLabel>
           <div className="max-h-72 overflow-y-auto">
             {organizationList.map((organization) => {
@@ -115,7 +117,7 @@ export function OrganizationSwitcher({
                   className="text-xs"
                 >
                   <Users aria-hidden="true" />
-                  Members
+                  {t("members")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="text-xs">
@@ -127,7 +129,7 @@ export function OrganizationSwitcher({
                   )}
                 >
                   <Images aria-hidden="true" />
-                  Assets
+                  {t("assets")}
                 </Link>
               </DropdownMenuItem>
             </>
@@ -135,11 +137,11 @@ export function OrganizationSwitcher({
           {pendingCount > 0 && (
             <DropdownMenuItem
               className="text-xs"
-              aria-label={`Invitations, ${pendingCount} pending`}
+              aria-label={t("invitationsLabel", { count: pendingCount })}
               onSelect={handleInvitationsSelect}
             >
               <Mail aria-hidden="true" />
-              Invitations
+              {t("invitations")}
               <span
                 aria-hidden="true"
                 className="ml-auto rounded-full bg-brand px-1.5 text-2xs text-on-brand"
@@ -150,7 +152,7 @@ export function OrganizationSwitcher({
           )}
           <DropdownMenuItem className="text-xs" onSelect={handleCreateSelect}>
             <Plus aria-hidden="true" />
-            Create organization
+            {t("createOrganization")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

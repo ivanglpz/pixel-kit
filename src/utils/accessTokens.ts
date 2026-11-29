@@ -31,24 +31,37 @@ export const CONNECT_CLIENTS = [
 export type ConnectClient = (typeof CONNECT_CLIENTS)[number];
 
 export interface ConnectInstallLink {
-  readonly label: string;
   readonly href: string;
+}
+
+export interface ConnectInstruction {
+  readonly key: "terminal" | "file" | "fileRefresh" | "claudeDesktop";
+  readonly path: string;
+  readonly isAlternative: boolean;
 }
 
 export interface ConnectSnippet {
   readonly client: ConnectClient;
   readonly label: string;
-  readonly instruction: string;
-  readonly copyLabel: string;
-  readonly copiedMessage: string;
+  readonly instruction: ConnectInstruction;
+  readonly codeKind: "command" | "config";
   readonly code: string;
   readonly installLink: ConnectInstallLink | null;
 }
 
-export function validateTokenName(name: string): string | null {
+export type TokenNameIssue = "nameRequired" | "nameTooLong";
+
+export function checkTokenName(name: string): TokenNameIssue | null {
   const trimmed = name.trim();
-  if (trimmed === "") return "Enter a name for the token";
-  if (trimmed.length > ACCESS_TOKEN_NAME_MAX_LENGTH) {
+  if (trimmed === "") return "nameRequired";
+  if (trimmed.length > ACCESS_TOKEN_NAME_MAX_LENGTH) return "nameTooLong";
+  return null;
+}
+
+export function validateTokenName(name: string): string | null {
+  const issue = checkTokenName(name);
+  if (issue === "nameRequired") return "Enter a name for the token";
+  if (issue === "nameTooLong") {
     return `Use ${ACCESS_TOKEN_NAME_MAX_LENGTH} characters or fewer`;
   }
   return null;
@@ -67,16 +80,6 @@ export function resolveTokenListStatus({
   if (isError && tokenCount === 0) return "error";
   if (tokenCount === 0) return "empty";
   return "ready";
-}
-
-export function describeTokenUsage(
-  token: Pick<AccessTokenSummary, "prefix">,
-  createdLabel: string,
-  lastUsedLabel: string | null,
-): string {
-  const usage =
-    lastUsedLabel === null ? "Never used" : `Last used ${lastUsedLabel}`;
-  return `${token.prefix} · Created ${createdLabel} · ${usage}`;
 }
 
 function toJson(value: unknown): string {
@@ -107,27 +110,25 @@ export function buildConnectSnippets(
   const url = `${origin}${MCP_PATH}`;
   const authorization = `Bearer ${token ?? TOKEN_PLACEHOLDER}`;
   const hasToken = token !== null;
-  const addThis = hasToken ? "Or add this" : "Add this";
-  const runThis = hasToken ? "Or run this" : "Run this";
-  const command = {
-    copyLabel: "Copy command",
-    copiedMessage: "Command copied",
-  };
-  const config = { copyLabel: "Copy config", copiedMessage: "Config copied" };
+  const terminal = { key: "terminal", path: "", isAlternative: false } as const;
   return [
     {
       client: "claude-code",
       label: "Claude Code",
-      instruction: "Run this in your terminal:",
-      ...command,
+      instruction: terminal,
+      codeKind: "command",
       code: `claude mcp add --transport http --scope user ${MCP_SERVER_NAME} ${url} --header "Authorization: ${authorization}"`,
       installLink: null,
     },
     {
       client: "codex",
       label: "Codex",
-      instruction: "Add this to ~/.codex/config.toml:",
-      ...config,
+      instruction: {
+        key: "file",
+        path: "~/.codex/config.toml",
+        isAlternative: false,
+      },
+      codeKind: "config",
       code: [
         `[mcp_servers.${MCP_SERVER_NAME}]`,
         `url = "${url}"`,
@@ -138,39 +139,40 @@ export function buildConnectSnippets(
     {
       client: "cursor",
       label: "Cursor",
-      instruction: `${addThis} to ~/.cursor/mcp.json:`,
-      ...config,
+      instruction: {
+        key: "file",
+        path: "~/.cursor/mcp.json",
+        isAlternative: hasToken,
+      },
+      codeKind: "config",
       code: toJson({
         mcpServers: {
           [MCP_SERVER_NAME]: { url, headers: { Authorization: authorization } },
         },
       }),
       installLink: hasToken
-        ? {
-            label: "Add to Cursor",
-            href: buildCursorInstallLink(url, authorization),
-          }
+        ? { href: buildCursorInstallLink(url, authorization) }
         : null,
     },
     {
       client: "vscode",
       label: "VS Code",
-      instruction: `${runThis} in your terminal:`,
-      ...command,
+      instruction: { ...terminal, isAlternative: hasToken },
+      codeKind: "command",
       code: `code --add-mcp '${JSON.stringify({ name: MCP_SERVER_NAME, type: "http", url, headers: { Authorization: authorization } })}'`,
       installLink: hasToken
-        ? {
-            label: "Add to VS Code",
-            href: buildVsCodeInstallLink(url, authorization),
-          }
+        ? { href: buildVsCodeInstallLink(url, authorization) }
         : null,
     },
     {
       client: "windsurf",
       label: "Windsurf",
-      instruction:
-        "Add this to ~/.codeium/windsurf/mcp_config.json, then refresh the MCP panel:",
-      ...config,
+      instruction: {
+        key: "fileRefresh",
+        path: "~/.codeium/windsurf/mcp_config.json",
+        isAlternative: false,
+      },
+      codeKind: "config",
       code: toJson({
         mcpServers: {
           [MCP_SERVER_NAME]: {
@@ -184,9 +186,12 @@ export function buildConnectSnippets(
     {
       client: "claude-desktop",
       label: "Claude Desktop",
-      instruction:
-        "Needs Node.js. Open Settings → Developer → Edit Config, add this to claude_desktop_config.json and restart Claude:",
-      ...config,
+      instruction: {
+        key: "claudeDesktop",
+        path: "claude_desktop_config.json",
+        isAlternative: false,
+      },
+      codeKind: "config",
       code: toJson({
         mcpServers: {
           [MCP_SERVER_NAME]: {
@@ -207,8 +212,8 @@ export function buildConnectSnippets(
     {
       client: "gemini-cli",
       label: "Gemini CLI",
-      instruction: "Run this in your terminal:",
-      ...command,
+      instruction: terminal,
+      codeKind: "command",
       code: `gemini mcp add --scope user --transport http --header "Authorization: ${authorization}" ${MCP_SERVER_NAME} ${url}`,
       installLink: null,
     },
