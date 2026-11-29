@@ -1,9 +1,7 @@
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  buildConnectSnippets,
-  CONNECT_CLIENTS,
-  TOKEN_PLACEHOLDER,
-} from "@/utils/accessTokens";
+import { buildConnectSnippets, CONNECT_CLIENTS } from "@/utils/accessTokens";
+import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { CopyField } from "./CopyField";
 
@@ -18,35 +16,56 @@ function readOrigin(): string {
 export function ConnectInstructions({ token }: ConnectInstructionsProps) {
   const [origin] = useState(readOrigin);
 
-  const snippets = buildConnectSnippets(origin, token ?? TOKEN_PLACEHOLDER);
+  const snippets = buildConnectSnippets(origin, token);
 
   return (
-    <Tabs defaultValue={CONNECT_CLIENTS[0]} className="gap-3">
-      <TabsList aria-label="AI tool" className="px-0">
+    <div className="flex flex-col gap-3">
+      {token === null && (
+        <p className="text-xs text-subtle">
+          Create a token to get a ready-to-paste setup with one-click install
+          for Cursor and VS Code.
+        </p>
+      )}
+      <Tabs defaultValue={CONNECT_CLIENTS[0]} className="gap-3">
+        <TabsList aria-label="AI tool" className="h-auto flex-wrap px-0">
+          {snippets.map((snippet) => (
+            <TabsTrigger key={snippet.client} value={snippet.client}>
+              {snippet.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
         {snippets.map((snippet) => (
-          <TabsTrigger key={snippet.client} value={snippet.client}>
-            {snippet.label}
-          </TabsTrigger>
+          <TabsContent
+            key={snippet.client}
+            value={snippet.client}
+            className="flex flex-col gap-2"
+          >
+            {snippet.installLink !== null && (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="self-start text-xs"
+              >
+                <a href={snippet.installLink.href}>
+                  <ExternalLink aria-hidden="true" />
+                  {snippet.installLink.label}
+                </a>
+              </Button>
+            )}
+            <p className="text-xs text-subtle">{snippet.instruction}</p>
+            <CopyField
+              id={`connect-${snippet.client}`}
+              label={`${snippet.label} setup`}
+              value={snippet.code}
+              copyLabel={snippet.copyLabel}
+              copiedMessage={snippet.copiedMessage}
+              display="code"
+              autoFocus={false}
+            />
+          </TabsContent>
         ))}
-      </TabsList>
-      {snippets.map((snippet) => (
-        <TabsContent
-          key={snippet.client}
-          value={snippet.client}
-          className="flex flex-col gap-2"
-        >
-          <p className="text-xs text-subtle">{snippet.instruction}</p>
-          <CopyField
-            id={`connect-${snippet.client}`}
-            label={`${snippet.label} setup`}
-            value={snippet.code}
-            copyLabel={snippet.copyLabel}
-            copiedMessage={snippet.copiedMessage}
-            display="code"
-            autoFocus={false}
-          />
-        </TabsContent>
-      ))}
-    </Tabs>
+      </Tabs>
+    </div>
   );
 }

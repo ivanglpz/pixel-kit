@@ -9,6 +9,7 @@ A web design editor, like a small Figma. Built with Next.js, React, TypeScript, 
 - Undo / redo
 - Projects and organizations saved in MongoDB
 - Image uploads with Cloudinary
+- MCP server so Claude Code, Codex, Cursor, VS Code and other AI tools can read and design your projects (see [MCP.md](MCP.md))
 
 ## Getting started
 
