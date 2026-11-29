@@ -34,6 +34,7 @@ const TRANSLATED_FILES = [
   "src/components/home/**/*.tsx",
   "src/components/auth/**/*.tsx",
   "src/components/canvas-art/**/*.tsx",
+  "src/components/editor-mock/**/*.tsx",
   "src/components/LocaleSwitcher.tsx",
   "src/components/seo.tsx",
   "src/pages/index.tsx",

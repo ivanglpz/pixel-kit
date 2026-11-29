@@ -1,311 +1,201 @@
-import { DotGrid } from "@/components/canvas-art/DotGrid";
-import { cn } from "@/lib/utils";
-import { motion, useReducedMotion } from "framer-motion";
 import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  Download,
-  Frame,
-  Image as ImageIcon,
-  MoveRight,
-  Search,
-  Square,
-  Type,
-  Undo2,
-  type LucideIcon,
-} from "lucide-react";
+  MockExportSection,
+  MockLayoutSection,
+} from "@/components/editor-mock/MockInspector";
+import {
+  MockFontPanel,
+  MockIconPanel,
+  MockVariablesPanel,
+} from "@/components/editor-mock/MockPanels";
+import {
+  MockLayerRow,
+  MockPanel,
+  MockSectionHeader,
+  MockTabs,
+  type MockLayerKind,
+} from "@/components/editor-mock/MockPrimitives";
+import { FONT_CATALOG, ICON_CATALOGS } from "@/editor/ui";
+import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 interface Feature {
-  readonly key: "canvas" | "autoLayout" | "catalog" | "layers" | "history";
+  readonly key:
+    | "fonts"
+    | "icons"
+    | "variables"
+    | "autoLayout"
+    | "layers"
+    | "export";
   readonly Illustration: () => ReactNode;
-  readonly wide: boolean;
 }
 
 interface IllustrationFrameProps {
   readonly children: ReactNode;
-  readonly className?: string;
 }
 
-const CANVAS_FRAMES = [
-  { x: 40, y: 34, width: 120, height: 92, fillClassName: "fill-chart-2" },
-  { x: 190, y: 54, width: 110, height: 78, fillClassName: "fill-chart-4" },
-  { x: 330, y: 26, width: 130, height: 104, fillClassName: "fill-chart-1" },
-] as const;
+interface FeatureLayer {
+  readonly id: string;
+  readonly kind: MockLayerKind;
+  readonly name: "home" | "header" | "logo" | "title" | "cover" | "sketch";
+  readonly depth: number;
+  readonly expanded: boolean | null;
+}
 
-const ICON_GRID: readonly {
-  readonly name: string;
-  readonly Icon: LucideIcon;
-}[] = [
-  { name: "arrow-right", Icon: ArrowRight },
-  { name: "arrow-up-right", Icon: ArrowUpRight },
-  { name: "arrow-down", Icon: ArrowDown },
-  { name: "move-right", Icon: MoveRight },
-];
+const ICON_SET_COUNT = ICON_CATALOGS.filter(
+  (catalog) => catalog.group === "icons",
+).length;
 
-const TYPE_SAMPLE = "Aa";
+const LOGO_SET_COUNT = ICON_CATALOGS.filter(
+  (catalog) => catalog.group === "logos",
+).length;
 
 const FONT_SAMPLES = [
-  { nameKey: "fontSans", className: "font-sans font-semibold" },
-  { nameKey: "fontSerif", className: "font-serif" },
-  { nameKey: "fontMono", className: "font-mono" },
+  "Plus Jakarta Sans",
+  "Playfair Display",
+  "Caveat",
+  "Space Mono",
+  "Bebas Neue",
+  "Pixelify Sans",
 ] as const;
 
-const LAYER_TREE: readonly {
-  readonly nameKey:
-    | "layerHome"
-    | "layerHeader"
-    | "layerTitle"
-    | "layerCover"
-    | "layerCard";
-  readonly Icon: LucideIcon;
-  readonly depth: number;
-  readonly active: boolean;
-}[] = [
-  { nameKey: "layerHome", Icon: Frame, depth: 0, active: false },
-  { nameKey: "layerHeader", Icon: Frame, depth: 1, active: false },
-  { nameKey: "layerTitle", Icon: Type, depth: 1, active: true },
-  { nameKey: "layerCover", Icon: ImageIcon, depth: 1, active: false },
-  { nameKey: "layerCard", Icon: Square, depth: 1, active: false },
+const SIDEBAR_TABS = ["layers", "assets", "variables"] as const;
+
+const FEATURE_PAGES = ["desktop", "mobile"] as const;
+
+const FEATURE_LAYERS: readonly FeatureLayer[] = [
+  { id: "home", kind: "FRAME", name: "home", depth: 0, expanded: true },
+  { id: "header", kind: "FRAME", name: "header", depth: 1, expanded: true },
+  { id: "logo", kind: "ICON", name: "logo", depth: 2, expanded: null },
+  { id: "title", kind: "TEXT", name: "title", depth: 2, expanded: null },
+  { id: "cover", kind: "IMAGE", name: "cover", depth: 1, expanded: null },
+  { id: "sketch", kind: "DRAW", name: "sketch", depth: 1, expanded: null },
 ];
 
-const PAGE_TABS = ["pageDesktop", "pageTablet", "pageMobile"] as const;
+const SELECTED_FEATURE_LAYER = "title";
 
-const HISTORY_STEPS = [0, 1, 2, 3, 4] as const;
-
-function IllustrationFrame({ children, className }: IllustrationFrameProps) {
+function IllustrationFrame({ children }: IllustrationFrameProps) {
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        "relative h-44 overflow-hidden rounded-xl bg-muted/50",
-        className,
-      )}
+      className="relative h-60 overflow-hidden rounded-xl bg-muted/50 px-6 pt-6 select-none [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
     >
-      {children}
+      <MockPanel className="mx-auto w-full max-w-64">{children}</MockPanel>
     </div>
   );
 }
 
-function CanvasIllustration() {
-  const t = useTranslations("landing.features");
-
+function FontsIllustration() {
   return (
     <IllustrationFrame>
-      <DotGrid />
-      <svg
-        viewBox="0 0 500 160"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 size-full"
-      >
-        {CANVAS_FRAMES.map(({ fillClassName, ...frame }) => (
-          <g key={frame.x}>
-            <rect
-              {...frame}
-              rx={8}
-              className="fill-card stroke-border"
-              strokeWidth={1}
-            />
-            <rect
-              x={frame.x + 12}
-              y={frame.y + 14}
-              width={frame.width * 0.45}
-              height={8}
-              rx={4}
-              className="fill-muted"
-            />
-            <rect
-              x={frame.x + 12}
-              y={frame.y + 30}
-              width={frame.width - 24}
-              height={frame.height - 44}
-              rx={6}
-              className={fillClassName}
-              opacity={0.85}
-            />
-          </g>
-        ))}
-        <motion.g
-          animate={{ x: [0, 150, 0] }}
-          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
-        >
-          <rect
-            x={24}
-            y={14}
-            width={196}
-            height={132}
-            rx={10}
-            className="fill-brand/5 stroke-brand"
-            strokeWidth={1.5}
-            strokeDasharray="6 5"
-          />
-        </motion.g>
-      </svg>
-      <span className="absolute right-3 bottom-3 rounded-md border border-border bg-card px-2 py-1 text-2xs font-medium text-muted-foreground tabular-nums">
-        {t("canvasBadge")}
-      </span>
+      <MockFontPanel
+        families={FONT_SAMPLES}
+        selectedFamily="Playfair Display"
+      />
     </IllustrationFrame>
   );
 }
 
-function AutoLayoutIllustration() {
-  const reduceMotion = useReducedMotion();
-  const t = useTranslations("landing.features");
-
+function IconsIllustration() {
   return (
-    <IllustrationFrame className="flex items-center justify-center">
-      <DotGrid />
-      <div className="relative flex flex-col items-start gap-2">
-        <span className="rounded-md bg-brand px-1.5 py-0.5 text-2xs font-semibold text-on-brand">
-          {t("autoLayoutBadge")}
-        </span>
-        <div className="flex items-center gap-4 rounded-xl border border-dashed border-brand bg-card p-4">
-          <span className="h-10 w-12 rounded-lg bg-chart-2" />
-          <motion.span
-            className="h-10 w-14 rounded-lg bg-chart-4"
-            initial={{ width: 56 }}
-            animate={reduceMotion ? { width: 56 } : { width: [56, 104, 56] }}
-            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <span className="h-10 w-10 rounded-lg bg-chart-1" />
-        </div>
-      </div>
+    <IllustrationFrame>
+      <MockIconPanel catalogName="Lucide" />
     </IllustrationFrame>
   );
 }
 
-function CatalogIllustration() {
-  const t = useTranslations("landing.features");
-
+function VariablesIllustration() {
   return (
-    <IllustrationFrame className="flex flex-col gap-2.5 p-4">
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground">
-        <Search className="size-3.5 text-muted-foreground" />
-        {t("searchFonts")}
-        <span className="h-3.5 w-px animate-pulse bg-brand motion-reduce:animate-none" />
-      </div>
-      <ul className="flex flex-col gap-0.5 rounded-lg bg-card p-1.5">
-        {FONT_SAMPLES.map(({ nameKey, className }, index) => (
-          <li
-            key={nameKey}
-            className={cn(
-              "flex items-center justify-between rounded-md px-2 py-1 text-sm text-foreground",
-              className,
-              index === 0 && "bg-brand-soft",
-            )}
-          >
-            {t(nameKey)}
-            <span className="font-sans text-2xs text-muted-foreground">
-              {TYPE_SAMPLE}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="flex gap-2">
-        {ICON_GRID.map(({ name, Icon }, index) => (
-          <span
-            key={name}
-            className={cn(
-              "flex h-8 flex-1 items-center justify-center rounded-lg bg-card text-muted-foreground",
-              index === 1 && "text-brand ring-2 ring-brand",
-            )}
-          >
-            <Icon className="size-4" />
-          </span>
-        ))}
-      </div>
+    <IllustrationFrame>
+      <MockVariablesPanel activeMode="light" />
+    </IllustrationFrame>
+  );
+}
+
+function LayoutIllustration() {
+  return (
+    <IllustrationFrame>
+      <MockLayoutSection gap="16" padding="24" />
     </IllustrationFrame>
   );
 }
 
 function LayersIllustration() {
-  const t = useTranslations("landing.features");
+  const t = useTranslations("editorMock");
 
   return (
-    <IllustrationFrame className="flex flex-col gap-2 p-4">
-      <div className="flex gap-1">
-        {PAGE_TABS.map((page, index) => (
-          <span
-            key={page}
-            className={cn(
-              "rounded-md px-2 py-1 text-2xs font-medium text-muted-foreground",
-              index === 0 && "bg-brand-soft text-foreground",
-            )}
-          >
-            {t(page)}
-          </span>
+    <IllustrationFrame>
+      <MockTabs
+        tabs={SIDEBAR_TABS.map((tab) => t(`tabs.${tab}`))}
+        active={t("tabs.layers")}
+      />
+      <div className="border-b border-edge">
+        <MockSectionHeader title={t("pages")} />
+        <div className="flex flex-col gap-px px-2 pb-2">
+          {FEATURE_PAGES.map((page, index) => (
+            <span
+              key={page}
+              className={cn(
+                "flex h-7 items-center rounded-md px-2 text-xs",
+                index === 0 && "bg-selected",
+              )}
+            >
+              {t(`pageNames.${page}`)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <MockSectionHeader title={t("layers")} />
+      <div className="flex flex-col gap-px px-2 pb-2">
+        {FEATURE_LAYERS.map((layer) => (
+          <MockLayerRow
+            key={layer.id}
+            kind={layer.kind}
+            name={t(`layerNames.${layer.name}`)}
+            depth={layer.depth}
+            expanded={layer.expanded}
+            selected={layer.id === SELECTED_FEATURE_LAYER}
+          />
         ))}
       </div>
-      <ul className="flex flex-col gap-0.5 rounded-lg bg-card p-1.5">
-        {LAYER_TREE.map(({ nameKey, Icon, depth, active }) => (
-          <li
-            key={nameKey}
-            className={cn(
-              "flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-muted-foreground",
-              depth === 1 && "pl-6",
-              active && "bg-brand-soft text-foreground",
-            )}
-          >
-            {depth === 0 && <ChevronDown className="size-3" />}
-            <Icon className={cn("size-3.5", active && "text-brand")} />
-            {t(nameKey)}
-          </li>
-        ))}
-      </ul>
     </IllustrationFrame>
   );
 }
 
-function HistoryIllustration() {
-  const t = useTranslations("landing.features");
+function ExportIllustration() {
+  const t = useTranslations("editorMock");
 
   return (
-    <IllustrationFrame className="flex flex-col justify-center gap-5 px-6">
-      <div className="relative flex items-center justify-between">
-        <span className="absolute inset-x-2 top-1/2 h-px -translate-y-1/2 bg-border" />
-        {HISTORY_STEPS.map((step) => (
-          <span
-            key={step}
-            className={cn(
-              "relative size-3.5 rounded-full border-2 border-border bg-card",
-              step === HISTORY_STEPS.length - 1 && "border-brand bg-brand",
-            )}
-          >
-            {step === HISTORY_STEPS.length - 1 && (
-              <span className="absolute -inset-1.5 animate-ping rounded-full bg-brand/30 motion-reduce:animate-none" />
-            )}
-          </span>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
-          <Undo2 className="size-3.5 text-muted-foreground" />
-          {t("undo")}
-        </span>
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
-          <Check className="size-3.5 text-chart-2" />
+    <IllustrationFrame>
+      <div className="flex h-10 items-center justify-between border-b border-edge px-3">
+        <span className="text-xs font-medium">{t("layerNames.home")}</span>
+        <span className="inline-flex items-center gap-1 rounded-md bg-field px-1.5 py-0.5 text-2xs text-subtle">
+          <Check className="size-3 text-brand" />
           {t("saved")}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
-          <Download className="size-3.5 text-brand" />
-          {t("exportBadge")}
-        </span>
       </div>
+      <MockExportSection />
     </IllustrationFrame>
   );
 }
 
 const FEATURES: readonly Feature[] = [
-  { key: "canvas", Illustration: CanvasIllustration, wide: true },
-  { key: "autoLayout", Illustration: AutoLayoutIllustration, wide: false },
-  { key: "catalog", Illustration: CatalogIllustration, wide: false },
-  { key: "layers", Illustration: LayersIllustration, wide: false },
-  { key: "history", Illustration: HistoryIllustration, wide: false },
+  { key: "fonts", Illustration: FontsIllustration },
+  { key: "icons", Illustration: IconsIllustration },
+  { key: "variables", Illustration: VariablesIllustration },
+  { key: "autoLayout", Illustration: LayoutIllustration },
+  { key: "layers", Illustration: LayersIllustration },
+  { key: "export", Illustration: ExportIllustration },
 ];
+
+const FEATURE_VALUES = {
+  fonts: FONT_CATALOG.length,
+  sets: ICON_CATALOGS.length,
+  icons: ICON_SET_COUNT,
+  logos: LOGO_SET_COUNT,
+} as const;
 
 export function HomeFeatures() {
   const t = useTranslations("landing.features");
@@ -327,25 +217,22 @@ export function HomeFeatures() {
           </h2>
         </div>
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ key, Illustration, wide }, index) => (
+          {FEATURES.map(({ key, Illustration }, index) => (
             <motion.li
               key={key}
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.4, delay: index * 0.06 }}
-              className={cn(
-                "flex flex-col gap-5 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5",
-                wide && "sm:col-span-2",
-              )}
+              className="flex flex-col gap-5 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5"
             >
               <Illustration />
               <div className="px-1 pb-1">
                 <h3 className="text-base font-semibold text-foreground">
-                  {t(`${key}Title`)}
+                  {t(`${key}Title`, FEATURE_VALUES)}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {t(`${key}Description`)}
+                  {t(`${key}Description`, FEATURE_VALUES)}
                 </p>
               </div>
             </motion.li>
