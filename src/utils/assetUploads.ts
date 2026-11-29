@@ -1,3 +1,9 @@
+import {
+  ASSET_MAX_FILES_PER_BATCH,
+  ASSET_MIME_TYPES,
+  type AssetUploadErrorReason,
+} from "./assets";
+
 export const MAX_PARALLEL_UPLOADS = 3;
 
 export type UploadFailure =
@@ -63,6 +69,28 @@ export interface UploadValidation {
   readonly overflow: number;
   readonly rejected: readonly RejectedUpload[];
 }
+
+export const ASSET_UPLOAD_LIMITS: UploadLimits = {
+  maxFiles: ASSET_MAX_FILES_PER_BATCH,
+  acceptedTypes: ASSET_MIME_TYPES,
+};
+
+export const ASSET_UPLOAD_ACCEPT = ASSET_MIME_TYPES.join(",");
+
+export const ASSET_UPLOAD_LIMITS_HINT =
+  "PNG, JPG, WebP or GIF, up to 1 MB each (larger images are optimized)";
+
+export const UPLOAD_OVERFLOW_MESSAGE = `You can upload up to ${ASSET_MAX_FILES_PER_BATCH} images at a time.`;
+
+export const UPLOAD_FAILURE_MESSAGES: Readonly<Record<UploadFailure, string>> =
+  {
+    "unsupported-type":
+      "This file type isn't supported. Use PNG, JPG, WebP or GIF.",
+    "too-large": "This image is too large, even after optimizing (max 1 MB).",
+    "optimize-failed": "We couldn't optimize this image.",
+    forbidden: "You don't have permission to upload images.",
+    server: "We couldn't upload this image. Try again.",
+  };
 
 export const EMPTY_UPLOAD_QUEUE: UploadQueueState = { items: [] };
 
@@ -195,4 +223,15 @@ export function validateUploadBatch(
       .filter((file) => !isAccepted(file))
       .map((file) => ({ file, reason: "unsupported-type" })),
   };
+}
+
+export function toUploadFailure(reason: AssetUploadErrorReason): UploadFailure {
+  if (reason === "unsupported-type") return "unsupported-type";
+  if (reason === "too-large") return "too-large";
+  if (reason === "forbidden") return "forbidden";
+  return "server";
+}
+
+export function countUploadsInProgress(state: UploadQueueState): number {
+  return state.items.filter((item) => item.status.kind !== "failed").length;
 }

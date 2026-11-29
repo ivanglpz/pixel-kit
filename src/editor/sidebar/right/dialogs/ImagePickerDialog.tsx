@@ -1,22 +1,41 @@
-/* eslint-disable @next/next/no-img-element -- photo URLs come from Cloudinary and user uploads, hosts that next.config does not allow-list for next/image */
-import { Button as UiButton } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { ASSET_MAX_BYTES } from "@/utils/assets";
-import { optimizeImageFile } from "@/utils/opt-img";
-import { ImageIcon, SquareMenu, Trash, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useAssetUploads } from "@/hooks/useAssetUploads";
+import { useProjectAssets } from "@/hooks/useProjectAssets";
+import {
+  filterAssets,
+  mergeAssetPages,
+  resolveAssetListStatus,
+} from "@/utils/assetList";
+import type { AssetSummary } from "@/utils/assets";
+import { ASSET_UPLOAD_LIMITS_HINT } from "@/utils/assetUploads";
+import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
-import { toast } from "sonner";
-import { useRouteProjectId } from "../../../hooks/useRouteProjectId";
-import { Button } from "../../../components/button";
-import { Dialog } from "../../../components/dialog";
-import { Loading } from "../../../components/loading";
-import { ThemeComponent } from "../../../components/ThemeComponent";
-import { constants } from "../../../constants/color";
+import { toAssetImageRef } from "../../../bridge/insert-image";
 import type { ImageRef } from "../../../core/types";
-import { useDeletePhotos } from "../../../hooks/useDeletePhotos";
-import { usePhotos, type ProjectPhoto } from "../../../hooks/usePhotos";
-import { useUploadPhoto } from "../../../hooks/useUploadPhoto";
-import { DeletePhotosDialog } from "./DeletePhotosDialog";
+import { useCanEditProject } from "../../../hooks/useCanEditProject";
+import { useRouteProjectId } from "../../../hooks/useRouteProjectId";
+import { AssetFileInput } from "../../left/assets/AssetFileInput";
+import { AssetGrid, AssetGridSkeleton } from "../../left/assets/AssetGrid";
+import {
+  AssetsEmpty,
+  AssetsLoadError,
+  AssetsNoResults,
+  LoadMoreAssets,
+} from "../../left/assets/AssetListStates";
+import { AssetSearch } from "../../left/assets/AssetSearch";
+import { AssetsDropZone } from "../../left/assets/AssetsDropZone";
+import { AssetTile } from "../../left/assets/AssetTile";
+import { UploadQueue } from "../../left/assets/UploadQueue";
+
+const PICKER_SORT = "newest";
 
 interface ImagePickerDialogProps {
   isOpen: boolean;
@@ -29,220 +48,162 @@ export function ImagePickerDialog({
   onClose,
   onPick,
 }: ImagePickerDialogProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [isOptimizingImage, setIsOptimizingImage] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedPhotos, setSelectedPhotos] = useState<ProjectPhoto[]>([]);
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const projectId = useRouteProjectId();
-  const { data: photos } = usePhotos(projectId);
-  const uploadPhoto = useUploadPhoto(projectId);
-  const deletePhotos = useDeletePhotos(projectId);
+  const canEdit = useCanEditProject(projectId);
+  const projectAssets = useProjectAssets(
+    isOpen ? projectId : null,
+    PICKER_SORT,
+  );
+  const { uploads, enqueue, retry, dismiss } = useAssetUploads(projectId);
 
-  const isImageUploadBusy = uploadPhoto.isPending || isOptimizingImage;
-  const hasSelection = selectedPhotos.length > 0;
-  const hasSingleSelection = selectedPhotos.length === 1;
-  const hasMultipleSelection = selectedPhotos.length > 1;
+  const pages = projectAssets.data?.pages ?? [];
+  const loadedAssets = mergeAssetPages(pages);
+  const visibleAssets = filterAssets(loadedAssets, query);
+  const selectedAsset =
+    loadedAssets.find((asset) => asset._id === selectedId) ?? null;
+  const status = resolveAssetListStatus({
+    isPending: projectAssets.isPending,
+    isError: projectAssets.isError,
+    loadedCount: loadedAssets.length,
+    visibleCount: visibleAssets.length,
+  });
 
-  const isPhotoSelected = (photoId: string) =>
-    selectedPhotos.some((photo) => photo._id === photoId);
-
-  const handleClose = () => {
-    if (isImageUploadBusy) return;
-    setSelectedPhotos([]);
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) return;
+    setSelectedId(null);
+    setQuery("");
     onClose();
   };
 
-  const handleTogglePhoto = (photo: ProjectPhoto) => {
-    setSelectedPhotos((previousPhotos) =>
-      previousPhotos.some((candidate) => candidate._id === photo._id)
-        ? previousPhotos.filter((candidate) => candidate._id !== photo._id)
-        : [...previousPhotos, photo],
-    );
+  const handlePick = (asset: AssetSummary) => {
+    onPick(toAssetImageRef(asset));
+    handleOpenChange(false);
   };
 
-  const handleClearSelection = () => {
-    setSelectedPhotos([]);
+  const handleUseImage = () => {
+    if (selectedAsset !== null) handlePick(selectedAsset);
   };
 
-  const handlePickPhoto = () => {
-    const [photo] = selectedPhotos;
-    onPick({
-      height: photo.height,
-      width: photo.width,
-      name: photo.name,
-      src: photo.url,
-    });
-    handleClose();
+  const handleUploadFiles = (files: readonly File[]) => {
+    enqueue(files, null);
   };
 
-  const handleConfirmDelete = () => {
-    deletePhotos.mutate(
-      selectedPhotos.map((photo) => photo._id),
-      {
-        onSuccess: () => {
-          setIsDeleteDialogOpen(false);
-          setSelectedPhotos([]);
-        },
-      },
-    );
-  };
+  const handleOpenFilePicker = () => fileInputRef.current?.click();
 
-  const handleFileInput = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const input = event.target;
-    const file =
-      Array.from(input.files ?? []).find((candidate) =>
-        candidate.type.startsWith("image/"),
-      ) ?? null;
-    if (file === null) return;
-
-    const handleUploaded = () => setSelectedPhotos([]);
-
-    try {
-      if (file.size <= ASSET_MAX_BYTES) {
-        uploadPhoto.mutate(file, { onSuccess: handleUploaded });
-        return;
-      }
-
-      setIsOptimizingImage(true);
-      toast.info(`Optimizing ${file.name} before upload...`);
-
-      const optimizedFile = await optimizeImageFile({
-        file,
-        quality: 80,
-        maxSizeBytes: ASSET_MAX_BYTES,
-      });
-
-      uploadPhoto.mutate(optimizedFile, { onSuccess: handleUploaded });
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : `The image ${file.name} could not be optimized.`,
-      );
-    } finally {
-      setIsOptimizingImage(false);
-      input.value = "";
-    }
-  };
+  const renderTile = (asset: AssetSummary) => (
+    <AssetTile
+      name={asset.name}
+      thumbnailUrl={asset.thumbnailUrl}
+      width={asset.width}
+      height={asset.height}
+      sizeBytes={asset.sizeBytes}
+      label={asset.name}
+      isPressed={asset._id === selectedId}
+      onActivate={() => setSelectedId(asset._id)}
+      onDoubleActivate={() => handlePick(asset)}
+      onDragStart={null}
+    />
+  );
 
   return (
-    <Dialog.Provider visible={isOpen} onClose={handleClose}>
-      <Dialog.Area>
-        <section className="flex flex-col p-4 w-full max-w-[540px] h-[520px] rounded-lg border border-edge bg-panel text-text shadow-lg">
-          <Dialog.Header>
-            <p className="text-sm font-semibold">Images</p>
-            <Dialog.Close onClose={handleClose} />
-          </Dialog.Header>
-
-          <DeletePhotosDialog
-            isOpen={isDeleteDialogOpen}
-            isDeleting={deletePhotos.isPending}
-            onClose={() => setIsDeleteDialogOpen(false)}
-            onConfirm={handleConfirmDelete}
-          />
-          <section className="flex flex-col gap-3 flex-1 min-h-0">
-            <input
-              id="file-upload"
-              ref={inputRef}
-              type="file"
-              multiple
-              accept="image/*"
-              className="sr-only "
-              onChange={handleFileInput}
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      <DialogContent className="flex h-[min(560px,calc(100dvh-2rem))] max-w-xl flex-col gap-3 sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle className="text-base">Choose image</DialogTitle>
+          <DialogDescription className="text-xs">
+            {ASSET_UPLOAD_LIMITS_HINT}
+          </DialogDescription>
+        </DialogHeader>
+        {canEdit && (
+          <AssetFileInput inputRef={fileInputRef} onFiles={handleUploadFiles} />
+        )}
+        <AssetsDropZone
+          isEnabled={canEdit}
+          onFiles={handleUploadFiles}
+          className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden"
+        >
+          {status !== "empty" && status !== "error" && (
+            <AssetSearch
+              query={query}
+              isDisabled={status === "loading"}
+              onQueryChange={setQuery}
             />
-
-            <section className="content-start flex flex-row flex-wrap overflow-x-hidden overflow-y-scroll gap-2 flex-1">
-              {photos?.map((photo) => {
-                const isSelected = isPhotoSelected(photo._id);
-
-                return (
-                  <button
-                    key={photo._id}
-                    onClick={() => handleTogglePhoto(photo)}
-                    className={cn(
-                      "border-2 rounded-[8px] cursor-pointer flex flex-col w-30 h-30",
-                      isSelected ? "border-brand" : "border-edge",
-                      isSelected ? "bg-selected" : "bg-field",
-                    )}
-                  >
-                    <img
-                      src={photo.url}
-                      alt="preview"
-                      className="w-full h-full object-cover rounded-[8px] select-none"
-                    />
-                  </button>
-                );
-              })}
-            </section>
-            {hasSelection ? (
-              <footer className="flex flex-row justify-between">
-                <UiButton
-                  type="button"
-                  variant="destructive"
-                  size="icon-md"
-                  aria-label="Delete selected images"
-                  onClick={() => setIsDeleteDialogOpen(true)}
-                  disabled={isImageUploadBusy}
-                >
-                  <Trash />
-                </UiButton>
-                <section className="flex flex-row gap-2">
-                  <Button.Secondary
-                    onClick={handleClearSelection}
-                    disabled={isImageUploadBusy}
-                  >
-                    <SquareMenu size={16} />
-                    <p className="text-xs text-subtle">
-                      Unselect all ({selectedPhotos.length})
-                    </p>
-                  </Button.Secondary>
-                  {!hasMultipleSelection ? (
-                    <Button.Primary
-                      disabled={!hasSingleSelection || isImageUploadBusy}
-                      onClick={handlePickPhoto}
-                    >
-                      <ImageIcon size={14} />
-                      Select
-                    </Button.Primary>
-                  ) : null}
-                </section>
-              </footer>
-            ) : (
-              <footer className="flex flex-row justify-end items-center">
-                {isImageUploadBusy ? (
-                  <section className="flex flex-row items-center gap-2 text-xs text-text">
-                    <ThemeComponent>
-                      {({ theme }) => (
-                        <Loading
-                          color={
-                            theme?.systemTheme === "dark"
-                              ? constants.theme.colors.white
-                              : constants.theme.colors.black
-                          }
-                        />
-                      )}
-                    </ThemeComponent>
-                    <span>
-                      {isOptimizingImage
-                        ? "Optimizing image..."
-                        : "Uploading image..."}
-                    </span>
-                  </section>
-                ) : (
-                  <Button.Secondary onClick={() => inputRef.current?.click()}>
-                    <Upload className="mx-auto h-4 w-4 text-subtle" />
-                    Upload
-                  </Button.Secondary>
-                )}
-              </footer>
+          )}
+          <UploadQueue uploads={uploads} onRetry={retry} onDismiss={dismiss} />
+          <div className="min-h-0 flex-1 overflow-y-auto p-1">
+            {status === "loading" && <AssetGridSkeleton columns="four" />}
+            {status === "error" && (
+              <AssetsLoadError onRetry={() => void projectAssets.refetch()} />
             )}
-          </section>
-        </section>
-      </Dialog.Area>
-    </Dialog.Provider>
+            {status === "empty" && (
+              <AssetsEmpty
+                canUpload={canEdit}
+                onUpload={handleOpenFilePicker}
+              />
+            )}
+            {status === "no-results" && (
+              <AssetsNoResults query={query} onClear={() => setQuery("")} />
+            )}
+            {status === "data" && (
+              <div className="flex flex-col gap-2">
+                <AssetGrid
+                  assets={visibleAssets}
+                  columns="four"
+                  renderTile={renderTile}
+                />
+                {projectAssets.hasNextPage && (
+                  <LoadMoreAssets
+                    isFetching={projectAssets.isFetchingNextPage}
+                    isError={projectAssets.isFetchNextPageError}
+                    onLoadMore={() => void projectAssets.fetchNextPage()}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        </AssetsDropZone>
+        <DialogFooter className="flex-row items-center sm:justify-between">
+          {canEdit ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-xs"
+              onClick={handleOpenFilePicker}
+            >
+              <Upload aria-hidden="true" />
+              Upload images
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-xs"
+              onClick={() => handleOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={selectedAsset === null}
+              className="bg-brand text-xs text-on-brand hover:bg-brand/90"
+              onClick={handleUseImage}
+            >
+              Use image
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

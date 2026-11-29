@@ -3,6 +3,7 @@ import {
   EMPTY_UPLOAD_QUEUE,
   MAX_PARALLEL_UPLOADS,
   selectUploadsToStart,
+  toUploadFailure,
   uploadQueueReducer,
   validateUploadBatch,
   type UploadQueueEvent,
@@ -220,5 +221,16 @@ describe("uploadQueueReducer", () => {
     uploadQueueReducer(before, { kind: "upload", id: "a" });
 
     expect(before.items.map((item) => item.status)).toEqual(snapshot);
+  });
+});
+
+describe("toUploadFailure", () => {
+  it("keeps the reasons the queue shows and folds the rest into server", () => {
+    expect(toUploadFailure("unsupported-type")).toBe("unsupported-type");
+    expect(toUploadFailure("too-large")).toBe("too-large");
+    expect(toUploadFailure("forbidden")).toBe("forbidden");
+    expect(toUploadFailure("network")).toBe("server");
+    expect(toUploadFailure("timeout")).toBe("server");
+    expect(toUploadFailure("provider-failed")).toBe("server");
   });
 });

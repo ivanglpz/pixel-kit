@@ -1,9 +1,12 @@
+import type { AssetSort } from "@/utils/assets";
+
 export const LEFT_SIDEBAR_TABS = ["layers", "assets"] as const;
 
 export type LeftSidebarTab = (typeof LEFT_SIDEBAR_TABS)[number];
 
 export interface LeftSidebarState {
   readonly tab: LeftSidebarTab;
+  readonly assetSort: AssetSort;
 }
 
 type Listener = () => void;
@@ -13,7 +16,10 @@ interface LeftSidebarCell {
   listeners: readonly Listener[];
 }
 
-const DEFAULT_STATE: LeftSidebarState = { tab: "layers" };
+const DEFAULT_STATE: LeftSidebarState = {
+  tab: "layers",
+  assetSort: "newest",
+};
 
 const cell: LeftSidebarCell = { state: DEFAULT_STATE, listeners: [] };
 
@@ -48,9 +54,16 @@ function setTab(tab: LeftSidebarTab) {
   notify();
 }
 
+function setAssetSort(assetSort: AssetSort) {
+  if (cell.state.assetSort === assetSort) return;
+  cell.state = { ...cell.state, assetSort };
+  notify();
+}
+
 export const leftSidebarStore = {
   subscribe,
   getSnapshot,
   getServerSnapshot,
   setTab,
+  setAssetSort,
 };

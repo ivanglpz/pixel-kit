@@ -11,5 +11,7 @@ export function useLeftSidebarTab() {
   return {
     tab: state.tab,
     setTab: leftSidebarStore.setTab,
+    assetSort: state.assetSort,
+    setAssetSort: leftSidebarStore.setAssetSort,
   };
 }
