@@ -14,6 +14,7 @@ import {
 } from "./variables";
 import {
   createProjectTool,
+  deleteProjectTool,
   getProjectTool,
   listProjectsTool,
   renameProjectTool,
@@ -31,6 +32,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   listVariablesTool,
   createProjectTool,
   renameProjectTool,
+  deleteProjectTool,
   createPageTool,
   updatePageTool,
   deletePageTool,
