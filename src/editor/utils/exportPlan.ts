@@ -22,9 +22,8 @@ export function planExport(
     fileName: `shape-${index + 1}.png`,
     request: {
       rootIds: [id],
-      pixelRatio: formats[format],
       margin: 0,
-      maxSide: null,
+      size: { kind: "content", pixelRatio: formats[format], maxSide: null },
     },
   }));
 }
