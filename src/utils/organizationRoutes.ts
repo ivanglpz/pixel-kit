@@ -1,6 +1,7 @@
 import type { OrganizationSummary } from "./organizations";
 import type { Route } from "next";
 import { buildAssetListUrl, type AssetListFilters } from "./assetList";
+import { organizationGalleryPath, projectSharePath } from "./seo";
 
 const ORGANIZATION_ID_PATTERN = /^[0-9a-f]{24}$/i;
 
@@ -38,6 +39,18 @@ export function buildNewProjectHref(organizationId: string): Route {
 
 export function buildMembersHref(organizationId: string): Route {
   return `/app/${organizationId}/settings/members` as Route;
+}
+
+export function buildOrganizationSettingsHref(organizationId: string): Route {
+  return `/app/${organizationId}/settings/general` as Route;
+}
+
+export function buildPublicGalleryHref(slug: string): Route {
+  return organizationGalleryPath(slug) as Route;
+}
+
+export function buildPublicProjectHref(projectId: string): Route {
+  return projectSharePath(projectId) as Route;
 }
 
 export function buildOrganizationAssetsHref(

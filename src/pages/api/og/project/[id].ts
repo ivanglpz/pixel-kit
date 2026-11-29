@@ -42,7 +42,13 @@ export default async function handler(
       return;
     }
 
-    const png = await renderProjectCard(share);
+    const png = await renderProjectCard({
+      name: share.name,
+      authorName: share.authorName,
+      organizationName:
+        share.organization === null ? null : share.organization.name,
+      previewUrl: share.previewUrl,
+    });
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Content-Length", png.length);
     res.setHeader("Cache-Control", CARD_CACHE_CONTROL);

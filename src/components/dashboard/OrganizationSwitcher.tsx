@@ -12,11 +12,20 @@ import { useOrganizations } from "@/hooks/useOrganizations";
 import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import {
   buildMembersHref,
+  buildOrganizationSettingsHref,
   buildOrganizationAssetsHref,
   buildOrganizationHref,
 } from "@/utils/organizationRoutes";
 import { findOrganization } from "@/utils/projectList";
-import { Check, ChevronDown, Images, Mail, Plus, Users } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Images,
+  Mail,
+  Plus,
+  Settings,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { CreateOrganizationDialog } from "./CreateOrganizationDialog";
@@ -130,6 +139,14 @@ export function OrganizationSwitcher({
                 >
                   <Images aria-hidden="true" />
                   {t("assets")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="text-xs">
+                <Link
+                  href={buildOrganizationSettingsHref(activeOrganization._id)}
+                >
+                  <Settings aria-hidden="true" />
+                  {t("settings")}
                 </Link>
               </DropdownMenuItem>
             </>

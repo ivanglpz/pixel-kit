@@ -1,6 +1,6 @@
 import { Seo } from "@/components/seo";
 import { findPublicProjectShare } from "@/db/publicProjects";
-import { PixelKitPublicApp } from "@/editor";
+import { PixelKitPublicApp, PublicOrganizationContext } from "@/editor";
 import { toLocale } from "@/i18n/config";
 import { reportError } from "@/utils/report-error";
 import {
@@ -109,9 +109,13 @@ const PublicProjectPage = ({ share, path }: PublicProjectPageProps) => {
   return (
     <>
       <PublicProjectSeo share={share} path={path} />
-      <div className="flex h-dvh w-full flex-col overflow-hidden">
-        <PixelKitPublicApp />
-      </div>
+      <PublicOrganizationContext
+        value={share === null ? null : share.organization}
+      >
+        <div className="flex h-dvh w-full flex-col overflow-hidden">
+          <PixelKitPublicApp />
+        </div>
+      </PublicOrganizationContext>
     </>
   );
 };

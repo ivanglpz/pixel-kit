@@ -7,39 +7,70 @@ export interface CardRect {
   readonly height: number;
 }
 
-const CARD_MARGIN = 48;
+const CARD_MARGIN = 64;
 
-const FRAME_HEIGHT = 402;
+const TEXT_COLUMN_WIDTH = 400;
 
-const FRAME_PADDING = 24;
+const CELL_WIDTH = 290;
+
+const CELL_HEIGHT = 200;
 
 export const OG_CARD_LAYOUT = {
   width: OG_IMAGE_WIDTH,
   height: OG_IMAGE_HEIGHT,
   margin: CARD_MARGIN,
-  frame: {
-    x: CARD_MARGIN,
-    y: CARD_MARGIN,
-    width: OG_IMAGE_WIDTH - CARD_MARGIN * 2,
-    height: FRAME_HEIGHT,
-  },
-  framePadding: FRAME_PADDING,
-  frameRadius: 20,
-  thumbnailRadius: 12,
   gridStep: 24,
-  gridDotRadius: 1.25,
-  titleBaseline: 530,
-  titleFontSize: 46,
-  authorBaseline: 578,
-  authorFontSize: 28,
-  brandBaseline: 562,
-  brandFontSize: 30,
-  brandIconSize: 44,
-  brandGap: 14,
-  brandAreaWidth: 260,
+  gridOffset: 12,
+  gridDotRadius: 1.3,
+  brandCenterY: 80,
+  brandFontSize: 26,
+  brandIconSize: 38,
+  brandGap: 10,
+  textColumnWidth: TEXT_COLUMN_WIDTH,
+  footerBaseline: 560,
+  footerFontSize: 20,
+  selectionLineWidth: 2,
+  selectionHandleSize: 12,
   placeholderIconSize: 64,
   maxThumbnailSide: 8192,
+  project: {
+    stage: { x: 500, y: 110, width: 640, height: 400 },
+    titleBaseline: 250,
+    titleFontSize: 48,
+    titleLineHeight: 56,
+    titleMaxLines: 3,
+    authorGap: 18,
+    authorFontSize: 24,
+    cursorInsetX: 150,
+    cursorInsetY: 120,
+    cursorLabelFontSize: 15,
+    cursorLabelHeight: 28,
+    cursorLabelPadding: 20,
+  },
+  organization: {
+    avatar: { x: CARD_MARGIN, y: 160, width: 68, height: 68 },
+    avatarRadius: 19,
+    avatarFontSize: 28,
+    nameBaseline: 300,
+    nameFontSize: 50,
+    descriptionBaseline: 345,
+    descriptionFontSize: 22,
+    descriptionLineHeight: 32,
+    descriptionMaxLines: 3,
+    descriptionWidth: 430,
+    countFontSize: 20,
+    cellLabelFontSize: 15,
+    cellLabelGap: 10,
+    cells: [
+      { x: 560, y: 98, width: CELL_WIDTH, height: CELL_HEIGHT },
+      { x: 880, y: 98, width: CELL_WIDTH, height: CELL_HEIGHT },
+      { x: 560, y: 358, width: CELL_WIDTH, height: CELL_HEIGHT },
+      { x: 880, y: 358, width: CELL_WIDTH, height: CELL_HEIGHT },
+    ],
+  },
 } as const;
+
+export const OG_CARD_MAX_PROJECTS = OG_CARD_LAYOUT.organization.cells.length;
 
 export function insetRect(rect: CardRect, inset: number): CardRect {
   return {
@@ -101,4 +132,52 @@ export function gridDots(area: CardRect, step: number): readonly CardPoint[] {
       y: area.y + row * step,
     })),
   ).flat();
+}
+
+export function fitCover(
+  source: { readonly width: number; readonly height: number },
+  box: { readonly width: number; readonly height: number },
+): CardRect | null {
+  if (source.width <= 0 || source.height <= 0) return null;
+  if (box.width <= 0 || box.height <= 0) return null;
+  const scale = Math.max(box.width / source.width, box.height / source.height);
+  return {
+    x: 0,
+    y: 0,
+    width: Math.min(source.width, box.width / scale),
+    height: Math.min(source.height, box.height / scale),
+  };
+}
+
+export function wrapLines(
+  text: string,
+  maxWidth: number,
+  maxLines: number,
+  measure: (value: string) => number,
+): readonly string[] {
+  const words = text.replace(/\s+/g, " ").trim().split(" ");
+  if (maxLines <= 0 || words[0] === "") return [];
+  const lines = words.reduce<readonly string[]>((acc, word) => {
+    const last = acc.at(-1);
+    if (last === undefined) return [word];
+    const joined = `${last} ${word}`;
+    return measure(joined) <= maxWidth
+      ? [...acc.slice(0, -1), joined]
+      : [...acc, word];
+  }, []);
+  if (lines.length <= maxLines) {
+    return lines.map((line) => truncateToWidth(line, maxWidth, measure));
+  }
+  const kept = lines.slice(0, maxLines - 1);
+  const rest = lines.slice(maxLines - 1).join(" ");
+  const fitted = truncateToWidth(rest, maxWidth, measure);
+  return [
+    ...kept.map((line) => truncateToWidth(line, maxWidth, measure)),
+    fitted.endsWith("…") ? fitted : `${fitted}…`,
+  ];
+}
+
+export function firstName(fullName: string): string {
+  const [first] = fullName.trim().split(/\s+/);
+  return first;
 }

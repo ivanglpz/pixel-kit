@@ -69,6 +69,25 @@ Apply (one transaction for the role and email updates, then the indexes):
 
 Run it after the members phase is deployed. Until then the server already reads the old roles with the same mapping (`normalizeRole`), so the order is safe. Safe to run again: nothing left to map means nothing is written. Unknown roles are reported and left alone; the server reads them as viewer.
 
+## migrate-public-organizations.ts
+
+Creates the two indexes of the public organization gallery. Production connects with `autoIndex: false`, so without this script they don't exist:
+
+- `organizations.slug_unique_when_set`: unique `{ slug: 1 }` with `partialFilterExpression: { slug: { $type: "string" } }`, so organizations without a slug never collide.
+- `projects.organization_public_recent`: `{ organization: 1, isPublic: 1, updatedAt: -1, _id: -1 }`, used by the paginated gallery query.
+
+The new organization fields (`isPublic`, `slug`, `description`, `websiteUrl`) are optional with defaults, so there is no data to move: existing organizations stay private.
+
+Dry run by default (reads only, writes nothing): which of the two indexes exist, public organizations, organizations with a slug and duplicated slugs:
+
+    pnpm dlx tsx --env-file=.env.local scripts/migrate-public-organizations.ts
+
+Apply (stops before writing if any slug is duplicated):
+
+    pnpm dlx tsx --env-file=.env.local scripts/migrate-public-organizations.ts --apply
+
+Run it before deploying the gallery. Safe to run again: `createIndex` with the same spec does nothing, and no index is ever dropped.
+
 ## sync-fonts.ts
 
 Downloads the curated font catalog from Fontsource: one latin TTF per weight to `public/fonts/<id>/<id>-<weight>.ttf`, the family license to `public/fonts/<id>/LICENSE.txt`, and writes `src/editor/core/fonts/font-catalog.data.ts` (families, categories, weights and aliases such as `Arial` → Arimo).

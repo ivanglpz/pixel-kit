@@ -12,6 +12,8 @@ export interface IProjectMember {
 
 export type ProjectStorage = "legacy" | "nodes";
 
+export const PUBLIC_PROJECTS_INDEX_NAME = "organization_public_recent";
+
 type ProjectSchema = {
   _id: string;
   name: string;
@@ -62,6 +64,10 @@ const ProjectSchema = new Schema(
 );
 
 ProjectSchema.index({ organization: 1, updatedAt: -1 });
+ProjectSchema.index(
+  { organization: 1, isPublic: 1, updatedAt: -1, _id: -1 },
+  { name: PUBLIC_PROJECTS_INDEX_NAME },
+);
 
 export const Project =
   mongoose.models.projects ||
