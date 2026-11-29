@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import type { PublicProjectIndex } from "@/utils/public-project";
 import { Loader2 } from "lucide-react";
-import { usePublicProject } from "../hooks/usePublicProject";
+import { usePublicProjectIndex } from "../hooks/usePublicProject";
 import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import { useStopZoom } from "../hooks/useStopZoom";
 import { PublicCanvas } from "./PublicCanvas";
@@ -24,10 +25,14 @@ function resolvePublicProjectStatus({
   return "loading";
 }
 
-export function PublicView() {
+interface PublicViewProps {
+  readonly initialIndex: PublicProjectIndex | null;
+}
+
+export function PublicView({ initialIndex }: PublicViewProps) {
   const t = useTranslations("editor.load");
   const projectId = useRouteProjectId();
-  const project = usePublicProject(projectId);
+  const project = usePublicProjectIndex(projectId, initialIndex);
 
   const status = resolvePublicProjectStatus({
     hasData: project.data !== undefined && projectId !== null,
@@ -46,10 +51,9 @@ export function PublicView() {
           project.data !== undefined &&
           projectId !== null && (
             <PublicCanvas
-              key={project.data.summary._id}
+              key={project.data.id}
               projectId={projectId}
-              summary={project.data.summary}
-              doc={project.data.doc}
+              index={project.data}
             />
           )}
         {status !== "ready" && (

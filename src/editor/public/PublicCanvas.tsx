@@ -1,35 +1,93 @@
+import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { CoreProvider } from "../bridge/CoreProvider";
-import { NativeStage } from "../canvas/NativeStage";
-import type { DocumentState } from "../core/document";
-import { createEditorCore } from "../core/session";
-import type { ProjectSummary } from "../hooks/useProject";
-import { PublicAutoFit } from "./PublicAutoFit";
-import { PublicEmptyPage } from "./PublicEmptyPage";
+import { Button } from "@/components/ui/button";
+import type { PublicProjectIndex } from "@/utils/public-project";
+import { createDocumentState } from "../core/document";
+import { CURRENT_SCHEMA_VERSION } from "../core/migrations";
+import { usePrefetchPublicPages, usePublicPage } from "../hooks/usePublicPage";
 import { PublicHeader } from "./PublicHeader";
+import { PublicPageStage } from "./PublicPageStage";
 import { PublicPageSwitcher } from "./PublicPageSwitcher";
-import { PublicZoomControls } from "./PublicZoomControls";
+
+const EMPTY_PUBLIC_DOCUMENT = createDocumentState({
+  schemaVersion: CURRENT_SCHEMA_VERSION,
+  pages: [],
+  currentPageId: null,
+});
+
+type PublicPageStatus = "empty" | "ready" | "error" | "loading";
+
+interface PublicPageState {
+  readonly pageId: string | null;
+  readonly hasData: boolean;
+  readonly isError: boolean;
+}
+
+function resolvePublicPageStatus({
+  pageId,
+  hasData,
+  isError,
+}: PublicPageState): PublicPageStatus {
+  if (pageId === null) return "empty";
+  if (hasData) return "ready";
+  if (isError) return "error";
+  return "loading";
+}
 
 interface PublicCanvasProps {
   readonly projectId: string;
-  readonly summary: ProjectSummary;
-  readonly doc: DocumentState;
+  readonly index: PublicProjectIndex;
 }
 
-export function PublicCanvas({ projectId, summary, doc }: PublicCanvasProps) {
-  const [core] = useState(() => createEditorCore(doc));
+export function PublicCanvas({ projectId, index }: PublicCanvasProps) {
+  const t = useTranslations("editor.load");
+  const [pageId, setPageId] = useState(index.initialPageId);
+  const page = usePublicPage(projectId, pageId, index.rev);
+
+  const status = resolvePublicPageStatus({
+    pageId,
+    hasData: page.data !== undefined,
+    isError: page.isError,
+  });
+
+  usePrefetchPublicPages(projectId, index.pages, index.rev, page.isSuccess);
 
   return (
-    <CoreProvider core={core}>
-      <PublicHeader projectId={projectId} summary={summary} isLoading={false}>
-        <PublicPageSwitcher />
+    <>
+      <PublicHeader projectId={projectId} summary={index} isLoading={false}>
+        <PublicPageSwitcher
+          pages={index.pages}
+          currentPageId={pageId}
+          onSelect={setPageId}
+        />
       </PublicHeader>
       <main className="relative min-h-0 flex-1 overflow-hidden">
-        <NativeStage isPanDraggable canEdit={false} />
-        <PublicEmptyPage />
-        <PublicZoomControls />
-        <PublicAutoFit />
+        {status === "empty" && <PublicPageStage doc={EMPTY_PUBLIC_DOCUMENT} />}
+        {status === "ready" && page.data !== undefined && (
+          <PublicPageStage key={`${pageId}:${index.rev}`} doc={page.data} />
+        )}
+        {status === "error" && (
+          <div
+            role="alert"
+            className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center"
+          >
+            <p className="text-sm">{t("error")}</p>
+            <Button variant="outline" size="sm" onClick={() => page.refetch()}>
+              {t("retry")}
+            </Button>
+          </div>
+        )}
+        {status === "loading" && (
+          <div
+            role="status"
+            aria-label={t("loading")}
+            className="flex h-full items-center justify-center"
+          >
+            <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
+          </div>
+        )}
       </main>
-    </CoreProvider>
+    </>
   );
 }
