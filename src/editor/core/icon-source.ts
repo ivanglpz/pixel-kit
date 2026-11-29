@@ -1,5 +1,6 @@
 const SVG_DATA_PREFIX = "data:image/svg+xml;charset=utf-8,";
 const FALLBACK_STROKE = "#000000";
+const CURRENT_COLOR = /currentColor/gi;
 
 function decodeSvg(source: string): string | null {
   try {
@@ -19,9 +20,6 @@ export function recolorIconSource(
   if (svg === null) return source;
   const recolored = svg
     .replace(/stroke-width="[^"]*"/g, `stroke-width="${strokeWidth}"`)
-    .replace(
-      /stroke="currentColor"/g,
-      `stroke="${strokeColor || FALLBACK_STROKE}"`,
-    );
+    .replace(CURRENT_COLOR, strokeColor || FALLBACK_STROKE);
   return SVG_DATA_PREFIX + encodeURIComponent(recolored);
 }
