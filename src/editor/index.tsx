@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { css } from "@stylespixelkit/css";
 import dynamic from "next/dynamic";
-import useBrowser from "./hooks/useBrowser";
 import useStopZoom from "./hooks/useStopZoom";
 import { useTimerAutoSave } from "./hooks/useTimerAutoSave";
 import { AllLayers } from "./layers/root.layers";
@@ -55,7 +54,6 @@ export const PixelKitPublicApp = dynamic(Promise.resolve(PixelKitPublic), {
 
 const PixelEditor = () => {
   useStopZoom();
-  useBrowser();
   useTimerAutoSave();
   return (
     <div
