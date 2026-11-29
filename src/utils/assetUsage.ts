@@ -23,18 +23,30 @@ type LayerCountsBySrc = Readonly<
   Record<string, Readonly<Record<string, number>>>
 >;
 
+interface ImageLayerRow extends LayerRow {
+  readonly src: string;
+}
+
+function isImageLayerRow(row: LayerRow): row is ImageLayerRow {
+  return row.kind === IMAGE_LAYER_KIND && row.src !== null;
+}
+
+function countByProject(
+  rows: readonly ImageLayerRow[],
+): Readonly<Record<string, number>> {
+  return Object.fromEntries(
+    Object.entries(Object.groupBy(rows, (row) => row.projectId)).map(
+      ([projectId, projectRows = []]) => [projectId, projectRows.length],
+    ),
+  );
+}
+
 function countLayersBySrc(rows: readonly LayerRow[]): LayerCountsBySrc {
-  return rows.reduce<LayerCountsBySrc>((counts, row) => {
-    if (row.kind !== IMAGE_LAYER_KIND || row.src === null) return counts;
-    const perProject = Object.hasOwn(counts, row.src) ? counts[row.src] : {};
-    const current = Object.hasOwn(perProject, row.projectId)
-      ? perProject[row.projectId]
-      : 0;
-    return {
-      ...counts,
-      [row.src]: { ...perProject, [row.projectId]: current + 1 },
-    };
-  }, {});
+  return Object.fromEntries(
+    Object.entries(
+      Object.groupBy(rows.filter(isImageLayerRow), (row) => row.src),
+    ).map(([src, srcRows = []]) => [src, countByProject(srcRows)]),
+  );
 }
 
 export function countAssetReferences(

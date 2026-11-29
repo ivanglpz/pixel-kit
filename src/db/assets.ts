@@ -17,7 +17,6 @@ import {
   withCacheBust,
   type AssetFacets,
   type AssetListPage,
-  type AssetMimeType,
   type ProjectThumbnail,
   type AssetSort,
   type AssetSummary,
@@ -49,7 +48,6 @@ const IMAGE_LAYER_KIND = "IMAGE";
 export interface IncomingAssetFile {
   readonly filePath: string;
   readonly name: string;
-  readonly mimeType: AssetMimeType;
 }
 
 export type AssetUploadOutcome =
@@ -59,6 +57,7 @@ export type AssetUploadOutcome =
 
 export type ThumbnailOutcome =
   | { readonly kind: "saved"; readonly thumbnail: ProjectThumbnail }
+  | { readonly kind: "unsupported-type" }
   | { readonly kind: "failed"; readonly reason: StorageFailureReason };
 
 export interface AssetListFilter {
@@ -291,6 +290,12 @@ export async function saveProjectThumbnail(input: {
     return { kind: "failed", reason: stored.reason };
   }
 
+  const storedMimeType = readAssetMimeType(stored.value.mimeType);
+  if (storedMimeType === null) {
+    await removeOrLog(provider, stored.value.key);
+    return { kind: "unsupported-type" };
+  }
+
   const url = withCacheBust(stored.value.url, Date.now());
   await Asset.findOneAndUpdate(
     {
@@ -305,7 +310,7 @@ export async function saveProjectThumbnail(input: {
         storageKey: stored.value.key,
         url,
         name: THUMBNAIL_NAME,
-        mimeType: input.file.mimeType,
+        mimeType: storedMimeType,
         sizeBytes: stored.value.sizeBytes,
         width: stored.value.width,
         height: stored.value.height,

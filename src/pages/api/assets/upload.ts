@@ -90,7 +90,6 @@ async function handler(
           file.originalFilename === null
             ? file.newFilename
             : file.originalFilename,
-        mimeType: validation.mimeType,
       },
     });
     if (outcome.kind === "unsupported-type") {
