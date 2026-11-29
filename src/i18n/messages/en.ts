@@ -1,4 +1,39 @@
 export const en = {
+  seo: {
+    project: {
+      title: "{name} by {author} · Pixel Kit",
+      titleNoAuthor: "{name} · Pixel Kit",
+      description:
+        "Explore {name}, a design by {author} made with Pixel Kit. Open it to browse every page on the canvas, right in your browser.",
+      descriptionNoAuthor:
+        "Explore {name}, a design made with Pixel Kit. Open it to browse every page on the canvas, right in your browser.",
+      imageAlt: "Preview of {name}",
+      untitled: "Untitled design",
+    },
+    projectMissing: {
+      title: "Shared design · Pixel Kit",
+      description:
+        "This design is private or no longer exists. Pixel Kit is a free design editor that runs in your browser.",
+    },
+    login: {
+      title: "Log in · Pixel Kit",
+      description:
+        "Log in to Pixel Kit and keep designing in your browser, by hand or with AI through MCP.",
+    },
+    signup: {
+      title: "Create your account · Pixel Kit",
+      description:
+        "Create a free Pixel Kit account and design interfaces in your browser, by hand or with AI through MCP.",
+    },
+    app: {
+      title: "Pixel Kit",
+      description: "Your Pixel Kit projects, assets and teams.",
+    },
+    editor: {
+      title: "{name} · Pixel Kit",
+      fallbackTitle: "Editor · Pixel Kit",
+    },
+  },
   common: {
     homeLink: "Pixel kit home",
     login: "Log in",

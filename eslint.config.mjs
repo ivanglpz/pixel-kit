@@ -158,14 +158,14 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
-    files: "^(?!src/mcp/|src/pages/api/mcp\\.ts$)",
+    files: "^(?!src/mcp/|src/pages/api/mcp\\.ts$|src/pages/api/og/)",
     forbid: [
       {
         source:
           "^(src/editor/server-raster|@modelcontextprotocol/sdk|@toon-format/toon)(/|\\.|$)",
         allowTypeImports: false,
         message:
-          "The MCP SDK, TOON and the server rasterizer belong to the MCP server only, so they never reach the client bundle. Fix: move this code into `src/mcp/` and expose what the app needs through a `src/db` service or an API route (planning/mcp-server/spec.md, Guardrails).",
+          "The MCP SDK, TOON and the server rasterizer belong to the MCP server (and the share-card route `src/pages/api/og/`) only, so they never reach the client bundle. Fix: move this code into `src/mcp/` and expose what the app needs through a `src/db` service or an API route (planning/mcp-server/spec.md, Guardrails).",
       },
     ],
   },
