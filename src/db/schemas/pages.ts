@@ -10,6 +10,7 @@ interface PageSchemaType {
     scale: { x: number; y: number };
     position: { x: number; y: number };
   };
+  variableModeId: string | null;
   rootIds: string[];
   order: number;
 }
@@ -26,6 +27,7 @@ const PageSchema = new Schema(
     color: { type: String, required: true },
     isVisible: { type: Boolean, required: true },
     viewport: { type: Schema.Types.Mixed, required: true },
+    variableModeId: { type: String, default: null },
     rootIds: { type: [String], default: [] },
     order: { type: Number, required: true },
   },

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_VARIABLE_INDEX } from "@/editor/core/document";
 import type {
   DocumentState,
   PageState,
@@ -36,6 +37,7 @@ function page(
     color: "#242424",
     isVisible: true,
     viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
+    variableModeId: null,
     rootIds: nodes
       .filter((node) => node.parentId === null)
       .map((node) => node.id),
@@ -51,6 +53,7 @@ function doc(pages: readonly PageState[]): DocumentState {
     version: 0,
     savedVersion: 0,
     dirty: [],
+    variables: EMPTY_VARIABLE_INDEX,
   };
 }
 

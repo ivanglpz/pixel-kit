@@ -10,6 +10,13 @@ import {
   type AgentProps,
   type PropRule,
 } from "./prop-rules";
+import {
+  isBindableProp,
+  isVariableRefShape,
+  readVariableRefValue,
+  withIconVariableRefs,
+  type AgentVariableRef,
+} from "./variable-refs";
 
 export const AGENT_NODE_KINDS = [
   "FRAME",
@@ -24,6 +31,7 @@ export const DEFAULT_ICON_VARIANT = "default";
 export const MAX_COLOR_LENGTH = 64;
 export const COLOR_PATTERN = /^[#a-zA-Z0-9(),.%\s-]+$/;
 const MAX_SOURCE_ID_LENGTH = 100;
+const TEXT_STYLE_KEY = "textStyle";
 
 export type AgentPropPatch = Partial<AgentProps>;
 
@@ -44,6 +52,7 @@ export interface NodeDraft {
   readonly props: NodeProps;
   readonly image: AgentImageSource | null;
   readonly icon: AgentIconSource | null;
+  readonly variables: readonly AgentVariableRef[];
   readonly children: readonly NodeDraft[];
 }
 
@@ -58,7 +67,19 @@ export type NodeSpecResult =
   | SpecIssue;
 
 export type PropPatchResult =
-  | { readonly kind: "ok"; readonly patch: AgentPropPatch }
+  | {
+      readonly kind: "ok";
+      readonly patch: AgentPropPatch;
+      readonly variables: readonly AgentVariableRef[];
+    }
+  | SpecIssue;
+
+type SplitProps =
+  | {
+      readonly kind: "ok";
+      readonly literal: JsonRecord;
+      readonly variables: readonly AgentVariableRef[];
+    }
   | SpecIssue;
 
 type SourceResult<Source> =
@@ -137,11 +158,64 @@ function isPropPatch(raw: JsonRecord): raw is AgentPropPatch {
   );
 }
 
+function readVariableEntry(
+  key: string,
+  value: unknown,
+  path: string,
+): AgentVariableRef | SpecIssue {
+  if (!isBindableProp(key)) {
+    return invalid(
+      `${path}.${key}`,
+      "can't take a variable; only fillColor, strokeColor, radius, gap, padding and textStyle can (see pixelkit://docs/node-schema)",
+    );
+  }
+  const ref = readVariableRefValue(value);
+  return ref === null
+    ? invalid(
+        `${path}.${key}.var`,
+        "must be a variable id or name from list_variables, or null to unbind",
+      )
+    : { prop: key, variable: ref.variable };
+}
+
+function splitVariableRefs(raw: JsonRecord, path: string): SplitProps {
+  return Object.entries(raw).reduce<SplitProps>(
+    (split, [key, value]) => {
+      if (split.kind === "invalid") return split;
+      if (!isVariableRefShape(value)) {
+        return key === TEXT_STYLE_KEY
+          ? invalid(
+              `${path}.${key}`,
+              'must be { "var": "<text style variable>" }; set fontFamily, fontSize and fontWeight for a literal style',
+            )
+          : { ...split, literal: { ...split.literal, [key]: value } };
+      }
+      const entry = readVariableEntry(key, value, path);
+      return "kind" in entry
+        ? entry
+        : { ...split, variables: [...split.variables, entry] };
+    },
+    { kind: "ok", literal: {}, variables: [] },
+  );
+}
+
 export function parsePropPatch(raw: unknown, path: string): PropPatchResult {
-  if (raw === null || raw === undefined) return { kind: "ok", patch: {} };
+  if (raw === null || raw === undefined) {
+    return { kind: "ok", patch: {}, variables: [] };
+  }
   if (!isRecord(raw)) return invalid(path, "must be an object of props");
-  if (isPropPatch(raw)) return { kind: "ok", patch: { ...raw } };
-  return findPropIssue(raw, path) ?? invalid(path, "has an invalid prop");
+  const split = splitVariableRefs(raw, path);
+  if (split.kind === "invalid") return split;
+  if (isPropPatch(split.literal)) {
+    return {
+      kind: "ok",
+      patch: { ...split.literal },
+      variables: split.variables,
+    };
+  }
+  return (
+    findPropIssue(split.literal, path) ?? invalid(path, "has an invalid prop")
+  );
 }
 
 function readSourceId(value: unknown): string | null {
@@ -269,6 +343,15 @@ function parseAt(raw: unknown, path: string, depth: number): NodeSpecResult {
   if (rawChildren.length > 0 && kind !== "FRAME") {
     return invalid(`${path}.children`, "only FRAME layers can have children");
   }
+  if (
+    kind !== "TEXT" &&
+    patch.variables.some((ref) => ref.prop === TEXT_STYLE_KEY)
+  ) {
+    return invalid(
+      `${path}.props.${TEXT_STYLE_KEY}`,
+      "only TEXT layers take a text style variable",
+    );
+  }
   const children = parseChildren(rawChildren, path, depth);
   if (children.issue !== null) return children.issue;
   const name = readName(raw.name) ?? readName(patch.patch.label);
@@ -282,6 +365,10 @@ function parseAt(raw: unknown, path: string, depth: number): NodeSpecResult {
       props: completeProps(kind, name, patch.patch),
       image: image.source,
       icon: icon.source,
+      variables: (kind === "ICON"
+        ? withIconVariableRefs(patch.variables)
+        : patch.variables
+      ).filter((ref) => ref.variable !== null),
       children: children.drafts,
     },
   };

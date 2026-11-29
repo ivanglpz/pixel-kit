@@ -1,13 +1,23 @@
+import type { VariableType } from "@/editor/variables";
 import type { AssetSort } from "@/utils/assets";
 
-export const LEFT_SIDEBAR_TABS = ["layers", "assets"] as const;
+export const LEFT_SIDEBAR_TABS = ["layers", "assets", "variables"] as const;
 
 export type LeftSidebarTab = (typeof LEFT_SIDEBAR_TABS)[number];
 
 export interface LeftSidebarState {
   readonly tab: LeftSidebarTab;
   readonly assetSort: AssetSort;
+  readonly variablesDialog: VariablesDialogState;
 }
+
+export type VariablesDialogFilter = VariableType | "all";
+
+export type VariablesDialogState =
+  | { readonly kind: "closed" }
+  | { readonly kind: "open"; readonly filter: VariablesDialogFilter };
+
+const CLOSED_VARIABLES_DIALOG: VariablesDialogState = { kind: "closed" };
 
 type Listener = () => void;
 
@@ -19,6 +29,7 @@ interface LeftSidebarCell {
 const DEFAULT_STATE: LeftSidebarState = {
   tab: "layers",
   assetSort: "newest",
+  variablesDialog: CLOSED_VARIABLES_DIALOG,
 };
 
 const cell: LeftSidebarCell = { state: DEFAULT_STATE, listeners: [] };
@@ -60,10 +71,23 @@ function setAssetSort(assetSort: AssetSort) {
   notify();
 }
 
+function openVariablesDialog(filter: VariablesDialogFilter) {
+  cell.state = { ...cell.state, variablesDialog: { kind: "open", filter } };
+  notify();
+}
+
+function closeVariablesDialog() {
+  if (cell.state.variablesDialog.kind === "closed") return;
+  cell.state = { ...cell.state, variablesDialog: CLOSED_VARIABLES_DIALOG };
+  notify();
+}
+
 export const leftSidebarStore = {
   subscribe,
   getSnapshot,
   getServerSnapshot,
   setTab,
   setAssetSort,
+  openVariablesDialog,
+  closeVariablesDialog,
 };

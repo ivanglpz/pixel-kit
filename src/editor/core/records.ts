@@ -27,6 +27,7 @@ export interface PageRow {
   readonly color: string;
   readonly isVisible: boolean;
   readonly viewport: Viewport;
+  readonly variableModeId: string | null;
   readonly rootIds: readonly string[];
   readonly order: number;
 }
@@ -52,6 +53,7 @@ export function toPageRow(page: PageState, order: number): PageRow {
     color: page.color,
     isVisible: page.isVisible,
     viewport: page.viewport,
+    variableModeId: page.variableModeId,
     rootIds: page.rootIds,
     order,
   };
@@ -109,6 +111,7 @@ function buildPage(page: PageRow, nodes: readonly NodeRow[]): PageData {
     color: page.color,
     isVisible: page.isVisible,
     viewport: page.viewport,
+    variableModeId: page.variableModeId,
     roots: page.rootIds.flatMap((rootId) => {
       const root = buildTree(rows, rootId, null, []);
       return root === null ? [] : [root];
@@ -147,6 +150,7 @@ export function parsePageRow(raw: unknown): PageRow | null {
     color: readString(raw.color, "#ffffff"),
     isVisible: readBoolean(raw.isVisible, true),
     viewport: readViewport(raw.viewport),
+    variableModeId: readNullableString(raw.variableModeId),
     rootIds,
     order: readNumber(raw.order, 0),
   };

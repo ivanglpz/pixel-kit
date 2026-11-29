@@ -27,6 +27,8 @@ import { reduceCommand } from "./reducer";
 import { serializeProject, type SerializedProject } from "./serializer";
 import { createStore, nodeTopic, type Listener, type Topic } from "./store";
 import type { DrawConfig, Tool, Viewport } from "./types";
+import { syncDocumentVariables } from "./variables/sync-document";
+import type { VariableIndex } from "./variables/types";
 
 export interface EditorSnapshot {
   readonly doc: DocumentState;
@@ -50,6 +52,11 @@ export const INITIAL_DRAW_CONFIG: DrawConfig = {
   shadowOpacity: DEFAULT_NODE_PROPS.shadowOpacity,
 };
 
+export const HISTORYLESS_COMMANDS: readonly Command["kind"][] = [
+  "syncVariables",
+  "setPageVariableMode",
+];
+
 export type DispatchResult =
   | { readonly kind: "ok"; readonly changed: readonly string[] }
   | {
@@ -66,6 +73,7 @@ export interface EditorCore {
   readonly setDrawConfig: (config: Partial<DrawConfig>) => void;
   readonly setInteraction: (interaction: Interaction) => void;
   readonly setViewport: (viewport: Viewport) => void;
+  readonly setVariables: (index: VariableIndex) => void;
   readonly undo: () => DispatchResult;
   readonly redo: () => DispatchResult;
   readonly canUndo: () => boolean;
@@ -118,10 +126,12 @@ function runCommand(
     step: {
       doc: result.doc,
       changed: addIds(step.changed, result.changed),
-      patch: mergePatches(
-        step.patch,
-        diffPatch(step.doc, result.doc, command.pageId, result.changed),
-      ),
+      patch: HISTORYLESS_COMMANDS.includes(command.kind)
+        ? step.patch
+        : mergePatches(
+            step.patch,
+            diffPatch(step.doc, result.doc, command.pageId, result.changed),
+          ),
     },
   };
 }
@@ -228,12 +238,22 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     const step = move(history, doc, doc.currentPageId);
     if (step === null) return { kind: "rejected", reason: "empty-history" };
 
+    const synced = reduceCommand(step.doc, {
+      kind: "syncVariables",
+      pageId: doc.currentPageId,
+      nodeIds: step.changed,
+    });
+    const nextDoc = synced.kind === "ok" ? synced.doc : step.doc;
+    const changed =
+      synced.kind === "ok"
+        ? addIds(step.changed, synced.changed)
+        : step.changed;
     commit(
-      { ...store.getState(), doc: step.doc, history: step.history },
-      step.changed,
+      { ...store.getState(), doc: nextDoc, history: step.history },
+      changed,
       ["history"],
     );
-    return { kind: "ok", changed: step.changed };
+    return { kind: "ok", changed };
   };
 
   const hasHistory = (check: HistoryCheck): boolean => {
@@ -281,6 +301,16 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     );
   };
 
+  const setVariables = (index: VariableIndex) => {
+    const current = store.getState();
+    if (current.doc.variables === index) return;
+    const synced = syncDocumentVariables({
+      ...current.doc,
+      variables: index,
+    });
+    commit({ ...current, doc: synced.doc }, synced.changed, []);
+  };
+
   const markSaved = () => {
     const current = store.getState();
     const doc = markSavedDocument(current.doc);
@@ -297,6 +327,7 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     setDrawConfig,
     setInteraction,
     setViewport,
+    setVariables,
     undo: () => moveInHistory(undo),
     redo: () => moveInHistory(redo),
     canUndo: () => hasHistory(canUndo),

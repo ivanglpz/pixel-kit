@@ -19,7 +19,7 @@ interface ColorInputProps {
   onCommit: (value: string) => void;
 }
 
-const TRANSPARENT_SWATCH =
+export const TRANSPARENT_SWATCH =
   "bg-[repeating-conic-gradient(var(--color-gray-300)_0%_25%,transparent_0%_50%)] bg-[length:8px_8px]";
 
 function selectOnFocus(event: FocusEvent<HTMLInputElement>) {

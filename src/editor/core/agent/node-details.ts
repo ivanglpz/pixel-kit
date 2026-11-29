@@ -1,7 +1,9 @@
 import { getNode, type PageState } from "../document";
 import { buildSpatialIndex, type Rect } from "../spatial-index";
 import type { NodeKind } from "../types";
+import type { VariableIndex } from "../variables/types";
 import { pickAgentProps, type AgentProps } from "./prop-rules";
+import { describeBindings, type AgentBindingDetails } from "./variable-refs";
 
 export interface AgentNodeDetails {
   readonly id: string;
@@ -9,6 +11,7 @@ export interface AgentNodeDetails {
   readonly parentId: string | null;
   readonly childIds: readonly string[];
   readonly props: AgentProps;
+  readonly bindings: readonly AgentBindingDetails[];
   readonly worldBounds: Rect | null;
 }
 
@@ -30,6 +33,7 @@ interface BudgetFill {
 
 function toDetails(
   page: PageState,
+  variables: VariableIndex,
   bounds: Readonly<Record<string, { readonly bounds: Rect }>>,
   id: string,
 ): readonly AgentNodeDetails[] {
@@ -42,6 +46,7 @@ function toDetails(
       parentId: node.parentId,
       childIds: node.children,
       props: pickAgentProps(node.props),
+      bindings: describeBindings(node.props, variables, page.variableModeId),
       worldBounds: Object.hasOwn(bounds, id) ? bounds[id].bounds : null,
     },
   ];
@@ -67,10 +72,13 @@ export function describeNodes(
   page: PageState,
   nodeIds: readonly string[],
   limits: AgentNodeLimits,
+  variables: VariableIndex,
 ): AgentNodeLookup {
   const index = buildSpatialIndex(page);
   const uniqueIds = [...new Set(nodeIds)];
-  const details = uniqueIds.flatMap((id) => toDetails(page, index.byId, id));
+  const details = uniqueIds.flatMap((id) =>
+    toDetails(page, variables, index.byId, id),
+  );
   const fill = fillBudget(details, limits.maxChars);
   return {
     nodes: fill.nodes,

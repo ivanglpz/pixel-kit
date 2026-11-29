@@ -35,6 +35,7 @@ export function addPage(
     color: command.color,
     isVisible: true,
     viewport: { scale: DEFAULT_SCALE, position: DEFAULT_POSITION },
+    variableModeId: null,
     rootIds: [],
     nodes: {},
   };

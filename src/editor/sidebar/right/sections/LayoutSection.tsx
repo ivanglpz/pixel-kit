@@ -19,7 +19,10 @@ import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
+import { fieldBindTargets } from "../../../utils/variables";
+import { ApplyVariableButton } from "../fields/ApplyVariableButton";
 import { SelectedNumberInput } from "../fields/SelectedNumberInput";
+import { VariableBoundField } from "../fields/VariableBoundField";
 import { SideValuesField } from "../fields/SideValuesField";
 import { LayoutAlignmentGrid } from "./LayoutAlignmentGrid";
 
@@ -50,6 +53,12 @@ const PADDING_SIDES = [
     ariaLabel: "Left padding",
   },
 ] as const;
+const PADDING_UNIFORM = {
+  propKey: "padding",
+  label: <Maximize />,
+  ariaLabel: "Padding",
+} as const;
+const GAP_FIELD = { propKey: "gap", ariaLabel: "Gap" } as const;
 
 function DirectionControl() {
   const updateSelected = useUpdateSelected();
@@ -90,18 +99,27 @@ export function LayoutSection() {
   const updateSelected = useUpdateSelected();
 
   const isLayout = useSelectedValue("isLayout") === true;
+  const isIndividualPadding = useSelectedValue("isAllPadding") === true;
+
+  const spacingTargets = fieldBindTargets([
+    GAP_FIELD,
+    ...(isIndividualPadding ? PADDING_SIDES : [PADDING_UNIFORM]),
+  ]);
 
   return (
     <PropertySection
       title="Layout"
       actions={
-        <IconButton
-          aria-label={isLayout ? "Remove auto layout" : "Add auto layout"}
-          size="icon-xs"
-          onClick={() => updateSelected({ isLayout: !isLayout })}
-        >
-          {isLayout ? <Minus /> : <Plus />}
-        </IconButton>
+        <>
+          {isLayout ? <ApplyVariableButton targets={spacingTargets} /> : null}
+          <IconButton
+            aria-label={isLayout ? "Remove auto layout" : "Add auto layout"}
+            size="icon-xs"
+            onClick={() => updateSelected({ isLayout: !isLayout })}
+          >
+            {isLayout ? <Minus /> : <Plus />}
+          </IconButton>
+        </>
       }
     >
       {isLayout ? (
@@ -115,25 +133,23 @@ export function LayoutSection() {
           <PropertyRow>
             <LayoutAlignmentGrid />
             <div>
-              <SelectedNumberInput
-                propKey="gap"
-                label={<Columns />}
-                aria-label="Gap"
-                min={0}
-                max={MAX_SPACING}
-                step={1}
-                precision={DEFAULT_PRECISION}
-              />
+              <VariableBoundField prop="gap" label="Gap">
+                <SelectedNumberInput
+                  propKey="gap"
+                  label={<Columns />}
+                  aria-label="Gap"
+                  min={0}
+                  max={MAX_SPACING}
+                  step={1}
+                  precision={DEFAULT_PRECISION}
+                />
+              </VariableBoundField>
             </div>
           </PropertyRow>
           <SideValuesField
             modeKey="isAllPadding"
             modeLabel="Individual padding"
-            uniform={{
-              propKey: "padding",
-              label: <Maximize />,
-              ariaLabel: "Padding",
-            }}
+            uniform={PADDING_UNIFORM}
             sides={PADDING_SIDES}
             min={0}
             max={MAX_SPACING}

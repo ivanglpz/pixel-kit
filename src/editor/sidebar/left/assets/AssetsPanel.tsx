@@ -241,6 +241,7 @@ export function AssetsPanel() {
         {status !== "empty" && status !== "error" && (
           <div className="px-2 pb-2">
             <AssetSearch
+              label="Search assets"
               query={query}
               isDisabled={status === "loading"}
               onQueryChange={setQuery}

@@ -1,4 +1,5 @@
 import { getNode, getPage, type DocumentState } from "../document";
+import { unbindOverwritten } from "../variables/bindable";
 import { finishEdit, putNode, startEdit } from "./edit";
 import { rejected, type CommandResult, type SetPropsCommand } from "./types";
 
@@ -18,7 +19,14 @@ export function setProps(
 
   const edit = nodes.reduce(
     (current, node) =>
-      putNode(current, { ...node, props: { ...node.props, ...command.props } }),
+      putNode(current, {
+        ...node,
+        props: {
+          ...node.props,
+          ...command.props,
+          bindings: unbindOverwritten(node.props, command.props),
+        },
+      }),
     startEdit(page),
   );
   return finishEdit(doc, edit);

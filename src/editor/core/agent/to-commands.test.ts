@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_VARIABLE_INDEX } from "@/editor/core/document";
 import {
   parseNodeSpec,
   parsePropPatch,
@@ -9,6 +10,13 @@ import {
   type AgentOperation,
 } from "@/editor/core/agent/to-commands";
 import type { DocumentState, PageState } from "@/editor/core/document";
+import {
+  color,
+  makeCollection,
+  makeDoc,
+  makePage,
+  makeVariable,
+} from "@/editor/core/variables/test-fixtures";
 
 const PAGE: PageState = {
   id: "page-1",
@@ -16,6 +24,7 @@ const PAGE: PageState = {
   color: "#242424",
   isVisible: true,
   viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
+  variableModeId: null,
   rootIds: [],
   nodes: {},
 };
@@ -27,6 +36,7 @@ const DOC: DocumentState = {
   version: 0,
   savedVersion: 0,
   dirty: [],
+  variables: EMPTY_VARIABLE_INDEX,
 };
 
 function sequentialIds(): () => string {
@@ -62,7 +72,12 @@ describe("toCommands", () => {
         index: null,
         node: draft({ kind: "FRAME" }),
       },
-      { kind: "update", target: "$card", props: { fillColor: "#ff0000" } },
+      {
+        kind: "update",
+        target: "$card",
+        props: { fillColor: "#ff0000" },
+        variables: [],
+      },
     ]);
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
@@ -113,7 +128,12 @@ describe("toCommands", () => {
       pageId: null,
       operations: [
         { kind: "create", ref: "icon", parent: null, index: null, node: icon },
-        { kind: "update", target: "$icon", props: { fillColor: "#00ff00" } },
+        {
+          kind: "update",
+          target: "$icon",
+          props: { fillColor: "#00ff00" },
+          variables: [],
+        },
       ],
       resources: {
         images: {},
@@ -178,5 +198,78 @@ describe("fontFamily validation", () => {
       "operations[0].node",
     );
     expect(result.kind).toBe("ok");
+  });
+});
+
+describe("toCommands with variables", () => {
+  const LIME = makeVariable("var-lime", "brand/lime", "color", {
+    "mode-light": color("#a3e635"),
+    "mode-dark": color("#65a30d"),
+  });
+  const VARIABLE_DOC = makeDoc(
+    [makePage("page-1", [])],
+    [makeCollection([LIME])],
+  );
+
+  function runWithVariables(operations: readonly AgentOperation[]) {
+    return toCommands(VARIABLE_DOC, {
+      pageId: null,
+      operations,
+      resources: { images: {}, icons: {} },
+      createId: sequentialIds(),
+    });
+  }
+
+  it('turns { var: "brand/lime" } on fillColor into createNode + bindVariable with the id', () => {
+    const result = runWithVariables([
+      {
+        kind: "create",
+        ref: "card",
+        parent: null,
+        index: null,
+        node: draft({
+          kind: "FRAME",
+          props: { fillColor: { var: "brand/lime" } },
+        }),
+      },
+    ]);
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") return;
+    expect(result.commands.map((command) => command.kind)).toEqual([
+      "createNode",
+      "bindVariable",
+    ]);
+    expect(result.commands[1]).toEqual({
+      kind: "bindVariable",
+      pageId: "page-1",
+      nodeIds: ["id-1"],
+      prop: "fillColor",
+      variableId: "var-lime",
+    });
+  });
+
+  it("rejects an unknown variable name with unknown-variable and the operation index", () => {
+    const result = runWithVariables([
+      {
+        kind: "create",
+        ref: "card",
+        parent: null,
+        index: null,
+        node: draft({ kind: "FRAME" }),
+      },
+      {
+        kind: "create",
+        ref: null,
+        parent: "$card",
+        index: null,
+        node: draft({ kind: "FRAME", props: { fillColor: { var: "nope" } } }),
+      },
+    ]);
+    expect(result).toEqual({
+      kind: "error",
+      index: 1,
+      reason: "unknown-variable",
+      subject: "nope",
+    });
   });
 });

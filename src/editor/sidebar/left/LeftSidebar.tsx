@@ -5,6 +5,7 @@ import { useLeftSidebarTab } from "../../hooks/useLeftSidebarTab";
 import { AssetsPanel } from "./assets/AssetsPanel";
 import { LayersPanel } from "./LayersPanel";
 import { PagesPanel } from "./PagesPanel";
+import { VariablesPanel } from "./variables/VariablesPanel";
 
 interface LeftSidebarTabEntry {
   readonly value: LeftSidebarTab;
@@ -30,6 +31,12 @@ const LEFT_SIDEBAR_TAB_ENTRIES: readonly LeftSidebarTabEntry[] = [
     label: "Assets",
     keepMounted: false,
     panel: <AssetsPanel />,
+  },
+  {
+    value: "variables",
+    label: "Variables",
+    keepMounted: false,
+    panel: <VariablesPanel />,
   },
 ];
 

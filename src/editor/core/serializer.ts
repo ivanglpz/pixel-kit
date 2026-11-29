@@ -23,6 +23,7 @@ export interface SerializedPage {
   readonly name: string;
   readonly color: string;
   readonly isVisible: boolean;
+  readonly variableModeId: string | null;
   readonly SHAPES: { readonly LIST: readonly SerializedNode[] };
   readonly VIEWPORT: {
     readonly SCALE: { readonly x: number; readonly y: number };
@@ -93,6 +94,7 @@ function serializePage(page: PageState): SerializedPage {
     name: page.name,
     color: page.color,
     isVisible: page.isVisible,
+    variableModeId: page.variableModeId,
     SHAPES: {
       LIST: page.rootIds.flatMap((rootId) => {
         const root = getNode(page, rootId);

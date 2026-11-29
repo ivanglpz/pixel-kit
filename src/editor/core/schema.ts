@@ -24,6 +24,7 @@ import {
   type ProjectDocument,
   type Viewport,
 } from "./types";
+import { readBindings } from "./variables/parse";
 
 export type JsonRecord = Readonly<Record<string, unknown>>;
 
@@ -226,6 +227,7 @@ export function parseNodeProps(state: JsonRecord): NodeProps {
     paddingBottom: readNumber(state.paddingBottom, d.paddingBottom),
     paddingLeft: readNumber(state.paddingLeft, d.paddingLeft),
     padding: readNumber(state.padding, d.padding),
+    bindings: readBindings(state.bindings),
   };
 }
 
@@ -303,6 +305,7 @@ function parsePage(raw: unknown, index: number): ParsedPage {
       color: readString(raw.color, "#ffffff"),
       isVisible: readBoolean(raw.isVisible, true),
       viewport: readViewport(raw.VIEWPORT),
+      variableModeId: readNullableString(raw.variableModeId),
       roots: parsedRoots.flatMap((root) =>
         root.node === null ? [] : [root.node],
       ),

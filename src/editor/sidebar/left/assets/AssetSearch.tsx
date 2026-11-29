@@ -4,12 +4,14 @@ import { Search, X } from "lucide-react";
 import { useRef, type ChangeEvent } from "react";
 
 interface AssetSearchProps {
+  readonly label: string;
   readonly query: string;
   readonly isDisabled: boolean;
   readonly onQueryChange: (query: string) => void;
 }
 
 export function AssetSearch({
+  label,
   query,
   isDisabled,
   onQueryChange,
@@ -33,8 +35,8 @@ export function AssetSearch({
       <Input
         ref={inputRef}
         type="text"
-        aria-label="Search assets"
-        placeholder="Search assets"
+        aria-label={label}
+        placeholder={label}
         value={query}
         disabled={isDisabled}
         onChange={handleChange}
