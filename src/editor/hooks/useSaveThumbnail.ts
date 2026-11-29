@@ -2,14 +2,14 @@ import { uploadProjectThumbnail } from "@/services/assets";
 import { updateProject } from "@/services/projects";
 import { optimizeImageFile } from "@/utils/opt-img";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getCurrentPage, selectThumbnailRoots } from "../bridge/pure-core";
+import {
+  getCurrentPage,
+  isPagePending,
+  selectThumbnailRoots,
+} from "../bridge/pure-core";
 import type { EditorCore } from "../core/session";
 import { rasterizeActive } from "../canvas/activeRenderer";
-import {
-  PROJECT_QUERY_KEY,
-  PROJECTS_ORGS_QUERY_KEY,
-  type ProjectDetail,
-} from "./useProject";
+import { PROJECTS_ORGS_QUERY_KEY } from "./useProject";
 import { reportError } from "@/utils/report-error";
 
 const THUMBNAIL_WIDTH = 640;
@@ -30,7 +30,7 @@ export function useSaveThumbnail() {
     scope: { id: "project-thumbnail" },
     mutationFn: async ({ projectId, core }: SaveThumbnailVariables) => {
       const page = getCurrentPage(core.getSnapshot().doc);
-      if (page === null) return null;
+      if (page === null || isPagePending(page)) return null;
       const rootIds = selectThumbnailRoots(page);
       if (rootIds.length === 0) return null;
 
@@ -56,18 +56,11 @@ export function useSaveThumbnail() {
       await updateProject({ _id: projectId, previewUrl: uploaded.url });
       return uploaded.url;
     },
-    onSuccess: (previewUrl, { projectId }) => {
+    onSuccess: (previewUrl) => {
       if (previewUrl === null) return;
       void queryClient.invalidateQueries({
         queryKey: [PROJECTS_ORGS_QUERY_KEY],
       });
-      queryClient.setQueryData<ProjectDetail>(
-        [PROJECT_QUERY_KEY, projectId],
-        (previous) =>
-          previous === undefined
-            ? previous
-            : { ...previous, summary: { ...previous.summary, previewUrl } },
-      );
     },
     onError: (error) => reportError("The thumbnail couldn't be saved", error),
   });

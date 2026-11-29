@@ -1304,6 +1304,8 @@ export const es: Messages = {
         title: '¿Eliminar "{name}"?',
         usage:
           "{count, plural, =0 {Ninguna capa de este proyecto la usa. Las capas de otros proyectos mantienen su aspecto actual.} one {# capa de este proyecto la usa. Mantiene su aspecto actual, pero deja de actualizarse cuando cambie la variable.} other {# capas de este proyecto la usan. Mantienen su aspecto actual, pero dejan de actualizarse cuando cambie la variable.}}",
+        pagesLoading:
+          "Contando las capas que la usan mientras cargan las páginas…",
         cancel: "Cancelar",
         confirm: "Eliminar variable",
       },
@@ -1439,6 +1441,8 @@ export const es: Messages = {
       error: "No se pudo cargar el proyecto",
       retry: "Reintentar",
       loading: "Cargando proyecto",
+      pageLoading: "Cargando página",
+      pageError: "No se pudo cargar la página",
     },
     externalChange: {
       title: "Este proyecto cambió fuera del editor",

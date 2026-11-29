@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
+import { useHasPendingPages } from "../../../bridge/useHasPendingPages";
 import { useVariableUsageCount } from "../../../bridge/useVariableUsage";
 import type { Variable } from "../../../variables";
 import { useTranslations } from "next-intl";
@@ -26,6 +27,7 @@ export function DeleteVariableDialog({
 }: DeleteVariableDialogProps) {
   const t = useTranslations("editor.variables.delete");
   const usage = useVariableUsageCount(variable === null ? null : variable.id);
+  const hasPendingPages = useHasPendingPages();
 
   return (
     <AlertDialog
@@ -40,13 +42,14 @@ export function DeleteVariableDialog({
             {t("title", { name: variable === null ? "" : variable.name })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {t("usage", { count: usage })}
+            {hasPendingPages ? t("pagesLoading") : t("usage", { count: usage })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             className={buttonVariants({ variant: "destructive" })}
+            disabled={hasPendingPages}
             onClick={() => {
               if (variable !== null) onConfirm(variable.id);
             }}
