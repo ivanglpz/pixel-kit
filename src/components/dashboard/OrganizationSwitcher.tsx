@@ -8,9 +8,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOrganizations } from "@/hooks/useOrganizations";
-import { buildOrganizationHref } from "@/utils/organizationRoutes";
+import {
+  buildOrganizationAssetsHref,
+  buildOrganizationHref,
+} from "@/utils/organizationRoutes";
 import { findOrganization } from "@/utils/projectList";
-import { Check, ChevronDown, Plus } from "lucide-react";
+import { Check, ChevronDown, Images, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { CreateOrganizationDialog } from "./CreateOrganizationDialog";
@@ -96,6 +99,20 @@ export function OrganizationSwitcher({
             })}
           </div>
           <DropdownMenuSeparator />
+          {activeOrganization !== null && (
+            <DropdownMenuItem asChild className="text-xs">
+              <Link
+                href={buildOrganizationAssetsHref(
+                  activeOrganization._id,
+                  null,
+                  null,
+                )}
+              >
+                <Images aria-hidden="true" />
+                Assets
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem className="text-xs" onSelect={handleCreateSelect}>
             <Plus aria-hidden="true" />
             Create organization
