@@ -18,17 +18,8 @@ export function useVirtualRows(
   const [firstVisible, setFirstVisible] = useState(0);
   const [visibleCount, setVisibleCount] = useState(0);
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (container === null) return;
-
-    const observer = new ResizeObserver(([entry]) => {
-      setVisibleCount(Math.ceil(entry.contentRect.height / rowHeight));
-    });
-    observer.observe(container);
-
-    return () => observer.disconnect();
-  }, [containerRef, rowHeight]);
+  const lastStart = Math.max(0, rowCount - visibleCount - overscan);
+  const start = Math.min(Math.max(0, firstVisible - overscan), lastStart);
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
     setFirstVisible(Math.floor(event.currentTarget.scrollTop / rowHeight));
@@ -48,8 +39,17 @@ export function useVirtualRows(
     }
   };
 
-  const lastStart = Math.max(0, rowCount - visibleCount - overscan);
-  const start = Math.min(Math.max(0, firstVisible - overscan), lastStart);
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container === null) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      setVisibleCount(Math.ceil(entry.contentRect.height / rowHeight));
+    });
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, [containerRef, rowHeight]);
 
   return {
     start,

@@ -65,29 +65,18 @@ export function ProjectsView({
   const [projectToDelete, setProjectToDelete] = useState<IProject | null>(null);
   const [now] = useState(() => new Date());
 
+  const projects = useProjects(
+    findOrganization(organizations.data ?? [], organizationId)?._id ?? null,
+  );
+
   const activeOrganization = findOrganization(
     organizations.data ?? [],
     organizationId,
   );
   const isOrganizationMissing =
     router.isReady && organizations.isSuccess && activeOrganization === null;
-  const projects = useProjects(activeOrganization?._id ?? null);
-
-  useRememberOrganization(
-    organizationId,
-    getOrganizationAvailability(organizations.isSuccess, activeOrganization),
-  );
-
   const role = activeOrganization?.role ?? "member";
   const canCreate = canManageProjects(activeOrganization?.role ?? null);
-
-  useRouteRedirect(
-    getUnallowedNewProjectRedirect(
-      isCreatingProject,
-      activeOrganization,
-      canCreate,
-    ),
-  );
   const allProjects: readonly IProject[] = projects.data ?? [];
   const visibleProjects = sortProjects(
     filterProjectsByName(allProjects, query),
@@ -118,6 +107,18 @@ export function ProjectsView({
   };
   const handleClearSearch = () => setQuery("");
   const handleCloseDelete = () => setProjectToDelete(null);
+
+  useRememberOrganization(
+    organizationId,
+    getOrganizationAvailability(organizations.isSuccess, activeOrganization),
+  );
+  useRouteRedirect(
+    getUnallowedNewProjectRedirect(
+      isCreatingProject,
+      activeOrganization,
+      canCreate,
+    ),
+  );
 
   return (
     <TooltipProvider>
