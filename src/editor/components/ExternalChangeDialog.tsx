@@ -10,15 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { useRef } from "react";
-import type {
-  ExternalChangeChoice,
-  ExternalChangeDialogState,
-} from "../hooks/useExternalChanges";
-
-const FAILURE_TEXT: Readonly<Record<ExternalChangeChoice, string>> = {
-  "keep-mine": "save your version",
-  "load-new": "load the new version",
-};
+import type { ExternalChangeDialogState } from "../hooks/useExternalChanges";
+import { useTranslations } from "next-intl";
 
 function PendingIcon({ isPending }: { readonly isPending: boolean }) {
   if (!isPending) return null;
@@ -38,12 +31,16 @@ export function ExternalChangeDialog({
   onKeepMine,
   onLoadNew,
 }: ExternalChangeDialogState) {
+  const t = useTranslations("editor.externalChange");
   const loadNewRef = useRef<HTMLButtonElement>(null);
 
   const isPending = pendingChoice !== null;
   const isKeeping = pendingChoice === "keep-mine";
   const isLoading = pendingChoice === "load-new";
-  const subject = projectName === null ? "this project" : `"${projectName}"`;
+  const description =
+    projectName === null
+      ? t("description")
+      : t("descriptionNamed", { name: projectName });
 
   const handleOpenAutoFocus = (event: Event) => {
     event.preventDefault();
@@ -63,20 +60,16 @@ export function ExternalChangeDialog({
       >
         <AlertDialogHeader>
           <AlertDialogTitle className="text-base">
-            This project changed outside the editor
+            {t("title")}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs">
-            Someone else, or an AI tool connected to pixel-kit, edited {subject}
-            . You have unsaved changes here. Choose which version to keep.
+            {description}
           </AlertDialogDescription>
-          <p className="text-2xs text-subtle">
-            Loading the new version discards your unsaved changes. Keeping yours
-            replaces the other changes.
-          </p>
+          <p className="text-2xs text-subtle">{t("hint")}</p>
         </AlertDialogHeader>
         {failedChoice !== null && (
           <Alert variant="destructive" className="py-2 text-xs">
-            We couldn&apos;t {FAILURE_TEXT[failedChoice]}. Try again.
+            {t(`failed.${failedChoice}`)}
           </Alert>
         )}
         <AlertDialogFooter>
@@ -87,7 +80,7 @@ export function ExternalChangeDialog({
             onClick={onKeepMine}
           >
             <PendingIcon isPending={isKeeping} />
-            {isKeeping ? "Saving..." : "Keep mine"}
+            {isKeeping ? t("saving") : t("keepMine")}
           </Button>
           <Button
             ref={loadNewRef}
@@ -97,7 +90,7 @@ export function ExternalChangeDialog({
             className="bg-brand text-on-brand hover:bg-brand/90"
           >
             <PendingIcon isPending={isLoading} />
-            {isLoading ? "Loading..." : "Load new version"}
+            {isLoading ? t("loading") : t("loadNew")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

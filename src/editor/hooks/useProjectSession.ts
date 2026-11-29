@@ -2,8 +2,10 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { editorSessions } from "../bridge/registry";
 import { useProject } from "./useProject";
+import { useTranslations } from "next-intl";
 
 export function useProjectSession(projectId: string | null) {
+  const t = useTranslations("editor.toasts");
   const project = useProject(projectId);
 
   const doc = project.data?.doc ?? null;
@@ -19,17 +21,15 @@ export function useProjectSession(projectId: string | null) {
         droppedCount !== null &&
         droppedCount > 0
       ) {
-        toast.error(`${droppedCount} elements couldn't be loaded`);
+        toast.error(t("elementsDropped", { count: droppedCount }));
       }
       return;
     }
 
-    toast.error(
-      "Your unsaved changes couldn't be restored. The saved version was opened.",
-    );
+    toast.error(t("restoreFailed"));
     editorSessions.close(projectId);
     editorSessions.open(projectId, doc);
-  }, [projectId, doc, droppedCount]);
+  }, [projectId, doc, droppedCount, t]);
 
   return project;
 }

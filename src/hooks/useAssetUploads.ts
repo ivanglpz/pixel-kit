@@ -6,14 +6,16 @@ import {
 } from "@/stores/assetUploads";
 import { prependAssetToPages } from "@/utils/assetList";
 import type { AssetListPage, AssetSummary } from "@/utils/assets";
-import { UPLOAD_OVERFLOW_MESSAGE } from "@/utils/assetUploads";
+import { ASSET_MAX_FILES_PER_BATCH } from "@/utils/assets";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 const NO_UPLOADS: AssetUploadsSnapshot = assetUploadsStore.getServerSnapshot();
 
 export function useAssetUploads(projectId: string | null) {
+  const t = useTranslations("assets.uploads");
   const queryClient = useQueryClient();
   const uploads = useSyncExternalStore(
     assetUploadsStore.subscribe,
@@ -51,7 +53,8 @@ export function useAssetUploads(projectId: string | null) {
       },
       onFailed: (failure, file) => handlers?.onFailed(failure, file),
     });
-    if (validation.overflow > 0) toast.error(UPLOAD_OVERFLOW_MESSAGE);
+    if (validation.overflow > 0)
+      toast.error(t("overflow", { max: ASSET_MAX_FILES_PER_BATCH }));
     return true;
   };
 

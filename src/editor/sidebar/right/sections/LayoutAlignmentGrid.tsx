@@ -3,14 +3,16 @@ import { MIXED } from "../../../bridge/selectors";
 import { useSelectedValue } from "../../../bridge/useSelectedProps";
 import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
 import {
-  alignmentCellLabel,
+  alignmentCellKey,
   isAlignmentCellActive,
   resolveAlignmentCell,
 } from "../../../utils/layout-alignment";
+import { useTranslations } from "next-intl";
 
 const CELL_INDEXES = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 export function LayoutAlignmentGrid() {
+  const t = useTranslations("editor.inspector");
   const updateSelected = useUpdateSelected();
 
   const flexDirection = useSelectedValue("flexDirection");
@@ -40,7 +42,7 @@ export function LayoutAlignmentGrid() {
   return (
     <div
       role="group"
-      aria-label="Alignment"
+      aria-label={t("alignment")}
       className="grid size-16 grid-cols-3 grid-rows-3 place-items-center rounded-md bg-field p-0.5"
     >
       {CELL_INDEXES.map((index) => {
@@ -51,7 +53,7 @@ export function LayoutAlignmentGrid() {
           <button
             key={index}
             type="button"
-            aria-label={alignmentCellLabel(row, col)}
+            aria-label={t(`align.${alignmentCellKey(row, col)}`)}
             aria-pressed={isActive}
             onClick={() => handleCellClick(row, col)}
             onDoubleClick={() => handleCellDoubleClick(row, col)}

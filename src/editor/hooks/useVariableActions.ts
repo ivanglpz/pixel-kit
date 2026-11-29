@@ -1,6 +1,5 @@
 import { toast } from "sonner";
 import type { VariableSubmitResult } from "@/hooks/useVariableChanges";
-import { describeVariableChangeFailure } from "@/utils/variables";
 import {
   buildDeleteVariableOps,
   buildDuplicateVariableOps,
@@ -8,32 +7,42 @@ import {
   buildRenameVariableOps,
   buildVariableValueOps,
   checkVariableName,
-  describeNameCheck,
   planCreateVariable,
 } from "../utils/variables";
-import type { Variable, VariableType, VariableValue } from "../variables";
+import {
+  VARIABLE_NAME_SEPARATOR,
+  type Variable,
+  type VariableType,
+  type VariableValue,
+} from "../variables";
 import { useEditorVariables } from "./useEditorVariables";
-
-function isSent(result: VariableSubmitResult): boolean {
-  if (result.kind === "sent") return true;
-  toast.error(describeVariableChangeFailure(result.reason));
-  return false;
-}
+import { useTranslations } from "next-intl";
 
 export function useVariableActions() {
+  const t = useTranslations("editor.variables");
   const { collection, changes } = useEditorVariables();
+
+  const isSent = (result: VariableSubmitResult): boolean => {
+    if (result.kind === "sent") return true;
+    toast.error(t(`failures.${result.reason}`));
+    return false;
+  };
 
   const create = (type: VariableType, folder: string | null): string | null => {
     const plan = planCreateVariable(type, folder);
     if (!isSent(changes.submit(plan.build))) return null;
-    toast.success("Variable created");
+    toast.success(t("created"));
     return plan.id;
   };
 
   const rename = (variable: Variable, raw: string) => {
     const check = checkVariableName(collection, raw, variable.id);
-    if (check.kind !== "ok") {
-      toast.error(describeNameCheck(check));
+    if (check.kind === "invalid") {
+      toast.error(t("nameInvalid", { separator: VARIABLE_NAME_SEPARATOR }));
+      return;
+    }
+    if (check.kind === "duplicate") {
+      toast.error(t("nameDuplicate", { name: check.name }));
       return;
     }
     if (check.name === variable.name) return;
@@ -46,7 +55,7 @@ export function useVariableActions() {
 
   const remove = (variableId: string) => {
     if (isSent(changes.submit(buildDeleteVariableOps(variableId)))) {
-      toast.success("Variable deleted");
+      toast.success(t("deleted"));
     }
   };
 

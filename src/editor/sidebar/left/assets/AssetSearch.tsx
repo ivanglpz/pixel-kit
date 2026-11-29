@@ -2,6 +2,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Search, X } from "lucide-react";
 import { useRef, type ChangeEvent } from "react";
+import { useTranslations } from "next-intl";
 
 interface AssetSearchProps {
   readonly label: string;
@@ -16,6 +17,7 @@ export function AssetSearch({
   isDisabled,
   onQueryChange,
 }: AssetSearchProps) {
+  const t = useTranslations("editor.search");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) =>
@@ -44,7 +46,7 @@ export function AssetSearch({
       />
       {query !== "" && (
         <IconButton
-          aria-label="Clear search"
+          aria-label={t("clear")}
           size="icon-xs"
           className="absolute top-1/2 right-0.5 -translate-y-1/2"
           onClick={handleClear}

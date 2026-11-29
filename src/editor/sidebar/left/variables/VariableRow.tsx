@@ -20,18 +20,19 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { cn } from "@/lib/utils";
 import { useBindVariable } from "../../../bridge/useBindVariable";
 import { useSelectedCount } from "../../../bridge/useSelectedProps";
 import { InlineRenameInput } from "../../../components/InlineRenameInput";
 import {
-  copyVariableName,
   formatVariableValue,
   NATURAL_BINDABLE_PROP,
 } from "../../../utils/variables";
 import type { Variable, VariableValue } from "../../../variables";
 import { VariableGlyph } from "../../primitives/VariableGlyph";
 import { VariableQuickEdit } from "./VariableQuickEdit";
+import { useTranslations } from "next-intl";
 
 export interface VariableRowContext {
   readonly canEdit: boolean;
@@ -92,7 +93,9 @@ export function VariableRow({
   isNested,
   context,
 }: VariableRowProps) {
+  const t = useTranslations("editor.variables.menu");
   const bind = useBindVariable();
+  const { copy } = useCopyToClipboard();
   const selectedCount = useSelectedCount();
   const [isEditing, setIsEditing] = useState(false);
   const [pending, setPending] = useState<PendingAction>(null);
@@ -106,25 +109,25 @@ export function VariableRow({
     ? [
         {
           id: "edit",
-          label: "Edit",
+          label: t("edit"),
           isDestructive: false,
           onSelect: () => setPending("edit"),
         },
         {
           id: "rename",
-          label: "Rename",
+          label: t("rename"),
           isDestructive: false,
           onSelect: () => setPending("rename"),
         },
         {
           id: "duplicate",
-          label: "Duplicate",
+          label: t("duplicate"),
           isDestructive: false,
           onSelect: () => context.onDuplicate(variable),
         },
         {
           id: "delete",
-          label: "Delete",
+          label: t("delete"),
           isDestructive: true,
           onSelect: () => context.onDelete(variable),
         },
@@ -132,9 +135,9 @@ export function VariableRow({
     : [
         {
           id: "copy",
-          label: "Copy name",
+          label: t("copyName"),
           isDestructive: false,
-          onSelect: () => copyVariableName(variable.name),
+          onSelect: () => copy(variable.name, t("nameCopied")),
         },
       ];
 
@@ -172,7 +175,7 @@ export function VariableRow({
               <VariableGlyph type={variable.type} value={value} />
               <InlineRenameInput
                 label={variable.name}
-                ariaLabel="Variable name"
+                ariaLabel={t("nameLabel")}
                 onCommit={(name) => context.onRename(variable, name)}
                 onClose={context.onRenameEnd}
               />
@@ -201,7 +204,7 @@ export function VariableRow({
                 </button>
               </PopoverTrigger>
               <PopoverContent
-                aria-label={`Edit ${variable.name}`}
+                aria-label={t("editNamed", { name: variable.name })}
                 side="right"
                 align="start"
                 sideOffset={8}
@@ -216,7 +219,7 @@ export function VariableRow({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <IconButton
-                  aria-label={`More actions for ${variable.name}`}
+                  aria-label={t("moreActions", { name: variable.name })}
                   size="icon-xs"
                   className="absolute top-1/2 right-1 -translate-y-1/2 bg-panel/90 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
                 >

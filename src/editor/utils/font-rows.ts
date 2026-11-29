@@ -1,7 +1,13 @@
 import type { FontCatalogEntry } from "../core/fonts/types";
 
+export type FontSection = "current" | "recent" | "all";
+
 export type FontListRow =
-  | { readonly kind: "header"; readonly key: string; readonly label: string }
+  | {
+      readonly kind: "header";
+      readonly key: string;
+      readonly section: FontSection;
+    }
   | {
       readonly kind: "font";
       readonly key: string;
@@ -31,8 +37,8 @@ const FONT_ROW_KEYS = [
 ] as const;
 type FontRowKey = (typeof FONT_ROW_KEYS)[number];
 
-function headerRow(label: string): FontListRow {
-  return { kind: "header", key: `header:${label}`, label };
+function headerRow(section: FontSection): FontListRow {
+  return { kind: "header", key: `header:${section}`, section };
 }
 
 function fontRow(section: string, entry: FontCatalogEntry): FontListRow {
@@ -66,7 +72,7 @@ export function buildFontRows({
     unknownFamily === null
       ? []
       : [
-          headerRow("Current"),
+          headerRow("current"),
           {
             kind: "font",
             key: `current:${unknownFamily}`,
@@ -79,11 +85,11 @@ export function buildFontRows({
     recent.length === 0
       ? []
       : [
-          headerRow("Recent"),
+          headerRow("recent"),
           ...recent.map((entry) => fontRow("recent", entry)),
         ];
   if (currentRows.length === 0 && recentRows.length === 0) return allRows;
-  return [...currentRows, ...recentRows, headerRow("All fonts"), ...allRows];
+  return [...currentRows, ...recentRows, headerRow("all"), ...allRows];
 }
 
 export function isFontRowKey(key: string): key is FontRowKey {

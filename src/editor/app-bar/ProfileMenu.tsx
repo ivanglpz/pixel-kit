@@ -26,14 +26,11 @@ import {
 import { useTheme } from "next-themes";
 import { useRef, useState } from "react";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { useTranslations } from "next-intl";
 
 const FOLLOW_URL = "https://twitter.com/ivanglpz";
 
-const THEME_OPTIONS = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "system", label: "System" },
-] as const;
+const THEME_OPTIONS = ["light", "dark", "system"] as const;
 
 const ITEM_CLASS = "gap-2 text-xs";
 
@@ -42,6 +39,8 @@ interface ProfileMenuProps {
 }
 
 export function ProfileMenu({ onLogout }: ProfileMenuProps) {
+  const tThemes = useTranslations("settings.appearance.themes");
+  const t = useTranslations("editor.appBar");
   const user = useUser();
   const { theme, setTheme } = useTheme();
 
@@ -56,9 +55,8 @@ export function ProfileMenu({ onLogout }: ProfileMenuProps) {
   const fullName = profile?.fullName;
   const email = profile?.email;
   const currentTheme = theme ?? "system";
-  const currentThemeLabel =
-    THEME_OPTIONS.find((option) => option.value === currentTheme)?.label ??
-    "System";
+  const currentThemeOption =
+    THEME_OPTIONS.find((option) => option === currentTheme) ?? "system";
 
   const handleOpenSettings = () =>
     setSettings({ isOpen: true, section: "profile" });
@@ -82,7 +80,7 @@ export function ProfileMenu({ onLogout }: ProfileMenuProps) {
       <DropdownMenu>
         <DropdownMenuTrigger
           ref={triggerRef}
-          aria-label="Account menu"
+          aria-label={t("accountMenu")}
           disabled={user.isPending}
           className="flex shrink-0 cursor-pointer items-center justify-center rounded-full outline-none ring-1 ring-edge transition-shadow hover:ring-2 hover:ring-brand/40 focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none"
         >
@@ -109,21 +107,21 @@ export function ProfileMenu({ onLogout }: ProfileMenuProps) {
             onSelect={handleOpenSettings}
           >
             <Settings />
-            Settings
+            {t("settings")}
           </DropdownMenuItem>
           <DropdownMenuItem
             className={ITEM_CLASS}
             onSelect={handleOpenShortcuts}
           >
             <Keyboard />
-            Keyboard shortcuts
+            {t("keyboardShortcuts")}
           </DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className={ITEM_CLASS}>
               <Palette className="size-3.5 text-muted-foreground" />
-              Theme
+              {t("theme")}
               <span className="flex-1 pr-1 text-right text-2xs text-subtle">
-                {currentThemeLabel}
+                {tThemes(currentThemeOption)}
               </span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
@@ -133,11 +131,11 @@ export function ProfileMenu({ onLogout }: ProfileMenuProps) {
               >
                 {THEME_OPTIONS.map((option) => (
                   <DropdownMenuRadioItem
-                    key={option.value}
-                    value={option.value}
+                    key={option}
+                    value={option}
                     className="text-xs"
                   >
-                    {option.label}
+                    {tThemes(option)}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -146,13 +144,13 @@ export function ProfileMenu({ onLogout }: ProfileMenuProps) {
           <DropdownMenuItem asChild className={ITEM_CLASS}>
             <a href={FOLLOW_URL} target="_blank" rel="noopener noreferrer">
               <ExternalLink />
-              Follow on X
+              {t("followOnX")}
             </a>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem className={ITEM_CLASS} onSelect={onLogout}>
             <LogOut />
-            Log out
+            {t("logOut")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
