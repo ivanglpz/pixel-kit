@@ -15,6 +15,8 @@ import {
   projectJsonLd,
   readSiteUrl,
   serializeJsonLd,
+  siteCardPath,
+  siteCardVersion,
   sitemapPaths,
   truncateDescription,
   type PublicProjectShare,
@@ -111,6 +113,17 @@ describe("project card url", () => {
   it("points at the card endpoint with the version", () => {
     expect(projectCardPath(SHARE, "es")).toBe(
       `/api/og/project/${SHARE.id}?v=${projectCardVersion(SHARE)}&locale=es`,
+    );
+  });
+});
+
+describe("siteCardPath", () => {
+  it("points at the site card endpoint with the version and locale", () => {
+    expect(siteCardPath("es")).toBe(
+      `/api/og/site?v=${siteCardVersion()}&locale=es`,
+    );
+    expect(siteCardPath("en")).toBe(
+      `/api/og/site?v=${siteCardVersion()}&locale=en`,
     );
   });
 });

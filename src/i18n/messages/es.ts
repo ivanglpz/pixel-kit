@@ -704,6 +704,9 @@ export const es: Messages = {
     organizationBadge: "Galería pública",
     madeWith: "Diseño hecho con Pixel Kit",
     galleryMadeWith: "Diseños hechos con Pixel Kit",
+    siteBadge: "Editor de diseño + MCP",
+    siteTitle: "Un editor que tu IA puede usar",
+    siteTagline: "Diseña a mano o deja que tu IA diseñe por MCP",
   },
   publicGallery: {
     homeLink: "Inicio de Pixel Kit",

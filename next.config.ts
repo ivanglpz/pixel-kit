@@ -30,10 +30,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@napi-rs/canvas"],
   outputFileTracingIncludes: {
     "/api/mcp": ["./public/fonts/**"],
-    "/api/og/project/[id]": [
-      "./public/fonts/inter/**",
-      "./public/icon-pixel-kit.png",
-    ],
+    "/api/og/project/[id]": ["./public/fonts/inter/**"],
+    "/api/og/organization/[slug]": ["./public/fonts/inter/**"],
+    "/api/og/site": ["./public/fonts/inter/**", "./public/showcase/**"],
   },
   poweredByHeader: false,
   typedRoutes: true,
