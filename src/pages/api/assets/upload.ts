@@ -90,9 +90,14 @@ async function handler(
           file.originalFilename === null
             ? file.newFilename
             : file.originalFilename,
-        mimeType: validation.mimeType,
       },
     });
+    if (outcome.kind === "unsupported-type") {
+      return res.status(400).json({
+        error: "Use a PNG, JPEG, WebP or GIF image.",
+        reason: "unsupported-type",
+      });
+    }
     if (outcome.kind === "failed") {
       return outcome.reason === "timeout"
         ? res

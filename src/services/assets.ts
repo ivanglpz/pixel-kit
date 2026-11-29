@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios";
 import {
+  ASSET_FACET_FILE_TYPES,
   ASSET_UPLOAD_ERROR_REASONS,
   type AssetDeletionResult,
   type AssetFacets,
@@ -9,6 +10,7 @@ import {
   type AssetScope,
   type AssetSort,
   type AssetSummary,
+  type ProjectThumbnail,
   type AssetUploader,
   type AssetUploadErrorReason,
   type AssetUsage,
@@ -26,13 +28,6 @@ export const ASSETS_STALE_TIME_MS = 30 * 1000;
 const UPLOAD_TIMEOUT_MS = 60_000;
 const READ_TIMEOUT_MS = 30_000;
 const PERCENT = 100;
-const FILE_TYPES: readonly AssetFileType[] = [
-  "png",
-  "jpeg",
-  "webp",
-  "gif",
-  "other",
-];
 
 export interface AssetListParams {
   readonly scope: AssetScope;
@@ -48,13 +43,6 @@ export interface UploadAssetParams {
   readonly projectId: string;
   readonly file: File;
   readonly onProgress: ((percent: number) => void) | null;
-}
-
-export interface ProjectThumbnail {
-  readonly url: string;
-  readonly width: number;
-  readonly height: number;
-  readonly name: string;
 }
 
 export class AssetUploadError extends Error {
@@ -102,7 +90,7 @@ function asList(value: unknown, what: string): readonly unknown[] {
 }
 
 function asFileType(value: unknown, what: string): AssetFileType {
-  const match = FILE_TYPES.find((fileType) => fileType === value);
+  const match = ASSET_FACET_FILE_TYPES.find((fileType) => fileType === value);
   if (match === undefined) throw shapeError(what);
   return match;
 }
@@ -116,7 +104,7 @@ function toUploader(value: unknown, what: string): AssetUploader {
   };
 }
 
-export function toAssetSummary(value: unknown): AssetSummary {
+function parseAssetSummary(value: unknown): AssetSummary {
   const what = "asset";
   const fields = asFields(value, what);
   const project = asFields(fields.project, what);
@@ -145,7 +133,7 @@ function toAssetListPage(value: unknown): AssetListPage {
   const what = "asset list";
   const fields = asFields(value, what);
   return {
-    items: asList(fields.items, what).map(toAssetSummary),
+    items: asList(fields.items, what).map(parseAssetSummary),
     total: asNumber(fields.total, what),
     totalBytes: asNumber(fields.totalBytes, what),
     nextOffset:
@@ -281,7 +269,7 @@ export async function uploadAsset(
         params.onProgress(Math.round((event.loaded / event.total) * PERCENT));
       },
     });
-    return toAssetSummary(asFields(response.data, "upload").asset);
+    return parseAssetSummary(asFields(response.data, "upload").asset);
   } catch (error) {
     throw toAssetUploadError(error);
   }
@@ -306,7 +294,7 @@ export async function getAsset(
     `/assets/byId?${new URLSearchParams({ id: assetId }).toString()}`,
     { timeout: READ_TIMEOUT_MS, ...(signal === null ? {} : { signal }) },
   );
-  return toAssetSummary(asFields(response.data, "asset").asset);
+  return parseAssetSummary(asFields(response.data, "asset").asset);
 }
 
 export async function listAssetFacets(

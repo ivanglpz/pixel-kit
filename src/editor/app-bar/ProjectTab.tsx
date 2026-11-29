@@ -2,6 +2,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
 import type { ProjectTab as ProjectTabData } from "@/stores/tabs";
 import { copyToClipboard } from "@/utils/clipboard";
+import { buildProjectHref } from "@/utils/projectList";
 import { Loader2, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -134,7 +135,7 @@ export function ProjectTab({
           </div>
         ) : (
           <Link
-            href={`/app/project/${tab._id}`}
+            href={buildProjectHref(tab._id)}
             title={displayName}
             role="tab"
             aria-selected={isSelected}

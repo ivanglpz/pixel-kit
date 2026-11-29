@@ -1,17 +1,26 @@
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { IProject } from "@/db/schemas/types";
+import type { OrganizationSummary } from "@/services/organizations";
 import { useDashboardPrefs } from "@/hooks/useDashboardPrefs";
+import type { OrganizationAvailability } from "@/hooks/useLastOrganization";
+import { useRememberOrganization } from "@/hooks/useLastOrganization";
+import { useRouteRedirect } from "@/hooks/useRouteRedirect";
 import { useOrganizations } from "@/hooks/useOrganizations";
 import { useProjects } from "@/hooks/useProjects";
 import {
+  buildNewProjectHref,
+  buildOrganizationHref,
+} from "@/utils/organizationRoutes";
+import {
   canManageProjects,
   filterProjectsByName,
-  resolveActiveOrganization,
+  findOrganization,
   resolveProjectsStatus,
   sortProjects,
 } from "@/utils/projectList";
 import { Plus } from "lucide-react";
+import type { Route } from "next";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { CreateProjectDialog } from "./CreateProjectDialog";
@@ -21,24 +30,64 @@ import { PROJECT_ROW_GRID_CLASS, ProjectRow } from "./ProjectRow";
 import { ProjectsStates } from "./ProjectsStates";
 import { ProjectsToolbar } from "./ProjectsToolbar";
 
-export function ProjectsView() {
+interface ProjectsViewProps {
+  readonly organizationId: string | null;
+  readonly isCreatingProject: boolean;
+}
+
+function getOrganizationAvailability(
+  isLoaded: boolean,
+  organization: OrganizationSummary | null,
+): OrganizationAvailability {
+  if (!isLoaded) return "pending";
+  return organization === null ? "unavailable" : "available";
+}
+
+function getUnallowedNewProjectRedirect(
+  isCreatingProject: boolean,
+  organization: OrganizationSummary | null,
+  canCreate: boolean,
+): Route | null {
+  if (!isCreatingProject || organization === null || canCreate) return null;
+  return buildOrganizationHref(organization._id);
+}
+
+export function ProjectsView({
+  organizationId,
+  isCreatingProject,
+}: ProjectsViewProps) {
   const router = useRouter();
 
   const organizations = useOrganizations();
   const { sort, view } = useDashboardPrefs();
 
   const [query, setQuery] = useState("");
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<IProject | null>(null);
   const [now] = useState(() => new Date());
 
-  const activeOrganization = router.isReady
-    ? resolveActiveOrganization(organizations.data ?? [], router.query.org)
-    : null;
+  const activeOrganization = findOrganization(
+    organizations.data ?? [],
+    organizationId,
+  );
+  const isOrganizationMissing =
+    router.isReady && organizations.isSuccess && activeOrganization === null;
   const projects = useProjects(activeOrganization?._id ?? null);
+
+  useRememberOrganization(
+    organizationId,
+    getOrganizationAvailability(organizations.isSuccess, activeOrganization),
+  );
 
   const role = activeOrganization?.role ?? "member";
   const canCreate = canManageProjects(activeOrganization?.role ?? null);
+
+  useRouteRedirect(
+    getUnallowedNewProjectRedirect(
+      isCreatingProject,
+      activeOrganization,
+      canCreate,
+    ),
+  );
   const allProjects: readonly IProject[] = projects.data ?? [];
   const visibleProjects = sortProjects(
     filterProjectsByName(allProjects, query),
@@ -50,21 +99,23 @@ export function ProjectsView() {
       organizations.isPending ||
       (activeOrganization !== null && projects.isPending),
     isError: organizations.isError || projects.isError,
+    isOrganizationMissing,
     projectCount: allProjects.length,
     visibleCount: visibleProjects.length,
   });
 
-  const handleOrganizationChange = (organizationId: string) =>
-    router.replace(
-      { pathname: "/app", query: { org: organizationId } },
-      undefined,
-      { shallow: true },
-    );
   const handleRetry = () => {
     if (organizations.isError) void organizations.refetch();
     if (projects.isError) void projects.refetch();
   };
-  const handleOpenCreate = () => setIsCreateOpen(true);
+  const handleOpenCreate = () => {
+    if (activeOrganization === null) return;
+    void router.push(buildNewProjectHref(activeOrganization._id));
+  };
+  const handleCreateOpenChange = (open: boolean) => {
+    if (open || activeOrganization === null) return;
+    void router.replace(buildOrganizationHref(activeOrganization._id));
+  };
   const handleClearSearch = () => setQuery("");
   const handleCloseDelete = () => setProjectToDelete(null);
 
@@ -93,7 +144,6 @@ export function ProjectsView() {
               activeOrganizationId={activeOrganization?._id ?? null}
               query={query}
               canCreate={canCreate}
-              onOrganizationChange={handleOrganizationChange}
               onQueryChange={setQuery}
               onCreate={handleOpenCreate}
             />
@@ -102,6 +152,7 @@ export function ProjectsView() {
             status={status}
             view={view}
             query={query}
+            organizationName={activeOrganization?.name ?? null}
             canCreate={canCreate}
             onRetry={handleRetry}
             onCreate={handleOpenCreate}
@@ -146,9 +197,9 @@ export function ProjectsView() {
         </div>
       </div>
       <CreateProjectDialog
-        open={isCreateOpen}
+        open={isCreatingProject && canCreate}
         defaultOrganizationId={activeOrganization?._id ?? null}
-        onOpenChange={setIsCreateOpen}
+        onOpenChange={handleCreateOpenChange}
       />
       <DeleteProjectDialog
         project={projectToDelete}

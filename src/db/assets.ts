@@ -4,20 +4,20 @@ import {
   getActiveStorageProvider,
   getStorageProvider,
 } from "@/storage/registry";
-import type { StorageFailureReason } from "@/storage/types";
+import type { StorageFailureReason, StorageProvider } from "@/storage/types";
 import {
-  ASSET_FILE_TYPES,
+  ASSET_FACET_FILE_TYPES,
   ASSET_THUMBNAIL_TRANSFORM,
   buildAssetKey,
   buildThumbnailKey,
   selectKeysToRemove,
   toAssetFileType,
+  readAssetMimeType,
   toAssetMimeType,
   withCacheBust,
   type AssetFacets,
-  type AssetFileType,
   type AssetListPage,
-  type AssetMimeType,
+  type ProjectThumbnail,
   type AssetSort,
   type AssetSummary,
   type AssetUploader,
@@ -44,30 +44,20 @@ import { toOwnPhotoUrl } from "./userAccount";
 const THUMBNAIL_NAME = "preview";
 const MISSING_PROJECT_NAME = "Deleted project";
 const IMAGE_LAYER_KIND = "IMAGE";
-const FACET_FILE_TYPES: readonly AssetFileType[] = [
-  ...ASSET_FILE_TYPES,
-  "other",
-];
 
 export interface IncomingAssetFile {
   readonly filePath: string;
   readonly name: string;
-  readonly mimeType: AssetMimeType;
 }
 
 export type AssetUploadOutcome =
   | { readonly kind: "uploaded"; readonly asset: AssetSummary }
+  | { readonly kind: "unsupported-type" }
   | { readonly kind: "failed"; readonly reason: StorageFailureReason };
-
-export interface ProjectThumbnail {
-  readonly url: string;
-  readonly width: number;
-  readonly height: number;
-  readonly name: string;
-}
 
 export type ThumbnailOutcome =
   | { readonly kind: "saved"; readonly thumbnail: ProjectThumbnail }
+  | { readonly kind: "unsupported-type" }
   | { readonly kind: "failed"; readonly reason: StorageFailureReason };
 
 export interface AssetListFilter {
@@ -224,6 +214,19 @@ async function toAssetSummaries(
   });
 }
 
+async function removeOrLog(
+  provider: StorageProvider,
+  key: string,
+): Promise<void> {
+  const cleanup = await provider.remove([key]);
+  if (cleanup.kind === "failed") {
+    console.error(
+      `Orphaned storage key ${provider.id}:${key}:`,
+      cleanup.detail,
+    );
+  }
+}
+
 export async function uploadProjectAsset(input: {
   readonly project: AssetProject;
   readonly userId: string;
@@ -235,12 +238,17 @@ export async function uploadProjectAsset(input: {
   const stored = await provider.upload({
     filePath: input.file.filePath,
     key,
-    mimeType: input.file.mimeType,
     overwrite: false,
   });
   if (stored.kind === "failed") {
     console.error("Asset upload failed:", stored.detail);
     return { kind: "failed", reason: stored.reason };
+  }
+
+  const storedMimeType = readAssetMimeType(stored.value.mimeType);
+  if (storedMimeType === null) {
+    await removeOrLog(provider, stored.value.key);
+    return { kind: "unsupported-type" };
   }
 
   const created = await Asset.create({
@@ -253,18 +261,12 @@ export async function uploadProjectAsset(input: {
     storageKey: stored.value.key,
     url: withCacheBust(stored.value.url, Date.now()),
     name: input.file.name,
-    mimeType: input.file.mimeType,
+    mimeType: storedMimeType,
     sizeBytes: stored.value.sizeBytes,
     width: stored.value.width,
     height: stored.value.height,
   }).catch(async (error: unknown) => {
-    const cleanup = await provider.remove([stored.value.key]);
-    if (cleanup.kind === "failed") {
-      console.error(
-        `Orphaned storage key ${provider.id}:${stored.value.key}:`,
-        cleanup.detail,
-      );
-    }
+    await removeOrLog(provider, stored.value.key);
     throw error;
   });
 
@@ -281,12 +283,17 @@ export async function saveProjectThumbnail(input: {
   const stored = await provider.upload({
     filePath: input.file.filePath,
     key: buildThumbnailKey(input.project.projectId),
-    mimeType: input.file.mimeType,
     overwrite: true,
   });
   if (stored.kind === "failed") {
     console.error("Thumbnail upload failed:", stored.detail);
     return { kind: "failed", reason: stored.reason };
+  }
+
+  const storedMimeType = readAssetMimeType(stored.value.mimeType);
+  if (storedMimeType === null) {
+    await removeOrLog(provider, stored.value.key);
+    return { kind: "unsupported-type" };
   }
 
   const url = withCacheBust(stored.value.url, Date.now());
@@ -303,7 +310,7 @@ export async function saveProjectThumbnail(input: {
         storageKey: stored.value.key,
         url,
         name: THUMBNAIL_NAME,
-        mimeType: input.file.mimeType,
+        mimeType: storedMimeType,
         sizeBytes: stored.value.sizeBytes,
         width: stored.value.width,
         height: stored.value.height,
@@ -475,7 +482,7 @@ function countBy(field: string, match: FilterQuery<AssetDocument>) {
 }
 
 function mergeTypeCounts(groups: readonly CountGroup[]): AssetFacets["types"] {
-  return FACET_FILE_TYPES.map((fileType) => ({
+  return ASSET_FACET_FILE_TYPES.map((fileType) => ({
     fileType,
     count: groups
       .filter((group) => toAssetFileType(String(group._id)) === fileType)
@@ -532,9 +539,7 @@ export async function findAssetOwners(
   }));
 }
 
-export async function findAssetById(
-  assetId: string,
-): Promise<{
+export async function findAssetById(assetId: string): Promise<{
   readonly organizationId: string;
   readonly asset: AssetSummary;
 } | null> {

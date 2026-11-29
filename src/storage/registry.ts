@@ -9,14 +9,8 @@ export const STORAGE_PROVIDERS: Readonly<
   cloudinary: createCloudinaryProvider,
 };
 
-const instances = new Map<StorageProviderId, StorageProvider>();
-
 export function getStorageProvider(id: StorageProviderId): StorageProvider {
-  const existing = instances.get(id);
-  if (existing !== undefined) return existing;
-  const created = STORAGE_PROVIDERS[id]();
-  instances.set(id, created);
-  return created;
+  return STORAGE_PROVIDERS[id]();
 }
 
 export function getActiveStorageProvider(): StorageProvider {
