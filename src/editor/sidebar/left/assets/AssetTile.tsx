@@ -16,6 +16,7 @@ interface AssetTileProps {
   readonly sizeBytes: number;
   readonly label: string;
   readonly isPressed: boolean | null;
+  readonly isHighlighted: boolean;
   readonly onActivate: (() => void) | null;
   readonly onDoubleActivate: (() => void) | null;
   readonly onDragStart: ((event: DragEvent<HTMLButtonElement>) => void) | null;
@@ -29,6 +30,7 @@ export function AssetTile({
   sizeBytes,
   label,
   isPressed,
+  isHighlighted,
   onActivate,
   onDoubleActivate,
   onDragStart,
@@ -49,7 +51,7 @@ export function AssetTile({
           >
             <span
               className={cn(
-                "aspect-square w-full overflow-hidden rounded-md border border-edge bg-field transition-colors duration-100 group-hover:bg-field-hover motion-reduce:transition-none",
+                "relative aspect-square w-full overflow-hidden rounded-md border border-edge bg-field transition-colors duration-100 group-hover:bg-field-hover motion-reduce:transition-none",
                 isPressed === true && "ring-2 ring-brand",
               )}
             >
@@ -60,6 +62,13 @@ export function AssetTile({
                 decoding="async"
                 draggable={false}
                 className="size-full object-contain"
+              />
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute inset-0 bg-brand-soft transition-opacity duration-300 motion-reduce:hidden",
+                  isHighlighted ? "opacity-100" : "opacity-0",
+                )}
               />
             </span>
             <span title={name} className="mt-1 truncate text-2xs text-subtle">

@@ -20,6 +20,9 @@ import { attachPointerInput } from "./pointer-input";
 
 type UploadToastId = string | number;
 
+const INSERTED_MESSAGE = "Image added to the canvas and to Assets";
+const UPLOADED_TO_ASSETS_MESSAGE = "Image saved to the project's Assets";
+
 export function useCanvasInput(
   containerRef: RefObject<HTMLDivElement | null>,
   isPanDraggable: boolean,
@@ -46,11 +49,16 @@ export function useCanvasInput(
     );
     enqueue(files, {
       onUploaded: (asset, file) => {
-        const toastId = toastIds.get(file);
-        if (toastId !== undefined) toast.dismiss(toastId);
         const session = editorSessions.get(originProjectId);
-        if (session !== null)
+        if (session !== null) {
           insertImageAt(session, toAssetImageRef(asset), at);
+        }
+        const toastId = toastIds.get(file);
+        if (toastId === undefined) return;
+        toast.success(
+          session === null ? UPLOADED_TO_ASSETS_MESSAGE : INSERTED_MESSAGE,
+          { id: toastId, description: file.name },
+        );
       },
       onFailed: (failure, file) => {
         const toastId = toastIds.get(file);

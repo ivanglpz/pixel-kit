@@ -27,6 +27,7 @@ export interface UploadQueueItem {
 
 export interface UploadQueueState {
   readonly items: readonly UploadQueueItem[];
+  readonly completed: number;
 }
 
 export interface QueuedUpload {
@@ -92,7 +93,7 @@ export const UPLOAD_FAILURE_MESSAGES: Readonly<Record<UploadFailure, string>> =
     server: "We couldn't upload this image. Try again.",
   };
 
-export const EMPTY_UPLOAD_QUEUE: UploadQueueState = { items: [] };
+export const EMPTY_UPLOAD_QUEUE: UploadQueueState = { items: [], completed: 0 };
 
 function isActive(status: UploadStatus): boolean {
   return status.kind === "optimizing" || status.kind === "uploading";
@@ -128,6 +129,7 @@ function updateItem(
   const status = next(item);
   if (status === null) return state;
   return {
+    ...state,
     items: state.items.map((candidate) =>
       candidate.id === id ? { ...candidate, status } : candidate,
     ),
@@ -136,7 +138,7 @@ function updateItem(
 
 function removeItem(state: UploadQueueState, id: string): UploadQueueState {
   if (!state.items.some((item) => item.id === id)) return state;
-  return { items: state.items.filter((item) => item.id !== id) };
+  return { ...state, items: state.items.filter((item) => item.id !== id) };
 }
 
 function enqueue(
@@ -147,10 +149,31 @@ function enqueue(
     (upload) => !state.items.some((item) => item.id === upload.id),
   );
   if (fresh.length === 0) return state;
-  return { items: [...state.items, ...fresh.map(toQueueItem)] };
+  return { ...state, items: [...state.items, ...fresh.map(toQueueItem)] };
+}
+
+function completeUpload(state: UploadQueueState, id: string): UploadQueueState {
+  const next = removeItem(state, id);
+  if (next === state) return state;
+  return {
+    ...next,
+    completed: countUploadsInProgress(next) === 0 ? 0 : state.completed + 1,
+  };
+}
+
+function resetFinishedBatch(state: UploadQueueState): UploadQueueState {
+  if (state.completed === 0 || countUploadsInProgress(state) > 0) return state;
+  return { ...state, completed: 0 };
 }
 
 export function uploadQueueReducer(
+  state: UploadQueueState,
+  event: UploadQueueEvent,
+): UploadQueueState {
+  return resetFinishedBatch(reduceUploadQueue(state, event));
+}
+
+function reduceUploadQueue(
   state: UploadQueueState,
   event: UploadQueueEvent,
 ): UploadQueueState {
@@ -183,7 +206,7 @@ export function uploadQueueReducer(
           : null;
       });
     case "succeeded":
-      return removeItem(state, event.id);
+      return completeUpload(state, event.id);
     case "failed":
       return updateItem(state, event.id, (item) =>
         item.status.kind === "failed"
@@ -234,4 +257,13 @@ export function toUploadFailure(reason: AssetUploadErrorReason): UploadFailure {
 
 export function countUploadsInProgress(state: UploadQueueState): number {
   return state.items.filter((item) => item.status.kind !== "failed").length;
+}
+
+export function describeUploadQueue(state: UploadQueueState): string {
+  const inProgress = countUploadsInProgress(state);
+  if (inProgress === 0) {
+    const failed = state.items.length;
+    return `${failed} ${failed === 1 ? "upload" : "uploads"} failed`;
+  }
+  return `Uploading ${state.completed + 1} of ${state.completed + inProgress}`;
 }

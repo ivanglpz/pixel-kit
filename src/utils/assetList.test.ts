@@ -7,6 +7,7 @@ import {
   resolveAssetListStatus,
   sortAssets,
   toAssetIdBatches,
+  uniqueIds,
 } from "@/utils/assetList";
 import type { AssetListPage, AssetSummary } from "@/utils/assets";
 
@@ -133,15 +134,25 @@ describe("prependAssetToPages", () => {
 });
 
 describe("removeAssetsFromPages", () => {
-  it("drops the deleted ids from every page", () => {
+  it("drops the deleted ids from every page and discounts the totals on all of them", () => {
+    const totals = { total: 3, totalBytes: 3000 };
     const data = {
-      pages: [page([asset("a"), asset("b")]), page([asset("c")])],
+      pages: [
+        { ...page([asset("a"), asset("b")]), ...totals },
+        { ...page([asset("c")]), ...totals },
+      ],
     };
-    const next = removeAssetsFromPages(data, ["b", "c"]);
+    const next = removeAssetsFromPages(data, ["b", "c", "missing"]);
 
     expect(next.pages.map((p) => ids(p.items))).toEqual([["a"], []]);
-    expect(next.pages[0].total).toBe(1);
-    expect(next.pages[0].totalBytes).toBe(1000);
+    expect(next.pages.map((p) => p.total)).toEqual([1, 1]);
+    expect(next.pages.map((p) => p.totalBytes)).toEqual([1000, 1000]);
+  });
+});
+
+describe("uniqueIds", () => {
+  it("keeps the first occurrence of each id in order", () => {
+    expect(uniqueIds(["b", "a", "b", "c", "a"])).toEqual(["b", "a", "c"]);
   });
 });
 
@@ -161,6 +172,7 @@ describe("resolveAssetListStatus", () => {
     isError: false,
     loadedCount: 3,
     visibleCount: 3,
+    hasMorePages: false,
   };
 
   it("picks one state for each case", () => {
@@ -177,6 +189,12 @@ describe("resolveAssetListStatus", () => {
       "no-results",
     );
     expect(resolveAssetListStatus(base)).toBe("data");
+  });
+
+  it("keeps searching while there are pages left to load", () => {
+    expect(
+      resolveAssetListStatus({ ...base, visibleCount: 0, hasMorePages: true }),
+    ).toBe("searching");
   });
 
   it("keeps showing loaded assets when a later page fails", () => {

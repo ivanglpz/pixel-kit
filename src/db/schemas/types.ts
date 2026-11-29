@@ -32,7 +32,7 @@ export type IProject = {
   _id: string;
   name: string;
   isPublic: boolean;
-  organization: IOrganization;
+  organization: string;
   previewUrl: string;
   createdBy: Omit<
     IUser,

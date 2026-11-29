@@ -1,5 +1,5 @@
 import { ASSET_USAGE_QUERY_KEY, getAssetUsage } from "@/services/assets";
-import { toAssetIdBatches } from "@/utils/assetList";
+import { toAssetIdBatches, uniqueIds } from "@/utils/assetList";
 import type { AssetUsage } from "@/utils/assets";
 import { skipToken, useQuery } from "@tanstack/react-query";
 
@@ -16,7 +16,7 @@ async function fetchAssetUsage(
 }
 
 export function useAssetUsage(assetIds: readonly string[]) {
-  const sortedIds = [...new Set(assetIds)].toSorted();
+  const sortedIds = uniqueIds(assetIds).toSorted();
   return useQuery({
     queryKey: [ASSET_USAGE_QUERY_KEY, ...sortedIds],
     queryFn:
