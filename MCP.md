@@ -117,27 +117,28 @@ Point it at `<pixel-kit-url>/api/mcp` as a Streamable HTTP server and send the h
 
 ### Tools
 
-| Tool                 | What it does                                                                                              |
-| -------------------- | --------------------------------------------------------------------------------------------------------- |
-| `list_organizations` | Organizations you belong to and your role in each                                                         |
-| `list_projects`      | Projects of an organization, most recently updated first                                                  |
-| `get_project`        | A project's pages and its current `rev`                                                                   |
-| `create_project`     | New project with one empty page                                                                           |
-| `rename_project`     | Changes a project's name                                                                                  |
-| `create_page`        | Adds a page to a project                                                                                  |
-| `update_page`        | Renames a page, changes its canvas color, reorders it or switches its variable mode (`variableMode`)      |
-| `delete_page`        | Deletes a page and its layers                                                                             |
-| `get_page_tree`      | Compact layer tree of a page                                                                              |
-| `get_nodes`          | Full props of the layers you ask for                                                                      |
-| `apply_operations`   | Creates, updates, moves and deletes layers in one atomic batch (pass the `rev` you read as `expectedRev`) |
-| `list_variables`     | Design variables of an organization (colors, numbers, text styles) with their value per mode              |
-| `create_variable`    | New variable with a value per mode (Light, Dark)                                                          |
-| `update_variable`    | Renames a variable or changes its values; bound layers in every project follow                            |
-| `delete_variable`    | Deletes a variable; bound layers keep their look and show it as missing                                   |
-| `list_assets`        | Images uploaded to the project's organization                                                             |
-| `search_icons`       | Icons from Lucide, Tabler, Phosphor, Material Design and more                                             |
-| `search_fonts`       | Font families available on the canvas                                                                     |
-| `screenshot`         | PNG of a page or a layer, drawn like the editor's export                                                  |
+| Tool                 | What it does                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `list_organizations` | Organizations you belong to and your role in each                                                             |
+| `list_projects`      | Projects of an organization, most recently updated first                                                      |
+| `get_project`        | A project's pages and its current `rev`                                                                       |
+| `create_project`     | New project with one empty page                                                                               |
+| `rename_project`     | Changes a project's name                                                                                      |
+| `delete_project`     | Deletes a project with its pages, layers and images (owners and admins; pass its exact name as `confirmName`) |
+| `create_page`        | Adds a page to a project                                                                                      |
+| `update_page`        | Renames a page, changes its canvas color, reorders it or switches its variable mode (`variableMode`)          |
+| `delete_page`        | Deletes a page and its layers                                                                                 |
+| `get_page_tree`      | Compact layer tree of a page                                                                                  |
+| `get_nodes`          | Full props of the layers you ask for                                                                          |
+| `apply_operations`   | Creates, updates, moves and deletes layers in one atomic batch (pass the `rev` you read as `expectedRev`)     |
+| `list_variables`     | Design variables of an organization (colors, numbers, text styles) with their value per mode                  |
+| `create_variable`    | New variable with a value per mode (Light, Dark)                                                              |
+| `update_variable`    | Renames a variable or changes its values; bound layers in every project follow                                |
+| `delete_variable`    | Deletes a variable; bound layers keep their look and show it as missing                                       |
+| `list_assets`        | Images uploaded to the project's organization                                                                 |
+| `search_icons`       | Icons from Lucide, Tabler, Phosphor, Material Design and more                                                 |
+| `search_fonts`       | Font families available on the canvas                                                                         |
+| `screenshot`         | PNG of a page or a layer, drawn like the editor's export                                                      |
 
 ### Variables
 

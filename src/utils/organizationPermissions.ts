@@ -46,6 +46,11 @@ const PROJECT_MANAGER_ROLES: readonly OrganizationRole[] = [
 
 const MEMBER_MANAGER_ROLES: readonly OrganizationRole[] = ["owner", "admin"];
 
+const AGENT_PROJECT_DELETER_ROLES: readonly OrganizationRole[] = [
+  "owner",
+  "admin",
+];
+
 const LOCKED_ROLES: readonly OrganizationRole[] = ["owner"];
 
 const LEAST_PRIVILEGED_ROLE: AssignableRole = "viewer";
@@ -104,6 +109,12 @@ export function canManageProjects(role: OrganizationRole | null): boolean {
 
 export function canManageMembers(role: OrganizationRole | null): boolean {
   return role !== null && MEMBER_MANAGER_ROLES.includes(role);
+}
+
+export function canDeleteProjectsByAgent(
+  role: OrganizationRole | null,
+): boolean {
+  return role !== null && AGENT_PROJECT_DELETER_ROLES.includes(role);
 }
 
 export function canDeleteOrganization(role: OrganizationRole | null): boolean {
