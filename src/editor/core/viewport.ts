@@ -62,6 +62,29 @@ export function zoomViewportAt(
   };
 }
 
+export type PointPair = readonly [Point, Point];
+
+function midpoint([a, b]: PointPair): Point {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function distance([a, b]: PointPair): number {
+  return Math.hypot(b.x - a.x, b.y - a.y);
+}
+
+export function pinchViewport(
+  viewport: Viewport,
+  from: PointPair,
+  to: PointPair,
+): Viewport {
+  const fromMid = midpoint(from);
+  const toMid = midpoint(to);
+  const fromDistance = distance(from);
+  const factor = fromDistance === 0 ? 1 : distance(to) / fromDistance;
+  const zoomed = zoomViewportAt(viewport, fromMid, factor);
+  return panViewport(zoomed, fromMid.x - toMid.x, fromMid.y - toMid.y);
+}
+
 const LINE_HEIGHT_PX = 16;
 const DOM_DELTA_LINE = 1;
 const DOM_DELTA_PAGE = 2;
