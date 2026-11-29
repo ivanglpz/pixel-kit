@@ -8,6 +8,7 @@ import {
 } from "../../constants/fonts";
 import type { FontCatalogEntry } from "../../core/fonts/types";
 import { useDocumentFont } from "../../hooks/useDocumentFont";
+import { useTranslations } from "next-intl";
 
 export type FontApplyHandler = (family: string, shouldClose: boolean) => void;
 
@@ -26,12 +27,6 @@ interface FontRowProps {
 }
 
 const PREVIEW_FONT_SIZE_REM = 0.875;
-
-function weightCount(entry: FontCatalogEntry): string {
-  return entry.weights.length === 1
-    ? "1 weight"
-    : `${entry.weights.length} weights`;
-}
 
 function previewStyle(
   family: string,
@@ -55,6 +50,7 @@ export function FontRow({
   onFocusIndex,
   onListKeyDown,
 }: FontRowProps) {
+  const t = useTranslations("editor.fonts");
   const status = useDocumentFont(
     entry === null ? null : previewFontFace(family),
   );
@@ -102,7 +98,9 @@ export function FontRow({
         <Check aria-hidden className="size-3.5 shrink-0 text-brand" />
       ) : (
         <span className="shrink-0 text-2xs text-faint">
-          {entry === null ? "Not in catalog" : weightCount(entry)}
+          {entry === null
+            ? t("notInCatalog")
+            : t("weights", { count: entry.weights.length })}
         </span>
       )}
     </button>

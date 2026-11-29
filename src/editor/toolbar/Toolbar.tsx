@@ -7,6 +7,7 @@ import { useCoreActions } from "../bridge/useCoreActions";
 import { useCoreSelector } from "../bridge/useCoreSelector";
 import { TOOL_BUTTONS } from "../constants/tools";
 import type { Tool } from "../core/types";
+import { useTranslations } from "next-intl";
 
 function resolveNextIndex(
   key: string,
@@ -21,6 +22,7 @@ function resolveNextIndex(
 }
 
 export function Toolbar() {
+  const t = useTranslations("editor.tools");
   const { setTool } = useCoreActions();
 
   const [focusedTool, setFocusedTool] = useState<Tool | null>(null);
@@ -52,7 +54,7 @@ export function Toolbar() {
 
   return (
     <div
-      aria-label="Tools"
+      aria-label={t("label")}
       role="toolbar"
       aria-orientation="vertical"
       className="flex h-full w-10 flex-col items-center gap-1 border-r border-edge bg-panel py-2"
@@ -67,7 +69,7 @@ export function Toolbar() {
           <Fragment key={button.tool}>
             {startsGroup && <Separator className="my-1 w-5 bg-edge" />}
             <IconButton
-              aria-label={button.label}
+              aria-label={t(button.tool)}
               shortcut={button.shortcut}
               tooltipSide="right"
               size="icon-md"

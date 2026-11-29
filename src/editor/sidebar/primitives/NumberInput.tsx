@@ -11,6 +11,7 @@ import {
   roundTo,
 } from "../../utils/format-number";
 import { stepMultiplier } from "../../utils/scrub";
+import { useTranslations } from "next-intl";
 
 interface NumberInputProps {
   "aria-label": string;
@@ -33,9 +34,10 @@ function resolvePlaceholder(
   disabled: boolean,
   disabledLabel: string | null,
   isMixed: boolean,
+  mixedLabel: string,
 ): string | undefined {
   if (disabled) return disabledLabel === null ? undefined : disabledLabel;
-  return isMixed ? "Mixed" : undefined;
+  return isMixed ? mixedLabel : undefined;
 }
 
 function formatNumberDraft(
@@ -61,6 +63,7 @@ export function NumberInput({
   unit,
   disabledLabel,
 }: NumberInputProps) {
+  const t = useTranslations("editor.fields");
   const { isInvalid, flash } = useInvalidFlash();
 
   const draft = useDraftValue(formatNumberDraft(value, precision), (text) => {
@@ -95,6 +98,7 @@ export function NumberInput({
     disabled,
     disabledLabel,
     numericValue === null,
+    t("mixed"),
   );
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

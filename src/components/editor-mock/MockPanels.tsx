@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import {
   FONT_CATALOG,
-  FONT_CATEGORY_LABELS,
+  FONT_CATEGORIES,
   ICON_CATALOGS,
   type FontCatalogEntry,
 } from "@/editor/ui";
@@ -73,8 +73,6 @@ const SIDEBAR_TABS = ["layers", "assets", "variables"] as const;
 const MOCK_MODES = ["light", "dark"] as const;
 
 export type MockMode = (typeof MOCK_MODES)[number];
-
-const CATEGORY_NAMES = Object.values(FONT_CATEGORY_LABELS);
 
 const ICON_SET_NAMES = ICON_CATALOGS.filter(
   (catalog) => catalog.group === "icons",
@@ -182,6 +180,7 @@ export function MockFontPanel({
   selectedFamily,
 }: MockFontPanelProps) {
   const t = useTranslations("editorMock");
+  const tFonts = useTranslations("editor.fonts");
 
   const entries = pickFonts(families);
   const allCategories = t("allCategories");
@@ -191,7 +190,12 @@ export function MockFontPanel({
       <div className="flex flex-col gap-2 p-3 pb-2">
         <MockBrowserHeader title={t("fonts")} placeholder={t("searchFonts")} />
         <MockChips
-          options={[allCategories, ...CATEGORY_NAMES]}
+          options={[
+            allCategories,
+            ...FONT_CATEGORIES.map((category) =>
+              tFonts(`categories.${category}`),
+            ),
+          ]}
           active={allCategories}
         />
       </div>

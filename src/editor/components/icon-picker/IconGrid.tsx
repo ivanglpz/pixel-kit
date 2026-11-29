@@ -13,6 +13,7 @@ import {
 } from "../../utils/virtual-grid";
 import { IconCell, type IconInsertHandler } from "./IconCell";
 import { RecentIcons } from "./RecentIcons";
+import { useTranslations } from "next-intl";
 
 type VirtualGrid = ReturnType<typeof useVirtualGrid>;
 type HeaderRow = Extract<PickerRow, { kind: "header" }>;
@@ -46,11 +47,15 @@ function catalogName(catalogId: string): string {
 }
 
 function GroupHeader({ row }: { row: HeaderRow }) {
+  const t = useTranslations("editor.icons");
   if (row.groupKind === "recent") return <RecentIcons />;
   return (
     <div role="row" className="flex h-8 items-center">
       <span role="rowheader" className="text-2xs font-medium text-subtle">
-        {`${catalogName(row.groupId)} · ${row.total.toLocaleString("en-US")}`}
+        {t("groupHeader", {
+          catalog: catalogName(row.groupId),
+          total: row.total,
+        })}
       </span>
     </div>
   );
@@ -92,6 +97,7 @@ export function IconGrid({
   onSeeAll,
   onLeave,
 }: IconGridProps) {
+  const t = useTranslations("editor.icons");
   const skeletonClass = cn(
     "shrink-0 animate-pulse rounded-md bg-field motion-reduce:animate-none",
     group === "logos" ? "h-18 w-20" : "size-9",
@@ -109,9 +115,9 @@ export function IconGrid({
       if (!isFirstRow) return null;
       return (
         <div className="flex h-full items-center gap-2 text-2xs text-subtle">
-          {`Couldn't load ${catalogName(row.groupId)} icons.`}
+          {t("setError", { group, catalog: catalogName(row.groupId) })}
           <Button variant="outline" size="sm" onClick={groupState.retry}>
-            Retry
+            {t("retry")}
           </Button>
         </div>
       );
@@ -160,7 +166,7 @@ export function IconGrid({
             onClick={() => onSeeAll(row.groupId)}
             className="rounded-sm text-2xs font-medium text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand/60"
           >
-            {`See all ${row.total.toLocaleString("en-US")}`}
+            {t("seeAll", { total: row.total })}
           </button>
         </div>
       );
@@ -193,7 +199,7 @@ export function IconGrid({
           )}
           <div
             role="grid"
-            aria-label="Icons"
+            aria-label={t("grid")}
             className="relative"
             style={{ height: grid.totalHeight }}
           >

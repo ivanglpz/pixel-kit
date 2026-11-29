@@ -29,6 +29,7 @@ import {
 } from "./useProjectRevision";
 import { useRouteProjectId } from "./useRouteProjectId";
 import { SAVE_TOAST_ID, type SaveChanges } from "./useSaveChanges";
+import { useTranslations } from "next-intl";
 
 export const EXTERNAL_UPDATE_TOAST_ID = "external-update";
 
@@ -140,6 +141,7 @@ function useExternalStatus(
 }
 
 export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
+  const t = useTranslations("editor.toasts");
   const queryClient = useQueryClient();
   const core = useCore();
   const projectId = useRouteProjectId();
@@ -170,14 +172,14 @@ export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
       if (result === "skipped") return;
       saveChanges.reset();
       if (mode === "auto") {
-        toast("Project updated with the latest changes", {
+        toast(t("externalUpdated"), {
           id: EXTERNAL_UPDATE_TOAST_ID,
         });
       }
     },
     onError: (_error, { mode }) => {
       if (mode !== "auto") return;
-      toast.error("The latest changes couldn't load. Trying again soon.", {
+      toast.error(t("externalLoadFailed"), {
         id: EXTERNAL_UPDATE_TOAST_ID,
       });
     },
@@ -196,7 +198,7 @@ export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
       });
     },
     onSuccess: () => {
-      toast.success("Your version was saved");
+      toast.success(t("versionSaved"));
     },
   });
 

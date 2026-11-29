@@ -6,6 +6,7 @@ import { selectCursorClass } from "../input/cursor";
 import { useCanvasInput } from "../input/useCanvasInput";
 import { TextEditor } from "./TextEditor";
 import { useNativeRenderer } from "./useNativeRenderer";
+import { useTranslations } from "next-intl";
 
 const CURSOR_TOPICS = ["tool", "interaction"] as const;
 
@@ -14,6 +15,7 @@ interface NativeStageProps {
 }
 
 export function NativeStage({ isPanDraggable }: NativeStageProps) {
+  const t = useTranslations("editor.canvas");
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { status, retry } = useNativeRenderer(containerRef, isPanDraggable);
@@ -28,8 +30,8 @@ export function NativeStage({ isPanDraggable }: NativeStageProps) {
       <TextEditor />
       {status === "failed" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm">
-          <p>The canvas stopped working several times in a row.</p>
-          <Button onClick={retry}>Retry</Button>
+          <p>{t("crashed")}</p>
+          <Button onClick={retry}>{t("retry")}</Button>
         </div>
       )}
     </div>

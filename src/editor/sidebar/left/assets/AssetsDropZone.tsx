@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { Upload } from "lucide-react";
 import { useState, type DragEvent, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 const FILES_TYPE = "Files";
 
@@ -21,6 +22,7 @@ export function AssetsDropZone({
   className,
   children,
 }: AssetsDropZoneProps) {
+  const t = useTranslations("editor.assets");
   const [isOver, setIsOver] = useState(false);
 
   const handleDragOver = (event: DragEvent<HTMLElement>) => {
@@ -55,7 +57,7 @@ export function AssetsDropZone({
       {isEnabled && isOver && (
         <div className="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-brand bg-brand-soft text-center">
           <Upload aria-hidden="true" className="size-5 text-brand" />
-          <p className="text-xs font-medium text-text">Drop images to upload</p>
+          <p className="text-xs font-medium text-text">{t("drop")}</p>
         </div>
       )}
     </div>

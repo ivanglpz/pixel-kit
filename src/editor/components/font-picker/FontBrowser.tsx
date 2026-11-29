@@ -9,10 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
-import {
-  FONT_CATEGORY_LABELS,
-  isCatalogFontFamily,
-} from "../../constants/fonts";
+import { isCatalogFontFamily } from "../../constants/fonts";
 import type { FontCategory } from "../../core/fonts/types";
 import { useFontRows } from "../../hooks/useFontRows";
 import { useRowFocus } from "../../hooks/useRowFocus";
@@ -29,6 +26,7 @@ import {
   type FontListRow,
 } from "../../utils/font-rows";
 import { FontList } from "./FontList";
+import { useTranslations } from "next-intl";
 
 interface FontBrowserProps {
   selectedFamily: string | null;
@@ -39,7 +37,7 @@ interface FontBrowserProps {
 const FONT_ROW_HEIGHT = 32;
 const FONT_ROW_OVERSCAN = 6;
 const FONTS_SOURCE_URL = "https://fonts.google.com";
-const ALL_CATEGORIES_LABEL = "All";
+const FONTS_SOURCE_LABEL = "Google Fonts · OFL";
 
 function selectedRowIndex(
   rows: readonly FontListRow[],
@@ -53,25 +51,16 @@ function selectedRowIndex(
 
 function categoryOptions(
   categories: readonly FontCategory[],
+  allLabel: string,
+  labelOf: (category: FontCategory) => string,
 ): readonly FilterChipOption<FontCategory>[] {
   return [
-    { id: null, label: ALL_CATEGORIES_LABEL },
+    { id: null, label: allLabel },
     ...categories.map((category) => ({
       id: category,
-      label: FONT_CATEGORY_LABELS[category],
+      label: labelOf(category),
     })),
   ];
-}
-
-function fontCountLabel(count: number): string {
-  return count === 1 ? "1 font" : `${count} fonts`;
-}
-
-function footerSummary(count: number, category: FontCategory | null): string {
-  const total = fontCountLabel(count);
-  return category === null
-    ? total
-    : `${total} · ${FONT_CATEGORY_LABELS[category]}`;
 }
 
 function CenteredState({ children }: { children: ReactNode }) {
@@ -90,6 +79,7 @@ export function FontBrowser({
   onPick,
   onClose,
 }: FontBrowserProps) {
+  const t = useTranslations("editor.fonts");
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -111,6 +101,14 @@ export function FontBrowser({
     : (selectedIndex ?? firstIndex);
   const query = search.text.trim();
   const resultCount = search.results.length;
+  const countLabel = t("count", { count: resultCount });
+  const summary =
+    search.category === null
+      ? countLabel
+      : t("countIn", {
+          count: countLabel,
+          category: t(`categories.${search.category}`),
+        });
 
   const resetList = () => {
     setFocusedIndex(null);
@@ -176,16 +174,21 @@ export function FontBrowser({
       <CenteredState>
         <SearchX aria-hidden className="size-5 text-faint" />
         {search.category === null ? (
-          <p>{`No fonts match "${query}".`}</p>
+          <p>{t("noMatch", { query })}</p>
         ) : (
           <>
-            <p>{`No fonts match "${query}" in ${FONT_CATEGORY_LABELS[search.category]}.`}</p>
+            <p>
+              {t("noMatchIn", {
+                query,
+                category: t(`categories.${search.category}`),
+              })}
+            </p>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => handleSelectCategory(null)}
             >
-              Search all categories
+              {t("searchAll")}
             </Button>
           </>
         )}
@@ -196,8 +199,8 @@ export function FontBrowser({
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-col gap-2 p-3 pb-2">
         <div className="flex h-8 items-center justify-between">
-          <h2 className="text-sm font-semibold">Fonts</h2>
-          <IconButton aria-label="Close" onClick={onClose}>
+          <h2 className="text-sm font-semibold">{t("title")}</h2>
+          <IconButton aria-label={t("close")} onClick={onClose}>
             <X />
           </IconButton>
         </div>
@@ -212,14 +215,16 @@ export function FontBrowser({
             value={search.text}
             onChange={handleTextChange}
             onKeyDown={handleInputKeyDown}
-            aria-label="Search fonts"
-            placeholder="Search fonts…"
+            aria-label={t("search")}
+            placeholder={t("searchPlaceholder")}
             className="h-8 pl-8 text-sm"
           />
         </div>
         <FilterChips
-          aria-label="Category"
-          options={categoryOptions(search.categories)}
+          aria-label={t("category")}
+          options={categoryOptions(search.categories, t("all"), (category) =>
+            t(`categories.${category}`),
+          )}
           activeId={search.category}
           onSelect={handleSelectCategory}
         />
@@ -241,20 +246,18 @@ export function FontBrowser({
         onListKeyDown={handleListKeyDown}
       />
       <footer className="flex h-8 shrink-0 items-center justify-between gap-2 border-t border-edge px-3 text-2xs text-faint">
-        <span className="truncate">
-          {footerSummary(resultCount, search.category)}
-        </span>
+        <span className="truncate">{summary}</span>
         <a
           href={FONTS_SOURCE_URL}
           target="_blank"
           rel="noreferrer"
           className="shrink-0 underline-offset-2 hover:text-subtle hover:underline"
         >
-          Google Fonts · OFL
+          {FONTS_SOURCE_LABEL}
         </a>
       </footer>
       <p className="sr-only" aria-live="polite">
-        {fontCountLabel(resultCount)}
+        {countLabel}
       </p>
     </div>
   );

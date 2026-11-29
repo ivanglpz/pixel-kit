@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/context-menu";
 import { Copy, Pencil, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 interface ProjectTabMenuProps {
   readonly isPublic: boolean;
@@ -28,6 +29,7 @@ export function ProjectTabMenu({
   onClose,
   children,
 }: ProjectTabMenuProps) {
+  const t = useTranslations("editor.tab");
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
@@ -41,7 +43,7 @@ export function ProjectTabMenu({
           onSelect={onRename}
         >
           <Pencil size={14} />
-          Rename
+          {t("rename")}
         </ContextMenuItem>
         <ContextMenuCheckboxItem
           className="text-xs"
@@ -49,7 +51,7 @@ export function ProjectTabMenu({
           disabled={!canEdit}
           onCheckedChange={onTogglePublic}
         >
-          Public
+          {t("public")}
         </ContextMenuCheckboxItem>
         <ContextMenuItem
           className="text-xs"
@@ -57,12 +59,12 @@ export function ProjectTabMenu({
           onSelect={onCopyLink}
         >
           <Copy size={14} />
-          Copy link
+          {t("copyLink")}
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem className="text-xs" onSelect={onClose}>
           <X size={14} />
-          Close tab
+          {t("closeTab")}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

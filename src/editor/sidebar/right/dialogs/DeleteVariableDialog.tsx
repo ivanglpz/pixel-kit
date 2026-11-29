@@ -11,6 +11,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { useVariableUsageCount } from "../../../bridge/useVariableUsage";
 import type { Variable } from "../../../variables";
+import { useTranslations } from "next-intl";
 
 interface DeleteVariableDialogProps {
   readonly variable: Variable | null;
@@ -18,19 +19,12 @@ interface DeleteVariableDialogProps {
   readonly onConfirm: (variableId: string) => void;
 }
 
-function describeUsage(count: number): string {
-  if (count === 0) {
-    return "No layers in this project use it. Layers in other projects keep their current look.";
-  }
-  const layers = count === 1 ? "1 layer" : `${count} layers`;
-  return `${layers} in this project ${count === 1 ? "uses" : "use"} it. They keep their current look, but stop updating when the variable changes.`;
-}
-
 export function DeleteVariableDialog({
   variable,
   onClose,
   onConfirm,
 }: DeleteVariableDialogProps) {
+  const t = useTranslations("editor.variables.delete");
   const usage = useVariableUsageCount(variable === null ? null : variable.id);
 
   return (
@@ -43,21 +37,21 @@ export function DeleteVariableDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="break-words">
-            Delete &quot;{variable?.name}&quot;?
+            {t("title", { name: variable === null ? "" : variable.name })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {describeUsage(usage)}
+            {t("usage", { count: usage })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             className={buttonVariants({ variant: "destructive" })}
             onClick={() => {
               if (variable !== null) onConfirm(variable.id);
             }}
           >
-            Delete variable
+            {t("confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

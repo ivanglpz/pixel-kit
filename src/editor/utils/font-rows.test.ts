@@ -17,7 +17,7 @@ const RESULTS = [entry("Fredoka"), entry("Inter"), entry("Nunito")];
 
 function labels(rows: ReturnType<typeof buildFontRows>): readonly string[] {
   return rows.map((row) =>
-    row.kind === "header" ? `# ${row.label}` : row.family,
+    row.kind === "header" ? `# ${row.section}` : row.family,
   );
 }
 
@@ -40,11 +40,11 @@ describe("buildFontRows", () => {
       isFiltered: false,
     });
     expect(labels(rows)).toEqual([
-      "# Current",
+      "# current",
       "Comic Sans MS",
-      "# Recent",
+      "# recent",
       "Nunito",
-      "# All fonts",
+      "# all",
       "Fredoka",
       "Inter",
       "Nunito",

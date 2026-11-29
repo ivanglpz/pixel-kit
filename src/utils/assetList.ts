@@ -88,18 +88,6 @@ export const ASSET_TYPE_LABELS: Readonly<Record<KnownAssetFileType, string>> = {
   gif: "GIF",
 };
 
-export const ASSET_SORT_LABELS: Readonly<Record<AssetSort, string>> = {
-  newest: "Newest",
-  oldest: "Oldest",
-  name: "Name A-Z",
-  largest: "Largest",
-};
-
-export const ASSET_SORT_OPTIONS: readonly {
-  readonly value: AssetSort;
-  readonly label: string;
-}[] = ASSET_SORTS.map((value) => ({ value, label: ASSET_SORT_LABELS[value] }));
-
 export interface AssetPages {
   readonly pages: readonly AssetListPage[];
 }

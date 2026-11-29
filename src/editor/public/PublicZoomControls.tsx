@@ -11,6 +11,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Maximize, Minus, Plus } from "lucide-react";
 import { useCanvasZoom } from "../bridge/useCanvasZoom";
 import { MAX_SCALE, MIN_SCALE } from "../core/viewport";
+import { useTranslations } from "next-intl";
 
 const ZOOM_PRESETS = [0.5, 1, 2] as const;
 const FIT_SHORTCUT = "⇧1";
@@ -21,6 +22,7 @@ function formatZoom(scale: number): string {
 }
 
 export function PublicZoomControls() {
+  const t = useTranslations("editor.zoom");
   const { scale, fit, zoomTo, zoomStep } = useCanvasZoom();
 
   if (scale === null) return null;
@@ -28,11 +30,11 @@ export function PublicZoomControls() {
   return (
     <div
       role="toolbar"
-      aria-label="Zoom"
+      aria-label={t("label")}
       className="absolute right-3 bottom-3 z-10 flex items-center gap-0.5 rounded-lg border border-edge bg-panel p-1 text-text shadow-sm"
     >
       <IconButton
-        aria-label="Zoom out"
+        aria-label={t("out")}
         tooltipSide="top"
         disabled={scale <= MIN_SCALE * SCALE_TOLERANCE}
         onClick={() => zoomStep("out")}
@@ -44,7 +46,7 @@ export function PublicZoomControls() {
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`Zoom level ${formatZoom(scale)}`}
+            aria-label={t("level", { zoom: formatZoom(scale) })}
             className="h-7 w-14 px-0 text-xs tabular-nums text-text hover:bg-field-hover dark:hover:bg-field-hover"
           >
             {formatZoom(scale)}
@@ -57,18 +59,18 @@ export function PublicZoomControls() {
               className="text-xs"
               onSelect={() => zoomTo(preset)}
             >
-              Zoom to {formatZoom(preset)}
+              {t("to", { zoom: formatZoom(preset) })}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem className="text-xs" onSelect={fit}>
-            Zoom to fit
+            {t("fit")}
             <DropdownMenuShortcut>{FIT_SHORTCUT}</DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <IconButton
-        aria-label="Zoom in"
+        aria-label={t("in")}
         tooltipSide="top"
         disabled={scale >= MAX_SCALE / SCALE_TOLERANCE}
         onClick={() => zoomStep("in")}
@@ -77,7 +79,7 @@ export function PublicZoomControls() {
       </IconButton>
       <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-edge" />
       <IconButton
-        aria-label="Zoom to fit"
+        aria-label={t("fit")}
         shortcut={FIT_SHORTCUT}
         tooltipSide="top"
         onClick={fit}

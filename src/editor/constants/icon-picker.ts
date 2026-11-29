@@ -27,15 +27,6 @@ export const PREVIEW_GLYPH_COLORS: Readonly<Record<PreviewTheme, string>> = {
 
 export const ICON_GRID_SKELETON_ROWS = 5;
 
-export const VARIANT_MENU_LABELS: Readonly<Record<IconVariant, string>> = {
-  default: "Insert default",
-  light: "Insert light version",
-  dark: "Insert dark version",
-  wordmark: "Insert wordmark",
-  "wordmark-light": "Insert light wordmark",
-  "wordmark-dark": "Insert dark wordmark",
-};
-
 export const BACKDROP_VARIANTS: Readonly<
   Record<PreviewTheme, readonly IconVariant[]>
 > = {

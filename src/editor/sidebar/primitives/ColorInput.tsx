@@ -12,6 +12,7 @@ import {
   toPickerColor,
   TRANSPARENT,
 } from "../../utils/color";
+import { useTranslations } from "next-intl";
 
 interface ColorInputProps {
   "aria-label": string;
@@ -39,6 +40,7 @@ export function ColorInput({
   value,
   onCommit,
 }: ColorInputProps) {
+  const t = useTranslations("editor.fields");
   const { isInvalid, flash } = useInvalidFlash();
 
   const textDraft = useDraftValue(formatTextDraft(value), (text) => {
@@ -61,9 +63,9 @@ export function ColorInput({
     if (color === null) return;
     try {
       await navigator.clipboard.writeText(color);
-      toast.success("Color copied");
+      toast.success(t("colorCopied"));
     } catch {
-      toast.error("Failed to copy color");
+      toast.error(t("colorCopyFailed"));
     }
   };
 
@@ -102,7 +104,7 @@ export function ColorInput({
         <input
           ref={bindCommitOnClose}
           type="color"
-          aria-label={`${ariaLabel} picker`}
+          aria-label={t("colorPicker", { label: ariaLabel })}
           value={swatchColor ?? "#ffffff"}
           onChange={(event) => pickerDraft.change(event.target.value)}
           onBlur={pickerDraft.commit}
@@ -115,7 +117,7 @@ export function ColorInput({
         spellCheck={false}
         aria-label={ariaLabel}
         aria-invalid={isInvalid}
-        placeholder={isMixed ? "Mixed" : undefined}
+        placeholder={isMixed ? t("mixed") : undefined}
         value={textDraft.displayed}
         onChange={(event) => textDraft.change(event.target.value)}
         onFocus={selectOnFocus}
@@ -129,14 +131,14 @@ export function ColorInput({
       {isMixed ? null : (
         <div className="flex shrink-0 items-center opacity-0 transition-opacity duration-100 focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none">
           <IconButton
-            aria-label="Copy color"
+            aria-label={t("copyColor")}
             size="icon-xs"
             onClick={handleCopy}
           >
             <Clipboard />
           </IconButton>
           <IconButton
-            aria-label="Set transparent"
+            aria-label={t("setTransparent")}
             size="icon-xs"
             disabled={isTransparent}
             onClick={() => onCommit(TRANSPARENT)}

@@ -15,6 +15,7 @@ import {
   previewFontFace,
 } from "../../../constants/fonts";
 import { useDocumentFont } from "../../../hooks/useDocumentFont";
+import { useTranslations } from "next-intl";
 
 const FontBrowser = dynamic(
   () =>
@@ -23,9 +24,6 @@ const FontBrowser = dynamic(
     ),
   { ssr: false },
 );
-
-const NOT_IN_CATALOG_HINT =
-  "This font isn't in the catalog. It shows with a fallback font until you pick another one.";
 
 function isFilledInput(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && target.value !== "";
@@ -49,6 +47,7 @@ export function FontPickerPopover() {
 }
 
 export function FontFamilyPicker({ family, onPick }: FontFamilyPickerProps) {
+  const t = useTranslations("editor.fonts");
   const [isOpen, setIsOpen] = useState(false);
   const previewStatus = useDocumentFont(
     family === null ? null : previewFontFace(family),
@@ -63,12 +62,14 @@ export function FontFamilyPicker({ family, onPick }: FontFamilyPickerProps) {
         <button
           type="button"
           aria-label={
-            family === null ? "Font family: Mixed" : `Font family: ${family}`
+            family === null ? t("familyMixed") : t("family", { family })
           }
           className="flex h-7 w-full min-w-0 items-center gap-2 rounded-md bg-field px-2 text-left text-xs outline-none transition-colors duration-100 hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none"
         >
           {family === null ? (
-            <span className="min-w-0 flex-1 truncate text-subtle">Mixed</span>
+            <span className="min-w-0 flex-1 truncate text-subtle">
+              {t("mixed")}
+            </span>
           ) : (
             <span
               title={family}
@@ -84,17 +85,17 @@ export function FontFamilyPicker({ family, onPick }: FontFamilyPickerProps) {
           )}
           {family === null || isKnown ? null : (
             <span
-              title={NOT_IN_CATALOG_HINT}
+              title={t("notInCatalogHint")}
               className="shrink-0 text-2xs text-faint"
             >
-              Not in catalog
+              {t("notInCatalog")}
             </span>
           )}
           <ChevronDown aria-hidden className="size-3 shrink-0 text-subtle" />
         </button>
       </PopoverTrigger>
       <PopoverContent
-        aria-label="Choose font"
+        aria-label={t("choose")}
         side="left"
         align="start"
         sideOffset={8}

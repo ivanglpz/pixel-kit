@@ -10,10 +10,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { useAssetUploads } from "@/hooks/useAssetUploads";
 import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
 import { useProjectAssets } from "@/hooks/useProjectAssets";
+import { ASSET_SORTS } from "@/utils/assets";
 import { useRecentUploadHighlight } from "@/hooks/useRecentUploadHighlight";
 import {
-  ASSET_SORT_LABELS,
-  ASSET_SORT_OPTIONS,
   filterAssets,
   isAssetSort,
   mergeAssetPages,
@@ -49,6 +48,7 @@ import { AssetsDropZone } from "./AssetsDropZone";
 import { AssetTile } from "./AssetTile";
 import { AssetTileMenu } from "./AssetTileMenu";
 import { UploadQueue } from "./UploadQueue";
+import { useTranslations } from "next-intl";
 
 interface ProjectAssetDeleteDialogProps {
   readonly asset: AssetSummary | null;
@@ -90,6 +90,8 @@ function ProjectAssetDeleteDialog({
 }
 
 export function AssetsPanel() {
+  const tSorts = useTranslations("assets.toolbar.sorts");
+  const t = useTranslations("editor.assets");
   const projectId = useRouteProjectId();
   const canEdit = useCanEditProject(projectId);
   const { data: project } = useProject(projectId);
@@ -189,16 +191,18 @@ export function AssetsPanel() {
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       <section
-        aria-label="Assets"
+        aria-label={t("title")}
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <SidebarSectionHeader
-          title={total === null ? "Assets" : `Assets · ${total}`}
+          title={
+            total === null ? t("title") : t("titleCount", { count: total })
+          }
           actions={
             <div className="flex items-center">
               {canEdit && (
                 <IconButton
-                  aria-label="Upload images"
+                  aria-label={t("upload")}
                   className="size-6"
                   onClick={handleOpenFilePicker}
                 >
@@ -208,7 +212,7 @@ export function AssetsPanel() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <IconButton
-                    aria-label={`Sort assets: ${ASSET_SORT_LABELS[assetSort]}`}
+                    aria-label={t("sortLabel", { sort: tSorts(assetSort) })}
                     className="size-6"
                     disabled={status === "loading"}
                   >
@@ -220,13 +224,13 @@ export function AssetsPanel() {
                     value={assetSort}
                     onValueChange={handleSortChange}
                   >
-                    {ASSET_SORT_OPTIONS.map((option) => (
+                    {ASSET_SORTS.map((sort) => (
                       <DropdownMenuRadioItem
-                        key={option.value}
-                        value={option.value}
+                        key={sort}
+                        value={sort}
                         className="text-xs"
                       >
-                        {option.label}
+                        {tSorts(sort)}
                       </DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
@@ -241,7 +245,7 @@ export function AssetsPanel() {
         {status !== "empty" && status !== "error" && (
           <div className="px-2 pb-2">
             <AssetSearch
-              label="Search assets"
+              label={t("search")}
               query={query}
               isDisabled={status === "loading"}
               onQueryChange={setQuery}

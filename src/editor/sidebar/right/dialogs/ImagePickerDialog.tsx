@@ -17,7 +17,6 @@ import {
   resolveAssetListStatus,
 } from "@/utils/assetList";
 import type { AssetSummary } from "@/utils/assets";
-import { ASSET_UPLOAD_LIMITS_HINT } from "@/utils/assetUploads";
 import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toAssetImageRef } from "../../../bridge/insert-image";
@@ -37,6 +36,7 @@ import { AssetSearch } from "../../left/assets/AssetSearch";
 import { AssetsDropZone } from "../../left/assets/AssetsDropZone";
 import { AssetTile } from "../../left/assets/AssetTile";
 import { UploadQueue } from "../../left/assets/UploadQueue";
+import { useTranslations } from "next-intl";
 
 const PICKER_SORT = "newest";
 
@@ -51,6 +51,9 @@ export function ImagePickerDialog({
   onClose,
   onPick,
 }: ImagePickerDialogProps) {
+  const t = useTranslations("editor.imagePicker");
+  const tAssets = useTranslations("editor.assets");
+  const tUploads = useTranslations("assets.uploads");
   const projectId = useRouteProjectId();
   const canEdit = useCanEditProject(projectId);
 
@@ -122,9 +125,9 @@ export function ImagePickerDialog({
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="flex h-[min(560px,calc(100dvh-2rem))] max-w-xl flex-col gap-3 sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="text-base">Choose image</DialogTitle>
+          <DialogTitle className="text-base">{t("title")}</DialogTitle>
           <DialogDescription className="text-xs">
-            {ASSET_UPLOAD_LIMITS_HINT}
+            {tUploads("limitsHint")}
           </DialogDescription>
         </DialogHeader>
         {canEdit && (
@@ -137,7 +140,7 @@ export function ImagePickerDialog({
         >
           {status !== "empty" && status !== "error" && (
             <AssetSearch
-              label="Search assets"
+              label={tAssets("search")}
               query={query}
               isDisabled={status === "loading"}
               onQueryChange={setQuery}
@@ -198,7 +201,7 @@ export function ImagePickerDialog({
               onClick={handleOpenFilePicker}
             >
               <Upload aria-hidden="true" />
-              Upload images
+              {tAssets("upload")}
             </Button>
           ) : (
             <span />
@@ -211,7 +214,7 @@ export function ImagePickerDialog({
               className="text-xs"
               onClick={() => handleOpenChange(false)}
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               type="button"
@@ -220,7 +223,7 @@ export function ImagePickerDialog({
               className="bg-brand text-xs text-on-brand hover:bg-brand/90"
               onClick={handleUseImage}
             >
-              Use image
+              {t("useImage")}
             </Button>
           </div>
         </DialogFooter>

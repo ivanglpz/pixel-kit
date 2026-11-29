@@ -1,5 +1,6 @@
 import { MIXED, type MaybeMixed } from "../../bridge/selectors";
 import { useDraftValue } from "../../components/useDraftValue";
+import { useTranslations } from "next-intl";
 
 interface TextAreaInputProps {
   "aria-label": string;
@@ -14,13 +15,14 @@ export function TextAreaInput({
   onCommit,
   rows,
 }: TextAreaInputProps) {
+  const t = useTranslations("editor.fields");
   const draft = useDraftValue(value === MIXED ? "" : value, onCommit);
 
   return (
     <textarea
       aria-label={ariaLabel}
       rows={rows}
-      placeholder={value === MIXED ? "Mixed" : undefined}
+      placeholder={value === MIXED ? t("mixed") : undefined}
       value={draft.displayed}
       onChange={(event) => draft.change(event.target.value)}
       onBlur={draft.commit}
