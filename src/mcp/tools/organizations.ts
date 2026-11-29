@@ -1,0 +1,24 @@
+import { listUserOrganizations } from "@/db/organizations";
+import { defineTool } from "../define-tool";
+import { toToon } from "../encode";
+
+export const listOrganizationsTool = defineTool({
+  name: "list_organizations",
+  access: "read",
+  title: "List organizations",
+  description:
+    "Lists the organizations you belong to, with your role in each. Start here to find an organizationId for list_projects.",
+  input: {},
+  run: async (ctx) => {
+    const organizations = await listUserOrganizations(ctx.userId);
+    return {
+      text: toToon({
+        organizations: organizations.map((organization) => ({
+          id: organization._id,
+          name: organization.name,
+          role: organization.role,
+        })),
+      }),
+    };
+  },
+});

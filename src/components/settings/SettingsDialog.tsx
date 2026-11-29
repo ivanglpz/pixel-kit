@@ -18,6 +18,7 @@ import {
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
 import {
+  KeyRound,
   Keyboard,
   Palette,
   Shield,
@@ -26,6 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { AccessTokensSettings } from "./AccessTokensSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { ProfileSettings } from "./ProfileSettings";
 import { SecuritySettings } from "./SecuritySettings";
@@ -35,11 +37,18 @@ export type SettingsSectionId =
   | "profile"
   | "security"
   | "appearance"
-  | "shortcuts";
+  | "shortcuts"
+  | "tokens";
+
+type LeaveBlocker = "profile" | "token";
 
 type PendingAction =
-  | { readonly kind: "close" }
-  | { readonly kind: "section"; readonly section: SettingsSectionId };
+  | { readonly kind: "close"; readonly blocker: LeaveBlocker }
+  | {
+      readonly kind: "section";
+      readonly section: SettingsSectionId;
+      readonly blocker: LeaveBlocker;
+    };
 
 interface SectionItem {
   readonly id: SettingsSectionId;
@@ -67,7 +76,45 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
       { id: "shortcuts", label: "Shortcuts", icon: Keyboard },
     ],
   },
+  {
+    label: "Integrations",
+    items: [{ id: "tokens", label: "Access tokens", icon: KeyRound }],
+  },
 ];
+
+const LEAVE_CONFIRMATIONS: Readonly<
+  Record<
+    LeaveBlocker,
+    {
+      readonly title: string;
+      readonly description: string;
+      readonly cancelLabel: string;
+      readonly confirmLabel: string;
+    }
+  >
+> = {
+  profile: {
+    title: "Discard changes?",
+    description: "You have unsaved changes in your profile.",
+    cancelLabel: "Keep editing",
+    confirmLabel: "Discard",
+  },
+  token: {
+    title: "Close without copying?",
+    description: "You won't be able to see this token again.",
+    cancelLabel: "Cancel",
+    confirmLabel: "Close",
+  },
+};
+
+function resolveLeaveBlocker(
+  isProfileDirty: boolean,
+  isTokenRevealed: boolean,
+): LeaveBlocker | null {
+  if (isProfileDirty) return "profile";
+  if (isTokenRevealed) return "token";
+  return null;
+}
 
 interface SettingsDialogProps {
   readonly open: boolean;
@@ -81,15 +128,20 @@ type SettingsContentProps = Omit<SettingsDialogProps, "open">;
 function SettingsSectionView({
   section,
   onProfileDirtyChange,
+  onTokenRevealChange,
 }: {
   readonly section: SettingsSectionId;
   readonly onProfileDirtyChange: (isDirty: boolean) => void;
+  readonly onTokenRevealChange: (isRevealed: boolean) => void;
 }) {
   if (section === "profile") {
     return <ProfileSettings onDirtyChange={onProfileDirtyChange} />;
   }
   if (section === "security") return <SecuritySettings />;
   if (section === "appearance") return <AppearanceSettings />;
+  if (section === "tokens") {
+    return <AccessTokensSettings onRevealChange={onTokenRevealChange} />;
+  }
   return <ShortcutsSettings />;
 }
 
@@ -102,22 +154,31 @@ function SettingsContent({
 
   const [section, setSection] = useState(initialSection);
   const [isProfileDirty, setIsProfileDirty] = useState(false);
+  const [isTokenRevealed, setIsTokenRevealed] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(
     null,
   );
 
+  const leaveBlocker = resolveLeaveBlocker(isProfileDirty, isTokenRevealed);
+  const confirmation =
+    pendingAction === null ? null : LEAVE_CONFIRMATIONS[pendingAction.blocker];
+
   const handleSelectSection = (nextSection: SettingsSectionId) => {
     if (nextSection === section) return;
-    if (isProfileDirty) {
-      setPendingAction({ kind: "section", section: nextSection });
+    if (leaveBlocker !== null) {
+      setPendingAction({
+        kind: "section",
+        section: nextSection,
+        blocker: leaveBlocker,
+      });
       return;
     }
     setSection(nextSection);
   };
 
   const handleRequestClose = () => {
-    if (isProfileDirty) {
-      setPendingAction({ kind: "close" });
+    if (leaveBlocker !== null) {
+      setPendingAction({ kind: "close", blocker: leaveBlocker });
       return;
     }
     onOpenChange(false);
@@ -129,6 +190,7 @@ function SettingsContent({
 
   const handleDiscard = () => {
     setIsProfileDirty(false);
+    setIsTokenRevealed(false);
     setPendingAction(null);
     if (pendingAction?.kind === "section") setSection(pendingAction.section);
     if (pendingAction?.kind === "close") onOpenChange(false);
@@ -140,13 +202,13 @@ function SettingsContent({
   };
 
   const handleEscapeKeyDown = (event: KeyboardEvent) => {
-    if (!isProfileDirty) return;
+    if (leaveBlocker === null) return;
     event.preventDefault();
     handleRequestClose();
   };
 
   const handlePointerDownOutside = (event: Event) => {
-    if (!isProfileDirty) return;
+    if (leaveBlocker === null) return;
     event.preventDefault();
     handleRequestClose();
   };
@@ -206,6 +268,7 @@ function SettingsContent({
             key={section}
             section={section}
             onProfileDirtyChange={setIsProfileDirty}
+            onTokenRevealChange={setIsTokenRevealed}
           />
           <IconButton
             aria-label="Close settings"
@@ -220,23 +283,25 @@ function SettingsContent({
         open={pendingAction !== null}
         onOpenChange={handleDiscardDialogOpenChange}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard changes?</AlertDialogTitle>
-            <AlertDialogDescription>
-              You have unsaved changes in your profile.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDiscard}
-              className="bg-destructive text-white hover:bg-destructive/90"
-            >
-              Discard
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        {confirmation !== null && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{confirmation.title}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {confirmation.description}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{confirmation.cancelLabel}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDiscard}
+                className="bg-destructive text-white hover:bg-destructive/90"
+              >
+                {confirmation.confirmLabel}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
       </AlertDialog>
     </>
   );
