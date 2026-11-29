@@ -111,6 +111,12 @@ export function canManageMembers(role: OrganizationRole | null): boolean {
   return role !== null && MEMBER_MANAGER_ROLES.includes(role);
 }
 
+export function canManageOrganizationSettings(
+  role: OrganizationRole | null,
+): boolean {
+  return role !== null && MEMBER_MANAGER_ROLES.includes(role);
+}
+
 export function canDeleteProjectsByAgent(
   role: OrganizationRole | null,
 ): boolean {

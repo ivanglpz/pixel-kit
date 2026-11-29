@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { fitContain, gridDots, insetRect, truncateToWidth } from "./ogCard";
+import {
+  firstName,
+  fitContain,
+  fitCover,
+  gridDots,
+  insetRect,
+  truncateToWidth,
+  wrapLines,
+} from "./ogCard";
 
 const BOX = { x: 10, y: 20, width: 400, height: 200 };
 
@@ -73,5 +81,63 @@ describe("gridDots", () => {
 
   it("returns nothing for a non-positive step", () => {
     expect(gridDots(BOX, 0)).toEqual([]);
+  });
+});
+
+describe("fitCover", () => {
+  it("crops the sides of a wide image to fill the box", () => {
+    expect(
+      fitCover({ width: 800, height: 200 }, { width: 200, height: 100 }),
+    ).toEqual({ x: 0, y: 0, width: 400, height: 200 });
+  });
+
+  it("crops the bottom of a tall image to fill the box", () => {
+    expect(
+      fitCover({ width: 100, height: 400 }, { width: 200, height: 100 }),
+    ).toEqual({ x: 0, y: 0, width: 100, height: 50 });
+  });
+
+  it("returns null for empty sources or boxes", () => {
+    expect(fitCover({ width: 0, height: 10 }, BOX)).toBeNull();
+    expect(
+      fitCover({ width: 10, height: 10 }, { width: 0, height: 10 }),
+    ).toBeNull();
+  });
+});
+
+describe("wrapLines", () => {
+  it("breaks text at words within the width", () => {
+    expect(
+      wrapLines("Analytics dashboard v2", 100, 3, measureByLength),
+    ).toEqual(["Analytics", "dashboard", "v2"]);
+  });
+
+  it("ends the last allowed line with an ellipsis when text is left", () => {
+    const lines = wrapLines(
+      "One two three four five six seven",
+      100,
+      2,
+      measureByLength,
+    );
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe("One two");
+    expect(lines[1].endsWith("…")).toBe(true);
+    expect(measureByLength(lines[1])).toBeLessThanOrEqual(100);
+  });
+
+  it("truncates a single word wider than the line", () => {
+    expect(wrapLines("Supercalifragilistic", 100, 2, measureByLength)).toEqual([
+      "Supercali…",
+    ]);
+  });
+
+  it("returns no lines for blank text", () => {
+    expect(wrapLines("   ", 100, 2, measureByLength)).toEqual([]);
+  });
+});
+
+describe("firstName", () => {
+  it("keeps only the first word of the name", () => {
+    expect(firstName("  Ada   Lovelace ")).toBe("Ada");
   });
 });

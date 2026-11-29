@@ -6,11 +6,16 @@ import {
   buildRobotsTxt,
   buildSitemapXml,
   localizedPath,
+  organizationCardPath,
+  organizationCardVersion,
+  organizationGalleryJsonLd,
+  organizationGalleryPath,
   projectCardPath,
   projectCardVersion,
   projectJsonLd,
   readSiteUrl,
   serializeJsonLd,
+  sitemapPaths,
   truncateDescription,
   type PublicProjectShare,
 } from "./seo";
@@ -23,6 +28,7 @@ const SHARE: PublicProjectShare = {
   authorName: "Ada Lovelace",
   previewUrl: "https://cdn.example/preview.png?v=1",
   updatedAt: "2026-11-29T10:00:00.000Z",
+  organization: null,
 };
 
 describe("readSiteUrl", () => {
@@ -94,6 +100,12 @@ describe("project card url", () => {
     expect(
       projectCardVersion({ ...SHARE, previewUrl: `${SHARE.previewUrl}2` }),
     ).not.toBe(base);
+    expect(
+      projectCardVersion({
+        ...SHARE,
+        organization: { name: "Acme", slug: "acme" },
+      }),
+    ).not.toBe(base);
   });
 
   it("points at the card endpoint with the version", () => {
@@ -149,6 +161,126 @@ describe("projectJsonLd", () => {
     });
     expect(data).not.toHaveProperty("author");
     expect(data).not.toHaveProperty("dateModified");
+  });
+});
+
+describe("organization gallery", () => {
+  const gallery = {
+    name: "Acme",
+    slug: "acme",
+    description: "Product studio",
+    websiteUrl: "https://acme.studio/",
+    projectCount: 30,
+    nextCursor: null,
+    projects: [
+      {
+        id: SHARE.id,
+        name: "Landing page",
+        previewUrl: SHARE.previewUrl,
+        updatedAt: SHARE.updatedAt,
+      },
+    ],
+  };
+
+  it("changes the card version when the profile or the first designs change", () => {
+    const base = organizationCardVersion(gallery);
+    expect(organizationCardVersion({ ...gallery })).toBe(base);
+    expect(organizationCardVersion({ ...gallery, name: "Other" })).not.toBe(
+      base,
+    );
+    expect(
+      organizationCardVersion({ ...gallery, description: "Other" }),
+    ).not.toBe(base);
+    expect(organizationCardVersion({ ...gallery, projectCount: 31 })).not.toBe(
+      base,
+    );
+    expect(
+      organizationCardVersion({
+        ...gallery,
+        projects: [
+          { ...gallery.projects[0], previewUrl: "https://cdn.example/new.png" },
+        ],
+      }),
+    ).not.toBe(base);
+  });
+
+  it("ignores designs beyond the four shown on the card", () => {
+    const four = Array.from({ length: 4 }, (_, index) => ({
+      ...gallery.projects[0],
+      id: `${index}`,
+    }));
+    const fifth = { ...gallery.projects[0], id: "5", name: "Fifth" };
+    expect(organizationCardVersion({ ...gallery, projects: four })).toBe(
+      organizationCardVersion({ ...gallery, projects: [...four, fifth] }),
+    );
+  });
+
+  it("points at the organization card endpoint with version and locale", () => {
+    expect(organizationCardPath(gallery, "es")).toBe(
+      `/api/og/organization/acme?v=${organizationCardVersion(gallery)}&locale=es`,
+    );
+  });
+
+  it("builds the public gallery path", () => {
+    expect(organizationGalleryPath("acme-studio")).toBe("/o/acme-studio");
+  });
+
+  it("describes the gallery as a collection of its public designs", () => {
+    expect(
+      organizationGalleryJsonLd({
+        gallery,
+        name: "Acme · Public designs",
+        description: "Designs",
+        locale: "es",
+        siteUrl: SITE,
+      }),
+    ).toMatchObject({
+      "@type": "CollectionPage",
+      url: `${SITE}/es/o/acme`,
+      publisher: {
+        "@type": "Organization",
+        name: "Acme",
+        description: "Product studio",
+        sameAs: ["https://acme.studio/"],
+      },
+      mainEntity: {
+        numberOfItems: 30,
+        itemListElement: [
+          {
+            position: 1,
+            url: `${SITE}/es/project/${SHARE.id}`,
+            name: "Landing page",
+          },
+        ],
+      },
+    });
+  });
+
+  it("links a public design to the gallery of its organization", () => {
+    expect(
+      projectJsonLd({
+        share: { ...SHARE, organization: { name: "Acme", slug: "acme" } },
+        description: "Design",
+        locale: "en",
+        siteUrl: SITE,
+      }),
+    ).toMatchObject({
+      sourceOrganization: {
+        "@type": "Organization",
+        name: "Acme",
+        url: `${SITE}/o/acme`,
+      },
+    });
+  });
+
+  it("adds every public gallery to the sitemap paths", () => {
+    expect(sitemapPaths(["acme", "beta"])).toEqual([
+      "/",
+      "/login",
+      "/signup",
+      "/o/acme",
+      "/o/beta",
+    ]);
   });
 });
 
