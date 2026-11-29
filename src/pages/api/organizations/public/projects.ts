@@ -1,13 +1,14 @@
 import { findPublicOrganizationProjects } from "@/db/publicOrganizations";
-import { PUBLIC_PAGE_CACHE_CONTROL } from "@/utils/cache-control";
+import {
+  PUBLIC_MISSING_CACHE_CONTROL,
+  PUBLIC_PAGE_CACHE_CONTROL,
+} from "@/utils/cache-control";
 import { readOrganizationSlugParam } from "@/utils/organizationSlug";
 import type { PublicGalleryPage } from "@/utils/organizationVisibility";
 import { decodePublicGalleryCursor } from "@/utils/publicGalleryCursor";
 import { reportError } from "@/utils/report-error";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
-
-const MISSING_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
 
 type ResponseData = { data: PublicGalleryPage } | { error: string };
 
@@ -32,7 +33,7 @@ export default async function handler(
   try {
     const page = await findPublicOrganizationProjects(slug, cursor);
     if (page === null) {
-      res.setHeader("Cache-Control", MISSING_CACHE_CONTROL);
+      res.setHeader("Cache-Control", PUBLIC_MISSING_CACHE_CONTROL);
       res.status(404).json({ error: "Public organization not found" });
       return;
     }

@@ -31,7 +31,7 @@ import type { ServerTiming } from "@/utils/server-timing";
 
 const WRITE_CHUNK_SIZE = 1000;
 
-const ROW_PROJECTION = { _id: 0, projectId: 0 } as const;
+export const ROW_PROJECTION = { _id: 0, projectId: 0 } as const;
 
 export interface ProjectDataSource {
   readonly _id: unknown;
@@ -50,7 +50,7 @@ export type ApplyResult =
   | { readonly kind: "not-found" }
   | { readonly kind: "unreadable"; readonly reason: string };
 
-function keepParsed<Row>(
+export function keepParsed<Row>(
   raws: readonly unknown[],
   parse: (raw: unknown) => Row | null,
   label: string,

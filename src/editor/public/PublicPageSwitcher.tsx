@@ -7,18 +7,24 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { PublicPageEntry } from "@/utils/public-project";
 import { ChevronDown } from "lucide-react";
-import { selectCurrentPage, selectPages } from "../bridge/selectors";
-import { useCoreSelector } from "../bridge/useCoreSelector";
-import { useDispatch } from "../bridge/useDispatch";
 import { useTranslations } from "next-intl";
 
-export function PublicPageSwitcher() {
-  const t = useTranslations("editor.public");
-  const dispatch = useDispatch();
+interface PublicPageSwitcherProps {
+  readonly pages: readonly PublicPageEntry[];
+  readonly currentPageId: string | null;
+  readonly onSelect: (pageId: string) => void;
+}
 
-  const pages = useCoreSelector("doc", selectPages);
-  const currentPage = useCoreSelector("doc", selectCurrentPage);
+export function PublicPageSwitcher({
+  pages,
+  currentPageId,
+  onSelect,
+}: PublicPageSwitcherProps) {
+  const t = useTranslations("editor.public");
+
+  const currentPage = pages.find((page) => page.id === currentPageId) ?? null;
 
   if (pages.length < 2 || currentPage === null) return null;
 
@@ -39,10 +45,7 @@ export function PublicPageSwitcher() {
         <DropdownMenuLabel className="text-2xs font-medium text-subtle">
           {t("pages")}
         </DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={currentPage.id}
-          onValueChange={(pageId) => dispatch({ kind: "setPage", pageId })}
-        >
+        <DropdownMenuRadioGroup value={currentPage.id} onValueChange={onSelect}>
           {pages.map((page) => (
             <DropdownMenuRadioItem
               key={page.id}
