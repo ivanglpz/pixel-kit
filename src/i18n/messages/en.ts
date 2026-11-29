@@ -246,7 +246,7 @@ export const en = {
       fullName: "Full name",
       fullNamePlaceholder: "Ada Lovelace",
       email: "Email",
-      emailPlaceholder: "you@studio.com",
+      emailPlaceholder: "Your email",
       password: "Password",
       showPassword: "Show password",
       hidePassword: "Hide password",
@@ -272,7 +272,7 @@ export const en = {
 
     errors: {
       emailRequired: "Enter your email",
-      emailInvalid: "Enter a valid email, like name@studio.com",
+      emailInvalid: "Enter a valid email",
       passwordRequired: "Enter your password",
       invalidCredentials:
         "That email and password don't match. Try again or create an account.",
