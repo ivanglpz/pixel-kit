@@ -1,12 +1,11 @@
-// Next.js API route support: https://nextjs.org/docs/api-routes/introduction
-
 import { DB_CONNECT } from "@/db/mongodb";
 import { Organization } from "@/db/schemas/organizations";
 import { Project } from "@/db/schemas/projects";
-import { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/schemas/types";
 import { UserSchema } from "@/db/schemas/users";
+import { DEFAULT_AVATAR_URL } from "@/db/userAccount";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken"; // Importa jsonwebtoken
+import jwt from "jsonwebtoken";
 import { Types } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { sanitizeInput } from "../../../utils/sanitize";
@@ -30,10 +29,8 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // const { email, password, fullName } = req.body;
   const { email, password, fullName } = sanitizeInput(req.body);
 
-  // Validar datos de entrada
   if (
     typeof email !== "string" ||
     typeof password !== "string" ||
@@ -49,7 +46,6 @@ export default async function handler(
 
   try {
     await DB_CONNECT();
-    // Encriptar la contraseña
 
     const existingUser = await UserSchema.findOne({ email });
     if (existingUser) {
@@ -63,8 +59,7 @@ export default async function handler(
       email,
       password: hashedPassword,
       fullName,
-      photoUrl:
-        "https://res.cloudinary.com/whil/image/upload/v1759465443/app/pixelkit/profile/i5aos6iqnm6eifuryrls.jpg",
+      photoUrl: DEFAULT_AVATAR_URL,
     });
 
     await newUser.save();
@@ -92,20 +87,19 @@ export default async function handler(
       mode: "DESIGN_MODE",
       isPublic: false,
     });
-    // Generar el JWT token
     const token = jwt.sign(
       {
         email: newUser.email,
         fullName: newUser.fullName,
         userId: newUser?._id?.toString(),
-      }, // Payload del token
-      process.env.JWT_SECRET!, // Clave secreta para firmar el token (debe ser configurada en .env)
+      },
+      process.env.JWT_SECRET!,
       { expiresIn: "24h" },
     );
 
     return res.status(201).json({
       message: "User registered successfully",
-      token, // Incluye el token en la respuesta
+      token,
     });
   } catch (error) {
     console.error("Error while registering user:", error);

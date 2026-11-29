@@ -1,23 +1,12 @@
-import { TABS_PERSIST_ATOM } from "@/editor/states/tabs";
-import { css } from "@stylespixelkit/css";
-import { useAtomValue } from "jotai";
-import { ReactNode } from "react";
+import { useTabs } from "@/hooks/useTabs";
+import type { ReactNode } from "react";
 
 export const AuthProjects = ({ children }: { children: ReactNode }) => {
-  const PROJECTS = useAtomValue(TABS_PERSIST_ATOM);
+  const { tabs } = useTabs();
 
-  if (!PROJECTS.length)
+  if (!tabs.length)
     return (
-      <div
-        className={css({
-          padding: "lg",
-          height: "100%",
-          width: "100%",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        })}
-      >
+      <div className="p-3 h-full w-full flex justify-center items-center">
         <svg
           width="30"
           height="30"

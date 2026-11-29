@@ -1,39 +1,47 @@
-import { CTA } from "@/components/home-cta";
-import { Customization } from "@/components/home-customization";
-import { Features } from "@/components/home-features";
-import { Footer } from "@/components/home-footer";
-import { Hero } from "@/components/home-hero";
-import SeoComponent from "@/components/seo";
-import { css } from "@stylespixelkit/css";
-import { NextOnlyPage } from "next";
+import { HomeCta } from "@/components/home/HomeCta";
+import { HomeFeatures } from "@/components/home/HomeFeatures";
+import { HomeFooter } from "@/components/home/HomeFooter";
+import { HomeHeader } from "@/components/home/HomeHeader";
+import { HomeHero } from "@/components/home/HomeHero";
+import { HomeMcp } from "@/components/home/HomeMcp";
+import { HomeShare } from "@/components/home/HomeShare";
+import { HomeShowcase } from "@/components/home/HomeShowcase";
+import { HomeTeams } from "@/components/home/HomeTeams";
+import { HomeWorkflow } from "@/components/home/HomeWorkflow";
+import { SeoComponent } from "@/components/seo";
+import type { NextPageWithLayout } from "@/pages/_app";
+import { MotionConfig } from "framer-motion";
+import { useTranslations } from "next-intl";
 
-const PageEditor: NextOnlyPage = () => {
+const HomePage: NextPageWithLayout = () => {
+  const t = useTranslations("landing.seo");
+
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <SeoComponent
         image="https://res.cloudinary.com/whil/image/upload/v1712288225/app/pixel-kit/images/qvx8i84doj1fgfemx2th.png"
-        title="Pixel Kit Image Editing Mode"
-        content="Pixel Kit, Image Editing Mode, Transform, Refine, Photos, Powerful Editing Tools, Elevate Images"
-        description="Transform and refine your photos effortlessly with Pixel Kit's Image Editing Mode. Unlock a range of powerful editing tools and elevate your images to the next level. Try it now!"
-        url="https://pixel-kit.vercel.app/editor"
+        title={t("title")}
+        content={t("keywords")}
+        description={t("description")}
+        url="https://pixel-kit.vercel.app/"
       />
-      <section
-        className={css({
-          padding: "lg",
-          gap: "xlg",
-          display: "flex",
-          flexDirection: "column",
-        })}
-      >
-        <Hero />
-        <Features />
-        <Customization />
-        <CTA />
-      </section>
-      <Footer />
-    </>
+      <div className="min-h-dvh shrink-0 bg-background text-foreground select-text">
+        <HomeHeader />
+        <main id="main">
+          <HomeHero />
+          <HomeShowcase />
+          <HomeMcp />
+          <HomeFeatures />
+          <HomeShare />
+          <HomeWorkflow />
+          <HomeTeams />
+          <HomeCta />
+        </main>
+        <HomeFooter />
+      </div>
+    </MotionConfig>
   );
 };
-PageEditor.layout = "Default";
+HomePage.layout = "Default";
 
-export default PageEditor;
+export default HomePage;

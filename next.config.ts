@@ -1,0 +1,34 @@
+import type { NextConfig } from "next";
+import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/config";
+
+const HSTS_MAX_AGE_SECONDS = 63072000;
+
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
+  },
+  {
+    key: "Strict-Transport-Security",
+    value: `max-age=${HSTS_MAX_AGE_SECONDS}; includeSubDomains`,
+  },
+];
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  reactCompiler: true,
+  experimental: {
+    turbopackRustReactCompiler: true,
+  },
+  serverExternalPackages: ["@napi-rs/canvas"],
+  outputFileTracingIncludes: { "/api/mcp": ["./public/fonts/**"] },
+  poweredByHeader: false,
+  typedRoutes: true,
+  i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE },
+  headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
+};
+
+export default nextConfig;

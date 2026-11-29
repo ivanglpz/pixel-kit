@@ -1,6 +1,8 @@
-import { MODE } from "@/editor/states/mode";
+import type { StoredOrganizationRole } from "@/utils/organizationPermissions";
 
-export type Role = "admin" | "member" | "owner";
+export type MODE = "DESIGN_MODE";
+
+export type Role = StoredOrganizationRole;
 
 export type RoleProject = "developer" | "designer" | "viewer" | "commenter";
 
@@ -18,6 +20,8 @@ export type IUser = {
   password: string;
   fullName: string;
   photoUrl: string | null;
+  passwordUpdatedAt: string;
+  createdAt: string;
 };
 
 export type IOrganization = {
@@ -30,28 +34,17 @@ export type IProject = {
   _id: string;
   name: string;
   isPublic: boolean;
-  organization: IOrganization;
+  organization: string;
   previewUrl: string;
   createdBy: Omit<
     IUser,
     "password" | "passwordUpdatedAt" | "createdAt" | "updatedAt"
   >;
   data: string;
+  rev: number;
   version: number;
   mode: MODE;
   createdAt: string;
   updatedAt: string;
 };
-export type IPhoto = {
-  _id: string;
-  projectId: string;
-  url: string;
-  mimeType: string;
-  size: number;
-  createdAt: string;
-  folder: string;
-  createdBy: string;
-  name: string;
-  width: number;
-  height: number;
-};
+export type IProjectSaved = Pick<IProject, "_id" | "updatedAt" | "rev">;

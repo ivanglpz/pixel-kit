@@ -1,0 +1,89 @@
+import { PixelKitLogo } from "@/components/PixelKitLogo";
+import { Button } from "@/components/ui/button";
+import { copyToClipboard } from "@/utils/clipboard";
+import { buildProjectHref, buildProjectShareUrl } from "@/utils/projectList";
+import { ExternalLink, Link as LinkIcon } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { ProjectSummary } from "../hooks/useProject";
+import { useIsOrganizationMember } from "../hooks/useIsOrganizationMember";
+import { AuthorAvatar } from "./AuthorAvatar";
+
+interface PublicHeaderProps {
+  readonly projectId: string | null;
+  readonly summary: ProjectSummary | null;
+  readonly isLoading: boolean;
+  readonly children?: ReactNode;
+}
+
+export function PublicHeader({
+  projectId,
+  summary,
+  isLoading,
+  children,
+}: PublicHeaderProps) {
+  const isMember = useIsOrganizationMember(summary?.organization ?? null);
+
+  const handleCopyLink = () => {
+    if (projectId === null) return;
+    copyToClipboard({
+      text: buildProjectShareUrl(window.location.origin, projectId, true),
+    });
+  };
+
+  return (
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-edge bg-panel px-3 text-text">
+      <Link
+        href="/"
+        aria-label="Pixel kit home"
+        className="shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
+      >
+        <PixelKitLogo className="[&>span:last-child]:hidden sm:[&>span:last-child]:inline" />
+      </Link>
+      <span aria-hidden="true" className="h-5 w-px shrink-0 bg-edge" />
+      {isLoading && (
+        <div aria-hidden="true" className="flex flex-col gap-1.5">
+          <span className="block h-3.5 w-36 animate-pulse rounded bg-field motion-reduce:animate-none" />
+          <span className="block h-2.5 w-20 animate-pulse rounded bg-field motion-reduce:animate-none" />
+        </div>
+      )}
+      {summary !== null && (
+        <div className="flex min-w-0 flex-col">
+          <h1 title={summary.name} className="truncate text-sm font-semibold">
+            {summary.name}
+          </h1>
+          <p className="flex min-w-0 items-center gap-1.5 text-2xs text-subtle">
+            <AuthorAvatar
+              fullName={summary.createdBy.fullName}
+              photoUrl={summary.createdBy.photoUrl}
+            />
+            <span title={summary.createdBy.fullName} className="truncate">
+              by {summary.createdBy.fullName}
+            </span>
+          </p>
+        </div>
+      )}
+      {children}
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <Button
+          variant={isMember ? "outline" : "default"}
+          size="sm"
+          aria-label="Copy link"
+          disabled={projectId === null}
+          onClick={handleCopyLink}
+        >
+          <LinkIcon />
+          <span className="hidden sm:inline">Copy link</span>
+        </Button>
+        {isMember && projectId !== null && (
+          <Button asChild size="sm" aria-label="Open in editor">
+            <Link href={buildProjectHref(projectId)}>
+              <ExternalLink />
+              <span className="hidden sm:inline">Open in editor</span>
+            </Link>
+          </Button>
+        )}
+      </div>
+    </header>
+  );
+}

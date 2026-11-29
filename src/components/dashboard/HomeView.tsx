@@ -1,0 +1,37 @@
+import { useDashboardPrefs } from "@/hooks/useDashboardPrefs";
+import { useHomeRedirect } from "@/hooks/useHomeRedirect";
+import { useState } from "react";
+import { CreateOrganizationDialog } from "./CreateOrganizationDialog";
+import { InvitationsBanner } from "./InvitationsBanner";
+import { NoOrganizationState } from "./NoOrganizationState";
+import { ProjectsErrorState } from "./ProjectsErrorState";
+import { ProjectsLoadingState } from "./ProjectsLoadingState";
+
+export function HomeView() {
+  const home = useHomeRedirect();
+  const { view } = useDashboardPrefs();
+
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  const handleOpenCreate = () => setIsCreateOpen(true);
+
+  return (
+    <div className="min-h-0 overflow-y-auto bg-bg">
+      <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-6 pb-6">
+        <div className="sticky top-0 z-10 flex flex-col gap-4 bg-bg pt-6 pb-2">
+          <h1 className="text-base font-semibold">Projects</h1>
+          {home.kind === "no-organization" && <InvitationsBanner />}
+        </div>
+        {home.kind === "pending" && <ProjectsLoadingState view={view} />}
+        {home.kind === "error" && <ProjectsErrorState onRetry={home.retry} />}
+        {home.kind === "no-organization" && (
+          <NoOrganizationState onCreateOrganization={handleOpenCreate} />
+        )}
+      </div>
+      <CreateOrganizationDialog
+        open={isCreateOpen}
+        onOpenChange={setIsCreateOpen}
+      />
+    </div>
+  );
+}

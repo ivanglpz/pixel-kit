@@ -1,4 +1,6 @@
-import { useTheme, UseThemeProps } from "next-themes";
+import type { UseThemeProps } from "next-themes";
+import { useTheme } from "next-themes";
+import type { JSX } from "react";
 
 type ComponentProps = {
   children: (args: { theme: UseThemeProps }) => JSX.Element;

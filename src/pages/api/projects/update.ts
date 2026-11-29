@@ -1,21 +1,15 @@
 import { withAuth } from "@/db/middleware/auth";
-import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
+import { findMembership } from "@/db/organizationMembers";
 import { Project } from "@/db/schemas/projects";
-import { IProject } from "@/db/schemas/types";
+import type { IProjectSaved } from "@/db/schemas/types";
+import { canManageProjects } from "@/utils/organizationPermissions";
 import { sanitizeInput } from "@/utils/sanitize";
+import { isValidObjectId, type Types } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
-  | { message: string; data: IProject | null }
+  | { message: string; data: IProjectSaved }
   | { error: string };
-
-export const config = {
-  api: {
-    bodyParser: {
-      sizeLimit: "50mb",
-    },
-  },
-};
 
 async function handler(
   req: NextApiRequest & { userId: string },
@@ -26,48 +20,42 @@ async function handler(
   }
 
   const { _id, name, previewUrl, isPublic } = sanitizeInput(req.body);
-  const { data } = req.body;
 
-  if (!_id || typeof _id !== "string") {
+  if (!_id || typeof _id !== "string" || !isValidObjectId(_id)) {
     return res.status(400).json({ error: "Invalid or missing project id" });
   }
 
   try {
-    // Buscar el proyecto para obtener su organización
-    const project = await Project.findById(_id);
+    const project = await Project.findById(_id)
+      .select("organization")
+      .lean<{ organization: Types.ObjectId }>();
     if (!project) {
       return res.status(404).json({ error: "Project not found" });
     }
 
-    // Obtener la organización del proyecto
-    const org = await Organization.findById(project.organization);
-    if (!org) {
-      return res.status(404).json({ error: "Organization not found" });
-    }
-
-    // Verificar que el usuario sea owner o admin de la organización
-    const actingMember = org.members.find(
-      (m: IOrganizationMember) =>
-        m.user.toString() === req.userId && ["owner", "admin"].includes(m.role),
+    const membership = await findMembership(
+      req.userId,
+      project.organization.toString(),
     );
-
-    if (!actingMember) {
+    if (membership === null || !canManageProjects(membership.role)) {
       return res.status(403).json({
         error: "Not authorized to update projects in this organization",
       });
     }
 
-    // Realizar la actualización
     const updatedProject = await Project.findOneAndUpdate(
-      { _id: _id },
+      { _id },
       {
         ...(name && { name }),
         ...(previewUrl && { previewUrl }),
-        ...(data && { data }),
-        isPublic: Boolean(isPublic),
+        ...(typeof isPublic === "boolean" && { isPublic }),
       },
-      { new: true },
-    );
+      {
+        new: true,
+        projection: { updatedAt: 1, rev: 1 },
+        timestamps: Boolean(name) || typeof isPublic === "boolean",
+      },
+    ).lean<IProjectSaved>();
 
     if (!updatedProject) {
       return res.status(404).json({ error: "Project not found" });

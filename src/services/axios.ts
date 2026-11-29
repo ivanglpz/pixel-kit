@@ -1,7 +1,8 @@
-import axios, { AxiosInstance } from "axios";
+import type { AxiosInstance } from "axios";
+import axios from "axios";
 import Cookies from "js-cookie";
 export const api: AxiosInstance = axios.create({
-  baseURL: "/api", // ahora todas las llamadas usan /api como prefijo
+  baseURL: "/api",
   headers: {
     "Content-Type": "application/json",
   },

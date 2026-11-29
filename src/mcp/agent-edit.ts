@@ -1,0 +1,170 @@
+import { v4 as createId } from "uuid";
+import { commitAgentEdit } from "@/db/agentProjects";
+import { findOrganizationAssetImages } from "@/db/assets";
+import type { AllowedProjectAccess } from "@/db/projectAccess";
+import {
+  buildAgentIconSource,
+  collectDraftSources,
+  iconSourceKey,
+  MAX_AGENT_CREATED_NODES,
+  toCommands,
+  type AgentOperation,
+  type AgentResources,
+  type NodeDraft,
+  type OperationErrorReason,
+} from "@/editor/agent";
+import { AgentToolError } from "./define-tool";
+
+export interface AgentEditInput {
+  readonly access: AllowedProjectAccess;
+  readonly pageId: string | null;
+  readonly operations: readonly AgentOperation[];
+  readonly resources: AgentResources;
+  readonly expectedRev: number | null;
+}
+
+export interface AgentEditOutcome {
+  readonly rev: number;
+  readonly created: Readonly<Record<string, string>>;
+  readonly changedCount: number;
+}
+
+interface OperationFailure {
+  readonly index: number;
+  readonly reason: OperationErrorReason;
+  readonly subject: string | null;
+}
+
+export const NO_RESOURCES: AgentResources = { images: {}, icons: {} };
+
+const REASON_HINTS: Readonly<Record<OperationErrorReason, string>> = {
+  "unknown-page": "the page doesn't exist. Call get_project to list the pages",
+  "unknown-node":
+    "a target layer isn't on this page. Call get_page_tree and use its ids",
+  "unknown-parent":
+    "the parent isn't on this page. Call get_page_tree and use a FRAME id",
+  "parent-not-frame": "the parent isn't a FRAME. Use a FRAME as parent",
+  "parent-is-mirror":
+    "the parent is a component instance and can't take children. Use another FRAME",
+  "duplicate-id": "a generated id clashed. Call the tool again",
+  cycle: "a layer can't move inside itself or its own children",
+  "empty-selection": "targets is empty. Pass at least one layer",
+  "different-parents":
+    "the targets have different parents. Wrap layers that share a parent",
+  "missing-id-map": "the copy couldn't be planned. Call the tool again",
+  "last-page":
+    "a project needs at least one page. Create another page before deleting this one",
+  "cross-page-transaction":
+    "every operation must stay on the same page. Split the batch per page",
+  "unknown-variable": "call list_variables and use its id or name",
+  "unknown-variable-mode":
+    'that mode doesn\'t exist. Call list_variables to see the modes, or pass "default"',
+  "incompatible-variable":
+    "that variable's type doesn't fit this prop; colors go to fillColor and strokeColor, numbers to radius, gap and padding, text styles to textStyle",
+  "unknown-ref":
+    "that $ref wasn't defined earlier in this batch. Set ref on a create, duplicate or wrap_in_layout before using it",
+  "duplicate-ref": "that ref is already used in this batch. Pick a unique ref",
+  "missing-image":
+    "that asset isn't in this organization. Call list_assets and use its assetId",
+  "missing-icon":
+    "that icon doesn't exist. Call search_icons and use its catalogId, name and variant",
+  "too-many-nodes": `one batch can create at most ${MAX_AGENT_CREATED_NODES} layers. Split it into smaller batches`,
+};
+
+function rejectedError(failure: OperationFailure): AgentToolError {
+  const subject = failure.subject === null ? "" : ` "${failure.subject}"`;
+  return new AgentToolError(
+    "rejected",
+    `operation ${failure.index} (${failure.reason})${subject} — ${REASON_HINTS[failure.reason]}. Nothing was saved.`,
+  );
+}
+
+export async function runAgentEdit(
+  input: AgentEditInput,
+): Promise<AgentEditOutcome> {
+  const result = await commitAgentEdit<
+    Readonly<Record<string, string>>,
+    OperationFailure
+  >(
+    input.access,
+    (doc) => {
+      const planned = toCommands(doc, {
+        pageId: input.pageId,
+        operations: input.operations,
+        resources: input.resources,
+        createId,
+      });
+      return planned.kind === "ok"
+        ? {
+            kind: "commands",
+            commands: planned.commands,
+            value: planned.created,
+          }
+        : { kind: "failed", failure: planned };
+    },
+    input.expectedRev,
+  );
+  switch (result.kind) {
+    case "committed":
+      return {
+        rev: result.rev,
+        created: result.value,
+        changedCount: result.changedCount,
+      };
+    case "failed":
+      throw rejectedError(result.failure);
+    case "rejected":
+      throw rejectedError({
+        index: result.index,
+        reason: result.reason,
+        subject: null,
+      });
+    case "too-large":
+      throw new AgentToolError(
+        "too_large",
+        `the change touches ${result.opCount} rows, more than one save allows. Split it into smaller batches.`,
+      );
+    case "conflict":
+      throw new AgentToolError(
+        "conflict",
+        `the project is at rev ${result.rev}. Call get_page_tree and retry with the new rev.`,
+      );
+    case "forbidden":
+      throw new AgentToolError(
+        "forbidden",
+        `your role (${input.access.role}) can't edit this project. Ask an owner or admin for access.`,
+      );
+    case "not-found":
+      throw new AgentToolError(
+        "not_found",
+        `project "${input.access.projectId}" doesn't exist anymore. Call list_projects.`,
+      );
+    case "unreadable":
+      throw new AgentToolError(
+        "unreadable",
+        `the project couldn't be read (${result.reason}). Open it in the pixel-kit editor once to repair it.`,
+      );
+  }
+}
+
+export async function loadDraftResources(
+  organizationId: string,
+  drafts: readonly NodeDraft[],
+): Promise<AgentResources> {
+  const sources = collectDraftSources(drafts);
+  const [images, icons] = await Promise.all([
+    findOrganizationAssetImages(organizationId, sources.assetIds),
+    Promise.all(
+      sources.icons.map(async (icon) => {
+        const image = await buildAgentIconSource(icon);
+        return image === null ? [] : [{ key: iconSourceKey(icon), image }];
+      }),
+    ),
+  ]);
+  return {
+    images,
+    icons: Object.fromEntries(
+      icons.flat().map(({ key, image }) => [key, image]),
+    ),
+  };
+}

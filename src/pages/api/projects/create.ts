@@ -1,12 +1,21 @@
 import { withAuth } from "@/db/middleware/auth";
-import { IOrganizationMember, Organization } from "@/db/schemas/organizations";
-import { Project } from "@/db/schemas/projects";
-import { canvasTheme } from "@/editor/states/canvas";
+import { findMembership } from "@/db/organizationMembers";
+import { createProjectWithFirstPage } from "@/db/projectCreation";
+import { canManageProjects } from "@/utils/organizationPermissions";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { v4 as uuidv4 } from "uuid";
 
-type ResponseData = { message: string; data: any | null } | { error: string };
+type ResponseData =
+  | { message: string; data: Record<string, unknown> }
+  | { error: string };
+
+function withoutData(
+  project: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(project).filter(([key]) => key !== "data"),
+  );
+}
 
 async function handler(
   req: NextApiRequest & { userId: string },
@@ -23,46 +32,19 @@ async function handler(
   }
 
   try {
-    // Obtener organización
-    const org = await Organization.findById(organization);
-    if (!org) return res.status(404).json({ error: "Organization not found" });
-
-    // Verificar que el usuario sea owner o admin
-    const actingMember = org.members.find(
-      (m: IOrganizationMember) =>
-        m.user.toString() === req.userId && ["owner", "admin"].includes(m.role),
-    );
-
-    if (!actingMember) {
+    const membership = await findMembership(req.userId, organization);
+    if (membership === null || !canManageProjects(membership.role)) {
       return res.status(403).json({
         error: "Not authorized to create projects in this organization",
       });
     }
 
-    const newProject = await Project.create({
+    const created = await createProjectWithFirstPage({
       name,
-      organization,
-      createdBy: req.userId,
-      data: JSON.stringify({
-        DESIGN_MODE: {
-          LIST: [
-            {
-              id: uuidv4(),
-              name: "Page 1",
-              color: canvasTheme.dark,
-              isVisible: true,
-              SHAPES: {
-                LIST: [],
-              },
-            },
-          ],
-        },
-      }),
-      previewUrl: "./default_bg.png",
-      version: 1,
-      mode: "DESIGN_MODE",
-      isPublic: false,
+      organizationId: organization,
+      userId: req.userId,
     });
+    const newProject = withoutData(created.project);
 
     return res.status(201).json({
       message: "Project created successfully",

@@ -1,13 +1,8 @@
-import { css } from "@stylespixelkit/css";
+import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import dynamic from "next/dynamic";
-import React, {
-  cloneElement,
-  isValidElement,
-  MouseEvent,
-  ReactElement,
-  ReactNode,
-} from "react";
+import type { MouseEvent, ReactNode } from "react";
+import React, { cloneElement, isValidElement } from "react";
 import { createPortal } from "react-dom";
 import { constants } from "../constants/color";
 
@@ -17,14 +12,18 @@ type DialogProps = {
   onClose: VoidFunction;
 };
 
+interface ClickableChildProps {
+  onClick?: (event: MouseEvent) => void;
+}
+
 export const ProviderSSR = ({ children, onClose, visible }: DialogProps) => {
   const Container = document.getElementById("pixel-app") || document.body;
 
-  const enhancedChildren = isValidElement(children)
-    ? cloneElement(children as ReactElement, {
+  const enhancedChildren = isValidElement<ClickableChildProps>(children)
+    ? cloneElement(children, {
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
-          const original = (children as ReactElement).props.onClick;
+          const original = children.props.onClick;
           if (original) original(e);
         },
       })
@@ -33,23 +32,13 @@ export const ProviderSSR = ({ children, onClose, visible }: DialogProps) => {
   if (!visible) return null;
   return Container
     ? createPortal(
-        <main
-          className={css({
-            position: "absolute",
-            top: 0,
-            zIndex: 9999,
-            width: "100%",
-            height: "100%",
-            backgroundColor: "rgba(0,0,0,0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          })}
+        <div
+          className="absolute top-0 z-9999 w-full h-full bg-black/50 flex items-center justify-center"
           onClick={onClose}
         >
           {enhancedChildren}
-        </main>,
-        Container
+        </div>,
+        Container,
       )
     : null;
 };
@@ -68,23 +57,7 @@ const Close = ({ onClose }: CloseProps) => {
         e.stopPropagation();
         onClose();
       }}
-      className={css({
-        width: 30,
-        height: 30,
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        borderRadius: "lg",
-        cursor: "pointer",
-        _hover: {
-          backgroundColor: "gray.150",
-        },
-        _dark: {
-          _hover: {
-            backgroundColor: "gray.600",
-          },
-        },
-      })}
+      className="w-7.5 h-7.5 flex justify-center items-center rounded-[8px] cursor-pointer hover:bg-gray-150 dark:hover:bg-gray-600"
     >
       <X size={constants.icon.size + 10} />
     </button>
@@ -96,22 +69,8 @@ type HeaderProps = {
 };
 const Header = ({ children }: HeaderProps) => {
   return (
-    <header
-      className={css({
-        display: "flex",
-        flexDirection: "column",
-        gap: "lg",
-      })}
-    >
-      <div
-        className={css({
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        })}
-      >
-        {children}
-      </div>
+    <header className="flex flex-col gap-3">
+      <div className="flex justify-between items-center">{children}</div>
     </header>
   );
 };
@@ -122,11 +81,9 @@ type ContainerProps = {
 };
 const Area = ({ children }: { children: ReactNode }) => {
   const enhanceChild = (child: ReactNode): ReactNode => {
-    if (!React.isValidElement(child)) return child;
-    return React.cloneElement(child as ReactElement, {
-      ...child.props,
-      onClick: (e: React.MouseEvent<HTMLDivElement, globalThis.MouseEvent>) =>
-        e?.stopPropagation(),
+    if (!React.isValidElement<ClickableChildProps>(child)) return child;
+    return React.cloneElement(child, {
+      onClick: (e: MouseEvent) => e.stopPropagation(),
     });
   };
   return <>{React.Children.map(children, enhanceChild)}</>;
@@ -134,28 +91,11 @@ const Area = ({ children }: { children: ReactNode }) => {
 const Container = ({ children, fullWidth, fullHeight }: ContainerProps) => {
   return (
     <div
-      className={css({
-        padding: "lg",
-        gap: "lg",
-        display: "flex",
-        flexDirection: "column",
-        backgroundColor: "bg",
-        borderRadius: "lg",
-        borderWidth: 1,
-        borderColor: "gray.250",
-        maxWidth: 600,
-        maxHeight: 520,
-        minWidth: 450,
-        minHeight: 240,
-        width: fullWidth ? "100%" : "auto",
-        height: fullHeight ? "100%" : "auto",
-        gridAutoRows: "60px",
-        transition: "opacity 0.3s ease, transform 0.3s ease",
-        _dark: {
-          borderWidth: 1,
-          borderColor: "gray.700",
-        },
-      })}
+      className={cn(
+        "p-3 gap-3 flex flex-col bg-bg rounded-[8px] border border-gray-250 max-w-[600px] max-h-[520px] min-w-112.5 min-h-60 auto-rows-[60px] [transition:opacity_0.3s_ease,transform_0.3s_ease] dark:border dark:border-gray-700",
+        fullWidth ? "w-full" : "w-auto",
+        fullHeight ? "h-full" : "h-auto",
+      )}
       style={{}}
       onClick={(e) => e?.stopPropagation()}
     >
