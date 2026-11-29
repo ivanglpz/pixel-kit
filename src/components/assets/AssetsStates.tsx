@@ -1,26 +1,23 @@
 import { OrganizationNotFoundState } from "@/components/dashboard/OrganizationNotFoundState";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import type {
-  AssetListView,
-  OrganizationAssetsStatus,
-} from "@/utils/assetList";
+import type { AssetListView, AssetListStatus } from "@/utils/assetList";
 import { buildOrganizationHref } from "@/utils/organizationRoutes";
 import { Images } from "lucide-react";
 import Link from "next/link";
 import { ASSET_GRID_CLASS } from "./AssetCard";
+import {
+  AssetCardSkeletons,
+  ASSET_CARD_SKELETON_MAX,
+} from "./AssetCardSkeletons";
 
-const GRID_SKELETON_KEYS = Array.from(
-  { length: 12 },
-  (_, index) => `asset-card-skeleton-${index}`,
-);
 const LIST_SKELETON_KEYS = Array.from(
   { length: 8 },
   (_, index) => `asset-row-skeleton-${index}`,
 );
 
 interface AssetsStatesProps {
-  readonly status: OrganizationAssetsStatus;
+  readonly status: AssetListStatus | "not-found";
   readonly view: AssetListView;
   readonly organizationId: string | null;
   readonly organizationName: string | null;
@@ -32,26 +29,12 @@ interface AssetsStatesProps {
   readonly onClearSearch: () => unknown;
 }
 
-export function AssetCardSkeletons({ count }: { readonly count: number }) {
-  return GRID_SKELETON_KEYS.slice(0, count).map((key) => (
-    <div
-      key={key}
-      aria-hidden="true"
-      className="flex animate-pulse flex-col gap-1.5 motion-reduce:animate-none"
-    >
-      <div className="aspect-[4/3] rounded-lg border border-edge bg-field" />
-      <div className="h-3 w-2/3 rounded-sm bg-field" />
-      <div className="h-2.5 w-1/3 rounded-sm bg-field" />
-    </div>
-  ));
-}
-
 function AssetsLoadingState({ view }: { readonly view: AssetListView }) {
   if (view === "grid") {
     return (
       <div role="status" className={ASSET_GRID_CLASS}>
         <span className="sr-only">Loading assets</span>
-        <AssetCardSkeletons count={GRID_SKELETON_KEYS.length} />
+        <AssetCardSkeletons count={ASSET_CARD_SKELETON_MAX} />
       </div>
     );
   }

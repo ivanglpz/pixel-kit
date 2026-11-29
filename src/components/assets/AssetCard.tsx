@@ -8,8 +8,13 @@ import type { ChangeEvent, MouseEvent as ReactMouseEvent } from "react";
 export const ASSET_GRID_CLASS =
   "grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4";
 
+export type AssetCardItem = Pick<
+  AssetSummary,
+  "_id" | "name" | "thumbnailUrl" | "sizeBytes" | "project"
+>;
+
 interface AssetCardProps {
-  readonly asset: AssetSummary;
+  readonly asset: AssetCardItem;
   readonly isSelected: boolean;
   readonly isSelectionMode: boolean;
   readonly canSelect: boolean;
@@ -35,10 +40,13 @@ export function AssetCard({
     return onOpen(asset._id);
   };
 
-  const handleCheckboxChange = (event: ChangeEvent<HTMLInputElement>) =>
-    isRangeSelection(event.nativeEvent)
-      ? onSelectRange(asset._id)
-      : onToggle(asset._id);
+  const handleCheckboxChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (isRangeSelection(event.nativeEvent)) {
+      onSelectRange(asset._id);
+      return;
+    }
+    onToggle(asset._id);
+  };
 
   return (
     <div className="group relative flex min-w-0 flex-col gap-1.5">

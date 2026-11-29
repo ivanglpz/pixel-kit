@@ -230,7 +230,10 @@ export function AssetDetailDialog({
   onRetry,
   onDelete,
 }: AssetDetailDialogProps) {
-  const handleOpenChange = (nextOpen: boolean) => (nextOpen ? null : onClose());
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) return null;
+    return onClose();
+  };
 
   return (
     <Dialog open={lookup !== null} onOpenChange={handleOpenChange}>

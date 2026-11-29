@@ -4,10 +4,12 @@ import {
   describeAssetDeletion,
   describeAssetUsage,
   describeSeveralAssetsUsage,
+  hasDeletionFailure,
   mergeAssetUsage,
   resolveAssetDeleteState,
   summarizeAssetDeletion,
   sumProjectUsage,
+  toAssetDeletionBatches,
 } from "@/utils/assetUsageView";
 
 const unused: AssetUsage = { assetId: "a1", layerCount: 0, projects: [] };
@@ -149,22 +151,64 @@ describe("summarizeAssetDeletion and describeAssetDeletion", () => {
   it("counts missing assets as deleted and forbidden ones as failed", () => {
     expect(
       summarizeAssetDeletion([
-        { assetId: "a", kind: "deleted" },
-        { assetId: "b", kind: "not-found" },
-        { assetId: "c", kind: "forbidden" },
+        {
+          kind: "fulfilled",
+          results: [
+            { assetId: "a", kind: "deleted" },
+            { assetId: "b", kind: "not-found" },
+            { assetId: "c", kind: "forbidden" },
+          ],
+        },
       ]),
-    ).toEqual({ deletedIds: ["a", "b"], failedIds: ["c"] });
+    ).toEqual({
+      deletedIds: ["a", "b"],
+      failures: [{ assetId: "c", reason: "forbidden" }],
+    });
+  });
+
+  it("[B1] keeps the deleted batches and fails only the ids of a rejected batch", () => {
+    const summary = summarizeAssetDeletion([
+      { kind: "fulfilled", results: [{ assetId: "a", kind: "deleted" }] },
+      { kind: "rejected", assetIds: ["b", "c"] },
+    ]);
+    expect(summary).toEqual({
+      deletedIds: ["a"],
+      failures: [
+        { assetId: "b", reason: "server" },
+        { assetId: "c", reason: "server" },
+      ],
+    });
+    expect(hasDeletionFailure(summary, "server")).toBe(true);
+    expect(hasDeletionFailure(summary, "forbidden")).toBe(false);
+  });
+
+  it("[B1] pairs each settled request with the ids it tried to delete", () => {
+    expect(
+      toAssetDeletionBatches(
+        [["a"], ["b", "c"]],
+        [
+          { status: "fulfilled", value: [{ assetId: "a", kind: "deleted" }] },
+          { status: "rejected", reason: new Error("boom") },
+        ],
+      ),
+    ).toEqual([
+      { kind: "fulfilled", results: [{ assetId: "a", kind: "deleted" }] },
+      { kind: "rejected", assetIds: ["b", "c"] },
+    ]);
   });
 
   it("writes the toast for one, several and a partial result", () => {
-    expect(describeAssetDeletion({ deletedIds: ["a"], failedIds: [] })).toBe(
+    expect(describeAssetDeletion({ deletedIds: ["a"], failures: [] })).toBe(
       "Image deleted",
     );
     expect(
-      describeAssetDeletion({ deletedIds: ["a", "b", "c"], failedIds: [] }),
+      describeAssetDeletion({ deletedIds: ["a", "b", "c"], failures: [] }),
     ).toBe("3 images deleted");
     expect(
-      describeAssetDeletion({ deletedIds: ["a", "b"], failedIds: ["c"] }),
+      describeAssetDeletion({
+        deletedIds: ["a", "b"],
+        failures: [{ assetId: "c", reason: "server" }],
+      }),
     ).toBe("2 images deleted. 1 couldn't be deleted.");
   });
 });

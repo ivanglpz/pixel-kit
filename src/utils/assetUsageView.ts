@@ -19,9 +19,21 @@ export type AssetDeleteState =
       readonly unusedIds: readonly string[];
     };
 
+export type AssetDeletionBatch =
+  | {
+      readonly kind: "fulfilled";
+      readonly results: readonly AssetDeletionResult[];
+    }
+  | { readonly kind: "rejected"; readonly assetIds: readonly string[] };
+
+export interface AssetDeletionFailure {
+  readonly assetId: string;
+  readonly reason: "forbidden" | "server";
+}
+
 export interface AssetDeletionSummary {
   readonly deletedIds: readonly string[];
-  readonly failedIds: readonly string[];
+  readonly failures: readonly AssetDeletionFailure[];
 }
 
 export const ASSET_USAGE_PROJECTS_SHOWN = 5;
@@ -125,17 +137,49 @@ export function describeSeveralAssetsUsage(
   return `${used.length} of them ${verb} used in ${layers} ${where}.`;
 }
 
+export function toAssetDeletionBatches(
+  idBatches: readonly (readonly string[])[],
+  settled: readonly PromiseSettledResult<readonly AssetDeletionResult[]>[],
+): readonly AssetDeletionBatch[] {
+  return settled.map((outcome, index) =>
+    outcome.status === "fulfilled"
+      ? { kind: "fulfilled", results: outcome.value }
+      : { kind: "rejected", assetIds: idBatches[index] },
+  );
+}
+
+function toBatchFailures(
+  batch: AssetDeletionBatch,
+): readonly AssetDeletionFailure[] {
+  if (batch.kind === "rejected") {
+    return batch.assetIds.map((assetId) => ({ assetId, reason: "server" }));
+  }
+  return batch.results
+    .filter((result) => result.kind === "forbidden")
+    .map((result) => ({ assetId: result.assetId, reason: "forbidden" }));
+}
+
+function toBatchDeletedIds(batch: AssetDeletionBatch): readonly string[] {
+  if (batch.kind === "rejected") return [];
+  return batch.results
+    .filter((result) => result.kind !== "forbidden")
+    .map((result) => result.assetId);
+}
+
 export function summarizeAssetDeletion(
-  results: readonly AssetDeletionResult[],
+  batches: readonly AssetDeletionBatch[],
 ): AssetDeletionSummary {
   return {
-    deletedIds: results
-      .filter((result) => result.kind !== "forbidden")
-      .map((result) => result.assetId),
-    failedIds: results
-      .filter((result) => result.kind === "forbidden")
-      .map((result) => result.assetId),
+    deletedIds: batches.flatMap(toBatchDeletedIds),
+    failures: batches.flatMap(toBatchFailures),
   };
+}
+
+export function hasDeletionFailure(
+  summary: AssetDeletionSummary,
+  reason: AssetDeletionFailure["reason"],
+): boolean {
+  return summary.failures.some((failure) => failure.reason === reason);
 }
 
 function formatImageCount(count: number): string {
@@ -144,7 +188,7 @@ function formatImageCount(count: number): string {
 
 export function describeAssetDeletion(summary: AssetDeletionSummary): string {
   const deleted = summary.deletedIds.length;
-  const failed = summary.failedIds.length;
+  const failed = summary.failures.length;
   if (failed > 0) {
     return `${formatImageCount(deleted)} deleted. ${failed} couldn't be deleted.`;
   }

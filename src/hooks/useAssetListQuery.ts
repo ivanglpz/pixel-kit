@@ -5,31 +5,40 @@ import {
 } from "@/utils/assetList";
 import { buildOrganizationAssetsHref } from "@/utils/organizationRoutes";
 import { useRouter } from "next/router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const SHALLOW_REPLACE = { shallow: true, scroll: false } as const;
 
-export function useAssetListQuery(organizationId: string | null) {
+export function useAssetListQuery(organizationId: string) {
   const router = useRouter();
 
   const [typedQuery, setTypedQuery] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleRouteChange = (
+      _url: string,
+      options: { readonly shallow: boolean },
+    ) => {
+      if (!options.shallow) setTypedQuery(null);
+    };
+    router.events.on("routeChangeStart", handleRouteChange);
+    return () => router.events.off("routeChangeStart", handleRouteChange);
+  }, [router.events]);
 
   const urlFilters = parseAssetListUrl(router.query);
   const filters: AssetListFilters =
     typedQuery === null ? urlFilters : { ...urlFilters, q: typedQuery };
   const assetId = readAssetIdParam(router.query.asset);
 
-  const replaceUrl = async (
+  const replaceUrl = (
     nextFilters: AssetListFilters,
     nextAssetId: string | null,
-  ) => {
-    if (organizationId === null) return false;
-    return router.replace(
+  ) =>
+    router.replace(
       buildOrganizationAssetsHref(organizationId, nextFilters, nextAssetId),
       undefined,
       SHALLOW_REPLACE,
     );
-  };
 
   const setQuery = (q: string) => {
     setTypedQuery(q);
@@ -42,13 +51,5 @@ export function useAssetListQuery(organizationId: string | null) {
   const openAsset = (id: string) => replaceUrl(filters, id);
   const closeAsset = () => replaceUrl(filters, null);
 
-  return {
-    isReady: router.isReady,
-    filters,
-    assetId,
-    setQuery,
-    setFilters,
-    openAsset,
-    closeAsset,
-  };
+  return { filters, assetId, setQuery, setFilters, openAsset, closeAsset };
 }
