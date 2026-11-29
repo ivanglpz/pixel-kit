@@ -5,7 +5,7 @@ import { DEFAULT_PRECISION } from "../../../utils/format-number";
 import { NumberInput } from "../../primitives/NumberInput";
 
 interface LiveBoundInputProps {
-  bound: LiveBoundsKey;
+  bound: Exclude<LiveBoundsKey, "rotation">;
   label: string;
   "aria-label": string;
   isFilled: boolean;
