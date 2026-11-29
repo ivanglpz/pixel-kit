@@ -1,21 +1,17 @@
 import { v4 as createId } from "uuid";
 import { getCurrentPage } from "../core/document";
 import type { InputController } from "../core/interaction/controller";
-import {
-  buildPastedSvg,
-  buildPastedText,
-  buildUploadedImage,
-} from "../core/interaction/external";
+import { buildPastedSvg, buildPastedText } from "../core/interaction/external";
 import { isClipboardToken } from "../core/interaction/clipboard";
 import type { KeyInput } from "../core/interaction/shortcuts";
 import type { EditorCore } from "../core/session";
-import type { ImageRef, Point } from "../core/types";
+import type { Point } from "../core/types";
 import { screenToWorld } from "../core/viewport";
 import { parsePastedSvg } from "./paste";
 
 interface KeyboardOptions {
   readonly isReadOnly: boolean;
-  readonly uploadImage: (file: File) => Promise<ImageRef | null>;
+  readonly uploadImages: ((files: readonly File[], at: Point) => void) | null;
 }
 
 const IGNORED_ANCESTORS =
@@ -97,13 +93,6 @@ export function attachKeyboardInput(
     writeClipboard(event, controller.cut());
   };
 
-  const insertUploadedImage = async (file: File, at: Point) => {
-    const image = await options.uploadImage(file);
-    if (image !== null) {
-      controller.insertNodes([buildUploadedImage(createId(), image, at)]);
-    }
-  };
-
   const insertText = (text: string, at: Point) => {
     const id = createId();
     const svg = parsePastedSvg(text);
@@ -117,10 +106,10 @@ export function attachKeyboardInput(
   const handlePaste = (event: ClipboardEvent) => {
     const { clipboardData } = event;
     if (isIgnoredTarget(event.target) || clipboardData === null) return;
-    const file = clipboardData.files[0] ?? null;
-    if (file !== null) {
+    const files = [...clipboardData.files];
+    if (files.length > 0) {
       event.preventDefault();
-      void insertUploadedImage(file, viewCenter());
+      options.uploadImages?.(files, viewCenter());
       return;
     }
     const text = clipboardData.getData("text").trim();

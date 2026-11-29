@@ -110,6 +110,18 @@ const IMPORT_BOUNDARIES = [
       },
     ],
   },
+  {
+    files:
+      "^src/(?!hooks/|services/|stores/assetUploads\\.ts$|editor/hooks/useSaveThumbnail\\.ts$)",
+    forbid: [
+      {
+        source: "^src/services/assets",
+        allowTypeImports: true,
+        message:
+          "Servicio de assets importado fuera de un hook. Subir o borrar desde un componente o desde el input del editor salta la cola, el progreso y las invalidaciones. Arreglo: usa useAssetUploads, useDeleteAssets, useProjectAssets o useOrganizationAssets de src/hooks. Ver: planning/asset-library/spec.md.",
+      },
+    ],
+  },
 ];
 
 const RESTRICTED_SYNTAX = [
