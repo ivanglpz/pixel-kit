@@ -4,6 +4,7 @@ import type { CreatedAccessToken } from "@/utils/accessTokens";
 import { TriangleAlert } from "lucide-react";
 import { ConnectInstructions } from "./ConnectInstructions";
 import { CopyField } from "./CopyField";
+import { useTranslations } from "next-intl";
 
 interface NewTokenRevealProps {
   readonly token: CreatedAccessToken;
@@ -11,19 +12,20 @@ interface NewTokenRevealProps {
 }
 
 export function NewTokenReveal({ token, onDone }: NewTokenRevealProps) {
+  const t = useTranslations("settings.tokens");
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <p className="flex items-center gap-2 text-xs">
           <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-          Copy this token now. You won&apos;t be able to see it again.
+          {t("copyNow")}
         </p>
         <CopyField
           id="new-access-token"
-          label={`Access token ${token.name}`}
+          label={t("tokenLabel", { name: token.name })}
           value={token.token}
-          copyLabel="Copy token"
-          copiedMessage="Token copied"
+          copyLabel={t("copy")}
+          copiedMessage={t("copied")}
           display="input"
           autoFocus
         />
@@ -38,7 +40,7 @@ export function NewTokenReveal({ token, onDone }: NewTokenRevealProps) {
           className="text-xs"
           onClick={onDone}
         >
-          Done
+          {t("done")}
         </Button>
       </div>
     </div>

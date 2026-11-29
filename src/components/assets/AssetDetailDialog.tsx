@@ -9,21 +9,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAssetUsage } from "@/hooks/useAssetUsage";
+import { useAssetUsageFormat } from "@/hooks/useAssetUsageFormat";
+import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import {
   formatAssetType,
   type OrganizationAssetLookup,
 } from "@/utils/assetList";
 import type { AssetSummary } from "@/utils/assets";
-import {
-  describeAssetUsage,
-  formatLayerCount,
-  NOT_USED_MESSAGE,
-} from "@/utils/assetUsageView";
-import { formatPastDate } from "@/utils/edited";
 import { formatBytes } from "@/utils/format-bytes";
 import { buildProjectHref } from "@/utils/projectList";
 import Link from "next/link";
 import { AssetUploaderAvatar } from "./AssetUploaderAvatar";
+import { useTranslations } from "next-intl";
 
 interface AssetDetailDialogProps {
   readonly lookup: OrganizationAssetLookup | null;
@@ -44,6 +41,8 @@ interface AssetDetailBodyProps {
 }
 
 function AssetUsageDetail({ assetId }: { readonly assetId: string }) {
+  const t = useTranslations("assets.detail");
+  const { formatLayers, formatUsage } = useAssetUsageFormat();
   const assetUsage = useAssetUsage([assetId]);
 
   const usage =
@@ -56,9 +55,7 @@ function AssetUsageDetail({ assetId }: { readonly assetId: string }) {
   if (assetUsage.isError) {
     return (
       <div className="flex flex-col items-start gap-1">
-        <span className="text-xs text-subtle">
-          We couldn&apos;t check where this image is used.
-        </span>
+        <span className="text-xs text-subtle">{t("usageError")}</span>
         <Button
           type="button"
           variant="ghost"
@@ -66,7 +63,7 @@ function AssetUsageDetail({ assetId }: { readonly assetId: string }) {
           className="h-6 px-2 text-xs"
           onClick={handleRetry}
         >
-          Try again
+          {t("tryAgain")}
         </Button>
       </div>
     );
@@ -80,11 +77,11 @@ function AssetUsageDetail({ assetId }: { readonly assetId: string }) {
     );
   }
   if (usage === undefined || usage.layerCount === 0) {
-    return <span className="text-xs">{NOT_USED_MESSAGE}</span>;
+    return <span className="text-xs">{t("notUsed")}</span>;
   }
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-xs">{describeAssetUsage(usage, null)}</span>
+      <span className="text-xs">{formatUsage(usage, null)}</span>
       <ul className="flex flex-col gap-0.5">
         {usage.projects.map((project) => (
           <li
@@ -99,7 +96,7 @@ function AssetUsageDetail({ assetId }: { readonly assetId: string }) {
               {project.name}
             </Link>
             <span className="shrink-0 text-subtle tabular-nums">
-              {formatLayerCount(project.layerCount)}
+              {formatLayers(project.layerCount)}
             </span>
           </li>
         ))}
@@ -115,6 +112,9 @@ function AssetDetailBody({
   now,
   onDelete,
 }: AssetDetailBodyProps) {
+  const t = useTranslations("assets.detail");
+  const { formatPastDate } = usePastDateFormat();
+
   const projectHref = buildProjectHref(asset.project._id);
   const uploaded = formatPastDate(asset.createdAt, now);
   const isOwnUpload =
@@ -138,10 +138,10 @@ function AssetDetailBody({
             {asset.name}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Image details
+            {t("imageDetails")}
           </DialogDescription>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2">
-            <dt className="text-2xs text-subtle">Project</dt>
+            <dt className="text-2xs text-subtle">{t("project")}</dt>
             <dd className="min-w-0 text-xs">
               <Link
                 href={projectHref}
@@ -151,20 +151,20 @@ function AssetDetailBody({
                 {asset.project.name}
               </Link>
             </dd>
-            <dt className="text-2xs text-subtle">Type</dt>
+            <dt className="text-2xs text-subtle">{t("type")}</dt>
             <dd className="text-xs">{formatAssetType(asset)}</dd>
-            <dt className="text-2xs text-subtle">Size</dt>
+            <dt className="text-2xs text-subtle">{t("size")}</dt>
             <dd className="text-xs tabular-nums">
               {formatBytes(asset.sizeBytes)}
             </dd>
-            <dt className="text-2xs text-subtle">Dimensions</dt>
+            <dt className="text-2xs text-subtle">{t("dimensions")}</dt>
             <dd className="text-xs tabular-nums">
               {asset.width} × {asset.height}
             </dd>
-            <dt className="text-2xs text-subtle">Uploaded by</dt>
+            <dt className="text-2xs text-subtle">{t("uploadedBy")}</dt>
             <dd className="flex min-w-0 items-center gap-2 text-xs">
               {asset.uploadedBy === null ? (
-                <span className="text-subtle">Unknown</span>
+                <span className="text-subtle">{t("unknown")}</span>
               ) : (
                 <>
                   <AssetUploaderAvatar
@@ -177,15 +177,15 @@ function AssetDetailBody({
                   </span>
                   {isOwnUpload && (
                     <span className="shrink-0 rounded-full bg-field px-1.5 text-2xs text-subtle">
-                      You
+                      {t("you")}
                     </span>
                   )}
                 </>
               )}
             </dd>
-            <dt className="text-2xs text-subtle">Uploaded</dt>
+            <dt className="text-2xs text-subtle">{t("uploaded")}</dt>
             <dd className="text-xs">{uploaded.title}</dd>
-            <dt className="text-2xs text-subtle">Usage</dt>
+            <dt className="text-2xs text-subtle">{t("usage")}</dt>
             <dd className="min-w-0">
               <AssetUsageDetail assetId={asset._id} />
             </dd>
@@ -195,11 +195,11 @@ function AssetDetailBody({
       <DialogFooter className="items-center">
         <Button asChild variant="outline" size="sm" className="text-xs">
           <a href={asset.url} download={asset.name}>
-            Download
+            {t("download")}
           </a>
         </Button>
         <Button asChild variant="outline" size="sm" className="text-xs">
-          <Link href={projectHref}>Open project</Link>
+          <Link href={projectHref}>{t("openProject")}</Link>
         </Button>
         {canWrite ? (
           <Button
@@ -209,12 +209,10 @@ function AssetDetailBody({
             className="text-xs"
             onClick={handleDelete}
           >
-            Delete image
+            {t("deleteImage")}
           </Button>
         ) : (
-          <p className="text-2xs text-subtle">
-            Only editors and admins can delete assets.
-          </p>
+          <p className="text-2xs text-subtle">{t("onlyEditors")}</p>
         )}
       </DialogFooter>
     </>
@@ -230,6 +228,7 @@ export function AssetDetailDialog({
   onRetry,
   onDelete,
 }: AssetDetailDialogProps) {
+  const t = useTranslations("assets.detail");
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) return null;
     return onClose();
@@ -249,9 +248,9 @@ export function AssetDetailDialog({
         )}
         {lookup !== null && lookup.kind === "loading" && (
           <div role="status" className="grid gap-6 md:grid-cols-2">
-            <DialogTitle className="sr-only">Loading image</DialogTitle>
+            <DialogTitle className="sr-only">{t("loading")}</DialogTitle>
             <DialogDescription className="sr-only">
-              Image details
+              {t("imageDetails")}
             </DialogDescription>
             <div className="aspect-square animate-pulse rounded-lg bg-field motion-reduce:animate-none md:aspect-auto md:min-h-80" />
             <div className="flex flex-col gap-3">
@@ -262,10 +261,8 @@ export function AssetDetailDialog({
         )}
         {lookup !== null && lookup.kind === "error" && (
           <div className="flex flex-col items-start gap-3">
-            <DialogTitle>Image details</DialogTitle>
-            <DialogDescription>
-              We couldn&apos;t load this image.
-            </DialogDescription>
+            <DialogTitle>{t("imageDetails")}</DialogTitle>
+            <DialogDescription>{t("loadError")}</DialogDescription>
             <DialogFooter className="w-full">
               <DialogClose asChild>
                 <Button
@@ -274,7 +271,7 @@ export function AssetDetailDialog({
                   size="sm"
                   className="text-xs"
                 >
-                  Close
+                  {t("close")}
                 </Button>
               </DialogClose>
               <Button
@@ -284,17 +281,15 @@ export function AssetDetailDialog({
                 className="text-xs"
                 onClick={onRetry}
               >
-                Try again
+                {t("tryAgain")}
               </Button>
             </DialogFooter>
           </div>
         )}
         {lookup !== null && lookup.kind === "not-found" && (
           <div className="flex flex-col items-start gap-3">
-            <DialogTitle>Image not found</DialogTitle>
-            <DialogDescription>
-              This image doesn&apos;t exist or was deleted.
-            </DialogDescription>
+            <DialogTitle>{t("notFoundTitle")}</DialogTitle>
+            <DialogDescription>{t("notFoundDescription")}</DialogDescription>
             <DialogFooter className="w-full">
               <DialogClose asChild>
                 <Button
@@ -303,7 +298,7 @@ export function AssetDetailDialog({
                   size="sm"
                   className="text-xs"
                 >
-                  Close
+                  {t("close")}
                 </Button>
               </DialogClose>
             </DialogFooter>

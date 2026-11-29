@@ -9,6 +9,7 @@ import { useRouter } from "next/router";
 import { toast } from "sonner";
 import { ORGANIZATIONS_QUERY_KEY } from "./useOrganizations";
 import { PENDING_INVITATIONS_QUERY_KEY } from "./usePendingInvitations";
+import { useTranslations } from "next-intl";
 
 function useForgetPendingInvitation(onEmptied: () => void) {
   const queryClient = useQueryClient();
@@ -29,6 +30,7 @@ function useForgetPendingInvitation(onEmptied: () => void) {
 }
 
 export function useAcceptInvitation(onEmptied: () => void) {
+  const t = useTranslations("toasts");
   const router = useRouter();
   const queryClient = useQueryClient();
   const forgetPendingInvitation = useForgetPendingInvitation(onEmptied);
@@ -48,9 +50,9 @@ export function useAcceptInvitation(onEmptied: () => void) {
       void queryClient.invalidateQueries({
         queryKey: [ORGANIZATIONS_QUERY_KEY],
       });
-      toast.success(`You joined ${organization.name}`, {
+      toast.success(t("joinedOrganization", { name: organization.name }), {
         action: {
-          label: "Open",
+          label: t("open"),
           onClick: () => {
             void router.push(buildOrganizationHref(organization._id));
           },
@@ -66,6 +68,7 @@ export function useAcceptInvitation(onEmptied: () => void) {
 }
 
 export function useDeclineInvitation(onEmptied: () => void) {
+  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
   const forgetPendingInvitation = useForgetPendingInvitation(onEmptied);
 
@@ -74,7 +77,7 @@ export function useDeclineInvitation(onEmptied: () => void) {
       rejectInvitation(invitation._id),
     onSuccess: (invitationId) => {
       forgetPendingInvitation(invitationId);
-      toast("Invitation declined");
+      toast(t("invitationDeclined"));
     },
     onError: () => {
       void queryClient.invalidateQueries({

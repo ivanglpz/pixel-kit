@@ -3,9 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { CreateTokenError } from "@/hooks/useAccessTokenMutations";
-import { validateTokenName } from "@/utils/accessTokens";
+import {
+  ACCESS_TOKEN_NAME_MAX_LENGTH,
+  checkTokenName,
+} from "@/utils/accessTokens";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { useTranslations } from "next-intl";
 
 interface TokenFormValues {
   name: string;
@@ -21,19 +25,13 @@ interface CreateTokenFormProps {
 const NAME_INPUT_ID = "access-token-name";
 const NAME_ERROR_ID = `${NAME_INPUT_ID}-error`;
 
-function describeCreateError(error: CreateTokenError): string {
-  if (error.kind === "limit-reached") {
-    return `You've reached the limit of ${error.limit} tokens. Revoke one to create another.`;
-  }
-  return "We couldn't create the token. Try again.";
-}
-
 export function CreateTokenForm({
   isPending,
   error,
   autoFocus,
   onCreate,
 }: CreateTokenFormProps) {
+  const t = useTranslations("settings.tokens");
   const {
     register,
     handleSubmit,
@@ -52,12 +50,12 @@ export function CreateTokenForm({
       className="flex flex-col gap-2"
     >
       <Label htmlFor={NAME_INPUT_ID} className="text-xs">
-        Token name
+        {t("nameLabel")}
       </Label>
       <div className="flex flex-wrap gap-2">
         <Input
           id={NAME_INPUT_ID}
-          placeholder="e.g. Claude Code on my laptop"
+          placeholder={t("namePlaceholder")}
           autoComplete="off"
           autoFocus={autoFocus}
           disabled={isPending}
@@ -65,7 +63,12 @@ export function CreateTokenForm({
           aria-describedby={nameError === null ? undefined : NAME_ERROR_ID}
           className="h-8 min-w-48 flex-1 text-xs md:text-xs"
           {...register("name", {
-            validate: (value) => validateTokenName(value) ?? true,
+            validate: (value) => {
+              const issue = checkTokenName(value);
+              return issue === null
+                ? true
+                : t(issue, { max: ACCESS_TOKEN_NAME_MAX_LENGTH });
+            },
           })}
         />
         <Button
@@ -80,7 +83,7 @@ export function CreateTokenForm({
               className="animate-spin motion-reduce:animate-none"
             />
           )}
-          {isPending ? "Creating..." : "Create token"}
+          {isPending ? t("creating") : t("create")}
         </Button>
       </div>
       {nameError !== null && (
@@ -90,7 +93,9 @@ export function CreateTokenForm({
       )}
       {error !== null && (
         <Alert variant="destructive" className="py-2 text-xs">
-          {describeCreateError(error)}
+          {error.kind === "limit-reached"
+            ? t("limitReached", { limit: error.limit })
+            : t("createError")}
         </Alert>
       )}
     </form>

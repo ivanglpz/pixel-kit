@@ -14,8 +14,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { toast } from "sonner";
 import { useTabs } from "./useTabs";
+import { useTranslations } from "next-intl";
 
 export function useCreateProject() {
+  const t = useTranslations("toasts");
   const router = useRouter();
   const queryClient = useQueryClient();
   const { addTab } = useTabs();
@@ -28,12 +30,13 @@ export function useCreateProject() {
       });
       addTab(project);
       void router.push(buildProjectHref(project._id));
-      toast.success("Project created");
+      toast.success(t("projectCreated"));
     },
   });
 }
 
 export function useDuplicateProject() {
+  const t = useTranslations("toasts");
   const router = useRouter();
   const queryClient = useQueryClient();
   const { addTab } = useTabs();
@@ -44,9 +47,9 @@ export function useDuplicateProject() {
       void queryClient.invalidateQueries({
         queryKey: [PROJECTS_ORGS_QUERY_KEY],
       });
-      toast.success("Project duplicated", {
+      toast.success(t("projectDuplicated"), {
         action: {
-          label: "Open",
+          label: t("open"),
           onClick: () => {
             addTab(copy);
             void router.push(buildProjectHref(copy._id));
@@ -54,11 +57,12 @@ export function useDuplicateProject() {
         },
       });
     },
-    onError: () => toast.error("Couldn't duplicate the project"),
+    onError: () => toast.error(t("duplicateFailed")),
   });
 }
 
 export function useDeleteProject() {
+  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
   const { removeTab } = useTabs();
 
@@ -78,7 +82,7 @@ export function useDeleteProject() {
       void queryClient.invalidateQueries({
         queryKey: [ASSET_FACETS_QUERY_KEY],
       });
-      toast.success("Project deleted");
+      toast.success(t("projectDeleted"));
     },
   });
 }

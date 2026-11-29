@@ -5,15 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useChangePassword } from "@/hooks/useAccount";
 import { WrongPasswordError } from "@/services/users";
-import {
-  PASSWORD_RULES_ERROR,
-  scorePassword,
-  validateNewPassword,
-} from "@/utils/account";
+import { scorePassword, validateNewPassword } from "@/utils/account";
+import { AUTH_ERROR_VALUES } from "@/utils/authForms";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 interface PasswordFormValues {
   currentPassword: string;
@@ -33,7 +31,7 @@ interface ChangePasswordFormProps {
   readonly onDone: () => void;
 }
 
-const STRENGTH_LABELS = ["", "Weak", "Fair", "Good", "Strong"] as const;
+const STRENGTH_KEYS = [null, "weak", "fair", "good", "strong"] as const;
 const STRENGTH_SEGMENTS = [1, 2, 3, 4] as const;
 
 function PasswordField({
@@ -43,6 +41,7 @@ function PasswordField({
   error,
   registration,
 }: PasswordFieldProps) {
+  const tFields = useTranslations("auth.fields");
   const [isVisible, setIsVisible] = useState(false);
 
   const handleToggleVisible = () => setIsVisible((previous) => !previous);
@@ -63,7 +62,9 @@ function PasswordField({
           {...registration}
         />
         <IconButton
-          aria-label={isVisible ? "Hide password" : "Show password"}
+          aria-label={
+            isVisible ? tFields("hidePassword") : tFields("showPassword")
+          }
           size="icon-xs"
           className="absolute top-1/2 right-1.5 -translate-y-1/2"
           onClick={handleToggleVisible}
@@ -85,6 +86,8 @@ function PasswordField({
 }
 
 export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
+  const t = useTranslations("settings.security");
+  const tAuth = useTranslations("auth");
   const changePassword = useChangePassword();
 
   const {
@@ -106,6 +109,8 @@ export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
   const newPassword = useWatch({ control, name: "newPassword" });
 
   const score = scorePassword(newPassword);
+  const strengthKey = STRENGTH_KEYS[score];
+  const passwordRules = tAuth("errors.passwordRules", AUTH_ERROR_VALUES);
   const isGenericError =
     changePassword.isError &&
     !(changePassword.error instanceof WrongPasswordError);
@@ -115,12 +120,12 @@ export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
       { oldPassword: values.currentPassword, newPassword: values.newPassword },
       {
         onSuccess: () => {
-          toast.success("Password updated");
+          toast.success(t("passwordUpdated"));
           onDone();
         },
         onError: (error) => {
           if (error instanceof WrongPasswordError) {
-            setError("currentPassword", { message: error.message });
+            setError("currentPassword", { message: t("wrongPassword") });
           }
         },
       },
@@ -135,21 +140,22 @@ export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
     >
       <PasswordField
         id="security-current-password"
-        label="Current password"
+        label={t("currentPassword")}
         autoComplete="current-password"
         error={errors.currentPassword?.message ?? null}
         registration={register("currentPassword", {
-          required: "Enter your current password",
+          required: t("currentPasswordRequired"),
         })}
       />
       <div className="flex flex-col gap-2">
         <PasswordField
           id="security-new-password"
-          label="New password"
+          label={t("newPassword")}
           autoComplete="new-password"
           error={errors.newPassword?.message ?? null}
           registration={register("newPassword", {
-            validate: (value) => validateNewPassword(value) ?? true,
+            validate: (value) =>
+              validateNewPassword(value) === null || passwordRules,
             deps: ["confirmPassword"],
           })}
         />
@@ -166,31 +172,31 @@ export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
           ))}
         </div>
         <p role="status" className="text-2xs text-subtle">
-          {STRENGTH_LABELS[score] === "" ? (
-            PASSWORD_RULES_ERROR
+          {strengthKey === null ? (
+            passwordRules
           ) : (
             <>
               <span className="font-medium text-text">
-                {STRENGTH_LABELS[score]}
+                {tAuth(`strength.${strengthKey}`)}
               </span>
-              {` · ${PASSWORD_RULES_ERROR}`}
+              {` · ${passwordRules}`}
             </>
           )}
         </p>
       </div>
       <PasswordField
         id="security-confirm-password"
-        label="Confirm new password"
+        label={t("confirmPassword")}
         autoComplete="new-password"
         error={errors.confirmPassword?.message ?? null}
         registration={register("confirmPassword", {
           validate: (value) =>
-            value === getValues("newPassword") || "Passwords don't match",
+            value === getValues("newPassword") || t("passwordsMismatch"),
         })}
       />
       {isGenericError && (
         <Alert variant="destructive" className="py-2 text-xs">
-          We couldn&apos;t update your password. Try again.
+          {t("updateError")}
         </Alert>
       )}
       <div className="flex gap-2">
@@ -206,7 +212,7 @@ export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
               className="animate-spin motion-reduce:animate-none"
             />
           )}
-          {changePassword.isPending ? "Updating..." : "Update password"}
+          {changePassword.isPending ? t("updating") : t("update")}
         </Button>
         <Button
           type="button"
@@ -216,7 +222,7 @@ export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
           disabled={changePassword.isPending}
           onClick={onDone}
         >
-          Cancel
+          {t("cancel")}
         </Button>
       </div>
     </form>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OrganizationMember } from "./members";
-import { describeInvitationExpiry, filterMembers } from "./members";
+import { invitationDaysLeft, filterMembers } from "./members";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = new Date("2026-11-28T12:00:00.000Z");
@@ -32,16 +32,16 @@ describe("filterMembers", () => {
   });
 });
 
-describe("describeInvitationExpiry", () => {
+describe("invitationDaysLeft", () => {
   it("counts the days left", () => {
-    expect(describeInvitationExpiry(inDays(5), NOW)).toBe("Expires in 5 days");
+    expect(invitationDaysLeft(inDays(5), NOW)).toBe(5);
   });
 
-  it("uses the singular for one day", () => {
-    expect(describeInvitationExpiry(inDays(1), NOW)).toBe("Expires in 1 day");
+  it("rounds a partial day up to one", () => {
+    expect(invitationDaysLeft(inDays(1), NOW)).toBe(1);
   });
 
   it("marks an expired invitation", () => {
-    expect(describeInvitationExpiry(inDays(-1), NOW)).toBe("Expired");
+    expect(invitationDaysLeft(inDays(-1), NOW)).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import { isRangeSelection } from "@/utils/assetList";
 import type { AssetSummary } from "@/utils/assets";
 import { formatBytes } from "@/utils/format-bytes";
 import type { ChangeEvent, MouseEvent as ReactMouseEvent } from "react";
+import { useTranslations } from "next-intl";
 
 export const ASSET_GRID_CLASS =
   "grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4";
@@ -32,6 +33,7 @@ export function AssetCard({
   onToggle,
   onSelectRange,
 }: AssetCardProps) {
+  const t = useTranslations("assets.item");
   const meta = `${asset.project.name} · ${formatBytes(asset.sizeBytes)}`;
 
   const handleClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -52,7 +54,7 @@ export function AssetCard({
     <div className="group relative flex min-w-0 flex-col gap-1.5">
       <button
         type="button"
-        aria-label={`Open ${asset.name}`}
+        aria-label={t("open", { name: asset.name })}
         onClick={handleClick}
         className={cn(
           "relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-edge bg-field outline-none transition-colors duration-100 group-hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none",
@@ -70,7 +72,7 @@ export function AssetCard({
       {canSelect && (
         <input
           type="checkbox"
-          aria-label={`Select ${asset.name}`}
+          aria-label={t("select", { name: asset.name })}
           checked={isSelected}
           onChange={handleCheckboxChange}
           className={cn(

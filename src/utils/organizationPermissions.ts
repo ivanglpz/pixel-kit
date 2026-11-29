@@ -38,12 +38,6 @@ export const ROLE_LABELS: Readonly<Record<OrganizationRole, string>> = {
   viewer: "Viewer",
 };
 
-export const ROLE_DESCRIPTIONS: Readonly<Record<AssignableRole, string>> = {
-  admin: "Can manage members and all projects.",
-  editor: "Can create and edit projects.",
-  viewer: "Can view projects.",
-};
-
 const PROJECT_MANAGER_ROLES: readonly OrganizationRole[] = [
   "owner",
   "admin",

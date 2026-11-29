@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import type { IProject } from "@/db/schemas/types";
 import { useDeleteProject } from "@/hooks/useProjectMutations";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface DeleteProjectDialogProps {
   readonly project: IProject | null;
@@ -22,6 +23,7 @@ export function DeleteProjectDialog({
   project,
   onClose,
 }: DeleteProjectDialogProps) {
+  const t = useTranslations("dashboard.deleteProject");
   const deleteProject = useDeleteProject();
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -40,21 +42,20 @@ export function DeleteProjectDialog({
       <AlertDialogContent className="border-edge bg-panel text-text">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-base">
-            Delete &quot;{project?.name}&quot;?
+            {project !== null && t("title", { name: project.name })}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs">
-            This permanently deletes the project, its pages and its files. This
-            can&apos;t be undone.
+            {t("description")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {deleteProject.isError && (
           <Alert variant="destructive" className="py-2 text-xs">
-            We couldn&apos;t delete this project. Try again.
+            {t("error")}
           </Alert>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteProject.isPending}>
-            Cancel
+            {t("cancel")}
           </AlertDialogCancel>
           <Button
             type="button"
@@ -68,7 +69,7 @@ export function DeleteProjectDialog({
                 className="animate-spin motion-reduce:animate-none"
               />
             )}
-            {deleteProject.isPending ? "Deleting..." : "Delete project"}
+            {deleteProject.isPending ? t("deleting") : t("submit")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

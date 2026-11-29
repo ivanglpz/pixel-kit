@@ -25,6 +25,7 @@ import { InviteMemberDialog } from "./InviteMemberDialog";
 import { MEMBER_ROW_CLASS, MemberRow } from "./MemberRow";
 import { PendingInvitationRow } from "./PendingInvitationRow";
 import { RemoveMemberDialog } from "./RemoveMemberDialog";
+import { useTranslations } from "next-intl";
 
 const SKELETON_KEYS = ["member-1", "member-2", "member-3", "member-4"];
 
@@ -33,9 +34,10 @@ interface MembersViewProps {
 }
 
 function MembersLoadingState() {
+  const t = useTranslations("members");
   return (
     <div role="status" className="flex flex-col">
-      <span className="sr-only">Loading members</span>
+      <span className="sr-only">{t("loading")}</span>
       {SKELETON_KEYS.map((key) => (
         <div
           key={key}
@@ -61,6 +63,7 @@ function LoadErrorState({
   readonly message: string;
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("members");
   return (
     <Alert
       variant="destructive"
@@ -74,7 +77,7 @@ function LoadErrorState({
         className="text-xs text-text"
         onClick={onRetry}
       >
-        Try again
+        {t("tryAgain")}
       </Button>
     </Alert>
   );
@@ -85,6 +88,7 @@ function toMemberRef(member: OrganizationMember): MemberRef {
 }
 
 export function MembersView({ organizationId }: MembersViewProps) {
+  const t = useTranslations("members");
   const router = useRouter();
 
   const organizations = useOrganizations();
@@ -151,7 +155,7 @@ export function MembersView({ organizationId }: MembersViewProps) {
           {isOrganizationLoading && <MembersLoadingState />}
           {organizations.isError && (
             <LoadErrorState
-              message="We couldn't load your organizations."
+              message={t("organizationsError")}
               onRetry={handleRetryOrganizations}
             />
           )}
@@ -168,7 +172,7 @@ export function MembersView({ organizationId }: MembersViewProps) {
                   >
                     <Link href={buildOrganizationHref(organization._id)}>
                       <ChevronLeft aria-hidden="true" />
-                      Projects
+                      {t("projects")}
                     </Link>
                   </Button>
                   <p
@@ -177,7 +181,7 @@ export function MembersView({ organizationId }: MembersViewProps) {
                   >
                     {organization.name}
                   </p>
-                  <h1 className="text-base font-semibold">Members</h1>
+                  <h1 className="text-base font-semibold">{t("title")}</h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="relative w-full max-w-xs min-[520px]:flex-1">
@@ -187,15 +191,15 @@ export function MembersView({ organizationId }: MembersViewProps) {
                     />
                     <Input
                       type="text"
-                      aria-label="Search members"
-                      placeholder="Search by name or email"
+                      aria-label={t("search")}
+                      placeholder={t("searchPlaceholder")}
                       value={query}
                       onChange={handleQueryChange}
                       className="h-8 pr-8 pl-8 text-xs md:text-xs"
                     />
                     {query !== "" && (
                       <IconButton
-                        aria-label="Clear search"
+                        aria-label={t("clearSearch")}
                         size="icon-xs"
                         className="absolute top-1/2 right-1 -translate-y-1/2"
                         onClick={handleClearSearch}
@@ -212,7 +216,7 @@ export function MembersView({ organizationId }: MembersViewProps) {
                       onClick={handleOpenInvite}
                     >
                       <UserPlus aria-hidden="true" />
-                      Invite members
+                      {t("inviteMembers")}
                     </Button>
                   )}
                 </div>
@@ -220,14 +224,14 @@ export function MembersView({ organizationId }: MembersViewProps) {
               {members.isPending && <MembersLoadingState />}
               {members.isError && (
                 <LoadErrorState
-                  message="We couldn't load the members."
+                  message={t("loadError")}
                   onRetry={handleRetryMembers}
                 />
               )}
               {hasNoResults && (
                 <div className="flex flex-col items-center gap-2 py-16 text-center">
                   <p className="text-xs text-subtle">
-                    No members match &quot;{query.trim()}&quot;.
+                    {t("noMatch", { query: query.trim() })}
                   </p>
                   <Button
                     type="button"
@@ -236,14 +240,14 @@ export function MembersView({ organizationId }: MembersViewProps) {
                     className="text-xs"
                     onClick={handleClearSearch}
                   >
-                    Clear search
+                    {t("clearSearch")}
                   </Button>
                 </div>
               )}
               {members.isSuccess && visibleMembers.length > 0 && (
                 <section className="flex flex-col gap-2">
                   <h2 className="text-xs font-semibold">
-                    Members · {visibleMembers.length}
+                    {t("membersCount", { count: visibleMembers.length })}
                   </h2>
                   <ul className="flex flex-col">
                     {visibleMembers.map((member) => (
@@ -260,7 +264,7 @@ export function MembersView({ organizationId }: MembersViewProps) {
                   {isOnlyMember && (
                     <div className="flex flex-wrap items-center gap-2 px-3 py-2">
                       <p className="text-xs text-subtle">
-                        Invite people to work on projects together.
+                        {t("inviteHint")}
                       </p>
                       <Button
                         type="button"
@@ -269,7 +273,7 @@ export function MembersView({ organizationId }: MembersViewProps) {
                         className="text-xs"
                         onClick={handleOpenInvite}
                       >
-                        Invite members
+                        {t("inviteMembers")}
                       </Button>
                     </div>
                   )}
@@ -277,14 +281,14 @@ export function MembersView({ organizationId }: MembersViewProps) {
               )}
               {invitations.isError && (
                 <LoadErrorState
-                  message="We couldn't load the pending invitations."
+                  message={t("invitationsError")}
                   onRetry={handleRetryInvitations}
                 />
               )}
               {visibleInvitations.length > 0 && (
                 <section className="flex flex-col gap-2">
                   <h2 className="text-xs font-semibold">
-                    Pending invitations · {visibleInvitations.length}
+                    {t("pendingCount", { count: visibleInvitations.length })}
                   </h2>
                   <ul className="flex flex-col">
                     {visibleInvitations.map((invitation) => (
