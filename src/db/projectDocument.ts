@@ -24,8 +24,11 @@ import { Page } from "./schemas/pages";
 import { readProjectStorage } from "./projectStorage";
 import { Project, type ProjectStorage } from "./schemas/projects";
 import type { IProjectSaved } from "./schemas/types";
+import type { ServerTiming } from "@/utils/server-timing";
 
 const WRITE_CHUNK_SIZE = 1000;
+
+const ROW_PROJECTION = { _id: 0, projectId: 0 } as const;
 
 export interface ProjectDataSource {
   readonly _id: unknown;
@@ -85,16 +88,21 @@ function rowsToDocument(
 
 async function readNodesProjectData(
   project: ProjectDataSource,
+  timing: ServerTiming,
 ): Promise<string> {
-  const [rawPages, rawNodes] = await Promise.all([
-    Page.find({ projectId: project._id }).lean(),
-    Node.find({ projectId: project._id }).lean(),
-  ]);
-  const rows = {
-    pages: keepParsed(rawPages, parsePageRow, "page"),
-    nodes: keepParsed(rawNodes, parseNodeRow, "node"),
-  };
-  return rowsToDocument(rows, project.currentPageId ?? null).data;
+  const [rawPages, rawNodes] = await timing.measure("rows", () =>
+    Promise.all([
+      Page.find({ projectId: project._id }, ROW_PROJECTION).lean(),
+      Node.find({ projectId: project._id }, ROW_PROJECTION).lean(),
+    ]),
+  );
+  return timing.measure("build", () => {
+    const rows = {
+      pages: keepParsed(rawPages, parsePageRow, "page"),
+      nodes: keepParsed(rawNodes, parseNodeRow, "node"),
+    };
+    return rowsToDocument(rows, project.currentPageId ?? null).data;
+  });
 }
 
 function resolveStoredRev(source: { readonly rev?: number }): number {
@@ -116,11 +124,15 @@ async function readLegacyData(projectId: unknown): Promise<string> {
 
 export async function withResolvedData<
   Project extends ProjectDataSource & { readonly rev?: number },
->(project: Project): Promise<Project & { data: string; rev: number }> {
+>(
+  project: Project,
+  timing: ServerTiming,
+): Promise<Project & { data: string; rev: number }> {
   const data =
     project.storage === "nodes"
-      ? await readNodesProjectData(project)
-      : (project.data ?? (await readLegacyData(project._id)));
+      ? await readNodesProjectData(project, timing)
+      : (project.data ??
+        (await timing.measure("legacy", () => readLegacyData(project._id))));
   return { ...project, data, rev: resolveStoredRev(project) };
 }
 
@@ -337,6 +349,18 @@ function isRepeatedChange(
   );
 }
 
+async function withLegacyDataIn(
+  source: ChangeSource,
+  session: ClientSession,
+): Promise<ChangeSource> {
+  if (source.storage === "nodes") return source;
+  const legacy = await Project.findById(source._id)
+    .session(session)
+    .select("data")
+    .lean<{ data?: string }>();
+  return legacy === null ? source : { ...source, data: legacy.data };
+}
+
 export async function applyProjectChanges(
   projectId: string,
   changes: ProjectChanges,
@@ -345,7 +369,7 @@ export async function applyProjectChanges(
     async (session): Promise<ApplyResult> => {
       const source = await Project.findById(projectId)
         .session(session)
-        .select("storage data rev lastChangeId updatedAt")
+        .select("storage rev lastChangeId updatedAt")
         .lean<ChangeSource>();
       if (source === null) return { kind: "not-found" };
 
@@ -360,11 +384,12 @@ export async function applyProjectChanges(
         };
       }
 
+      const withData = await withLegacyDataIn(source, session);
       const writesNodes =
         source.storage === "nodes" || readProjectStorage() === "nodes";
       return writesNodes
-        ? applyNodesChanges(source, changes, session)
-        : applyLegacyChanges(source, changes, session);
+        ? applyNodesChanges(withData, changes, session)
+        : applyLegacyChanges(withData, changes, session);
     },
   );
 }
