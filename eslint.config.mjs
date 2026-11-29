@@ -31,6 +31,9 @@ const FORBIDDEN_LIBRARIES =
 const EDITOR_PUBLIC_API_HINT =
   "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/document`, `@/editor/shell`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
 
+const ICON_REGISTRY_HINT =
+  "Icon set imported outside the icon registry. Every catalog goes through catalogs.ts and a provider so it loads lazily, is searchable from the index, shows its license and is sanitized before insertion. Fix: add the set to src/editor/icon-catalogs/catalogs.ts (or a provider in providers/) and use useIconSets/useInsertIcon. See: planning/icon-catalogs/spec.md";
+
 const IMPORT_BOUNDARIES = [
   {
     files: "^src/editor/core/",
@@ -68,6 +71,39 @@ const IMPORT_BOUNDARIES = [
         allowTypeImports: false,
         message:
           "Jotai and Konva were removed from the app. Client state outside the editor is a small `useSyncExternalStore` store in `src/stores`; the canvas is drawn by `src/editor/renderer`; server data goes through TanStack Query (`.claude/project.md`, Settled decisions).",
+      },
+    ],
+  },
+  {
+    files: "^(?!src/editor/icon-catalogs/(catalogs\\.ts|providers/)|scripts/)",
+    forbid: [
+      {
+        source:
+          "^(@iconify-json/|@iconify/utils(/|$)|lucide-static(/|$))|^src/editor/icon-catalogs/data/",
+        allowTypeImports: false,
+        message: ICON_REGISTRY_HINT,
+      },
+    ],
+  },
+  {
+    files: "^src/editor/icon-catalogs/",
+    forbid: [
+      {
+        source: "^(react|react-dom|next)(/|$)|^@tanstack/",
+        allowTypeImports: false,
+        message:
+          "The icon registry and its providers are pure TypeScript: no React, Next or TanStack. React reaches them through the hooks in `src/editor/hooks` (useIconSets, useIconSearch, useInsertIcon). See: planning/icon-catalogs/spec.md",
+      },
+    ],
+  },
+  {
+    files: "^src/editor/(components|sidebar)/",
+    forbid: [
+      {
+        source: "^src/editor/icon-catalogs/providers/",
+        allowTypeImports: false,
+        message:
+          "Components never build icon SVG through a provider. Insert through useInsertIcon, which sanitizes the markup, and read previews through the registry. See: planning/icon-catalogs/spec.md",
       },
     ],
   },
@@ -247,6 +283,8 @@ export default defineConfig([
       "pixel-kit/query-key-constant": "error",
       "pixel-kit/cache-policy-constant": "error",
       "pixel-kit/no-default-export": "error",
+      "pixel-kit/lazy-icon-sets": "error",
+      "react/no-danger": "error",
       "pixel-kit/app-routes-through-builders": "error",
     },
   },
