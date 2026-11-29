@@ -48,6 +48,37 @@ export {
   type OperationErrorReason,
 } from "./core/agent/to-commands";
 export {
+  DEFAULT_MODE_REF,
+  findVariableByRef,
+  type AgentBindingDetails,
+  type AgentVariableRef,
+} from "./core/agent/variable-refs";
+export {
+  buildModeValues,
+  toVariableListing,
+  type ModeValuesResult,
+  type VariableListing,
+} from "./core/agent/variable-input";
+export {
+  BINDABLE_PROP_TYPES,
+  TEXT_STYLE_PROPS,
+} from "./core/variables/bindable";
+export { countVariableUsage } from "./core/variables/usage";
+export {
+  MAX_VARIABLE_NAME_LENGTH,
+  normalizeVariableName,
+} from "./core/variables/parse";
+export {
+  BINDABLE_PROPS,
+  VARIABLE_TYPES,
+  type BindableProp,
+  type VariableIndex,
+  type VariableOp,
+  type VariableType,
+  type VariableValue,
+} from "./core/variables/types";
+export type { VariableOpRejectReason } from "./core/variables/ops";
+export {
   planAgentEdit,
   planAgentEditFrom,
   type AgentEditPlan,

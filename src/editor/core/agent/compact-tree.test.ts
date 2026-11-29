@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { PageState, StoredNode } from "@/editor/core/document";
+import {
+  EMPTY_VARIABLE_INDEX,
+  type PageState,
+  type StoredNode,
+} from "@/editor/core/document";
 import { DEFAULT_NODE_PROPS } from "@/editor/core/factory";
 import {
   MAX_TREE_TEXT_LENGTH,
@@ -45,15 +49,20 @@ const PAGE: PageState = {
 
 describe("toCompactTree", () => {
   it("lists only the props that differ from the default", () => {
-    const tree = toCompactTree(PAGE, null, {
-      depth: null,
-      maxNodes: 100,
-      maxChars: UNLIMITED_CHARS,
-    });
+    const tree = toCompactTree(
+      PAGE,
+      null,
+      {
+        depth: null,
+        maxNodes: 100,
+        maxChars: UNLIMITED_CHARS,
+      },
+      EMPTY_VARIABLE_INDEX,
+    );
     expect(tree?.props).toEqual([
-      { id: "card", prop: "fillColor", value: "#111111" },
-      { id: "footer", prop: "isLayout", value: true },
-      { id: "footer", prop: "gap", value: 8 },
+      { id: "card", prop: "fillColor", value: "#111111", var: null },
+      { id: "footer", prop: "isLayout", value: true, var: null },
+      { id: "footer", prop: "gap", value: 8, var: null },
     ]);
     expect(tree?.nodes.find((node) => node.id === "card")).toEqual({
       id: "card",
@@ -70,11 +79,16 @@ describe("toCompactTree", () => {
   });
 
   it("cuts the tree at depth and marks the cut nodes with childCount", () => {
-    const tree = toCompactTree(PAGE, null, {
-      depth: 2,
-      maxNodes: 100,
-      maxChars: UNLIMITED_CHARS,
-    });
+    const tree = toCompactTree(
+      PAGE,
+      null,
+      {
+        depth: 2,
+        maxNodes: 100,
+        maxChars: UNLIMITED_CHARS,
+      },
+      EMPTY_VARIABLE_INDEX,
+    );
     expect(tree?.nodes.map((node) => [node.id, node.childCount])).toEqual([
       ["root", null],
       ["card", 1],
@@ -84,21 +98,31 @@ describe("toCompactTree", () => {
   });
 
   it("marks the tree as truncated past maxNodes", () => {
-    const tree = toCompactTree(PAGE, null, {
-      depth: null,
-      maxNodes: 2,
-      maxChars: UNLIMITED_CHARS,
-    });
+    const tree = toCompactTree(
+      PAGE,
+      null,
+      {
+        depth: null,
+        maxNodes: 2,
+        maxChars: UNLIMITED_CHARS,
+      },
+      EMPTY_VARIABLE_INDEX,
+    );
     expect(tree?.nodes.map((node) => node.id)).toEqual(["root", "card"]);
     expect(tree?.cutBy).toBe("maxNodes");
   });
 
   it("cuts the tree when the rows pass the character budget", () => {
-    const tree = toCompactTree(PAGE, null, {
-      depth: null,
-      maxNodes: 100,
-      maxChars: 200,
-    });
+    const tree = toCompactTree(
+      PAGE,
+      null,
+      {
+        depth: null,
+        maxNodes: 100,
+        maxChars: 200,
+      },
+      EMPTY_VARIABLE_INDEX,
+    );
     expect(tree?.nodes.length).toBeLessThan(NODES.length);
     expect(tree?.nodes.length).toBeGreaterThan(0);
     expect(tree?.cutBy).toBe("maxChars");
@@ -111,27 +135,38 @@ describe("toCompactTree", () => {
       rootIds: ["copy"],
       nodes: { copy: frame("copy", null, [], { text: longText }) },
     };
-    const tree = toCompactTree(page, null, {
-      depth: null,
-      maxNodes: 100,
-      maxChars: UNLIMITED_CHARS,
-    });
+    const tree = toCompactTree(
+      page,
+      null,
+      {
+        depth: null,
+        maxNodes: 100,
+        maxChars: UNLIMITED_CHARS,
+      },
+      EMPTY_VARIABLE_INDEX,
+    );
     expect(tree?.props).toEqual([
       {
         id: "copy",
         prop: "text",
         value: `${"a".repeat(MAX_TREE_TEXT_LENGTH)}…`,
+        var: null,
       },
     ]);
   });
 
   it("returns null for an unknown root", () => {
     expect(
-      toCompactTree(PAGE, "missing", {
-        depth: null,
-        maxNodes: 100,
-        maxChars: UNLIMITED_CHARS,
-      }),
+      toCompactTree(
+        PAGE,
+        "missing",
+        {
+          depth: null,
+          maxNodes: 100,
+          maxChars: UNLIMITED_CHARS,
+        },
+        EMPTY_VARIABLE_INDEX,
+      ),
     ).toBeNull();
   });
 });

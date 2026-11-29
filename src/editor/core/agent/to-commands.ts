@@ -4,12 +4,19 @@ import { getNode, getPage, type DocumentState } from "../document";
 import { DEFAULT_PAGE_COLOR } from "../factory";
 import { collectSubtreeIds, topLevelIds } from "../tree";
 import type { ImageRef, NodeProps, NodeTree } from "../types";
+import type { BindableProp } from "../variables/types";
 import {
   iconSourceKey,
   withIconColor,
   type AgentPropPatch,
   type NodeDraft,
 } from "./node-spec";
+import {
+  findModeByRef,
+  lookupVariableRef,
+  withIconVariableRefs,
+  type AgentVariableRef,
+} from "./variable-refs";
 
 export const MAX_AGENT_CREATED_NODES = 5000;
 export const REF_PREFIX = "$";
@@ -26,6 +33,7 @@ export type AgentOperation =
       readonly kind: "update";
       readonly target: string;
       readonly props: AgentPropPatch;
+      readonly variables: readonly AgentVariableRef[];
     }
   | { readonly kind: "delete"; readonly targets: readonly string[] }
   | {
@@ -70,6 +78,7 @@ export type AgentOperation =
       readonly name: string | null;
       readonly color: string | null;
       readonly index: number | null;
+      readonly variableMode: string | null;
     }
   | { readonly kind: "delete_page"; readonly page: string };
 
@@ -91,6 +100,7 @@ export type OperationErrorReason =
   | "duplicate-ref"
   | "missing-image"
   | "missing-icon"
+  | "unknown-variable-mode"
   | "too-many-nodes";
 
 export type ToCommandsResult =
@@ -228,6 +238,95 @@ function lookupSource(
   return { kind: "ok", value: null };
 }
 
+interface ResolvedBinding {
+  readonly prop: BindableProp;
+  readonly variableId: string | null;
+}
+
+function resolveVariableRef(
+  context: Context,
+  ref: AgentVariableRef,
+): Resolved<ResolvedBinding> {
+  if (ref.variable === null) {
+    return { kind: "ok", value: { prop: ref.prop, variableId: null } };
+  }
+  const lookup = lookupVariableRef(
+    context.state.doc.variables,
+    ref.prop,
+    ref.variable,
+  );
+  switch (lookup.kind) {
+    case "ok":
+      return {
+        kind: "ok",
+        value: { prop: ref.prop, variableId: lookup.variableId },
+      };
+    case "unknown-variable":
+      return fail("unknown-variable", ref.variable);
+    case "incompatible-variable":
+      return fail(
+        "incompatible-variable",
+        `${ref.prop} ← ${ref.variable} (${lookup.type})`,
+      );
+  }
+}
+
+function resolveVariableRefs(
+  context: Context,
+  refs: readonly AgentVariableRef[],
+): Resolved<readonly ResolvedBinding[]> {
+  return refs.reduce<Resolved<readonly ResolvedBinding[]>>(
+    (resolved, ref) => {
+      if (resolved.kind === "error") return resolved;
+      const next = resolveVariableRef(context, ref);
+      return next.kind === "ok"
+        ? { kind: "ok", value: [...resolved.value, next.value] }
+        : next;
+    },
+    { kind: "ok", value: [] },
+  );
+}
+
+function bindCommands(
+  pageId: string,
+  nodeIds: readonly string[],
+  bindings: readonly ResolvedBinding[],
+): readonly Command[] {
+  if (nodeIds.length === 0) return [];
+  return bindings.map((binding) => ({
+    kind: "bindVariable",
+    pageId,
+    nodeIds,
+    prop: binding.prop,
+    variableId: binding.variableId,
+  }));
+}
+
+function treeBindCommands(
+  context: Context,
+  pageId: string,
+  draft: NodeDraft,
+  tree: NodeTree,
+): Resolved<readonly Command[]> {
+  const own = resolveVariableRefs(context, draft.variables);
+  if (own.kind === "error") return own;
+  return draft.children.reduce<Resolved<readonly Command[]>>(
+    (built, child, index) => {
+      if (built.kind === "error") return built;
+      const nested = treeBindCommands(
+        context,
+        pageId,
+        child,
+        tree.children[index],
+      );
+      return nested.kind === "ok"
+        ? { kind: "ok", value: [...built.value, ...nested.value] }
+        : nested;
+    },
+    { kind: "ok", value: bindCommands(pageId, [tree.id], own.value) },
+  );
+}
+
 function withSource(draft: NodeDraft, source: ImageRef | null): NodeProps {
   if (source === null) return draft.props;
   return {
@@ -294,6 +393,13 @@ function planCreate(
   if (context.state.createdCount + count > MAX_AGENT_CREATED_NODES) {
     return fail("too-many-nodes", null);
   }
+  const binds = treeBindCommands(
+    context,
+    pageId.value,
+    operation.node,
+    tree.value,
+  );
+  if (binds.kind === "error") return binds;
   return planned(
     [
       {
@@ -303,6 +409,7 @@ function planCreate(
         index: operation.index,
         node: tree.value,
       },
+      ...binds.value,
     ],
     operation.ref === null ? {} : { [operation.ref]: tree.value.id },
     count,
@@ -450,7 +557,24 @@ function planUpdatePage(
     operation.index === null
       ? []
       : [{ kind: "reorderPage", pageId: id, index: operation.index }];
-  return planned([...rename, ...recolor, ...reorder], {}, 0);
+  const mode = planVariableMode(context, id, operation.variableMode);
+  if (mode.kind === "error") return mode;
+  return planned([...rename, ...recolor, ...reorder, ...mode.value], {}, 0);
+}
+
+function planVariableMode(
+  context: Context,
+  pageId: string,
+  variableMode: string | null,
+): Resolved<readonly Command[]> {
+  if (variableMode === null) return { kind: "ok", value: [] };
+  const mode = findModeByRef(context.state.doc.variables, variableMode);
+  return mode.kind === "unknown"
+    ? fail("unknown-variable-mode", variableMode)
+    : {
+        kind: "ok",
+        value: [{ kind: "setPageVariableMode", pageId, modeId: mode.modeId }],
+      };
 }
 
 function isIconNode(context: Context, pageId: string, nodeId: string) {
@@ -470,10 +594,36 @@ function setPropsByKind(
     { nodeIds: iconIds, props: withIconColor(props) },
     { nodeIds: otherIds, props },
   ].flatMap((group) =>
-    group.nodeIds.length === 0
+    group.nodeIds.length === 0 || Object.keys(group.props).length === 0
       ? []
       : [{ kind: "setProps" as const, pageId, ...group }],
   );
+}
+
+function planUpdate(
+  context: Context,
+  operation: Extract<AgentOperation, { kind: "update" }>,
+): PlanResult {
+  const plain = resolveVariableRefs(context, operation.variables);
+  if (plain.kind === "error") return plain;
+  const icon = resolveVariableRefs(
+    context,
+    withIconVariableRefs(operation.variables),
+  );
+  if (icon.kind === "error") return icon;
+  return planNodeIds(context, [operation.target], (pageId, nodeIds) => {
+    const iconIds = nodeIds.filter((id) => isIconNode(context, pageId, id));
+    const otherIds = nodeIds.filter((id) => !iconIds.includes(id));
+    return planned(
+      [
+        ...setPropsByKind(context, pageId, nodeIds, operation.props),
+        ...bindCommands(pageId, iconIds, icon.value),
+        ...bindCommands(pageId, otherIds, plain.value),
+      ],
+      {},
+      0,
+    );
+  });
 }
 
 function planOperation(
@@ -484,13 +634,7 @@ function planOperation(
     case "create":
       return planCreate(context, operation);
     case "update":
-      return planNodeIds(context, [operation.target], (pageId, nodeIds) =>
-        planned(
-          setPropsByKind(context, pageId, nodeIds, operation.props),
-          {},
-          0,
-        ),
-      );
+      return planUpdate(context, operation);
     case "delete":
       return planNodeIds(context, operation.targets, (pageId, nodeIds) =>
         planned([{ kind: "deleteNodes", pageId, nodeIds }], {}, 0),
