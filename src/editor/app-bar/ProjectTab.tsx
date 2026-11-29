@@ -1,7 +1,7 @@
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
 import type { ProjectTab as ProjectTabData } from "@/stores/tabs";
-import { copyToClipboard } from "@/utils/clipboard";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { buildProjectHref } from "@/utils/projectList";
 import { Loader2, X } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +13,7 @@ import { useScrollIntoViewWhen } from "../hooks/useScrollIntoViewWhen";
 import { useUpdateProject } from "../hooks/useUpdateProject";
 import { ICON_MODES_TABS } from "../icons/mode";
 import { ProjectTabMenu } from "./ProjectTabMenu";
+import { useTranslations } from "next-intl";
 
 const UNTITLED_NAME = "Untitled";
 
@@ -45,6 +46,8 @@ export function ProjectTab({
 
   const project = useProject(tab._id);
   const updateProject = useUpdateProject();
+  const { copy } = useCopyToClipboard();
+  const tToasts = useTranslations("toasts");
   const hasUnsavedChanges = useHasUnsavedChanges(tab._id);
 
   const summary = project.data?.summary ?? null;
@@ -78,7 +81,10 @@ export function ProjectTab({
   };
 
   const handleCopyLink = () =>
-    copyToClipboard({ text: `${window.location.origin}/project/${tab._id}` });
+    copy(
+      `${window.location.origin}/project/${tab._id}`,
+      tToasts("linkCopied"),
+    );
 
   const handleClose = () => {
     if (isClosing) return;

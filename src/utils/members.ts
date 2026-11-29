@@ -40,13 +40,15 @@ export function filterInvitations<
   );
 }
 
-export function describeInvitationExpiry(expiresAt: string, now: Date): string {
+export function invitationDaysLeft(
+  expiresAt: string,
+  now: Date,
+): number | null {
   const expiry = new Date(expiresAt);
   if (Number.isNaN(expiry.getTime()) || isInvitationExpired(expiry, now)) {
-    return "Expired";
+    return null;
   }
-  const days = Math.ceil((expiry.getTime() - now.getTime()) / DAY_MS);
-  return days === 1 ? "Expires in 1 day" : `Expires in ${days} days`;
+  return Math.ceil((expiry.getTime() - now.getTime()) / DAY_MS);
 }
 
 export function getMemberInitial(fullName: string): string {

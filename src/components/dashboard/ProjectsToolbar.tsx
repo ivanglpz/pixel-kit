@@ -10,10 +10,11 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { useDashboardPrefs } from "@/hooks/useDashboardPrefs";
 import { useWindowKeyDown } from "@/hooks/useWindowKeyDown";
-import { PROJECT_SORT_LABELS, PROJECT_SORT_OPTIONS } from "@/utils/projectList";
+import { PROJECT_SORTS } from "@/utils/projectList";
 import { ChevronDown, LayoutGrid, List, Search, X } from "lucide-react";
 import { useRef } from "react";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
+import { useTranslations } from "next-intl";
 
 interface ProjectsToolbarProps {
   readonly activeOrganizationId: string | null;
@@ -44,17 +45,15 @@ export function ProjectsToolbar({
   onQueryChange,
   onCreate,
 }: ProjectsToolbarProps) {
+  const t = useTranslations("dashboard.toolbar");
   const searchRef = useRef<HTMLInputElement>(null);
 
   const { sort, view, setSort, setView } = useDashboardPrefs();
 
-  const sortLabel = PROJECT_SORT_LABELS[sort];
 
   const handleSortChange = (value: string) => {
-    const option = PROJECT_SORT_OPTIONS.find(
-      (candidate) => candidate.value === value,
-    );
-    if (option) setSort(option.value);
+    const option = PROJECT_SORTS.find((candidate) => candidate === value);
+    if (option !== undefined) setSort(option);
   };
 
   const handleQueryChange = (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -101,15 +100,15 @@ export function ProjectsToolbar({
         <Input
           ref={searchRef}
           type="text"
-          aria-label="Search projects"
-          placeholder="Search projects"
+          aria-label={t("search")}
+          placeholder={t("search")}
           value={query}
           onChange={handleQueryChange}
           className="h-8 pr-8 pl-8 text-xs md:text-xs"
         />
         {query !== "" && (
           <IconButton
-            aria-label="Clear search"
+            aria-label={t("clearSearch")}
             size="icon-xs"
             className="absolute top-1/2 right-1 -translate-y-1/2"
             onClick={handleClearQuery}
@@ -127,8 +126,8 @@ export function ProjectsToolbar({
               size="sm"
               className="gap-1 text-xs"
             >
-              <span className="text-subtle">Sort:</span>
-              {sortLabel}
+              <span className="text-subtle">{t("sort")}</span>
+              {t(`sorts.${sort}`)}
               <ChevronDown aria-hidden="true" className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
@@ -137,13 +136,13 @@ export function ProjectsToolbar({
               value={sort}
               onValueChange={handleSortChange}
             >
-              {PROJECT_SORT_OPTIONS.map((option) => (
+              {PROJECT_SORTS.map((option) => (
                 <DropdownMenuRadioItem
-                  key={option.value}
-                  value={option.value}
+                  key={option}
+                  value={option}
                   className="text-xs"
                 >
-                  {option.label}
+                  {t(`sorts.${option}`)}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
@@ -151,14 +150,14 @@ export function ProjectsToolbar({
         </DropdownMenu>
         <div className="flex items-center gap-1">
           <IconButton
-            aria-label="Grid view"
+            aria-label={t("gridView")}
             pressed={view === "grid"}
             onClick={handleGridView}
           >
             <LayoutGrid aria-hidden="true" />
           </IconButton>
           <IconButton
-            aria-label="List view"
+            aria-label={t("listView")}
             pressed={view === "list"}
             onClick={handleListView}
           >

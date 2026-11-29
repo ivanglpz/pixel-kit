@@ -1,12 +1,10 @@
+import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useTranslations } from "next-intl";
 
-const THEME_OPTIONS = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-] as const;
+const THEME_OPTIONS = ["system", "light", "dark"] as const;
 
 const ARROW_STEPS: Readonly<Record<string, number>> = {
   ArrowRight: 1,
@@ -19,7 +17,7 @@ const LIGHT_PREVIEW = "bg-neutral-200 [&>span]:bg-white [&>i]:bg-neutral-100";
 const DARK_PREVIEW =
   "bg-neutral-900 [&>span]:bg-neutral-800 [&>i]:bg-neutral-700";
 
-type ThemeValue = (typeof THEME_OPTIONS)[number]["value"];
+type ThemeValue = (typeof THEME_OPTIONS)[number];
 
 function ThemePreview({ value }: { readonly value: ThemeValue }) {
   if (value === "system") {
@@ -65,6 +63,7 @@ function ThemePreview({ value }: { readonly value: ThemeValue }) {
 }
 
 export function AppearanceSettings() {
+  const t = useTranslations("settings.appearance");
   const { theme, setTheme } = useTheme();
 
   const currentTheme = theme ?? "system";
@@ -78,7 +77,7 @@ export function AppearanceSettings() {
     const nextIndex =
       (index + ARROW_STEPS[event.key] + THEME_OPTIONS.length) %
       THEME_OPTIONS.length;
-    setTheme(THEME_OPTIONS[nextIndex].value);
+    setTheme(THEME_OPTIONS[nextIndex]);
     event.currentTarget.parentElement
       ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
       [nextIndex]?.focus();
@@ -87,42 +86,47 @@ export function AppearanceSettings() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-sm font-semibold">Appearance</h2>
-        <p className="text-xs text-subtle">
-          Choose how Pixel Kit looks on this device.
-        </p>
+        <h2 className="text-sm font-semibold">{t("title")}</h2>
+        <p className="text-xs text-subtle">{t("description")}</p>
       </div>
       <div
         role="radiogroup"
-        aria-label="Theme"
+        aria-label={t("theme")}
         className="grid max-w-md grid-cols-3 gap-3"
       >
         {THEME_OPTIONS.map((option, index) => {
-          const isSelected = currentTheme === option.value;
+          const isSelected = currentTheme === option;
           return (
             <button
-              key={option.value}
+              key={option}
               type="button"
               role="radio"
               aria-checked={isSelected}
               tabIndex={isSelected ? 0 : -1}
-              onClick={() => setTheme(option.value)}
+              onClick={() => setTheme(option)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
                 "flex flex-col items-center gap-2 rounded-lg p-2 text-xs outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none",
                 isSelected ? "ring-2 ring-brand" : "hover:bg-field-hover",
               )}
             >
-              <ThemePreview value={option.value} />
+              <ThemePreview value={option} />
               <span className="flex items-center gap-1 font-medium">
                 {isSelected && (
                   <Check aria-hidden="true" className="size-3.5 text-brand" />
                 )}
-                {option.label}
+                {t(`themes.${option}`)}
               </span>
             </button>
           );
         })}
+      </div>
+      <div className="flex max-w-md items-center justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-medium">{t("language")}</p>
+          <p className="text-2xs text-subtle">{t("languageDescription")}</p>
+        </div>
+        <LocaleSwitcher />
       </div>
     </div>
   );

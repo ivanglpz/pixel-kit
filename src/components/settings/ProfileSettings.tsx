@@ -9,11 +9,13 @@ import {
 } from "@/hooks/useAccount";
 import { useUser, type UserProfile } from "@/hooks/useUser";
 import { validateAvatarFile, validateFullName } from "@/utils/account";
+import { AUTH_ERROR_VALUES } from "@/utils/authForms";
 import { Loader2, Lock } from "lucide-react";
 import { useRevokeObjectUrl } from "@/hooks/useRevokeObjectUrl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AvatarField } from "./AvatarField";
+import { useTranslations } from "next-intl";
 
 interface PickedPhoto {
   readonly file: File;
@@ -35,12 +37,13 @@ function isProfileDirty(
 }
 
 function ProfileSkeleton() {
+  const t = useTranslations("settings.profile");
   return (
     <div
       role="status"
       className="flex flex-col gap-6 animate-pulse motion-reduce:animate-none"
     >
-      <span className="sr-only">Loading your account</span>
+      <span className="sr-only">{t("loading")}</span>
       <div className="size-18 rounded-full bg-field" />
       <div className="h-9 max-w-sm rounded-md bg-field" />
       <div className="h-9 max-w-sm rounded-md bg-field" />
@@ -49,9 +52,11 @@ function ProfileSkeleton() {
 }
 
 export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
+  const t = useTranslations("settings.profile");
+  const tErrors = useTranslations("auth.errors");
   const [draftName, setDraftName] = useState<string | null>(null);
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
-  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [hasAvatarError, setHasAvatarError] = useState(false);
 
   const user = useUser();
   const updateProfile = useUpdateProfile();
@@ -74,16 +79,16 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
   };
 
   const handlePickPhoto = (file: File) => {
-    const fileError = validateAvatarFile(file);
-    setAvatarError(fileError);
-    if (fileError !== null || profile === null) return;
+    const isInvalid = validateAvatarFile(file) !== null;
+    setHasAvatarError(isInvalid);
+    if (isInvalid || profile === null) return;
     const nextPicked = { file, url: URL.createObjectURL(file) };
     setPicked(nextPicked);
     onDirtyChange(isProfileDirty(profile, draftName, nextPicked));
   };
 
   const handleRemovePhoto = () => {
-    setAvatarError(null);
+    setHasAvatarError(false);
     if (picked === null) {
       removeAvatar.mutate();
       return;
@@ -96,7 +101,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
   const handleDiscard = () => {
     setDraftName(null);
     setPicked(null);
-    setAvatarError(null);
+    setHasAvatarError(false);
     onDirtyChange(false);
   };
 
@@ -105,7 +110,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
     const nextName = (draftName ?? profile.fullName).trim();
 
     const finishSave = () => {
-      toast.success("Profile updated");
+      toast.success(t("updated"));
       handleDiscard();
     };
     const savePhoto = () => {
@@ -129,9 +134,9 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
         <div className="flex flex-col gap-1">
-          <h2 className="text-sm font-semibold">Profile</h2>
+          <h2 className="text-sm font-semibold">{t("title")}</h2>
           <p className="text-xs text-subtle">
-            Your photo and name across Pixel Kit.
+            {t("description")}
           </p>
         </div>
         {user.isPending && <ProfileSkeleton />}
@@ -140,7 +145,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
             variant="destructive"
             className="flex max-w-md items-center justify-between gap-3"
           >
-            <span>We couldn&apos;t load your account.</span>
+            <span>{t("loadError")}</span>
             <Button
               type="button"
               variant="outline"
@@ -148,7 +153,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
               className="text-xs text-text"
               onClick={() => user.refetch()}
             >
-              Try again
+              {t("tryAgain")}
             </Button>
           </Alert>
         )}
@@ -157,14 +162,14 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
             <AvatarField
               previewUrl={picked?.url ?? null}
               canRemove={canRemovePhoto}
-              error={avatarError}
+              error={hasAvatarError ? t("avatarFileError") : null}
               isBusy={isSaving || removeAvatar.isPending}
               onPick={handlePickPhoto}
               onRemove={handleRemovePhoto}
             />
             <div className="flex max-w-sm flex-col gap-2">
               <Label htmlFor="profile-full-name" className="text-xs">
-                Full name
+                {t("fullName")}
               </Label>
               <Input
                 id="profile-full-name"
@@ -181,13 +186,13 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
                   id="profile-full-name-error"
                   className="text-2xs text-destructive"
                 >
-                  {nameError}
+                  {tErrors("fullName", AUTH_ERROR_VALUES)}
                 </p>
               )}
             </div>
             <div className="flex max-w-sm flex-col gap-2">
               <Label htmlFor="profile-email" className="text-xs">
-                Email
+                {t("email")}
               </Label>
               <div className="relative">
                 <Input
@@ -203,7 +208,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
                 />
               </div>
               <p className="text-2xs text-subtle">
-                Contact support to change your email.
+                {t("emailLocked")}
               </p>
             </div>
           </>
@@ -213,7 +218,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
         <div className="flex flex-col gap-2 border-t border-edge bg-panel px-6 py-3">
           {updateProfile.isError && !isSaving && (
             <Alert variant="destructive" className="py-2 text-xs">
-              We couldn&apos;t save your profile. Try again.
+              {t("saveError")}
             </Alert>
           )}
           <div className="flex justify-end gap-2">
@@ -225,7 +230,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
               disabled={isSaving}
               onClick={handleDiscard}
             >
-              Discard
+              {t("discard")}
             </Button>
             <Button
               type="button"
@@ -240,7 +245,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
                   className="animate-spin motion-reduce:animate-none"
                 />
               )}
-              {isSaving ? "Saving..." : "Save changes"}
+              {isSaving ? t("saving") : t("save")}
             </Button>
           </div>
         </div>

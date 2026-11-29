@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import type { AccessTokenSummary } from "@/utils/accessTokens";
-import { describeTokenUsage } from "@/utils/accessTokens";
-import { formatPastDate } from "@/utils/edited";
+import { usePastDateFormat } from "@/hooks/usePastDateFormat";
+import { useTranslations } from "next-intl";
 
 interface TokenRowProps {
   readonly token: AccessTokenSummary;
@@ -10,18 +10,23 @@ interface TokenRowProps {
 }
 
 export function TokenRow({ token, now, onRevoke }: TokenRowProps) {
+  const t = useTranslations("settings.tokens");
+  const { formatPastDate } = usePastDateFormat();
+
   const created = formatPastDate(token.createdAt, now);
   const lastUsed =
     token.lastUsedAt === null ? null : formatPastDate(token.lastUsedAt, now);
-  const meta = describeTokenUsage(
-    token,
-    created.label,
-    lastUsed === null ? null : lastUsed.label,
-  );
+  const createdText = t("created", { when: created.label });
+  const usageText =
+    lastUsed === null
+      ? t("neverUsed")
+      : t("lastUsed", { when: lastUsed.label });
+  const meta = `${token.prefix} · ${createdText} · ${usageText}`;
+  const createdTitle = t("created", { when: created.title });
   const metaTitle =
     lastUsed === null
-      ? `Created ${created.title}`
-      : `Created ${created.title} · Last used ${lastUsed.title}`;
+      ? createdTitle
+      : `${createdTitle} · ${t("lastUsed", { when: lastUsed.title })}`;
 
   const handleRevoke = () => onRevoke(token);
 
@@ -45,7 +50,7 @@ export function TokenRow({ token, now, onRevoke }: TokenRowProps) {
         className="shrink-0 text-xs"
         onClick={handleRevoke}
       >
-        Revoke
+        {t("revoke")}
       </Button>
     </li>
   );

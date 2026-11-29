@@ -27,22 +27,14 @@ export type ProjectsStatus =
 
 export interface ProjectAction {
   readonly id: ProjectActionId;
-  readonly label: string;
 }
 
-export const PROJECT_SORT_LABELS: Readonly<Record<ProjectSort, string>> = {
-  edited: "Last edited",
-  "name-asc": "Name A to Z",
-  "name-desc": "Name Z to A",
-  created: "Created",
-};
-
-export const PROJECT_SORT_OPTIONS: readonly {
-  readonly value: ProjectSort;
-  readonly label: string;
-}[] = (["edited", "name-asc", "name-desc", "created"] as const).map(
-  (value) => ({ value, label: PROJECT_SORT_LABELS[value] }),
-);
+export const PROJECT_SORTS: readonly ProjectSort[] = [
+  "edited",
+  "name-asc",
+  "name-desc",
+  "created",
+];
 
 const SORT_COMPARATORS: Readonly<
   Record<ProjectSort, (a: ProjectSortFields, b: ProjectSortFields) => number>
@@ -83,27 +75,23 @@ export function sortProjects<T extends ProjectSortFields>(
 
 export function buildProjectActions(
   role: OrganizationRole | null,
-  isPublic: boolean,
 ): readonly (readonly ProjectAction[])[] {
   const viewActions: readonly ProjectAction[] = [
-    { id: "open", label: "Open" },
-    { id: "open-new-tab", label: "Open in new tab" },
+    { id: "open" },
+    { id: "open-new-tab" },
   ];
-  const copyAction: ProjectAction = { id: "copy-link", label: "Copy link" };
+  const copyAction: ProjectAction = { id: "copy-link" };
   if (!canManageProjects(role)) return [[...viewActions, copyAction]];
 
   return [
     viewActions,
     [
-      { id: "rename", label: "Rename" },
-      { id: "duplicate", label: "Duplicate" },
-      {
-        id: "toggle-public",
-        label: isPublic ? "Make private" : "Make public",
-      },
+      { id: "rename" },
+      { id: "duplicate" },
+      { id: "toggle-public" },
       copyAction,
     ],
-    [{ id: "delete", label: "Delete" }],
+    [{ id: "delete" }],
   ];
 }
 

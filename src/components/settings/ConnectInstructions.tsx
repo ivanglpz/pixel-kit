@@ -4,6 +4,7 @@ import { buildConnectSnippets, CONNECT_CLIENTS } from "@/utils/accessTokens";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { CopyField } from "./CopyField";
+import { useTranslations } from "next-intl";
 
 interface ConnectInstructionsProps {
   readonly token: string | null;
@@ -14,6 +15,7 @@ function readOrigin(): string {
 }
 
 export function ConnectInstructions({ token }: ConnectInstructionsProps) {
+  const t = useTranslations("settings.connect");
   const [origin] = useState(readOrigin);
 
   const snippets = buildConnectSnippets(origin, token);
@@ -21,13 +23,10 @@ export function ConnectInstructions({ token }: ConnectInstructionsProps) {
   return (
     <div className="flex flex-col gap-3">
       {token === null && (
-        <p className="text-xs text-subtle">
-          Create a token to get a ready-to-paste setup with one-click install
-          for Cursor and VS Code.
-        </p>
+        <p className="text-xs text-subtle">{t("needToken")}</p>
       )}
       <Tabs defaultValue={CONNECT_CLIENTS[0]} className="gap-3">
-        <TabsList aria-label="AI tool" className="h-auto flex-wrap px-0">
+        <TabsList aria-label={t("tool")} className="h-auto flex-wrap px-0">
           {snippets.map((snippet) => (
             <TabsTrigger key={snippet.client} value={snippet.client}>
               {snippet.label}
@@ -49,17 +48,22 @@ export function ConnectInstructions({ token }: ConnectInstructionsProps) {
               >
                 <a href={snippet.installLink.href}>
                   <ExternalLink aria-hidden="true" />
-                  {snippet.installLink.label}
+                  {t("addTo", { client: snippet.label })}
                 </a>
               </Button>
             )}
-            <p className="text-xs text-subtle">{snippet.instruction}</p>
+            <p className="text-xs text-subtle">
+              {t(`instructions.${snippet.instruction.key}`, {
+                path: snippet.instruction.path,
+                alternative: snippet.instruction.isAlternative ? "yes" : "no",
+              })}
+            </p>
             <CopyField
               id={`connect-${snippet.client}`}
-              label={`${snippet.label} setup`}
+              label={t("setup", { client: snippet.label })}
               value={snippet.code}
-              copyLabel={snippet.copyLabel}
-              copiedMessage={snippet.copiedMessage}
+              copyLabel={t(`copy.${snippet.codeKind}`)}
+              copiedMessage={t(`copied.${snippet.codeKind}`)}
               display="code"
               autoFocus={false}
             />
