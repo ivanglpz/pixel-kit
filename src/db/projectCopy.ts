@@ -1,17 +1,20 @@
-import mongoose from "mongoose";
+import mongoose, { type ClientSession } from "mongoose";
 import type { DocumentState } from "@/editor/document";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import { copyProjectAssets } from "./assets";
 import {
   readProjectDocumentState,
-  withResolvedData,
   writeDocumentRows,
   type ProjectDataSource,
 } from "./projectDocument";
-import { readProjectStorage } from "./projectStorage";
 import { Project } from "./schemas/projects";
 
 const COPY_SUFFIX = " copy";
+
+const DUPLICATE_SOURCE_FIELDS =
+  "name organization previewUrl version mode storage currentPageId";
+
+const TEMPLATE_SOURCE_FIELDS = "name previewUrl storage currentPageId";
 
 interface SourceProject extends ProjectDataSource {
   readonly name: string;
@@ -21,72 +24,82 @@ interface SourceProject extends ProjectDataSource {
   readonly mode?: string;
 }
 
-type CopySource =
-  | { readonly kind: "rows"; readonly doc: DocumentState }
-  | { readonly kind: "data"; readonly data: string };
+type TemplateSource = Pick<
+  SourceProject,
+  "_id" | "name" | "previewUrl" | "storage" | "currentPageId"
+>;
+
+interface ProjectCopyFields {
+  readonly name: string;
+  readonly organization: unknown;
+  readonly createdBy: unknown;
+  readonly previewUrl?: string;
+  readonly version?: number;
+  readonly mode?: string;
+}
 
 export type DuplicateResult =
   | { readonly kind: "duplicated"; readonly project: Record<string, unknown> }
   | { readonly kind: "not-found" };
 
-function omitKeys(
-  record: Readonly<Record<string, unknown>>,
-  keys: readonly string[],
-): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(record).filter(([key]) => !keys.includes(key)),
-  );
+export type TemplateCopyResult =
+  | { readonly kind: "copied"; readonly projectId: string }
+  | { readonly kind: "not-found" };
+
+export interface TemplateCopyInput {
+  readonly templateId: string;
+  readonly organizationId: unknown;
+  readonly userId: unknown;
 }
 
-async function readCopySource(
-  source: SourceProject,
-  writesNodes: boolean,
-): Promise<CopySource> {
-  if (!writesNodes) {
-    const resolved = await withResolvedData(source, NO_SERVER_TIMING);
-    return { kind: "data", data: resolved.data };
-  }
+async function readCopyDocument(
+  source: ProjectDataSource,
+): Promise<DocumentState> {
   const loaded = await readProjectDocumentState(source, NO_SERVER_TIMING);
-  if (loaded.kind === "invalid") {
+  if (loaded.kind === "unreadable") {
     throw new Error(`The project couldn't be copied (${loaded.reason})`);
   }
-  if (loaded.dropped.length > 0) {
-    throw new Error("The project couldn't be copied (dropped-nodes)");
-  }
-  return { kind: "rows", doc: loaded.doc };
+  return loaded.doc;
+}
+
+async function insertProjectCopy(
+  fields: ProjectCopyFields,
+  doc: DocumentState,
+  session: ClientSession,
+) {
+  const [project] = await Project.create(
+    [{ ...fields, storage: "nodes", isPublic: false }],
+    { session },
+  );
+  await writeDocumentRows(project._id, doc, session);
+  return project;
 }
 
 export async function duplicateProject(
   projectId: string,
   userId: string,
 ): Promise<DuplicateResult> {
-  const source = await Project.findById(projectId).lean<SourceProject>();
+  const source = await Project.findById(projectId)
+    .select(DUPLICATE_SOURCE_FIELDS)
+    .lean<SourceProject>();
   if (source === null) return { kind: "not-found" };
 
-  const writesNodes = readProjectStorage() === "nodes";
-  const copy = await readCopySource(source, writesNodes);
+  const doc = await readCopyDocument(source);
 
   return mongoose.connection.transaction(
     async (session): Promise<DuplicateResult> => {
-      const [project] = await Project.create(
-        [
-          {
-            name: `${source.name}${COPY_SUFFIX}`,
-            organization: source.organization,
-            createdBy: userId,
-            ...(copy.kind === "data" ? { data: copy.data } : {}),
-            previewUrl: source.previewUrl,
-            version: source.version,
-            mode: source.mode,
-            isPublic: false,
-          },
-        ],
-        { session },
+      const project = await insertProjectCopy(
+        {
+          name: `${source.name}${COPY_SUFFIX}`,
+          organization: source.organization,
+          createdBy: userId,
+          previewUrl: source.previewUrl,
+          version: source.version,
+          mode: source.mode,
+        },
+        doc,
+        session,
       );
-
-      if (copy.kind === "rows") {
-        await writeDocumentRows(project._id, copy.doc, session);
-      }
 
       await copyProjectAssets({
         sourceProjectId: String(source._id),
@@ -95,13 +108,36 @@ export async function duplicateProject(
         session,
       });
 
-      return {
-        kind: "duplicated",
-        project: {
-          ...omitKeys(project.toObject(), ["data"]),
-          ...(writesNodes ? { storage: "nodes" } : {}),
+      return { kind: "duplicated", project: project.toObject() };
+    },
+  );
+}
+
+export async function copyTemplateProject(
+  input: TemplateCopyInput,
+): Promise<TemplateCopyResult> {
+  const template = await Project.findById(input.templateId)
+    .select(TEMPLATE_SOURCE_FIELDS)
+    .lean<TemplateSource>();
+  if (template === null) return { kind: "not-found" };
+
+  const doc = await readCopyDocument(template);
+
+  return mongoose.connection.transaction(
+    async (session): Promise<TemplateCopyResult> => {
+      const project = await insertProjectCopy(
+        {
+          name: template.name,
+          organization: input.organizationId,
+          createdBy: input.userId,
+          previewUrl: template.previewUrl,
+          version: 1,
+          mode: "DESIGN_MODE",
         },
-      };
+        doc,
+        session,
+      );
+      return { kind: "copied", projectId: project._id.toString() };
     },
   );
 }
