@@ -1,6 +1,7 @@
 import { findFontEntry } from "../core/fonts/font-entry";
 import { fontFileUrl } from "../core/fonts/resolve-font";
 import type { FontFaceRequest } from "../core/fonts/types";
+import { reportError } from "@/utils/report-error";
 
 const loading: {
   faces: Readonly<Record<string, Promise<void>>>;
@@ -20,6 +21,10 @@ function fontSetOf(): FontFaceSet | null {
   return null;
 }
 
+function absoluteFontUrl(path: string): string {
+  return new URL(path, self.location.origin).href;
+}
+
 async function addFontFace(request: FontFaceRequest): Promise<void> {
   const fonts = fontSetOf();
   if (fonts === null) throw new Error("FontFaceSet is unavailable");
@@ -29,7 +34,7 @@ async function addFontFace(request: FontFaceRequest): Promise<void> {
   }
   const face = new FontFace(
     request.family,
-    `url("${fontFileUrl(entry, request.weight)}")`,
+    `url("${absoluteFontUrl(fontFileUrl(entry, request.weight))}")`,
     { weight: String(request.weight) },
   );
   await face.load();
@@ -66,5 +71,10 @@ export async function loadFontFaces(
   requests: readonly FontFaceRequest[],
 ): Promise<readonly FontFaceRequest[]> {
   const results = await Promise.allSettled(requests.map(loadFontFace));
+  results.forEach((result, index) => {
+    if (result.status === "rejected") {
+      reportError("Font face failed to load", requests[index], result.reason);
+    }
+  });
   return requests.filter((_, index) => results[index].status === "rejected");
 }
