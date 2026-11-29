@@ -254,7 +254,7 @@ export const es: Messages = {
       fullName: "Nombre completo",
       fullNamePlaceholder: "Ada Lovelace",
       email: "Correo",
-      emailPlaceholder: "tu@estudio.com",
+      emailPlaceholder: "Tu correo",
       password: "Contraseña",
       showPassword: "Mostrar contraseña",
       hidePassword: "Ocultar contraseña",
@@ -280,7 +280,7 @@ export const es: Messages = {
 
     errors: {
       emailRequired: "Escribe tu correo",
-      emailInvalid: "Escribe un correo válido, como nombre@estudio.com",
+      emailInvalid: "Escribe un correo válido",
       passwordRequired: "Escribe tu contraseña",
       invalidCredentials:
         "Ese correo y esa contraseña no coinciden. Inténtalo de nuevo o crea una cuenta.",
