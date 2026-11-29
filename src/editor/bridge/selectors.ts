@@ -265,6 +265,20 @@ export function selectSelectedValue<Key extends PrimitivePropKey>(
   );
 }
 
+export const IMAGE_TEXT_KEYS = ["name", "src"] as const;
+export type ImageTextKey = (typeof IMAGE_TEXT_KEYS)[number];
+
+export function selectSelectedImageField(
+  snapshot: EditorSnapshot,
+  key: ImageTextKey,
+): MaybeMixed<string> {
+  return commonValue(
+    selectedNodesOf(snapshot),
+    (node) => node.props.image[key],
+    DEFAULT_NODE_PROPS.image[key],
+  );
+}
+
 export function selectSelectedKindsKey(snapshot: EditorSnapshot): string {
   const nodes = selectedNodesOf(snapshot);
   return NODE_KINDS.filter((kind) =>
