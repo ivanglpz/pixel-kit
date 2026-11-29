@@ -101,7 +101,6 @@ export async function setAvatar(
   const stored = await provider.upload({
     filePath: filepath,
     key: buildAvatarKey(userId),
-    mimeType: null,
     overwrite: true,
   });
   if (stored.kind === "failed") {

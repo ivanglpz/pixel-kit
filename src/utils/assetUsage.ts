@@ -19,21 +19,22 @@ export interface AssetReferenceCount {
 
 const IMAGE_LAYER_KIND = "IMAGE";
 
-function countLayersBySrc(
-  rows: readonly LayerRow[],
-): ReadonlyMap<string, ReadonlyMap<string, number>> {
-  const counts = new Map<string, Map<string, number>>();
-  rows.forEach((row) => {
-    if (row.kind !== IMAGE_LAYER_KIND || row.src === null) return;
-    const perProject = counts.get(row.src);
-    if (perProject === undefined) {
-      counts.set(row.src, new Map([[row.projectId, 1]]));
-      return;
-    }
-    const current = perProject.get(row.projectId);
-    perProject.set(row.projectId, current === undefined ? 1 : current + 1);
-  });
-  return counts;
+type LayerCountsBySrc = Readonly<
+  Record<string, Readonly<Record<string, number>>>
+>;
+
+function countLayersBySrc(rows: readonly LayerRow[]): LayerCountsBySrc {
+  return rows.reduce<LayerCountsBySrc>((counts, row) => {
+    if (row.kind !== IMAGE_LAYER_KIND || row.src === null) return counts;
+    const perProject = Object.hasOwn(counts, row.src) ? counts[row.src] : {};
+    const current = Object.hasOwn(perProject, row.projectId)
+      ? perProject[row.projectId]
+      : 0;
+    return {
+      ...counts,
+      [row.src]: { ...perProject, [row.projectId]: current + 1 },
+    };
+  }, {});
 }
 
 export function countAssetReferences(
@@ -42,13 +43,14 @@ export function countAssetReferences(
 ): readonly AssetReferenceCount[] {
   const countsBySrc = countLayersBySrc(rows);
   return assets.flatMap((asset) => {
-    const perProject = countsBySrc.get(asset.url);
-    if (perProject === undefined) return [];
-    return [...perProject].map(([projectId, layerCount]) => ({
-      assetId: asset.assetId,
-      projectId,
-      layerCount,
-    }));
+    if (!Object.hasOwn(countsBySrc, asset.url)) return [];
+    return Object.entries(countsBySrc[asset.url]).map(
+      ([projectId, layerCount]) => ({
+        assetId: asset.assetId,
+        projectId,
+        layerCount,
+      }),
+    );
   });
 }
 

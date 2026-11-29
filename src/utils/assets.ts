@@ -18,6 +18,17 @@ export type AssetMimeType = (typeof ASSET_MIME_TYPES)[number];
 export const ASSET_FILE_TYPES = ["png", "jpeg", "webp", "gif"] as const;
 export type KnownAssetFileType = (typeof ASSET_FILE_TYPES)[number];
 export type AssetFileType = KnownAssetFileType | "other";
+export const ASSET_FACET_FILE_TYPES: readonly AssetFileType[] = [
+  ...ASSET_FILE_TYPES,
+  "other",
+];
+
+export interface ProjectThumbnail {
+  readonly url: string;
+  readonly width: number;
+  readonly height: number;
+  readonly name: string;
+}
 
 export const ASSET_SORTS = ["newest", "oldest", "name", "largest"] as const;
 export type AssetSort = (typeof ASSET_SORTS)[number];
@@ -27,7 +38,7 @@ export type AssetUsageFilter = (typeof ASSET_USAGE_FILTERS)[number];
 
 export type AssetPurpose = "upload" | "thumbnail";
 
-export const ASSET_WRITER_ROLES = ["owner", "admin", "member"] as const;
+const ASSET_WRITER_ROLES = ["owner", "admin", "member"] as const;
 
 export interface ImageTransform {
   readonly width: number;
@@ -110,21 +121,7 @@ export type AssetDeletionResult =
   | { readonly assetId: string; readonly kind: "not-found" }
   | { readonly assetId: string; readonly kind: "forbidden" };
 
-export type AssetUploadErrorReason =
-  | "missing-file"
-  | "missing-project"
-  | "unreadable-form"
-  | "unsupported-type"
-  | "empty"
-  | "too-large"
-  | "forbidden"
-  | "project-not-found"
-  | "provider-failed"
-  | "timeout"
-  | "server-error"
-  | "network";
-
-export const ASSET_UPLOAD_ERROR_REASONS: readonly AssetUploadErrorReason[] = [
+export const ASSET_UPLOAD_ERROR_REASONS = [
   "missing-file",
   "missing-project",
   "unreadable-form",
@@ -137,7 +134,9 @@ export const ASSET_UPLOAD_ERROR_REASONS: readonly AssetUploadErrorReason[] = [
   "timeout",
   "server-error",
   "network",
-];
+] as const;
+export type AssetUploadErrorReason =
+  (typeof ASSET_UPLOAD_ERROR_REASONS)[number];
 
 const UPLOAD_FAILED_MESSAGE = "The image couldn't be uploaded";
 const SERVICE_DOWN_MESSAGE = "The upload service isn't responding. Try again.";

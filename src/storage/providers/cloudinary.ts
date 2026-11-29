@@ -116,10 +116,7 @@ async function upload(
         width: result.width,
         height: result.height,
         sizeBytes: result.bytes,
-        mimeType:
-          request.mimeType === null
-            ? toMimeType(result.format)
-            : request.mimeType,
+        mimeType: toMimeType(result.format),
       },
     };
   } catch (error) {
