@@ -137,7 +137,7 @@ body {
   max-height: fit-content;
 }
 
-/* ✅ THEME LIGHT / DARK AUTOMÁTICO */
+/* Tema: sigue la clase .dark de next-themes, nunca el tema del sistema */
 :root {
   --bg: #ffffff;
   --text: #000000;
@@ -197,12 +197,10 @@ body {
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121212;
-    --text: #f5f5f5;
-    --bar-bg: #2a2a2a;
-  }
+.dark {
+  --bg: #121212;
+  --text: #f5f5f5;
+  --bar-bg: #2a2a2a;
 }
 
 .custom-cursor-arrow {
@@ -279,20 +277,6 @@ body {
   cursor:
     image-set(var(--cursor-zoom-out) 2x) 16 16,
     zoom-out;
-}
-
-.login-button {
-  svg {
-    fill: white;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .login-button {
-    svg {
-      fill: black;
-    }
-  }
 }
 
 @theme inline {
