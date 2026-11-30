@@ -1,7 +1,9 @@
-import { ASSET_USAGE_QUERY_KEY, getAssetUsage } from "@/services/assets";
+import { getAssetUsage } from "@/services/assets";
 import { toAssetIdBatches, uniqueIds } from "@/utils/assetList";
 import type { AssetUsage } from "@/utils/assets";
 import { skipToken, useQuery } from "@tanstack/react-query";
+
+export const ASSET_USAGE_QUERY_KEY = "asset_usage";
 
 const ASSET_USAGE_STALE_TIME_MS = 0;
 

@@ -1,14 +1,18 @@
 import { fetchListOrgs } from "@/services/organizations";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 
 export const ORGANIZATIONS_QUERY_KEY = "organizations";
 
-export const ORGANIZATIONS_STALE_TIME_MS = 5 * 60 * 1000;
+const ORGANIZATIONS_STALE_TIME_MS = 5 * 60 * 1000;
 
-export function useOrganizations() {
-  return useQuery({
+export function organizationsQueryOptions() {
+  return queryOptions({
     queryKey: [ORGANIZATIONS_QUERY_KEY],
     queryFn: fetchListOrgs,
     staleTime: ORGANIZATIONS_STALE_TIME_MS,
   });
+}
+
+export function useOrganizations() {
+  return useQuery(organizationsQueryOptions());
 }

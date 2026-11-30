@@ -503,6 +503,7 @@ export default defineConfig([
       "pixel-kit/hook-body-order": "error",
       "pixel-kit/restrict-timers": "error",
       "pixel-kit/query-key-constant": "error",
+      "pixel-kit/query-through-owner": "error",
       "pixel-kit/cache-policy-constant": "error",
       "pixel-kit/no-default-export": "error",
       "pixel-kit/lazy-icon-sets": "error",

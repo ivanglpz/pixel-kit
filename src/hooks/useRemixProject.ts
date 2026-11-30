@@ -1,5 +1,4 @@
 import type { IProject } from "@/db/ports/records";
-import { PROJECTS_ORGS_QUERY_KEY } from "@/editor/projects";
 import { track } from "@/analytics/client";
 import { remixProject } from "@/services/projects";
 import { buildProjectHref } from "@/utils/projectList";
@@ -16,6 +15,7 @@ import { useEffect, useEffectEvent } from "react";
 import { useLastOrganization } from "./useLastOrganization";
 import { useOrganizations } from "./useOrganizations";
 import { useTabs } from "./useTabs";
+import { PROJECTS_ORGS_QUERY_KEY } from "./useProjects";
 
 const HTTP_NOT_FOUND = 404;
 const REMIX_QUERY_KEY = "remix-project";
