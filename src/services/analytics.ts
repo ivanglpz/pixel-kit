@@ -46,6 +46,7 @@ type EventArgs<E extends AnalyticsEvent> =
 const CONFIG = readAnalyticsConfig({
   token: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
   host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+  nodeEnv: process.env.NODE_ENV,
 });
 
 function isActive(): boolean {
