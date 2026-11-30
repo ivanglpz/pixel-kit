@@ -1,15 +1,14 @@
-import { isValidObjectId } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { withAuth } from "@/db/middleware/auth";
 import { authorizeProject } from "@/db/projectAccess";
 import {
   findProjectPage,
+  readProjectRevision,
   sendVerifiedProjectPage,
-  type ProjectRevisionRow,
 } from "@/db/projectPages";
-import { Project } from "@/db/schemas/projects";
 import type { WirePagePayload } from "@/editor/document";
 import { PRIVATE_NO_STORE_CACHE_CONTROL } from "@/utils/cache-control";
+import { isEntityId } from "@/utils/ids";
 import { parseRevParam } from "@/utils/public-project";
 import { createServerTiming } from "@/utils/server-timing";
 
@@ -17,15 +16,6 @@ type ResponseData =
   | { data: WirePagePayload }
   | { error: string; rev: number }
   | { error: string };
-
-function readProjectRevision(
-  projectId: string,
-): Promise<ProjectRevisionRow | null> {
-  return Project.findById(projectId)
-    .select({ rev: 1, storage: 1 })
-    .lean<ProjectRevisionRow>()
-    .exec();
-}
 
 async function handler(
   req: NextApiRequest & { userId: string },
@@ -45,7 +35,7 @@ async function handler(
   if (expectedRev === null) {
     return res.status(400).json({ error: "Missing or invalid rev" });
   }
-  if (!isValidObjectId(id)) {
+  if (!isEntityId(id)) {
     return res.status(404).json({ error: "Project not found" });
   }
 

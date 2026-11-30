@@ -1,4 +1,5 @@
 import type { ProjectRecord } from "./ports/records";
+import type { IProjectSaved } from "./schemas/types";
 
 export function toProjectResponse(
   project: ProjectRecord,
@@ -21,4 +22,33 @@ export function toProjectResponse(
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
   };
+}
+
+export function toProjectSummary(
+  project: ProjectRecord,
+): Record<string, unknown> {
+  return {
+    _id: project.id,
+    name: project.name,
+    isPublic: project.isPublic,
+    organization: project.organizationId,
+    previewUrl: project.previewUrl,
+    createdBy: project.createdById,
+    rev: project.rev,
+    version: project.version,
+    mode: project.mode,
+    createdAt: project.createdAt,
+    updatedAt: project.updatedAt,
+  };
+}
+
+export function toProjectSaved(
+  id: string,
+  rev: number,
+  updatedAt: Date | null,
+): IProjectSaved {
+  if (updatedAt === null) {
+    throw new Error(`Project ${id} has no updatedAt`);
+  }
+  return { _id: id, updatedAt: updatedAt.toISOString(), rev };
 }

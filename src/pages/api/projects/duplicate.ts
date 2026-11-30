@@ -1,10 +1,10 @@
 import { withAuth } from "@/db/middleware/auth";
 import { duplicateProject } from "@/db/projectCopy";
 import { findMembership } from "@/db/organizationMembers";
-import { Project } from "@/db/schemas/projects";
+import { findProjectOrganizationId } from "@/db/projectAccess";
 import { canManageProjects } from "@/utils/organizationPermissions";
+import { isEntityId } from "@/utils/ids";
 import { sanitizeInput } from "@/utils/sanitize";
-import { isValidObjectId, type Types } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
@@ -20,22 +20,17 @@ async function handler(
   }
 
   const { id } = sanitizeInput(req.body ?? {});
-  if (!id || typeof id !== "string" || !isValidObjectId(id)) {
+  if (!isEntityId(id)) {
     return res.status(400).json({ error: "Invalid or missing project id" });
   }
 
   try {
-    const project = await Project.findById(id)
-      .select("organization")
-      .lean<{ organization: Types.ObjectId } | null>();
-    if (!project) {
+    const organizationId = await findProjectOrganizationId(id);
+    if (organizationId === null) {
       return res.status(404).json({ error: "Project not found" });
     }
 
-    const membership = await findMembership(
-      req.userId,
-      project.organization.toString(),
-    );
+    const membership = await findMembership(req.userId, organizationId);
     if (membership === null || !canManageProjects(membership.role)) {
       return res
         .status(403)

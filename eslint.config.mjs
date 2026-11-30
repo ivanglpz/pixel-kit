@@ -176,6 +176,18 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
+    files: "^src/(pages|mcp)/",
+    forbid: [
+      {
+        source:
+          "^mongoose(/|$)|^src/db/schemas/(?!types$)|^src/db/adapters/|^src/db/mongodb$",
+        allowTypeImports: false,
+        message:
+          "Pages, API routes and the MCP server reach the database only through the repositories (`getDatabase()` in `@/db/ports/database`) or a module in `src/db/*`, never through mongoose, a model or an adapter, so every database adapter serves them the same way. Validate ids with `isEntityId` from `@/utils/ids`. Fix: add the method to the port in `src/db/ports/repositories.ts` and its adapters (planning/self-host-ports/spec.md, Guardrails).",
+      },
+    ],
+  },
+  {
     files: "^src/mcp/",
     forbid: [
       {

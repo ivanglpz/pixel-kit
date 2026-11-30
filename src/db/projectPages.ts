@@ -6,13 +6,9 @@ import {
 } from "@/editor/document";
 import type { ServerTiming } from "@/utils/server-timing";
 import { getDatabase } from "./ports/database";
-import type { ProjectStorage } from "./ports/records";
-import { resolveStoredRev } from "./projectDocument";
+import type { ProjectRevisionRecord } from "./ports/records";
 
-export interface ProjectRevisionRow {
-  readonly rev?: number;
-  readonly storage?: ProjectStorage;
-}
+export type ProjectRevisionRow = Pick<ProjectRevisionRecord, "rev" | "storage">;
 
 export type ReadProjectRevision = () => Promise<ProjectRevisionRow | null>;
 
@@ -45,6 +41,13 @@ export type ProjectPageRead<Audience extends PageAudience> =
   | { readonly kind: "not-found" }
   | { readonly kind: "unreadable" };
 
+export async function readProjectRevision(
+  projectId: string,
+): Promise<ProjectRevisionRow | null> {
+  const db = await getDatabase();
+  return db.projects.findRevision(projectId);
+}
+
 export async function findProjectPageRows(
   projectId: string,
 ): Promise<readonly PageRow[]> {
@@ -59,7 +62,7 @@ function verifyProjectPage<Audience extends PageAudience>(
   recheck: ProjectRevisionRow | null,
 ): ProjectPageRead<Audience> {
   if (recheck === null) return { kind: "not-found" };
-  const rev = resolveStoredRev(recheck);
+  const rev = recheck.rev;
   if (rev !== payload.rev) return { kind: "moved", rev };
   return {
     kind: "ok",
@@ -78,7 +81,7 @@ export async function findProjectPage<Audience extends PageAudience>(
   const project = await timing.measure("project", readRevision);
   if (project === null) return { kind: "not-found" };
   if (project.storage !== "nodes") return { kind: "unreadable" };
-  const currentRev = resolveStoredRev(project);
+  const currentRev = project.rev;
   if (rev !== currentRev) return { kind: "moved", rev: currentRev };
 
   const db = await getDatabase();

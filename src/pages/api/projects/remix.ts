@@ -3,14 +3,14 @@ import { findMembership } from "@/db/organizationMembers";
 import { remixPublicProject } from "@/db/projectCopy";
 import { canManageProjects } from "@/utils/organizationPermissions";
 import { reportError } from "@/utils/report-error";
+import { isEntityId } from "@/utils/ids";
 import { sanitizeInput } from "@/utils/sanitize";
-import { isValidObjectId } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData = { data: Record<string, unknown> } | { error: string };
 
-function readObjectId(value: unknown): string | null {
-  return typeof value === "string" && isValidObjectId(value) ? value : null;
+function readEntityId(value: unknown): string | null {
+  return isEntityId(value) ? value : null;
 }
 
 async function handler(
@@ -23,8 +23,8 @@ async function handler(
   }
 
   const body = sanitizeInput(req.body ?? {});
-  const projectId = readObjectId(body.id);
-  const organizationId = readObjectId(body.organizationId);
+  const projectId = readEntityId(body.id);
+  const organizationId = readEntityId(body.organizationId);
   if (projectId === null || organizationId === null) {
     return res
       .status(400)

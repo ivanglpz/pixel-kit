@@ -14,6 +14,18 @@ export async function createOrganization(
   return { _id: String(organization._id), name, role: "owner" };
 }
 
+export function renameOwnedOrganization(
+  organizationId: string,
+  ownerId: string,
+  name: string,
+) {
+  return Organization.findOneAndUpdate(
+    { _id: organizationId, owner: ownerId },
+    { name },
+    { new: true },
+  );
+}
+
 interface StoredMemberOrganization {
   readonly _id: Types.ObjectId;
   readonly name: string;

@@ -1,48 +1,22 @@
-import { isValidObjectId } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { withAuth } from "@/db/middleware/auth";
+import { getDatabase } from "@/db/ports/database";
 import { authorizeProject } from "@/db/projectAccess";
-import { resolveStoredRev } from "@/db/projectDocument";
 import { findProjectPageRows } from "@/db/projectPages";
-import { Project, type ProjectStorage } from "@/db/schemas/projects";
-import type { IProject } from "@/db/schemas/types";
+import { toProjectSummary } from "@/db/projectResponse";
 import type { PageRow } from "@/editor/document";
 import { PRIVATE_NO_STORE_CACHE_CONTROL } from "@/utils/cache-control";
+import { isEntityId } from "@/utils/ids";
 import { createServerTiming } from "@/utils/server-timing";
-
-const SUMMARY_FIELDS =
-  "name isPublic organization previewUrl createdBy rev version mode createdAt updatedAt storage currentPageId";
-
-type StoredProject = Omit<IProject, "rev"> & {
-  readonly rev?: number;
-  readonly storage?: ProjectStorage;
-  readonly currentPageId?: string | null;
-};
 
 interface ProjectPagesBody {
   readonly rev: number;
-  readonly summary: IProject;
+  readonly summary: Record<string, unknown>;
   readonly currentPageId: string | null;
   readonly pages: readonly PageRow[];
 }
 
 type ResponseData = { data: ProjectPagesBody } | { error: string };
-
-function toSummary(project: StoredProject, rev: number): IProject {
-  return {
-    _id: project._id,
-    name: project.name,
-    isPublic: project.isPublic === true,
-    organization: project.organization,
-    previewUrl: project.previewUrl,
-    createdBy: project.createdBy,
-    rev,
-    version: project.version,
-    mode: project.mode,
-    createdAt: project.createdAt,
-    updatedAt: project.updatedAt,
-  };
-}
 
 async function handler(
   req: NextApiRequest & { userId: string },
@@ -56,7 +30,7 @@ async function handler(
   if (typeof id !== "string") {
     return res.status(400).json({ error: "Invalid or missing project id" });
   }
-  if (!isValidObjectId(id)) {
+  if (!isEntityId(id)) {
     return res.status(404).json({ error: "Project not found" });
   }
 
@@ -65,7 +39,7 @@ async function handler(
     const [access, project] = await timing.measure("project", () =>
       Promise.all([
         authorizeProject(req.userId, id, "view"),
-        Project.findById(id).select(SUMMARY_FIELDS).lean<StoredProject>(),
+        getDatabase().then((db) => db.projects.findById(id)),
       ]),
     );
     if (access.kind === "not-found" || project === null) {
@@ -82,16 +56,12 @@ async function handler(
     }
 
     const pages = await timing.measure("rows", () => findProjectPageRows(id));
-    const rev = resolveStoredRev(project);
     res.setHeader("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
     return res.status(200).json({
       data: {
-        rev,
-        summary: toSummary(project, rev),
-        currentPageId:
-          typeof project.currentPageId === "string"
-            ? project.currentPageId
-            : null,
+        rev: project.rev,
+        summary: toProjectSummary(project),
+        currentPageId: project.currentPageId,
         pages,
       },
     });

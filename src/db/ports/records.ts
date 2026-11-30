@@ -51,8 +51,14 @@ export type CommitRevResult =
 
 export interface ProjectListQuery {
   readonly nameContains: string | null;
-  readonly limit: number;
+  readonly limit: number | null;
   readonly offset: number;
+}
+
+export interface ProjectDetailsPatch {
+  readonly name: string | null;
+  readonly previewUrl: string | null;
+  readonly isPublic: boolean | null;
 }
 
 export interface AuthorRecord {

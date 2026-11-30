@@ -1,12 +1,8 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
-import { deleteProjectDocuments } from "@/db/projectDocument";
-import { Organization } from "@/db/schemas/organizations";
-import { Project } from "@/db/schemas/projects";
-import { deleteOrganizationVariables } from "@/db/variables";
+import { deleteOrganizationWithProjects } from "@/db/organizationDeletion";
 import type { IOrganization } from "@/db/schemas/types";
 import { canDeleteOrganization } from "@/utils/organizationPermissions";
-import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
@@ -29,29 +25,16 @@ async function handler(
 
   try {
     const membership = await findMembership(req.userId, id);
-    const org =
+    const deletedOrganization =
       membership !== null && canDeleteOrganization(membership.role)
-        ? await Organization.findById(membership.organizationId)
+        ? await deleteOrganizationWithProjects(membership.organizationId)
         : null;
 
-    if (!org) {
+    if (!deletedOrganization) {
       return res
         .status(404)
         .json({ error: "Organization not found or not authorized" });
     }
-
-    const projectIds = await Project.find({ organization: org._id }).distinct(
-      "_id",
-    );
-    const deletedOrganization = await mongoose.connection.transaction(
-      async (session) => {
-        await deleteProjectDocuments(projectIds, session);
-        await Project.deleteMany({ organization: org._id }, { session });
-        await deleteOrganizationVariables(org._id, session);
-
-        return Organization.findByIdAndDelete(id, { session });
-      },
-    );
 
     return res.status(200).json({
       message: "Organization and its projects deleted successfully",

@@ -1,34 +1,23 @@
-import { DB_CONNECT } from "@/db/mongodb";
-import { readProjectDocumentState } from "@/db/projectDocument";
-import { Project } from "@/db/schemas/projects";
-import type { ProjectStorage } from "@/db/schemas/projects";
+import { getDatabase } from "@/db/ports/database";
+import { readDocumentState } from "@/db/projectDocument";
 import { serializeProject, type SerializedProject } from "@/editor/document";
 import {
   GUEST_TEMPLATE_CACHE_CONTROL,
   PRIVATE_NO_STORE_CACHE_CONTROL,
   PUBLIC_MISSING_CACHE_CONTROL,
 } from "@/utils/cache-control";
+import { isEntityId } from "@/utils/ids";
 import { reportError } from "@/utils/report-error";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
-import { isValidObjectId } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
   | { name: string; document: SerializedProject }
   | { error: string };
 
-interface TemplateSource {
-  readonly _id: unknown;
-  readonly name: string;
-  readonly storage?: ProjectStorage;
-  readonly currentPageId?: string | null;
-}
-
 function readTemplateId(): string | null {
   const templateId = process.env.PROJECT_TEMPLATE;
-  return typeof templateId === "string" && isValidObjectId(templateId)
-    ? templateId
-    : null;
+  return isEntityId(templateId) ? templateId : null;
 }
 
 export default async function handler(
@@ -49,16 +38,14 @@ export default async function handler(
   }
 
   try {
-    await DB_CONNECT();
-    const template = await Project.findById(templateId)
-      .select("name storage currentPageId")
-      .lean<TemplateSource>();
+    const db = await getDatabase();
+    const template = await db.projects.findById(templateId);
     if (template === null) {
       res.setHeader("Cache-Control", PUBLIC_MISSING_CACHE_CONTROL);
       res.status(404).json({ error: "Template not found" });
       return;
     }
-    const read = await readProjectDocumentState(template, NO_SERVER_TIMING);
+    const read = await readDocumentState(template, NO_SERVER_TIMING);
     if (read.kind === "unreadable") {
       console.error("The guest template couldn't be read");
       res.setHeader("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
