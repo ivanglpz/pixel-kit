@@ -4,7 +4,7 @@ import type {
   NotificationContent,
 } from "@/db/ports/records";
 import type { NotificationsRepository } from "@/db/ports/repositories";
-import { UserNotification } from "@/db/schemas/notifications";
+import { UserNotification } from "./schemas/notifications";
 import { sessionOptions, type MongoSession } from "./session";
 
 export function createMongoNotifications(

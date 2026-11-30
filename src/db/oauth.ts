@@ -1,6 +1,5 @@
 import { createAccount } from "@/db/accountCreation";
 import { readSessionUserId, withAuth } from "@/db/middleware/auth";
-import { DB_CONNECT } from "@/db/mongodb";
 import {
   createStateCookie,
   nextCookie,
@@ -9,15 +8,9 @@ import {
   stateCookie,
   type CallbackUrl,
 } from "@/db/oauthStart";
-import {
-  connectOAuthAccount,
-  fillOAuthAccountEmail,
-  findAccountMatch,
-  linkOAuthAccount,
-  type StoredOAuthAccount,
-} from "@/db/oauthAccounts";
-import { UserSchema } from "@/db/schemas/users";
-import type { TokenUser } from "@/db/userAccount";
+import { getDatabase } from "@/db/ports/database";
+import type { OAuthAccountRecord, UserRecord } from "@/db/ports/records";
+import { toAccountMatch } from "@/db/userAccount";
 import {
   ACCOUNT_LINK_COOKIE,
   ACCOUNT_LINK_MAX_AGE_SECONDS,
@@ -185,12 +178,12 @@ const IDENTITY_FETCHERS: Readonly<
   github: fetchGithubIdentity,
 };
 
-function signSessionToken(user: TokenUser): string {
+function signSessionToken(user: UserRecord): string {
   return jwt.sign(
     {
       email: user.email,
       fullName: user.fullName,
-      userId: user._id.toString(),
+      userId: user.id,
     },
     process.env.JWT_SECRET!,
     { expiresIn: SESSION_MAX_AGE_SECONDS },
@@ -232,7 +225,7 @@ function verifyOAuthState(
   }
 }
 
-function toStoredAccount(identity: OAuthIdentity): StoredOAuthAccount {
+function toStoredAccount(identity: OAuthIdentity): OAuthAccountRecord {
   return {
     provider: identity.provider,
     providerUserId: identity.providerUserId,
@@ -240,28 +233,17 @@ function toStoredAccount(identity: OAuthIdentity): StoredOAuthAccount {
   };
 }
 
-function identityFilter(account: StoredOAuthAccount) {
-  return {
-    oauthAccounts: {
-      $elemMatch: {
-        provider: account.provider,
-        providerUserId: account.providerUserId,
-      },
-    },
-  };
-}
-
-function signedIn(event: AuthEventName, user: TokenUser): SignInResult {
+function signedIn(event: AuthEventName, user: UserRecord): SignInResult {
   return { kind: "signed-in", event, token: signSessionToken(user) };
 }
 
 async function signInWithOAuth(identity: OAuthIdentity): Promise<SignInResult> {
-  await DB_CONNECT();
+  const db = await getDatabase();
 
   const account = toStoredAccount(identity);
   const [linkedUser, emailUser] = await Promise.all([
-    findAccountMatch(identityFilter(account)),
-    findAccountMatch({ email: identity.email }),
+    db.users.findAccountByOAuth(account).then(toAccountMatch),
+    db.users.findAccountByEmail(identity.email).then(toAccountMatch),
   ]);
   const decision = decideOAuthAccount(identity.provider, linkedUser, emailUser);
 
@@ -276,13 +258,13 @@ async function signInWithOAuth(identity: OAuthIdentity): Promise<SignInResult> {
       return signedIn("signed_up", user);
     }
     case "login": {
-      await fillOAuthAccountEmail(decision.userId, account);
-      const user = await UserSchema.findById(decision.userId);
-      if (!user) throw new Error("The linked user no longer exists");
+      await db.users.fillOAuthAccountEmail(decision.userId, account);
+      const user = await db.users.findById(decision.userId);
+      if (user === null) throw new Error("The linked user no longer exists");
       return signedIn("logged_in", user);
     }
     case "link": {
-      const linked = await linkOAuthAccount(decision.userId, account);
+      const linked = await db.users.linkOAuthAccount(decision.userId, account);
       if (linked.kind === "linked") return signedIn("logged_in", linked.user);
       return {
         kind: "rejected",
@@ -301,12 +283,12 @@ async function connectIdentity(
 ): Promise<AccountLinkResult> {
   const provider = flow.provider;
   const identity = await readIdentity(flow);
-  await DB_CONNECT();
+  const db = await getDatabase();
 
   const account = toStoredAccount(identity);
   const [sessionUser, linkedUser] = await Promise.all([
-    findAccountMatch({ _id: target.userId }),
-    findAccountMatch(identityFilter(account)),
+    db.users.findAccountById(target.userId).then(toAccountMatch),
+    db.users.findAccountByOAuth(account).then(toAccountMatch),
   ]);
   if (sessionUser === null)
     return { kind: "failed", provider, reason: "failed" };
@@ -316,10 +298,10 @@ async function connectIdentity(
     case "rejected":
       return { kind: "failed", provider, reason: decision.reason };
     case "already-connected":
-      await fillOAuthAccountEmail(decision.userId, account);
+      await db.users.fillOAuthAccountEmail(decision.userId, account);
       return { kind: "connected", provider };
     case "link": {
-      const linked = await connectOAuthAccount(target, account);
+      const linked = await db.users.linkOAuthAccount(target.userId, account);
       switch (linked.kind) {
         case "linked":
           return { kind: "connected", provider };

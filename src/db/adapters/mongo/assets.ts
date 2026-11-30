@@ -13,7 +13,7 @@ import type {
   RemixSourcesQuery,
 } from "@/db/ports/records";
 import type { AssetsRepository } from "@/db/ports/repositories";
-import { Asset, type AssetDocument } from "@/db/schemas/assets";
+import { Asset, type AssetDocument } from "./schemas/assets";
 import type { AssetSort, StorageObjectRef } from "@/utils/assets";
 import { escapeRegExp } from "@/utils/regex";
 import { sessionOptions, type MongoSession } from "./session";

@@ -9,10 +9,9 @@ import {
 } from "@/editor/document";
 import type { ServerTiming } from "@/utils/server-timing";
 import { getDatabase } from "./ports/database";
-import type { ProjectRecord } from "./ports/records";
+import type { IProjectSaved, ProjectRecord } from "./ports/records";
 import type { Repositories } from "./ports/repositories";
 import { toProjectSaved } from "./projectResponse";
-import type { IProjectSaved } from "./schemas/types";
 
 export type DocumentSource = Pick<
   ProjectRecord,

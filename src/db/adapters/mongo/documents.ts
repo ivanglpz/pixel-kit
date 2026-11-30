@@ -10,8 +10,8 @@ import {
 } from "@/editor/document";
 import type { ImageLayerRecord, RowScope } from "@/db/ports/records";
 import type { DocumentRepository } from "@/db/ports/repositories";
-import { Node } from "@/db/schemas/nodes";
-import { Page } from "@/db/schemas/pages";
+import { Node } from "./schemas/nodes";
+import { Page } from "./schemas/pages";
 import { sessionOptions, type MongoSession } from "./session";
 
 const WRITE_CHUNK_SIZE = 1000;

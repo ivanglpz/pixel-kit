@@ -2,11 +2,11 @@ import mongoose, { type Collection, type Schema } from "mongoose";
 import {
   Organization,
   ORGANIZATION_SLUG_INDEX_NAME,
-} from "../src/db/schemas/organizations";
+} from "../src/db/adapters/mongo/schemas/organizations";
 import {
   Project,
   PUBLIC_PROJECTS_INDEX_NAME,
-} from "../src/db/schemas/projects";
+} from "../src/db/adapters/mongo/schemas/projects";
 
 interface IndexTarget {
   readonly schema: Schema;

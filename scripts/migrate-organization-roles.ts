@@ -1,6 +1,6 @@
 import mongoose, { type AnyBulkWriteOperation, type Types } from "mongoose";
-import { OrganizationInvitation } from "../src/db/schemas/invitations";
-import { Organization } from "../src/db/schemas/organizations";
+import { OrganizationInvitation } from "../src/db/adapters/mongo/schemas/invitations";
+import { Organization } from "../src/db/adapters/mongo/schemas/organizations";
 import { normalizeEmail } from "../src/utils/invitations";
 import {
   LEGACY_ROLE_REPLACEMENTS,
