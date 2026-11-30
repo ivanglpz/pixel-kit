@@ -27,6 +27,10 @@ Put them in `.env.local` for local runs, or in your host's environment in produc
 | `STORAGE_PROVIDER`                  | No          | Where uploads go. Only `cloudinary` exists, and it is the default                                                |
 | `PROJECT_TEMPLATE`                  | No          | Id of a project copied into every new account. Leave the line out if you don't have one: new users start empty   |
 | `NEXT_PUBLIC_SITE_URL`              | Recommended | Public address of your instance, e.g. `https://pixel-kit.example.com`. Used for canonical links and social cards |
+| `GOOGLE_CLIENT_ID`                  | No          | Google sign-in. Without it and `GOOGLE_CLIENT_SECRET` the "Continue with Google" button is hidden                |
+| `GOOGLE_CLIENT_SECRET`              | No          | Google sign-in, from the same OAuth client                                                                       |
+| `GITHUB_CLIENT_ID`                  | No          | GitHub sign-in. Without it and `GITHUB_CLIENT_SECRET` the "Continue with GitHub" button is hidden                |
+| `GITHUB_CLIENT_SECRET`              | No          | GitHub sign-in, from the same OAuth app                                                                          |
 | `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | No          | PostHog analytics                                                                                                |
 | `NEXT_PUBLIC_POSTHOG_HOST`          | No          | PostHog host, e.g. `https://us.i.posthog.com`                                                                    |
 | `NEXT_PUBLIC_GOOGLE_ANALYTIS`       | No          | Google Analytics id (the name is spelled this way in the code)                                                   |
@@ -44,6 +48,15 @@ CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
+
+### Sign in with Google or GitHub
+
+Optional. Each provider turns on when both its variables are set.
+
+- **Google**: in Google Cloud Console → APIs & Services → Credentials, create an OAuth client ID of type "Web application". Add `<your-origin>/api/auth/google/callback` as an authorized redirect URI. The app asks for `openid email profile`.
+- **GitHub**: in GitHub → Settings → Developer settings, create an OAuth app (or a GitHub App with user authorization) with the callback URL `<your-origin>/api/auth/github/callback`. The app asks for `read:user user:email` and uses the primary verified email.
+
+`<your-origin>` is the address people open, e.g. `https://pixel-kit.example.com` or `http://localhost:3000`; register one callback per origin you use. Preview deploys on other hosts can't sign in with a provider unless you register their callback too. The app builds the callback from the request's host (`X-Forwarded-Host` and `X-Forwarded-Proto` behind a proxy), so your proxy must pass them. Someone who signs in with a provider whose verified email matches an existing account enters that account (if that account had a password and no provider linked yet, the password is removed, because sign-up never verified that email); a new email creates an account without a password, which can set one later in Settings → Security.
 
 ## Run it locally
 

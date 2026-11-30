@@ -334,6 +334,18 @@ export const en = {
       fullName: "Enter a name between 1 and {max} characters",
       passwordRules: "At least {min} characters, a letter and a number.",
     },
+    oauth: {
+      google: "Continue with Google",
+      github: "Continue with GitHub",
+      divider: "or with email",
+      errors: {
+        state:
+          "Your sign-in took too long or was opened in another tab. Try again.",
+        denied: "Sign-in was cancelled.",
+        email: "Your account needs a verified email to sign in to Pixel kit.",
+        failed: "We couldn't sign you in. Try again in a moment.",
+      },
+    },
   },
   toasts: {
     tokenRevoked: "Token revoked",
@@ -431,6 +443,9 @@ export const en = {
       password: "Password",
       lastChanged: "Last changed {when}",
       changePassword: "Change password",
+      setPassword: "Set password",
+      noPassword:
+        "You sign in with Google or GitHub. Set a password to also log in with your email.",
       passwordUpdated: "Password updated",
       wrongPassword: "Current password is incorrect",
       currentPassword: "Current password",

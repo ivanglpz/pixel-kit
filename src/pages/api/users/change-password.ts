@@ -15,11 +15,7 @@ async function handler(
   }
 
   const { oldPassword, newPassword } = sanitizeInput(req.body ?? {});
-  if (
-    typeof oldPassword !== "string" ||
-    typeof newPassword !== "string" ||
-    oldPassword === ""
-  ) {
+  if (typeof oldPassword !== "string" || typeof newPassword !== "string") {
     return res
       .status(400)
       .json({ error: "oldPassword and newPassword are required" });
