@@ -4,11 +4,17 @@ import {
   posthogHosts,
   readAnalyticsConfig,
 } from "@/utils/analytics";
+import {
+  AUTH_EVENT_COOKIE,
+  parseAuthEvent,
+  type AuthMethod,
+} from "@/utils/oauth";
+import Cookies from "js-cookie";
 import posthog from "posthog-js";
 
 export interface AnalyticsEvents {
-  readonly signed_up: Record<string, never>;
-  readonly logged_in: Record<string, never>;
+  readonly signed_up: { readonly method: AuthMethod };
+  readonly logged_in: { readonly method: AuthMethod };
   readonly project_created: Record<string, never>;
   readonly project_duplicated: Record<string, never>;
   readonly selection_exported: {
@@ -75,4 +81,11 @@ export function identifyUser(userId: string): void {
 export function resetUser(): void {
   if (!isActive()) return;
   posthog.reset();
+}
+
+export function trackPendingAuthEvent(): void {
+  const pending = parseAuthEvent(Cookies.get(AUTH_EVENT_COOKIE));
+  if (pending === null) return;
+  Cookies.remove(AUTH_EVENT_COOKIE);
+  track(pending.event, { method: pending.method });
 }

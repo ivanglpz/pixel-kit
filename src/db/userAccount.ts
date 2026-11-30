@@ -20,6 +20,7 @@ export interface AccountProfile {
   readonly fullName: string;
   readonly photoUrl: string | null;
   readonly passwordUpdatedAt: string | null;
+  readonly hasPassword: boolean;
   readonly createdAt: string;
 }
 
@@ -28,13 +29,14 @@ export type ChangePasswordResult =
   | { readonly kind: "wrong-password" }
   | { readonly kind: "not-found" };
 
-interface TokenUser {
+export interface TokenUser {
   readonly _id: { toString(): string };
   readonly email: string;
   readonly fullName: string;
 }
 
 interface StoredUser extends TokenUser {
+  readonly password: string | null;
   readonly photoUrl?: string | null;
   readonly passwordUpdatedAt?: Date | null;
   readonly createdAt: Date;
@@ -58,6 +60,7 @@ function toAccountProfile(user: StoredUser): AccountProfile {
     fullName: user.fullName,
     photoUrl: toOwnPhotoUrl(user.photoUrl),
     passwordUpdatedAt: toIso(user.passwordUpdatedAt),
+    hasPassword: Boolean(user.password),
     createdAt: new Date(user.createdAt).toISOString(),
   };
 }
@@ -74,10 +77,22 @@ export function signToken(user: TokenUser): string {
   );
 }
 
+export async function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, PASSWORD_SALT_ROUNDS);
+}
+
+export async function isPasswordValid(
+  user: { readonly password: string | null },
+  password: string,
+): Promise<boolean> {
+  if (!user.password) return false;
+  return bcrypt.compare(password, user.password);
+}
+
 export async function findProfile(
   userId: string,
 ): Promise<AccountProfile | null> {
-  const user = await UserSchema.findById(userId, { password: 0 });
+  const user = await UserSchema.findById(userId);
   return user ? toAccountProfile(user) : null;
 }
 
@@ -143,10 +158,11 @@ export async function changePassword(
   const user = await UserSchema.findById(userId);
   if (!user) return { kind: "not-found" };
 
-  const isCurrentValid = await bcrypt.compare(currentPassword, user.password);
-  if (!isCurrentValid) return { kind: "wrong-password" };
+  if (user.password && !(await isPasswordValid(user, currentPassword))) {
+    return { kind: "wrong-password" };
+  }
 
-  user.password = await bcrypt.hash(newPassword, PASSWORD_SALT_ROUNDS);
+  user.password = await hashPassword(newPassword);
   user.passwordUpdatedAt = new Date();
   await user.save();
 

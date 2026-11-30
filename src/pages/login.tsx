@@ -3,8 +3,30 @@ import { Seo } from "@/components/seo";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { OAuthButtons } from "@/components/auth/OAuthButtons";
+import {
+  enabledOAuthProviders,
+  toOAuthErrorCode,
+  type OAuthErrorCode,
+  type OAuthProvider,
+} from "@/utils/oauth";
+import type { GetServerSideProps } from "next";
 
-const LoginPage = () => {
+interface AuthPageProps {
+  readonly oauthProviders: OAuthProvider[];
+  readonly oauthError: OAuthErrorCode | null;
+}
+
+export const getServerSideProps: GetServerSideProps<AuthPageProps> = async ({
+  query,
+}) => ({
+  props: {
+    oauthProviders: enabledOAuthProviders(process.env),
+    oauthError: toOAuthErrorCode(query.oauthError),
+  },
+});
+
+const LoginPage = ({ oauthProviders, oauthError }: AuthPageProps) => {
   const t = useTranslations("auth.login");
 
   const tSeo = useTranslations("seo.login");
@@ -38,6 +60,7 @@ const LoginPage = () => {
           </>
         }
       >
+        <OAuthButtons providers={oauthProviders} error={oauthError} />
         <LoginForm />
       </AuthLayout>
     </>

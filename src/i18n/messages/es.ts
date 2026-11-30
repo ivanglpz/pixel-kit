@@ -337,6 +337,20 @@ export const es: Messages = {
       fullName: "Escribe un nombre de entre 1 y {max} caracteres",
       passwordRules: "Al menos {min} caracteres, una letra y un número.",
     },
+    oauth: {
+      google: "Continuar con Google",
+      github: "Continuar con GitHub",
+      divider: "o con tu email",
+      errors: {
+        state:
+          "El inicio de sesión tardó demasiado o se abrió en otra pestaña. Inténtalo de nuevo.",
+        denied: "Cancelaste el inicio de sesión.",
+        email:
+          "Tu cuenta necesita un email verificado para entrar a Pixel kit.",
+        failed:
+          "No pudimos iniciar tu sesión. Inténtalo de nuevo en un momento.",
+      },
+    },
   },
   toasts: {
     tokenRevoked: "Token revocado",
@@ -435,6 +449,9 @@ export const es: Messages = {
       password: "Contraseña",
       lastChanged: "Último cambio {when}",
       changePassword: "Cambiar contraseña",
+      setPassword: "Definir contraseña",
+      noPassword:
+        "Entras con Google o GitHub. Define una contraseña para entrar también con tu email.",
       passwordUpdated: "Contraseña actualizada",
       wrongPassword: "La contraseña actual no es correcta",
       currentPassword: "Contraseña actual",
