@@ -3,6 +3,7 @@ import { Github, Twitter } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
+import { MCP_GUIDE_PATH } from "@/utils/accessTokens";
 
 const LINK_CLASS =
   "rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
@@ -26,15 +27,18 @@ export function HomeFooter() {
           aria-label={t("nav")}
           className="flex flex-wrap items-center gap-x-6 gap-y-3"
         >
-          <a href="#showcase" className={LINK_CLASS}>
+          <Link href="/#showcase" className={LINK_CLASS}>
             {tHeader("showcase")}
-          </a>
-          <a href="#features" className={LINK_CLASS}>
+          </Link>
+          <Link href="/#features" className={LINK_CLASS}>
             {tHeader("features")}
-          </a>
-          <a href="#mcp" className={LINK_CLASS}>
+          </Link>
+          <Link href="/#mcp" className={LINK_CLASS}>
             {tHeader("mcp")}
-          </a>
+          </Link>
+          <Link href={MCP_GUIDE_PATH} className={LINK_CLASS}>
+            {tHeader("docs")}
+          </Link>
           <Link href="/login" className={LINK_CLASS}>
             {tCommon("login")}
           </Link>

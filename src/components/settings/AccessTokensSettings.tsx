@@ -4,10 +4,13 @@ import { Card } from "@/components/ui/card";
 import { useCreateAccessToken } from "@/hooks/useAccessTokenMutations";
 import { useAccessTokens } from "@/hooks/useAccessTokens";
 import {
+  MCP_GUIDE_PATH,
   resolveTokenListStatus,
   type AccessTokenSummary,
   type CreatedAccessToken,
 } from "@/utils/accessTokens";
+import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { ConnectInstructions } from "./ConnectInstructions";
 import { CreateTokenForm } from "./CreateTokenForm";
@@ -143,8 +146,19 @@ export function AccessTokensSettings({
       </Card>
       {createdToken === null && (
         <Card className={CARD_CLASS}>
-          <p className="text-xs font-medium">{t("howToConnect")}</p>
-          <ConnectInstructions token={null} />
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium">{t("howToConnect")}</p>
+            <Link
+              href={MCP_GUIDE_PATH}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-sm text-xs text-subtle outline-none transition-colors hover:text-text focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              {t("guide")}
+              <ExternalLink aria-hidden="true" className="size-3" />
+            </Link>
+          </div>
+          <ConnectInstructions token={null} origin={null} />
         </Card>
       )}
       <RevokeTokenDialog token={revokingToken} onClose={handleCloseRevoke} />

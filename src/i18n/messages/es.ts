@@ -73,6 +73,7 @@ export const es: Messages = {
       showcase: "Galería",
       features: "Funciones",
       mcp: "MCP",
+      docs: "Guía MCP",
       teams: "Equipos",
     },
     hero: {
@@ -120,6 +121,7 @@ export const es: Messages = {
       description:
         "Pixel Kit trae un servidor MCP. Crea un token de acceso, conéctalo al agente de código que ya usas y pídele que diseñe: lee tus páginas, construye capas en el canvas y revisa su propio trabajo.",
       cta: "Conecta tu IA",
+      guide: "Lee la guía de conexión",
       panelTitle: "Conecta un cliente de IA",
       panelSubtitle: "Ajustes · Integraciones · Tokens de acceso",
       oneClick: "Instalar en 1 clic",
@@ -224,6 +226,97 @@ export const es: Messages = {
       nav: "Pie de página",
       tagline: "Un editor de diseño para la web, y para tu IA.",
       copyright: "© Pixel Kit",
+    },
+  },
+  docs: {
+    mcp: {
+      seo: {
+        title: "Conecta tu IA a Pixel Kit con MCP · Pixel Kit",
+        description:
+          "Guía paso a paso para conectar Claude Code, Codex, Cursor, VS Code, Windsurf, Claude Desktop o Gemini CLI a Pixel Kit por MCP: URL del servidor, token de acceso, configuración por cliente y problemas comunes.",
+        keywords:
+          "Pixel Kit MCP, servidor MCP, Claude Code MCP, Cursor MCP, VS Code MCP, Codex MCP, Windsurf MCP, Gemini CLI MCP, diseño con IA",
+      },
+      eyebrow: "Guía",
+      title: "Conecta tu IA a Pixel Kit",
+      intro:
+        "Pixel Kit tiene un servidor MCP. Apunta tu cliente de IA a él con un token de acceso personal y el agente puede leer tus proyectos, diseñar en el canvas y revisar su propio trabajo.",
+      contents: "En esta página",
+      backHome: "Volver al inicio",
+      url: {
+        title: "URL del servidor",
+        description:
+          "Aquí se conecta tu cliente. Es un servidor MCP remoto por HTTP: cada petición lleva tu token en el encabezado Authorization.",
+        label: "URL del servidor MCP",
+        copy: "Copiar URL",
+        copied: "URL copiada",
+        headerLabel: "Encabezado Authorization",
+      },
+      token: {
+        title: "Crea un token de acceso",
+        steps: {
+          account: "Regístrate o inicia sesión en Pixel Kit.",
+          settings:
+            "Abre el menú de perfil arriba a la derecha y elige Ajustes.",
+          tokens:
+            "Ve a Tokens de acceso, escribe un nombre como “Cursor” y pulsa Crear token.",
+          copy: "Copia el token en ese momento (empieza con pk_). Solo se muestra una vez.",
+        },
+        note: "El token actúa como tú: el agente ve las mismas organizaciones y proyectos que tú, con tu rol. Puedes revocarlo cuando quieras desde la misma pantalla.",
+        signup: "Crear una cuenta",
+        login: "Iniciar sesión",
+      },
+      clients: {
+        title: "Agrégalo a tu cliente",
+        description:
+          "Elige tu herramienta y cambia {placeholder} por tu token. Dentro de Pixel Kit, justo después de crear un token, esta misma configuración aparece ya completa, con instalación en 1 clic para Cursor y VS Code.",
+      },
+      check: {
+        title: "Comprueba que funciona",
+        description:
+          "Reinicia o recarga tu cliente y abre su lista de MCP (en Claude Code, ejecuta /mcp): pixel-kit debe aparecer conectado. Después pídele algo como:",
+        prompts: {
+          list: "Lista mis proyectos de Pixel Kit.",
+          build:
+            "Crea un proyecto en Pixel Kit con el hero de una landing y muéstrame una captura.",
+        },
+      },
+      tools: {
+        title: "Lo que puede hacer el agente",
+        groups: {
+          read: "Leer organizaciones, proyectos, páginas y capas",
+          build: "Crear proyectos y páginas y construir capas en el canvas",
+          assets: "Buscar fuentes, íconos e imágenes subidas",
+          variables: "Usar y gestionar variables de diseño",
+          check:
+            "Sacar una captura de una página o una capa para revisar su trabajo",
+        },
+      },
+      troubleshooting: {
+        title: "Problemas comunes",
+        items: {
+          unauthorized: {
+            problem: "401 o “unauthorized”",
+            fix: "El token está mal, fue revocado o le falta “Bearer ”. Crea uno nuevo y vuelve a pegar el encabezado completo.",
+          },
+          notListed: {
+            problem: "pixel-kit no aparece en el cliente",
+            fix: "Revisa la ruta del archivo y la sintaxis del JSON o TOML y reinicia el cliente. En Windsurf hay que refrescar el panel de MCP.",
+          },
+          node: {
+            problem: "Claude Desktop no arranca el servidor",
+            fix: "Claude Desktop se conecta con mcp-remote, que necesita Node.js. Instala Node.js y reinicia Claude.",
+          },
+          forbidden: {
+            problem: "forbidden o not_found",
+            fix: "Un lector puede leer pero no editar, y los proyectos de organizaciones donde no estás no existen para el token. Pide acceso a un propietario.",
+          },
+          rateLimited: {
+            problem: "429 Too many requests",
+            fix: "El límite es de 120 llamadas por minuto por token (una captura cuenta como 5). Espera el tiempo de Retry-After y sigue.",
+          },
+        },
+      },
     },
   },
   editorMock: {
@@ -460,6 +553,7 @@ export const es: Messages = {
       empty:
         "Aún no tienes tokens. Crea uno para conectar Claude Code, Codex, Cursor o VS Code.",
       howToConnect: "Cómo conectar",
+      guide: "Guía completa",
       created: "Creado {when}",
       lastUsed: "Último uso {when}",
       neverUsed: "Sin usar",

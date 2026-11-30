@@ -291,6 +291,7 @@ describe("organization gallery", () => {
       "/",
       "/login",
       "/signup",
+      "/docs/mcp",
       "/o/acme",
       "/o/beta",
     ]);

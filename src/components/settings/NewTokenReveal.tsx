@@ -31,7 +31,7 @@ export function NewTokenReveal({ token, onDone }: NewTokenRevealProps) {
         />
       </div>
       <Separator />
-      <ConnectInstructions token={token.token} />
+      <ConnectInstructions token={token.token} origin={null} />
       <div className="flex justify-end">
         <Button
           type="button"
