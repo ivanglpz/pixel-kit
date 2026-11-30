@@ -13,7 +13,7 @@ import { useWindowKeyDown } from "@/hooks/useWindowKeyDown";
 import { PROJECT_SORTS } from "@/features/dashboard/utils/project-list";
 import { ChevronDown, LayoutGrid, List, Search, X } from "lucide-react";
 import { useRef } from "react";
-import { OrganizationSwitcher } from "@/components/dashboard/OrganizationSwitcher";
+import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { useTranslations } from "next-intl";
 
 interface ProjectsToolbarProps {

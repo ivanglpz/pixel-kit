@@ -65,3 +65,5 @@ export type {
   AssetDeletionSummary,
   LiveAssetUsage,
 } from "./utils/asset-usage-view";
+export { DeleteAssetsDialog } from "./components/DeleteAssetsDialog";
+export { useAssetUsageFormat } from "./hooks/useAssetUsageFormat";

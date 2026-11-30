@@ -1,6 +1,4 @@
-import { McpGuide } from "@/components/docs/McpGuide";
-import { HomeFooter } from "@/components/home/HomeFooter";
-import { HomeHeader } from "@/components/home/HomeHeader";
+import { HomeFooter, HomeHeader, McpGuide } from "@/features/marketing";
 import { Seo } from "@/components/seo";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { NextPageWithLayout } from "@/pages/_app";

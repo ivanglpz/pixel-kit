@@ -1,5 +1,5 @@
 import { renderTruncatedName } from "@/components/truncated-rich-name";
-import { OrganizationNotFoundState } from "@/components/dashboard/OrganizationNotFoundState";
+import { OrganizationNotFoundState } from "@/features/organizations";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { AssetListStatus, AssetListView } from "@/features/assets";

@@ -5,7 +5,7 @@ import type {
   ProjectsViewMode,
 } from "@/features/dashboard/utils/project-list";
 import { LayoutDashboard, Plus } from "lucide-react";
-import { OrganizationNotFoundState } from "@/components/dashboard/OrganizationNotFoundState";
+import { OrganizationNotFoundState } from "@/features/organizations";
 import { ProjectsErrorState } from "./ProjectsErrorState";
 import { ProjectsLoadingState } from "./ProjectsLoadingState";
 import { useTranslations } from "next-intl";

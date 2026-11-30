@@ -1,6 +1,7 @@
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { Seo } from "@/components/seo";
+import { AuthCanvasHero } from "@/features/marketing";
 import { useAuthNext } from "@/hooks/useAuthNext";
 import { useOAuthError } from "@/hooks/useOAuthError";
 import { enabledOAuthProviders, type OAuthProvider } from "@/utils/oauth";
@@ -62,6 +63,7 @@ const LoginPage = ({ oauthProviders }: AuthPageProps) => {
         title={t("title")}
         description={t("description")}
         footer={t.rich("footer", { terms: TermsLink, privacy: PrivacyLink })}
+        hero={<AuthCanvasHero />}
       >
         <OAuthButtons
           providers={oauthProviders}

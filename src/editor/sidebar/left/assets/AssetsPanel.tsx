@@ -1,4 +1,3 @@
-import { DeleteAssetsDialog } from "@/features/asset-library";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,6 +7,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
 import {
+  DeleteAssetsDialog,
   filterAssets,
   isAssetSort,
   mergeAssetPages,

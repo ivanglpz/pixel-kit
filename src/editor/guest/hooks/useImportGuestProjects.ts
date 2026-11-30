@@ -3,8 +3,10 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/router";
 import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
-import { useLastOrganization } from "@/hooks/useLastOrganization";
-import { useOrganizations } from "@/hooks/useOrganizations";
+import {
+  useLastOrganization,
+  useOrganizations,
+} from "@/features/organizations";
 import { track } from "@/analytics/client";
 import {
   GuestImportError,

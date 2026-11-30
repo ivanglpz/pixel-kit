@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatAssetType, useAssetUsage } from "@/features/assets";
 import type { OrganizationAssetLookup } from "@/features/assets";
-import { useAssetUsageFormat } from "@/features/asset-library/hooks/useAssetUsageFormat";
+import { useAssetUsageFormat } from "@/features/assets";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import type { AssetSummary } from "@/utils/assets";
 import { formatBytes } from "@/utils/format-bytes";

@@ -2,10 +2,12 @@ import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { IProject } from "@/db/ports/records";
 import { useDashboardPrefs } from "@/features/dashboard/hooks/useDashboardPrefs";
-import type { OrganizationAvailability } from "@/hooks/useLastOrganization";
-import { useRememberOrganization } from "@/hooks/useLastOrganization";
+import {
+  useOrganizations,
+  useRememberOrganization,
+} from "@/features/organizations";
+import type { OrganizationAvailability } from "@/features/organizations";
 import { useRouteRedirect } from "@/hooks/useRouteRedirect";
-import { useOrganizations } from "@/hooks/useOrganizations";
 import { useProjects } from "@/hooks/useProjects";
 import {
   buildNewProjectHref,

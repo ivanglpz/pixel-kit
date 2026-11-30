@@ -1,8 +1,10 @@
-import { ContactLink } from "@/components/legal/ContactLink";
-import { LegalLayout } from "@/components/legal/LegalLayout";
-import { LegalSection } from "@/components/legal/LegalSection";
+import {
+  CONTACT_EMAIL,
+  ContactLink,
+  LegalLayout,
+  LegalSection,
+} from "@/features/marketing";
 import type { NextPageWithLayout } from "@/pages/_app";
-import { CONTACT_EMAIL } from "@/utils/legal";
 import { useTranslations } from "next-intl";
 
 const DATA_ITEMS = ["account", "projects", "images", "analytics"] as const;

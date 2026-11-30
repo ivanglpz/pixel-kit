@@ -2,7 +2,7 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { useLastOrganization } from "@/hooks/useLastOrganization";
+import { useLastOrganization } from "@/features/organizations";
 import {
   buildGuestKeepHref,
   buildProjectsHref,

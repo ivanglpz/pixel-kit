@@ -1,6 +1,8 @@
-import { useOrganizationVariables } from "@/hooks/useOrganizationVariables";
-import { useOrganization } from "@/hooks/useOrganization";
-import { useVariableChanges } from "@/hooks/useVariableChanges";
+import {
+  useOrganizationVariables,
+  useVariableChanges,
+} from "@/features/variables";
+import { useOrganization } from "@/features/organizations";
 import { usePageVariableMode } from "@/editor/bridge/usePageVariableMode";
 import { pickCollection, resolveModeId } from "@/editor/utils/variables";
 import { useCanEditProject } from "@/editor/hooks/project/useCanEditProject";

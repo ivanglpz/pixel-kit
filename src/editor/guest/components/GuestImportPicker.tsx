@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useLastOrganization } from "@/hooks/useLastOrganization";
+import { useLastOrganization } from "@/features/organizations";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import type { GuestImportSelection } from "@/utils/guestImport";
 import { buildProjectsHref } from "@/utils/organizationRoutes";
