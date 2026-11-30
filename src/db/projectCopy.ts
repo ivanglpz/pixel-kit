@@ -4,7 +4,6 @@ import {
   type DocumentState,
 } from "@/editor/document";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
-import { mongoSession } from "./adapters/mongo/database";
 import { copyProjectAssets, copyRemixAssets } from "./assets";
 import { getDatabase } from "./ports/database";
 import {
@@ -108,11 +107,10 @@ export async function duplicateProject(
       doc,
     );
 
-    await copyProjectAssets({
+    await copyProjectAssets(tx, {
       sourceProjectId: source.id,
       targetProjectId: project.id,
       organizationId: source.organizationId,
-      session: mongoSession(tx),
     });
 
     return { kind: "duplicated", project: toProjectResponse(project) };
@@ -168,14 +166,13 @@ export async function remixPublicProject(
       doc,
     );
 
-    await copyRemixAssets({
+    await copyRemixAssets(tx, {
       sourceProjectId: source.id,
       sourceOrganizationId: source.organizationId,
       imageUrls: [...findImageUsages(doc.pages).keys()],
       targetProjectId: project.id,
       organizationId: input.organizationId,
       userId: input.userId,
-      session: mongoSession(tx),
     });
 
     return { kind: "remixed", project: toProjectResponse(project) };

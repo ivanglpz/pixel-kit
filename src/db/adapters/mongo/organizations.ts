@@ -191,6 +191,16 @@ export function createMongoOrganizations(
       return new Map(rows.map((row) => [row._id.toString(), row.name]));
     },
 
+    async listByIds(
+      ids: readonly string[],
+    ): Promise<readonly OrganizationRecord[]> {
+      const rows = await Organization.find({ _id: { $in: ids } })
+        .select(ORGANIZATION_FIELDS)
+        .session(session)
+        .lean<StoredOrganization[]>();
+      return rows.map(toOrganizationRecord);
+    },
+
     async listForUser(userId: string): Promise<readonly OrganizationRecord[]> {
       const rows = await Organization.find({
         "members.user": new Types.ObjectId(userId),

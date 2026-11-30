@@ -53,6 +53,8 @@ interface CommittedRevision {
   readonly updatedAt: Date;
 }
 
+type StoredProjectName = Pick<StoredProject, "_id" | "name">;
+
 type StoredRevision = Pick<StoredProject, "rev" | "storage" | "isPublic">;
 
 interface StoredAuthor {
@@ -130,6 +132,12 @@ function toOrganizationLink(
     name: typeof row.name === "string" ? row.name : "",
     slug: row.slug,
   };
+}
+
+function toNameMap(
+  rows: readonly StoredProjectName[],
+): ReadonlyMap<string, string> {
+  return new Map(rows.map((row) => [row._id.toString(), row.name]));
 }
 
 function revFilter(id: string, baseRev: number) {
@@ -269,6 +277,30 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
         .session(session)
         .distinct("_id");
       return ids.map(String);
+    },
+
+    async findNames(
+      ids: readonly string[],
+    ): Promise<ReadonlyMap<string, string>> {
+      const rows = await Project.find({
+        _id: { $in: [...new Set(ids)].map((id) => new Types.ObjectId(id)) },
+      })
+        .session(session)
+        .select("name")
+        .lean<StoredProjectName[]>();
+      return toNameMap(rows);
+    },
+
+    async listNamesByOrganization(
+      organizationId: string,
+    ): Promise<ReadonlyMap<string, string>> {
+      const rows = await Project.find({
+        organization: new Types.ObjectId(organizationId),
+      })
+        .session(session)
+        .select("name")
+        .lean<StoredProjectName[]>();
+      return toNameMap(rows);
     },
 
     async listPublicByOrganization(

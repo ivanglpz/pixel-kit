@@ -1,3 +1,9 @@
+import type {
+  AssetPurpose,
+  AssetSort,
+  StorageProviderId,
+} from "@/utils/assets";
+
 export type ProjectStorage = "legacy" | "nodes";
 
 export const DEFAULT_PROJECT_PREVIEW_URL = "./default_bg.png";
@@ -168,4 +174,134 @@ export interface NotificationContent {
 export interface NewNotificationRecord extends NotificationContent {
   readonly userId: string;
   readonly referenceId: string;
+}
+
+export interface ImageLayerRecord {
+  readonly projectId: string;
+  readonly kind: string;
+  readonly src: string | null;
+}
+
+export interface VariableModeRecord {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface VariableCollectionFields {
+  readonly name: string;
+  readonly modes: readonly VariableModeRecord[];
+  readonly defaultModeId: string;
+  readonly variables: readonly unknown[];
+  readonly rev: number;
+}
+
+export interface VariableCollectionRecord extends VariableCollectionFields {
+  readonly collectionId: string;
+  readonly organizationId: string;
+}
+
+export interface AccessTokenRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly name: string;
+  readonly prefix: string;
+  readonly createdAt: Date;
+  readonly lastUsedAt: Date | null;
+}
+
+export interface NewAccessTokenRecord {
+  readonly userId: string;
+  readonly name: string;
+  readonly hash: string;
+  readonly prefix: string;
+}
+
+export interface ChargedTokenRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly lastUsedAt: Date | null;
+}
+
+export interface TokenWindowRecord {
+  readonly startedAt: Date;
+  readonly count: number;
+}
+
+export interface TokenCharge {
+  readonly now: Date;
+  readonly cost: number;
+  readonly expiredUntil: Date;
+  readonly maxCountBeforeCharge: number;
+}
+
+export interface NewAssetRecord {
+  readonly organizationId: string;
+  readonly projectId: string;
+  readonly uploadedById: string;
+  readonly purpose: AssetPurpose;
+  readonly provider: StorageProviderId;
+  readonly storageKey: string;
+  readonly url: string;
+  readonly name: string;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export type ThumbnailAssetRecord = Omit<NewAssetRecord, "purpose">;
+
+export interface AssetRecord extends NewAssetRecord {
+  readonly id: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export interface AssetScopeQuery {
+  readonly organizationId: string;
+  readonly projectId: string | null;
+}
+
+export type AssetIdFilter =
+  | { readonly kind: "all" }
+  | { readonly kind: "in"; readonly ids: readonly string[] }
+  | { readonly kind: "not-in"; readonly ids: readonly string[] };
+
+export interface AssetPageQuery extends AssetScopeQuery {
+  readonly mimeTypes: readonly string[];
+  readonly uploadedById: string | null;
+  readonly ids: AssetIdFilter;
+  readonly sort: AssetSort;
+  readonly offset: number;
+  readonly limit: number;
+}
+
+export interface AssetPageRecord {
+  readonly items: readonly AssetRecord[];
+  readonly total: number;
+  readonly totalBytes: number;
+}
+
+export interface AssetCountRecord {
+  readonly key: string;
+  readonly count: number;
+}
+
+export interface AssetFacetsRecord {
+  readonly byProject: readonly AssetCountRecord[];
+  readonly byUploader: readonly AssetCountRecord[];
+  readonly byMimeType: readonly AssetCountRecord[];
+  readonly total: number;
+}
+
+export interface RemixSourcesQuery {
+  readonly projectId: string;
+  readonly organizationId: string;
+  readonly urls: readonly string[];
+}
+
+export interface AssetSearchQuery {
+  readonly organizationId: string;
+  readonly nameContains: string | null;
+  readonly limit: number;
 }

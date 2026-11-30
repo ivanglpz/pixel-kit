@@ -188,6 +188,17 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
+    files: "^src/(?!db/adapters/|db/ports/database\\.ts$)",
+    forbid: [
+      {
+        source: "^src/db/adapters/",
+        allowTypeImports: false,
+        message:
+          "A database adapter is imported outside its composition root (`src/db/ports/database.ts`). Modules in `src/db` have to work with any adapter. Fix: use `getDatabase()` or the `tx` of `db.transaction`, and add the method you need to the port in `src/db/ports/repositories.ts` and its adapters (planning/self-host-ports/spec.md, Guardrails).",
+      },
+    ],
+  },
+  {
     files: "^src/mcp/",
     forbid: [
       {
