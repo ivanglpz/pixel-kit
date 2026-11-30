@@ -1,6 +1,5 @@
 import type { IProject } from "@/db/ports/records";
-import { useRenameProject } from "@/editor/projects";
-import { useTabs } from "@/hooks/useTabs";
+import { useRenameProject, useTabs } from "@/editor/projects";
 import type { OrganizationRole } from "@/utils/organizationPermissions";
 import { buildProjectHref } from "@/utils/projectList";
 import { useState } from "react";

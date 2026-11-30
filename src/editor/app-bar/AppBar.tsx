@@ -1,7 +1,7 @@
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useIdentifyAnalyticsUser } from "@/hooks/useIdentifyAnalyticsUser";
 import { useLastOrganization } from "@/hooks/useLastOrganization";
-import { useTabs } from "@/hooks/useTabs";
+import { useTabs } from "./useTabs";
 import { resetUser } from "@/analytics/client";
 import {
   buildHomeHref,
@@ -15,8 +15,8 @@ import { Home, Plus } from "lucide-react";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { editorSessions } from "../bridge/registry";
-import { useRouteProjectId } from "../hooks/useRouteProjectId";
-import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
+import { useRouteProjectId } from "@/editor/hooks/project/useRouteProjectId";
+import { useUnsavedGuard } from "@/editor/hooks/project/useUnsavedGuard";
 import { AppBarLink } from "./AppBarLink";
 import { ProfileMenu } from "./ProfileMenu";
 import { ProjectTabs } from "./ProjectTabs";

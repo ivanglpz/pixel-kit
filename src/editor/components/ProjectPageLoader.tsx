@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { ProjectPageLoadContext } from "../hooks/ProjectPageLoadContext";
-import { useProjectPageLoader } from "../hooks/useProjectPageLoader";
-import { useRouteProjectId } from "../hooks/useRouteProjectId";
+import { ProjectPageLoadContext } from "@/editor/hooks/project/project-page-load-context";
+import { useProjectPageLoader } from "@/editor/hooks/project/useProjectPageLoader";
+import { useRouteProjectId } from "@/editor/hooks/project/useRouteProjectId";
 
 interface ProjectPageLoaderProps {
   readonly children: ReactNode;

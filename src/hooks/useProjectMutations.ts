@@ -1,4 +1,4 @@
-import { editorSessions, PROJECT_QUERY_KEY } from "@/editor/projects";
+import { editorSessions, PROJECT_QUERY_KEY, useTabs } from "@/editor/projects";
 import { track } from "@/analytics/client";
 import {
   createProject,
@@ -9,7 +9,6 @@ import { buildProjectHref } from "@/utils/projectList";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { toast } from "sonner";
-import { useTabs } from "./useTabs";
 import { useTranslations } from "next-intl";
 import { PROJECTS_ORGS_QUERY_KEY } from "./useProjects";
 import { ASSET_FACETS_QUERY_KEY } from "./useOrganizationAssetFacets";

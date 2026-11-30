@@ -1,5 +1,5 @@
 import { useStore } from "@/hooks/useStore";
-import { leftSidebarStore } from "@/stores/leftSidebar";
+import { leftSidebarStore } from "@/editor/sidebar/left/left-sidebar-store";
 
 export function useLeftSidebarTab() {
   const state = useStore(leftSidebarStore);

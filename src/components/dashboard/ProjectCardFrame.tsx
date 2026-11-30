@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import { InlineRenameInput } from "@/editor/ui";
+import { InlineRenameInput } from "@/components/InlineRenameInput";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import Link from "next/link";
 import { ProjectPreview } from "./ProjectPreview";

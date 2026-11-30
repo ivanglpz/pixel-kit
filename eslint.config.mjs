@@ -59,7 +59,7 @@ const IMMUTABLE_CACHE_RESTRICTION = {
 };
 
 const ORGANIZATION_LIST_EDITOR_FILES =
-  "src/editor/guest/useImportGuestProjects.ts";
+  "src/editor/guest/hooks/useImportGuestProjects.ts";
 
 const ORGANIZATION_LIST_RESTRICTION = {
   name: "@/hooks/useOrganizations",
@@ -87,7 +87,8 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
-    files: "^src/editor/(components|sidebar|canvas|hooks)/",
+    files:
+      "^src/editor/(?!core/|bridge/|renderer/|input/|icon-catalogs/|public/|utils/|constants/|guest/(utils|hooks)/|[^/]+\\.tsx?$)",
     forbid: [
       {
         source: "^src/editor/core/",
@@ -102,7 +103,7 @@ const IMPORT_BOUNDARIES = [
     forbid: [
       {
         source:
-          "^src/editor/hooks/(useProject|useProjectSession|useCanEditProject)(\\.tsx?)?$|^src/hooks/(useOrganizations|useOrganizationRole|useProjects)(\\.tsx?)?$",
+          "^src/editor/hooks/project/(useProject|useProjectSession|useCanEditProject)(\\.tsx?)?$|^src/hooks/(useOrganizations|useOrganizationRole|useProjects)(\\.tsx?)?$",
         allowTypeImports: true,
         message:
           "The public share view mounts canvas, input and public without a session, so a hook here that fetches the editor document or the user's organizations fires 401s (retried) for anonymous visitors and downloads the whole project again for members. Compute it in EditorView and pass it down as a prop (`NativeStage canEdit`).",
@@ -110,14 +111,14 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
-    files: "^src/editor/guest/",
+    files: "^src/editor/guest/(?!services/)",
     forbid: [
       {
         source:
-          "^src/services/(?!guestProjects(\\.tsx?)?$|publicProjects(\\.tsx?)?$)|^src/hooks/useAsset|^src/editor/hooks/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
+          "^src/services/|^src/editor/services/(?!public-projects(\\.tsx?)?$)|^src/hooks/useAsset|^src/editor/hooks/project/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
         allowTypeImports: false,
         message:
-          "Servicio con red importado en el modo invitado. El invitado no tiene sesión: autosave, subida y MCP devuelven 401 y el proyecto solo vive en IndexedDB. Arreglo: guarda con useGuestLocalSave o pide cuenta con useAccountGate().runOrGate; la red del invitado vive en src/services/guestProjects.ts. Ver: planning/guest-mode/spec.md.",
+          "Servicio con red importado en el modo invitado. El invitado no tiene sesión: autosave, subida y MCP devuelven 401 y el proyecto solo vive en IndexedDB. Arreglo: guarda con useGuestLocalSave o pide cuenta con useAccountGate().runOrGate; la red del invitado vive en src/editor/guest/services/guest-projects.ts. Ver: planning/guest-mode/spec.md.",
       },
     ],
   },
@@ -150,12 +151,12 @@ const IMPORT_BOUNDARIES = [
         source: "^(react|react-dom|next)(/|$)|^@tanstack/",
         allowTypeImports: false,
         message:
-          "The icon registry and its providers are pure TypeScript: no React, Next or TanStack. React reaches them through the hooks in `src/editor/hooks` (useIconSets, useIconSearch, useInsertIcon). See: planning/icon-catalogs/spec.md",
+          "The icon registry and its providers are pure TypeScript: no React, Next or TanStack. React reaches them through the hooks in `src/editor/pickers/icon` (useIconSets, useIconSearch, useInsertIcon). See: planning/icon-catalogs/spec.md",
       },
     ],
   },
   {
-    files: "^src/editor/(components|sidebar)/",
+    files: "^src/editor/(components|sidebar|pickers)/",
     forbid: [
       {
         source: "^src/editor/icon-catalogs/providers/",
@@ -289,7 +290,7 @@ const IMPORT_BOUNDARIES = [
   },
   {
     files:
-      "^src/(?!hooks/|services/|stores/assetUploads\\.ts$|editor/hooks/useSaveThumbnail\\.ts$)",
+      "^src/(?!hooks/|services/|stores/assetUploads\\.ts$|editor/hooks/project/useSaveThumbnail\\.ts$)",
     forbid: [
       {
         source: "^src/services/assets",
@@ -587,14 +588,14 @@ export default defineConfig([
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/stores/guestProjects.ts"],
+    ignores: ["src/editor/guest/stores/guest-projects.ts"],
     rules: {
       "no-restricted-globals": [
         "error",
         {
           name: "indexedDB",
           message:
-            "indexedDB fuera del store invitado. Dos dueños del mismo esquema rompen la migración de versión. Arreglo: usa guestProjectsStore de @/stores/guestProjects. Ver: planning/guest-polish/spec.md.",
+            "indexedDB fuera del store invitado. Dos dueños del mismo esquema rompen la migración de versión. Arreglo: usa guestProjectsStore de @/editor/guest/stores/guest-projects. Ver: planning/guest-polish/spec.md.",
         },
       ],
     },

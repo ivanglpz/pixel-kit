@@ -24,7 +24,7 @@ import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { cn } from "@/lib/utils";
 import { useBindVariable } from "../../../bridge/useBindVariable";
 import { useSelectedCount } from "../../../bridge/useSelectedProps";
-import { InlineRenameInput } from "../../../components/InlineRenameInput";
+import { InlineRenameInput } from "@/components/InlineRenameInput";
 import {
   formatVariableValue,
   NATURAL_BINDABLE_PROP,

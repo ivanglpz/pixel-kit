@@ -1,7 +1,6 @@
 import type { IProject } from "@/db/ports/records";
-import { InlineRenameInput } from "@/editor/ui";
-import { useRenameProject } from "@/editor/projects";
-import { useTabs } from "@/hooks/useTabs";
+import { InlineRenameInput } from "@/components/InlineRenameInput";
+import { useRenameProject, useTabs } from "@/editor/projects";
 import type { OrganizationRole } from "@/utils/organizationPermissions";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import { buildProjectHref } from "@/utils/projectList";

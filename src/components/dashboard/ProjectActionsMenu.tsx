@@ -15,8 +15,7 @@ import {
 import { IconButton } from "@/components/ui/icon-button";
 import type { IProject } from "@/db/ports/records";
 import { useDuplicateProject } from "@/hooks/useProjectMutations";
-import { useTabs } from "@/hooks/useTabs";
-import { useSetProjectVisibility } from "@/editor/projects";
+import { useSetProjectVisibility, useTabs } from "@/editor/projects";
 import { cn } from "@/lib/utils";
 import type { OrganizationRole } from "@/utils/organizationPermissions";
 import {
