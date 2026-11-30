@@ -11,6 +11,12 @@ if git diff --cached --name-only | grep -qx 'package.json'; then
   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-exact-deps.ts || exit 1
 fi
 
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -n "$staged" ]; then
+  # shellcheck disable=SC2086
+  node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-secrets.ts $staged || exit 1
+fi
+
 files=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(src|scripts)/.*\.(ts|tsx)$')
 
 if [ -n "$files" ]; then

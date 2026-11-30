@@ -178,7 +178,7 @@ describe("decideVisibilityUpdate profile fields", () => {
       "javascript:alert(1)",
       "ftp://acme.studio",
       "https://localhost",
-      "https://user:pass@acme.studio",
+      "https://user:pass@example.com",
       "not a url",
     ];
     rejected.forEach((websiteUrl) => {

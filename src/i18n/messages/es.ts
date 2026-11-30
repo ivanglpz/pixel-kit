@@ -1182,7 +1182,7 @@ export const es: Messages = {
       title: "Invitar miembros",
       description: "Verán la invitación la próxima vez que abran pixel-kit.",
       email: "Correo",
-      emailPlaceholder: "nombre@empresa.com",
+      emailPlaceholder: "nombre@example.com",
       emailErrors: {
         "invalid-email": "Escribe un correo válido.",
         "already-member": "{email} ya es miembro.",

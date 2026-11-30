@@ -8,7 +8,7 @@ import {
 
 const ORIGIN = "https://pixel.example.com";
 const MCP_URL = `${ORIGIN}/api/mcp`;
-const TOKEN = "pk_live_a1b2c3";
+const TOKEN = "pk_test_xxx";
 const AUTHORIZATION = `Bearer ${TOKEN}`;
 
 function snippetFor(client: ConnectClient, token: string | null) {

@@ -1,3 +1,4 @@
+import { readServiceEnv } from "@/server/services";
 import type { OAuthIntent, OAuthStatePayload } from "@/utils/accountLinking";
 import {
   buildAuthorizeUrl,
@@ -90,7 +91,7 @@ export function startOAuthHandler(provider: OAuthProvider) {
     if (req.method !== "GET") {
       return res.status(405).json({ error: "Method not allowed" });
     }
-    const config = readOAuthConfig(provider, process.env);
+    const config = readOAuthConfig(provider, readServiceEnv());
     if (config === null) {
       return res.status(404).json({ error: "Provider not configured" });
     }

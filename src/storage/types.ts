@@ -33,9 +33,21 @@ export interface RemovedKeys {
   readonly removedKeys: readonly string[];
 }
 
+export interface StoredBytes {
+  readonly bytes: Uint8Array;
+  readonly mimeType: string;
+}
+
+export interface StorageCapabilities {
+  readonly transforms: boolean;
+  readonly publicUrls: boolean;
+}
+
 export interface StorageProvider {
   readonly id: StorageProviderId;
+  readonly capabilities: StorageCapabilities;
   upload(request: UploadRequest): Promise<StorageResult<StoredObject>>;
+  read(key: string): Promise<StorageResult<StoredBytes>>;
   remove(keys: readonly string[]): Promise<StorageResult<RemovedKeys>>;
   publicUrl(key: string, transform: ImageTransform | null): string;
 }

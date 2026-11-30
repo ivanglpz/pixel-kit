@@ -13,9 +13,6 @@ import {
 } from "@/utils/assets";
 import type { OAuthAccountMatch, OAuthProvider } from "@/utils/oauth";
 
-export const DEFAULT_AVATAR_URL =
-  "https://res.cloudinary.com/whil/image/upload/v1759465443/app/pixelkit/profile/i5aos6iqnm6eifuryrls.jpg";
-
 export interface AccountProfile {
   readonly userId: string;
   readonly email: string;
@@ -33,8 +30,7 @@ export type UnlinkOAuthAccountResult =
 export function toOwnPhotoUrl(
   photoUrl: string | null | undefined,
 ): string | null {
-  if (!photoUrl || photoUrl === DEFAULT_AVATAR_URL) return null;
-  return photoUrl;
+  return photoUrl || null;
 }
 
 export function toAccountProfile(account: AccountRecord): AccountProfile {

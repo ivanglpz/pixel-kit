@@ -119,7 +119,7 @@ export interface AccountRecord extends UserRecord {
 export interface NewUserRecord {
   readonly email: string;
   readonly fullName: string;
-  readonly photoUrl: string;
+  readonly photoUrl: string | null;
   readonly oauthAccount: OAuthAccountRecord;
 }
 

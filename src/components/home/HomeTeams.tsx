@@ -20,7 +20,7 @@ const MEMBERS: readonly Member[] = [
 const INVITEE = {
   initial: "J",
   name: "Jo",
-  email: "jo@studio.design",
+  email: "jo@example.com",
 } as const;
 
 const PROJECTS = ["projectMarketing", "projectMobile", "projectBrand"] as const;

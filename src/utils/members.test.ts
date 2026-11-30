@@ -10,8 +10,8 @@ function member(fullName: string, email: string): OrganizationMember {
 }
 
 const MEMBERS = [
-  member("Luis Pérez", "luis@acme.com"),
-  member("Ana Ruiz", "ana@acme.com"),
+  member("Luis Pérez", "luis@example.com"),
+  member("Ana Ruiz", "ana@example.com"),
 ];
 
 function inDays(days: number): string {
