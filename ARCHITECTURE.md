@@ -86,7 +86,7 @@ flowchart TD
   api["src/pages/api"]
   mcp["src/mcp"]
   db["src/db<br/>data access + middleware"]
-  schemas["src/db/schemas<br/>Mongoose models"]
+  schemas["src/db/adapters/mongo/schemas<br/>Mongoose models"]
   storage["src/storage"]
 
   pages --> components
@@ -111,7 +111,7 @@ flowchart TD
   db --> utils
 ```
 
-**What to look at:** arrows only go down. The editor `core` is at the bottom of the client side and imports nothing from React, the DOM or the renderer, which is why the MCP server can reuse it on the server. On the server side, API routes are thin: they check auth, validate input and call a function in `src/db`. `src/db/schemas` is the only place that defines Mongoose models, and `src/storage/providers` is the only place that imports the Cloudinary SDK.
+**What to look at:** arrows only go down. The editor `core` is at the bottom of the client side and imports nothing from React, the DOM or the renderer, which is why the MCP server can reuse it on the server. On the server side, API routes are thin: they check auth, validate input and call a function in `src/db`. `src/db/adapters/mongo/schemas` is the only place that defines Mongoose models, and `src/storage/providers` is the only place that imports the Cloudinary SDK.
 
 | Folder                                       | What lives there                                                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -147,7 +147,7 @@ flowchart LR
   Service -->|"GET /api/projects/:id/pages"| Route["api/projects/[id]/pages"]
   Route --> Auth["withAuth<br/>db/middleware/auth.ts"]
   Auth --> Data["findProjectPageRows<br/>db/projectPages.ts"]
-  Data --> Model["Mongoose models<br/>db/schemas"]
+  Data --> Model["Mongoose models<br/>db/adapters/mongo/schemas"]
   Model --> Mongo[("MongoDB")]
 ```
 
@@ -269,7 +269,7 @@ erDiagram
   }
 ```
 
-**What to look at:** a project is not one big JSON blob. It is split into `projects` (metadata and the `rev` counter), `pages` and one row per `nodes` entry, so a save writes only the nodes that changed. A node points to its parent with `parentId` and lists its `children` in order; `props` holds the shape data. `rev` and `lastChangeId` on the project make saves safe when two tabs edit the same project. Each asset remembers which `provider` stored it, so deletes and URLs go back to the right place. The models are in `src/db/schemas`.
+**What to look at:** a project is not one big JSON blob. It is split into `projects` (metadata and the `rev` counter), `pages` and one row per `nodes` entry, so a save writes only the nodes that changed. A node points to its parent with `parentId` and lists its `children` in order; `props` holds the shape data. `rev` and `lastChangeId` on the project make saves safe when two tabs edit the same project. Each asset remembers which `provider` stored it, so deletes and URLs go back to the right place. The models are in `src/db/adapters/mongo/schemas`.
 
 ---
 
@@ -400,7 +400,7 @@ sequenceDiagram
   CB-->>U: set accessToken cookie, redirect to the app
 ```
 
-**What to look at:** there is no password sign-in; Google and GitHub are the only ways in, and each turns on only when its client id and secret are set (`readOAuthConfig` in `utils/oauth.ts`). Accounts are matched by provider id first and by email second, so signing in with GitHub after Google with the same email lands in the same account (`decideOAuthAccount`). A signed-in user can also connect a second provider from settings (`/api/auth/:provider/connect`, `decideOAuthConnect` in `utils/accountLinking.ts`). The session is a signed `accessToken` cookie that `withAuth` reads on every API call. The code is in `db/oauth.ts` and `db/oauthAccounts.ts`.
+**What to look at:** there is no password sign-in; Google and GitHub are the only ways in, and each turns on only when its client id and secret are set (`readOAuthConfig` in `utils/oauth.ts`). Accounts are matched by provider id first and by email second, so signing in with GitHub after Google with the same email lands in the same account (`decideOAuthAccount`). A signed-in user can also connect a second provider from settings (`/api/auth/:provider/connect`, `decideOAuthConnect` in `utils/accountLinking.ts`). The session is a signed `accessToken` cookie that `withAuth` reads on every API call. The code is in `db/oauth.ts`, `db/userAccount.ts` and the users repository (`db/adapters/mongo/users.ts`).
 
 ---
 

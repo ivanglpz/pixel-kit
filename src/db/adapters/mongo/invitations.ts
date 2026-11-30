@@ -6,7 +6,7 @@ import type {
   NewInvitationRecord,
 } from "@/db/ports/records";
 import type { InvitationsRepository } from "@/db/ports/repositories";
-import { OrganizationInvitation } from "@/db/schemas/invitations";
+import { OrganizationInvitation } from "./schemas/invitations";
 import { sessionOptions, type MongoSession } from "./session";
 
 interface StoredInvitation {

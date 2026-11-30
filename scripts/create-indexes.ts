@@ -1,14 +1,14 @@
 import mongoose from "mongoose";
-import { AccessToken } from "../src/db/schemas/accessTokens";
-import { Asset } from "../src/db/schemas/assets";
-import { OrganizationInvitation } from "../src/db/schemas/invitations";
-import { Node } from "../src/db/schemas/nodes";
-import { UserNotification } from "../src/db/schemas/notifications";
-import { Organization } from "../src/db/schemas/organizations";
-import { Page } from "../src/db/schemas/pages";
-import { Project } from "../src/db/schemas/projects";
-import { UserSchema } from "../src/db/schemas/users";
-import { VariableCollectionModel } from "../src/db/schemas/variableCollections";
+import { AccessToken } from "../src/db/adapters/mongo/schemas/accessTokens";
+import { Asset } from "../src/db/adapters/mongo/schemas/assets";
+import { OrganizationInvitation } from "../src/db/adapters/mongo/schemas/invitations";
+import { Node } from "../src/db/adapters/mongo/schemas/nodes";
+import { UserNotification } from "../src/db/adapters/mongo/schemas/notifications";
+import { Organization } from "../src/db/adapters/mongo/schemas/organizations";
+import { Page } from "../src/db/adapters/mongo/schemas/pages";
+import { Project } from "../src/db/adapters/mongo/schemas/projects";
+import { UserSchema } from "../src/db/adapters/mongo/schemas/users";
+import { VariableCollectionModel } from "../src/db/adapters/mongo/schemas/variableCollections";
 
 interface IndexedModel {
   readonly collection: { readonly collectionName: string };

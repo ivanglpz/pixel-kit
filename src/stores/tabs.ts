@@ -1,4 +1,4 @@
-import type { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/ports/records";
 import { isRecord } from "@/editor/document";
 import { reportError } from "@/utils/report-error";
 

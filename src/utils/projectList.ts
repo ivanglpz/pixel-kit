@@ -1,4 +1,4 @@
-import type { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/ports/records";
 import type { Route } from "next";
 import type { OrganizationRole } from "./organizationPermissions";
 import { canManageProjects } from "./organizationPermissions";

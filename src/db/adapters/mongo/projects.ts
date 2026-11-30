@@ -14,9 +14,9 @@ import {
   type PublicProjectRecord,
 } from "@/db/ports/records";
 import type { ProjectsRepository } from "@/db/ports/repositories";
-import { Organization } from "@/db/schemas/organizations";
-import { Project } from "@/db/schemas/projects";
-import { UserSchema } from "@/db/schemas/users";
+import { Organization } from "./schemas/organizations";
+import { Project } from "./schemas/projects";
+import { UserSchema } from "./schemas/users";
 import { escapeRegExp } from "@/utils/regex";
 import { sessionOptions, type MongoSession } from "./session";
 

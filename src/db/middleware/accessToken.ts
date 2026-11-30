@@ -6,7 +6,7 @@ import {
 } from "@/utils/rateLimit";
 import { readBearerToken } from "../accessTokenCodec";
 import { verifyToken, type AgentContext } from "../accessTokens";
-import { DB_CONNECT } from "../mongodb";
+import { getDatabase } from "../ports/database";
 import { captureServerEvent } from "@/analytics/server";
 
 type AgentHandler = (
@@ -59,7 +59,7 @@ export function withAccessToken(costOf: CallCost, handler: AgentHandler) {
       return sendJsonRpcError(req, res, 400, BATCH_TOO_LARGE_MESSAGE);
     }
     try {
-      await DB_CONNECT();
+      await getDatabase();
       const result = await verifyToken(token, new Date(), cost.cost);
       if (result.kind === "invalid") return rejectUnauthorized(req, res);
       if (result.kind === "rate-limited") {

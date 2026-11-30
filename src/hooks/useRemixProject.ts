@@ -1,4 +1,4 @@
-import type { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/ports/records";
 import { PROJECTS_ORGS_QUERY_KEY } from "@/editor/projects";
 import { track } from "@/analytics/client";
 import { remixProject } from "@/services/projects";

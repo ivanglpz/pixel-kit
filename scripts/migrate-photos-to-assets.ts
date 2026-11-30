@@ -1,7 +1,10 @@
 import mongoose, { Types, type AnyBulkWriteOperation } from "mongoose";
-import { Asset, type AssetDocument } from "../src/db/schemas/assets";
-import { Node } from "../src/db/schemas/nodes";
-import { Project } from "../src/db/schemas/projects";
+import {
+  Asset,
+  type AssetDocument,
+} from "../src/db/adapters/mongo/schemas/assets";
+import { Node } from "../src/db/adapters/mongo/schemas/nodes";
+import { Project } from "../src/db/adapters/mongo/schemas/projects";
 import { documentToRows, loadProjectJson } from "../src/editor/document";
 import { listCloudinaryKeys } from "../src/storage/providers/cloudinary";
 import {

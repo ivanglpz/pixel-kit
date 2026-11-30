@@ -108,7 +108,7 @@ export const oauthAccountsSingleWriter = {
     ],
     messages: {
       outsideOwner:
-        "Escritura de identidades o de contraseña fuera de su dueño. Las identidades solo cambian con filtros atómicos (último proveedor, identidad única) y la contraseña es un dato de usuario que no se modifica ni se borra. Arreglo: usa linkOAuthAccount, connectOAuthAccount, fillOAuthAccountEmail o unlinkOAuthAccount de src/db/oauthAccounts.ts; no escribas password. Ver: planning/account-linking/spec.md.",
+        "Escritura de identidades o de contraseña fuera de su dueño. Las identidades solo cambian con filtros atómicos (último proveedor, identidad única) y la contraseña es un dato de usuario que no se modifica ni se borra. Arreglo: usa create, linkOAuthAccount, fillOAuthAccountEmail o unlinkOAuthAccountUnlessLast del UsersRepository (getDatabase().users), implementados en src/db/adapters/mongo/users.ts; no escribas password. Ver: planning/account-linking/spec.md.",
       userDeletion:
         "Borrado de usuarios. Pixel-kit nunca borra cuentas ni sus datos (decisión D). Arreglo: deja el documento intacto. Ver: planning/account-linking/spec.md.",
     },

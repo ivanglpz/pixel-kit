@@ -1,4 +1,4 @@
-import type { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/ports/records";
 import { tabsStore } from "@/stores/tabs";
 import { useSyncExternalStore } from "react";
 import { useUser } from "./useUser";

@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import type { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/ports/records";
 import { useDeleteProject } from "@/hooks/useProjectMutations";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
