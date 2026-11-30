@@ -1,4 +1,7 @@
-import type { AnalyticsProviderId } from "@/analytics/types";
+import {
+  ANALYTICS_PROVIDER_IDS,
+  type AnalyticsProviderId,
+} from "@/analytics/types";
 import { STORAGE_PROVIDER_IDS, type StorageProviderId } from "@/utils/assets";
 import {
   OAUTH_PROVIDERS,
@@ -25,40 +28,13 @@ export type ServiceResolution<Adapters extends readonly string[]> =
     }
   | { readonly kind: "invalid"; readonly message: string };
 
-export const DATABASE_ADAPTER_IDS = ["sqlite", "mongo", "postgres"] as const;
+export const DATABASE_ADAPTER_IDS = ["mongo"] as const;
 export type DatabaseAdapterId = (typeof DATABASE_ADAPTER_IDS)[number];
 
-export const AVAILABLE_DATABASE_ADAPTERS = ["mongo"] as const;
-export type AvailableDatabaseAdapter =
-  (typeof AVAILABLE_DATABASE_ADAPTERS)[number];
-
-export const STORAGE_ADAPTER_IDS = [
-  "local",
-  "cloudinary",
-  "s3",
-  "vercel-blob",
-] as const;
-export type StorageAdapterId = (typeof STORAGE_ADAPTER_IDS)[number];
-
-export const ANALYTICS_ADAPTER_IDS = [
-  "posthog",
-  "plausible",
-  "umami",
-  "ga4",
-  "vercel",
-] as const satisfies readonly AnalyticsProviderId[];
-
-export const AVAILABLE_ANALYTICS_ADAPTERS = [
-  "posthog",
-  "ga4",
-] as const satisfies readonly AnalyticsProviderId[];
-export type AvailableAnalyticsAdapter =
-  (typeof AVAILABLE_ANALYTICS_ADAPTERS)[number];
-
 export interface ServicesResolution {
-  readonly database: ServiceResolution<readonly [AvailableDatabaseAdapter]>;
+  readonly database: ServiceResolution<readonly [DatabaseAdapterId]>;
   readonly storage: ServiceResolution<readonly [StorageProviderId]>;
-  readonly analytics: ServiceResolution<readonly AvailableAnalyticsAdapter[]>;
+  readonly analytics: ServiceResolution<readonly AnalyticsProviderId[]>;
   readonly auth: ServiceResolution<readonly OAuthProvider[]>;
 }
 
@@ -75,16 +51,11 @@ type GroupState =
       readonly missing: readonly string[];
     };
 
-interface SingleServiceSpec<Id extends string, Available extends Id> {
+interface SingleServiceSpec<Id extends string> {
   readonly service: string;
   readonly providerVariable: string;
   readonly ids: readonly Id[];
-  readonly available: readonly Available[];
-  readonly fallback: Id;
-  readonly ephemeral: readonly Id[];
-  readonly inspect: (env: ServiceEnv, id: Id) => GroupState;
-  readonly requirement: (id: Id) => string;
-  readonly setupHint: string;
+  readonly groups: Readonly<Record<Id, readonly string[]>>;
 }
 
 const LOG_PREFIX = "[pixel-kit]";
@@ -93,37 +64,28 @@ const PRODUCTION = "production";
 
 const NONE_ANALYTICS = "none";
 
-const POSTGRES_URL_PATTERN = /^postgres(ql)?:\/\//i;
+const OWN_ADAPTER_HINT =
+  "or write an adapter for your own provider (see SELF_HOSTING.md)";
 
 const DATABASE_GROUPS: Readonly<Record<DatabaseAdapterId, readonly string[]>> =
   {
-    sqlite: [],
     mongo: ["MONGO_URI"],
-    postgres: ["DATABASE_URL"],
   };
 
-const STORAGE_GROUPS: Readonly<Record<StorageAdapterId, readonly string[]>> = {
-  local: [],
+const STORAGE_GROUPS: Readonly<Record<StorageProviderId, readonly string[]>> = {
   cloudinary: [
     "CLOUDINARY_CLOUD_NAME",
     "CLOUDINARY_API_KEY",
     "CLOUDINARY_API_SECRET",
   ],
-  s3: ["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"],
-  "vercel-blob": ["BLOB_READ_WRITE_TOKEN"],
 };
 
 const ANALYTICS_GROUPS: Readonly<
   Record<AnalyticsProviderId, readonly string[]>
 > = {
   posthog: ["NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN"],
-  plausible: ["NEXT_PUBLIC_PLAUSIBLE_DOMAIN"],
-  umami: ["NEXT_PUBLIC_UMAMI_WEBSITE_ID", "NEXT_PUBLIC_UMAMI_HOST"],
   ga4: ["NEXT_PUBLIC_GOOGLE_ANALYTIS"],
-  vercel: [],
 };
-
-const VERCEL_VARIABLE = "VERCEL";
 
 const REASON_LABELS: Readonly<Record<ResolutionReason, string>> = {
   forced: "forced",
@@ -142,9 +104,6 @@ export const PUBLIC_ANALYTICS_ENV: ServiceEnv = {
   NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN:
     process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
   NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-  NEXT_PUBLIC_PLAUSIBLE_DOMAIN: process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN,
-  NEXT_PUBLIC_UMAMI_WEBSITE_ID: process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID,
-  NEXT_PUBLIC_UMAMI_HOST: process.env.NEXT_PUBLIC_UMAMI_HOST,
   NEXT_PUBLIC_GOOGLE_ANALYTIS: process.env.NEXT_PUBLIC_GOOGLE_ANALYTIS,
 };
 
@@ -174,20 +133,6 @@ function inspectGroup(
     : { kind: "incomplete", present, missing };
 }
 
-function inspectDatabase(env: ServiceEnv, id: DatabaseAdapterId): GroupState {
-  if (id !== "postgres") return inspectGroup(env, DATABASE_GROUPS[id]);
-  const url = readEnvValue(env, "DATABASE_URL");
-  return url !== null && POSTGRES_URL_PATTERN.test(url)
-    ? { kind: "complete", variables: DATABASE_GROUPS.postgres }
-    : { kind: "absent" };
-}
-
-function describeDatabaseRequirement(id: DatabaseAdapterId): string {
-  return id === "postgres"
-    ? "DATABASE_URL starting with postgres:// or postgresql://"
-    : listNames(DATABASE_GROUPS[id]);
-}
-
 function invalid(message: string): {
   readonly kind: "invalid";
   readonly message: string;
@@ -201,14 +146,6 @@ function describeIncomplete(
   state: Extract<GroupState, { kind: "incomplete" }>,
 ): string {
   return `${service}: the ${id} config is incomplete. ${listNames(state.present)} ${state.present.length === 1 ? "is" : "are"} set but ${listNames(state.missing)} ${state.missing.length === 1 ? "is" : "are"} missing. Set the missing variables, or remove the ones that are set.`;
-}
-
-function describeUnavailable(
-  service: string,
-  id: string,
-  available: readonly string[],
-): string {
-  return `${service}: the ${id} adapter is not available in this version of pixel-kit. Available: ${available.join(", ")}.`;
 }
 
 function findIncomplete<Id extends string>(
@@ -228,34 +165,17 @@ function findIncomplete<Id extends string>(
   }, null);
 }
 
-function resolveSingle<Id extends string, Available extends Id>(
-  spec: SingleServiceSpec<Id, Available>,
+function resolveSingle<Id extends string>(
+  spec: SingleServiceSpec<Id>,
   env: ServiceEnv,
-): ServiceResolution<readonly [Available]> {
-  const inspect = (id: Id) => spec.inspect(env, id);
+): ServiceResolution<readonly [Id]> {
+  const inspect = (id: Id) => inspectGroup(env, spec.groups[id]);
   const incomplete = findIncomplete(spec.ids, inspect);
   if (incomplete !== null) {
     return invalid(
       describeIncomplete(spec.service, incomplete.id, incomplete.state),
     );
   }
-  const isEphemeralOnVercel = (id: Id) =>
-    spec.ephemeral.includes(id) && readEnvValue(env, VERCEL_VARIABLE) !== null;
-  const rejectOnVercel = (id: Id) =>
-    invalid(
-      `${spec.service}: ${VERCEL_VARIABLE} is set and ${id} keeps its data on the instance disk, which Vercel throws away. Set ${spec.setupHint}.`,
-    );
-  const choose = (
-    id: Id,
-    reason: ResolutionReason,
-    evidence: readonly string[],
-  ): ServiceResolution<readonly [Available]> => {
-    if (isEphemeralOnVercel(id)) return rejectOnVercel(id);
-    const adapter = spec.available.find((candidate) => candidate === id);
-    return adapter === undefined
-      ? invalid(describeUnavailable(spec.service, id, spec.available))
-      : { kind: "ok", adapters: [adapter], reason, evidence };
-  };
 
   const forced = readEnvValue(env, spec.providerVariable);
   if (forced !== null) {
@@ -265,55 +185,49 @@ function resolveSingle<Id extends string, Available extends Id>(
         `${spec.service}: ${spec.providerVariable} is not one of: ${spec.ids.join(", ")}.`,
       );
     }
-    const state = inspect(id);
-    if (state.kind === "absent" && spec.requirement(id) !== "") {
+    if (inspect(id).kind === "absent") {
       return invalid(
-        `${spec.service}: ${spec.providerVariable}=${id} needs ${spec.requirement(id)}.`,
+        `${spec.service}: ${spec.providerVariable}=${id} needs ${listNames(spec.groups[id])}.`,
       );
     }
-    return choose(id, "forced", [spec.providerVariable]);
+    return {
+      kind: "ok",
+      adapters: [id],
+      reason: "forced",
+      evidence: [spec.providerVariable],
+    };
   }
 
-  const detected = spec.ids.flatMap((id) => {
-    const state = inspect(id);
-    return state.kind === "complete" && state.variables.length > 0
-      ? [{ id, variables: state.variables }]
-      : [];
-  });
+  const detected = spec.ids.filter((id) => inspect(id).kind === "complete");
   if (detected.length > 1) {
-    const variables = detected.flatMap((group) => group.variables);
+    const variables = detected.flatMap((id) => spec.groups[id]);
     return invalid(
-      `${spec.service}: ${listNames(variables)} configure ${listNames(detected.map((group) => group.id))} at the same time. Set ${spec.providerVariable} to the one pixel-kit should use.`,
+      `${spec.service}: ${listNames(variables)} configure ${listNames(detected)} at the same time. Set ${spec.providerVariable} to the one pixel-kit should use.`,
     );
   }
   const [single] = detected;
-  if (single !== undefined)
-    return choose(single.id, "detected", single.variables);
-  if (
-    isEphemeralOnVercel(spec.fallback) ||
-    spec.available.some((candidate) => candidate === spec.fallback)
-  ) {
-    return choose(spec.fallback, "default", []);
+  if (single !== undefined) {
+    return {
+      kind: "ok",
+      adapters: [single],
+      reason: "detected",
+      evidence: spec.groups[single],
+    };
   }
   return invalid(
-    `${spec.service}: nothing is configured. Set ${spec.setupHint}. The ${spec.fallback} default is not available in this version of pixel-kit.`,
+    `${spec.service}: nothing is configured. Set ${spec.ids.map((id) => listNames(spec.groups[id])).join(", or ")}, ${OWN_ADAPTER_HINT}.`,
   );
 }
 
 export function resolveDatabase(
   env: ServiceEnv,
-): ServiceResolution<readonly [AvailableDatabaseAdapter]> {
+): ServiceResolution<readonly [DatabaseAdapterId]> {
   return resolveSingle(
     {
       service: "database",
       providerVariable: "DATABASE_PROVIDER",
       ids: DATABASE_ADAPTER_IDS,
-      available: AVAILABLE_DATABASE_ADAPTERS,
-      fallback: "sqlite",
-      ephemeral: ["sqlite"],
-      inspect: inspectDatabase,
-      requirement: describeDatabaseRequirement,
-      setupHint: "MONGO_URI",
+      groups: DATABASE_GROUPS,
     },
     env,
   );
@@ -326,13 +240,8 @@ export function resolveStorage(
     {
       service: "storage",
       providerVariable: "STORAGE_PROVIDER",
-      ids: STORAGE_ADAPTER_IDS,
-      available: STORAGE_PROVIDER_IDS,
-      fallback: "local",
-      ephemeral: ["local"],
-      inspect: (current, id) => inspectGroup(current, STORAGE_GROUPS[id]),
-      requirement: (id) => listNames(STORAGE_GROUPS[id]),
-      setupHint: listNames(STORAGE_GROUPS.cloudinary),
+      ids: STORAGE_PROVIDER_IDS,
+      groups: STORAGE_GROUPS,
     },
     env,
   );
@@ -349,36 +258,10 @@ function readForcedAnalytics(raw: string): readonly string[] {
   ];
 }
 
-function toAvailableAnalytics(
-  ids: readonly AnalyticsProviderId[],
-): readonly AvailableAnalyticsAdapter[] | AnalyticsProviderId {
-  const missing = ids.find(
-    (id) => !AVAILABLE_ANALYTICS_ADAPTERS.some((candidate) => candidate === id),
-  );
-  if (missing !== undefined) return missing;
-  return AVAILABLE_ANALYTICS_ADAPTERS.filter((candidate) =>
-    ids.includes(candidate),
-  );
-}
-
-function chooseAnalytics(
-  ids: readonly AnalyticsProviderId[],
-  reason: ResolutionReason,
-  evidence: readonly string[],
-): ServiceResolution<readonly AvailableAnalyticsAdapter[]> {
-  const adapters = toAvailableAnalytics(ids);
-  if (typeof adapters === "string") {
-    return invalid(
-      describeUnavailable("analytics", adapters, AVAILABLE_ANALYTICS_ADAPTERS),
-    );
-  }
-  return { kind: "ok", adapters, reason, evidence };
-}
-
 function resolveForcedAnalytics(
   env: ServiceEnv,
   raw: string,
-): ServiceResolution<readonly AvailableAnalyticsAdapter[]> {
+): ServiceResolution<readonly AnalyticsProviderId[]> {
   const values = readForcedAnalytics(raw);
   if (values.length === 1 && values[0] === NONE_ANALYTICS) {
     return {
@@ -389,31 +272,34 @@ function resolveForcedAnalytics(
     };
   }
   const ids = values.flatMap((value) => {
-    const id = ANALYTICS_ADAPTER_IDS.find((candidate) => candidate === value);
+    const id = ANALYTICS_PROVIDER_IDS.find((candidate) => candidate === value);
     return id === undefined ? [] : [id];
   });
   if (ids.length !== values.length) {
     return invalid(
-      `analytics: ${ANALYTICS_PROVIDER_VARIABLE} is not ${NONE_ANALYTICS} or a comma-separated list of: ${ANALYTICS_ADAPTER_IDS.join(", ")}.`,
+      `analytics: ${ANALYTICS_PROVIDER_VARIABLE} is not ${NONE_ANALYTICS} or a comma-separated list of: ${ANALYTICS_PROVIDER_IDS.join(", ")}.`,
     );
   }
   const unconfigured = ids.find(
-    (id) =>
-      ANALYTICS_GROUPS[id].length > 0 &&
-      inspectGroup(env, ANALYTICS_GROUPS[id]).kind === "absent",
+    (id) => inspectGroup(env, ANALYTICS_GROUPS[id]).kind === "absent",
   );
   if (unconfigured !== undefined) {
     return invalid(
       `analytics: ${ANALYTICS_PROVIDER_VARIABLE} includes ${unconfigured}, which needs ${listNames(ANALYTICS_GROUPS[unconfigured])}.`,
     );
   }
-  return chooseAnalytics(ids, "forced", [ANALYTICS_PROVIDER_VARIABLE]);
+  return {
+    kind: "ok",
+    adapters: ANALYTICS_PROVIDER_IDS.filter((id) => ids.includes(id)),
+    reason: "forced",
+    evidence: [ANALYTICS_PROVIDER_VARIABLE],
+  };
 }
 
 function resolveConfiguredAnalytics(
   env: ServiceEnv,
-): ServiceResolution<readonly AvailableAnalyticsAdapter[]> {
-  const incomplete = findIncomplete(ANALYTICS_ADAPTER_IDS, (id) =>
+): ServiceResolution<readonly AnalyticsProviderId[]> {
+  const incomplete = findIncomplete(ANALYTICS_PROVIDER_IDS, (id) =>
     inspectGroup(env, ANALYTICS_GROUPS[id]),
   );
   if (incomplete !== null) {
@@ -423,24 +309,23 @@ function resolveConfiguredAnalytics(
   }
   const forced = readEnvValue(env, ANALYTICS_PROVIDER_VARIABLE);
   if (forced !== null) return resolveForcedAnalytics(env, forced);
-  const detected = ANALYTICS_ADAPTER_IDS.filter(
-    (id) =>
-      ANALYTICS_GROUPS[id].length > 0 &&
-      inspectGroup(env, ANALYTICS_GROUPS[id]).kind === "complete",
+  const detected = ANALYTICS_PROVIDER_IDS.filter(
+    (id) => inspectGroup(env, ANALYTICS_GROUPS[id]).kind === "complete",
   );
   if (detected.length === 0) {
     return { kind: "ok", adapters: [], reason: "default", evidence: [] };
   }
-  return chooseAnalytics(
-    detected,
-    "detected",
-    detected.flatMap((id) => ANALYTICS_GROUPS[id]),
-  );
+  return {
+    kind: "ok",
+    adapters: detected,
+    reason: "detected",
+    evidence: detected.flatMap((id) => ANALYTICS_GROUPS[id]),
+  };
 }
 
 export function resolveAnalytics(
   env: ServiceEnv,
-): ServiceResolution<readonly AvailableAnalyticsAdapter[]> {
+): ServiceResolution<readonly AnalyticsProviderId[]> {
   const resolution = resolveConfiguredAnalytics(env);
   if (resolution.kind === "invalid") return resolution;
   if (readEnvValue(env, "NODE_ENV") === PRODUCTION) return resolution;
@@ -453,8 +338,8 @@ export function resolveAnalytics(
 }
 
 export function activeAnalytics(
-  resolution: ServiceResolution<readonly AvailableAnalyticsAdapter[]>,
-): readonly AvailableAnalyticsAdapter[] {
+  resolution: ServiceResolution<readonly AnalyticsProviderId[]>,
+): readonly AnalyticsProviderId[] {
   return resolution.kind === "ok" ? resolution.adapters : [];
 }
 

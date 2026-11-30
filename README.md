@@ -36,7 +36,7 @@ CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
 ```
 
-Google and GitHub sign-in turn on with `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` and `GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET` (callbacks `/api/auth/google/callback` and `/api/auth/github/callback`). Every variable, production builds, the database setup and deploys on Vercel, a VPS or Docker are in **[SELF_HOSTING.md](SELF_HOSTING.md)**.
+Google and GitHub sign-in turn on with `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` and `GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET` (callbacks `/api/auth/google/callback` and `/api/auth/github/callback`). Every variable, production builds, the ports (database, storage, analytics) and how to plug in your own provider are in **[SELF_HOSTING.md](SELF_HOSTING.md)**.
 
 ## Scripts
 
