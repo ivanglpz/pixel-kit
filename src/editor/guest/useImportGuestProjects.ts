@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
 import { useLastOrganization } from "@/hooks/useLastOrganization";
 import { useOrganizations } from "@/hooks/useOrganizations";
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import { GuestImportError, importGuestProject } from "@/services/guestProjects";
 import { guestProjectsStore } from "@/stores/guestProjects";
 import {

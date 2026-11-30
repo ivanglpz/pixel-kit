@@ -1,4 +1,4 @@
-import { initAnalytics, trackPendingAuthEvent } from "@/services/analytics";
+import { initAnalytics, trackPendingAuthEvent } from "@/analytics/client";
 import { useEffect } from "react";
 
 export function useInitAnalytics() {

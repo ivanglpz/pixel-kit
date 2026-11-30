@@ -1,4 +1,4 @@
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import { ASSET_FACETS_QUERY_KEY, ASSETS_QUERY_KEY } from "@/services/assets";
 import {
   assetUploadsStore,
