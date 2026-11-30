@@ -2,7 +2,7 @@ import { copyTemplateProject } from "@/db/projectCopy";
 import { Organization } from "@/db/schemas/organizations";
 import { UserSchema } from "@/db/schemas/users";
 import type { StoredOAuthAccount } from "@/db/oauthAccounts";
-import { DEFAULT_AVATAR_URL, type TokenUser } from "@/db/userAccount";
+import type { TokenUser } from "@/db/userAccount";
 import { Types } from "mongoose";
 
 export interface NewAccount {
@@ -18,7 +18,7 @@ export async function createAccount(account: NewAccount): Promise<TokenUser> {
     password: null,
     passwordUpdatedAt: null,
     fullName: account.fullName,
-    photoUrl: account.photoUrl ?? DEFAULT_AVATAR_URL,
+    photoUrl: account.photoUrl,
     oauthAccounts: [
       {
         provider: account.oauthAccount.provider,

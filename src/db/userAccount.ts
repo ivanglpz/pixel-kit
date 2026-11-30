@@ -10,8 +10,6 @@ import {
   type ConnectedAccount,
 } from "@/utils/accountLinking";
 
-export const DEFAULT_AVATAR_URL = process.env.DEFAULT_AVATAR_URL || null;
-
 export interface AccountProfile {
   readonly userId: string;
   readonly email: string;
@@ -36,8 +34,7 @@ interface StoredUser extends TokenUser {
 export function toOwnPhotoUrl(
   photoUrl: string | null | undefined,
 ): string | null {
-  if (!photoUrl || photoUrl === DEFAULT_AVATAR_URL) return null;
-  return photoUrl;
+  return photoUrl || null;
 }
 
 export function toAccountProfile(user: StoredUser): AccountProfile {
