@@ -319,7 +319,14 @@ export function organizationGalleryJsonLd(input: {
   };
 }
 
-const SITEMAP_PATHS = ["/", "/login", "/signup", "/privacy", "/terms"] as const;
+const SITEMAP_PATHS = [
+  "/",
+  "/login",
+  "/signup",
+  "/privacy",
+  "/terms",
+  "/docs/mcp",
+] as const;
 
 export function sitemapPaths(
   publicOrganizationSlugs: readonly string[],

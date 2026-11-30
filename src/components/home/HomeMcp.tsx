@@ -1,10 +1,15 @@
 import { DotGrid } from "@/components/canvas-art/DotGrid";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CONNECT_CLIENTS, type ConnectClient } from "@/utils/accessTokens";
+import {
+  CONNECT_CLIENTS,
+  MCP_GUIDE_PATH,
+  type ConnectClient,
+} from "@/utils/accessTokens";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  BookOpen,
   Camera,
   Copy,
   KeyRound,
@@ -199,12 +204,25 @@ export function HomeMcp() {
             ))}
           </ol>
           <div className="mt-8 flex flex-col items-start gap-3">
-            <Button asChild size="lg" className="max-sm:w-full">
-              <Link href="/signup">
-                {t("cta")}
-                <ArrowRight />
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-3 max-sm:w-full">
+              <Button asChild size="lg" className="max-sm:w-full">
+                <Link href="/signup">
+                  {t("cta")}
+                  <ArrowRight />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="max-sm:w-full"
+              >
+                <Link href={MCP_GUIDE_PATH}>
+                  <BookOpen />
+                  {t("guide")}
+                </Link>
+              </Button>
+            </div>
             <p className="text-xs text-muted-foreground">{t("tokenNote")}</p>
           </div>
         </div>

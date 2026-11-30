@@ -1,14 +1,16 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
+import { MCP_GUIDE_PATH } from "@/utils/accessTokens";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_LINKS = [
-  { href: "#showcase", labelKey: "showcase" },
-  { href: "#features", labelKey: "features" },
-  { href: "#mcp", labelKey: "mcp" },
-  { href: "#teams", labelKey: "teams" },
+  { href: "/#showcase", labelKey: "showcase" },
+  { href: "/#features", labelKey: "features" },
+  { href: "/#mcp", labelKey: "mcp" },
+  { href: "/#teams", labelKey: "teams" },
+  { href: MCP_GUIDE_PATH, labelKey: "docs" },
 ] as const;
 
 export function HomeHeader() {
@@ -36,13 +38,13 @@ export function HomeHeader() {
           className="ml-6 flex items-center gap-6 max-md:hidden"
         >
           {NAV_LINKS.map((link) => (
-            <a
+            <Link
               key={link.href}
               href={link.href}
               className="rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               {t(link.labelKey)}
-            </a>
+            </Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">

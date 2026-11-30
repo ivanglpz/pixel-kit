@@ -8,17 +8,21 @@ import { useTranslations } from "next-intl";
 
 interface ConnectInstructionsProps {
   readonly token: string | null;
+  readonly origin: string | null;
 }
 
 function readOrigin(): string {
   return typeof window === "undefined" ? "" : window.location.origin;
 }
 
-export function ConnectInstructions({ token }: ConnectInstructionsProps) {
+export function ConnectInstructions({
+  token,
+  origin,
+}: ConnectInstructionsProps) {
   const t = useTranslations("settings.connect");
-  const [origin] = useState(readOrigin);
+  const [windowOrigin] = useState(readOrigin);
 
-  const snippets = buildConnectSnippets(origin, token);
+  const snippets = buildConnectSnippets(origin ?? windowOrigin, token);
 
   return (
     <div className="flex flex-col gap-3">

@@ -293,6 +293,7 @@ describe("organization gallery", () => {
       "/signup",
       "/privacy",
       "/terms",
+      "/docs/mcp",
       "/o/acme",
       "/o/beta",
     ]);

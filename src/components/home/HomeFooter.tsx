@@ -3,6 +3,7 @@ import { Github, Twitter } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
+import { MCP_GUIDE_PATH } from "@/utils/accessTokens";
 
 const LINK_CLASS =
   "rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
@@ -34,6 +35,9 @@ export function HomeFooter() {
           </Link>
           <Link href="/#mcp" className={LINK_CLASS}>
             {tHeader("mcp")}
+          </Link>
+          <Link href={MCP_GUIDE_PATH} className={LINK_CLASS}>
+            {tHeader("docs")}
           </Link>
           <Link href="/login" className={LINK_CLASS}>
             {tCommon("login")}
