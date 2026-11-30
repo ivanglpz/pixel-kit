@@ -1,4 +1,4 @@
-import type { SceneClient } from "@/utils/mcpScene";
+import type { SceneClient } from "@/features/marketing/utils/mcp-scene";
 
 const CLAUDE_RAYS = Array.from({ length: 12 }, (_, index) => index * 30);
 const CODEX_PETALS = Array.from({ length: 6 }, (_, index) => index * 60);

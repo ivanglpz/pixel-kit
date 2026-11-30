@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import type { CreatedAccessToken } from "@/utils/accessTokens";
+import type { CreatedAccessToken } from "@/domain/access-tokens";
 import { TriangleAlert } from "lucide-react";
 import { ConnectInstructions } from "./ConnectInstructions";
 import { CopyField } from "./CopyField";

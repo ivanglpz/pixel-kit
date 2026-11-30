@@ -1,10 +1,10 @@
-import type { IUser } from "@/db/ports/records";
+import type { IUser } from "@/domain/types";
 import { isRecord } from "@/editor/document";
 import {
   toConnectedAccounts,
   type ConnectedAccount,
-} from "@/utils/accountLinking";
-import { isOAuthProvider, type OAuthProvider } from "@/utils/oauth";
+} from "@/domain/account-linking";
+import { isOAuthProvider, type OAuthProvider } from "@/domain/oauth";
 import { isAxiosError } from "axios";
 import { api } from "@/services/axios";
 

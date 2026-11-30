@@ -5,7 +5,7 @@ import {
   CONNECT_CLIENTS,
   MCP_GUIDE_PATH,
   type ConnectClient,
-} from "@/utils/accessTokens";
+} from "@/domain/access-tokens";
 import { motion } from "framer-motion";
 import {
   ArrowRight,

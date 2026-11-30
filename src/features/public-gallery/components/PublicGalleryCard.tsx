@@ -1,7 +1,7 @@
 import { ProjectPreview } from "@/components/ProjectPreview";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
-import type { PublicGalleryProject } from "@/utils/organizationVisibility";
-import { buildPublicProjectHref } from "@/utils/organizationRoutes";
+import type { PublicGalleryProject } from "@/domain/organization-visibility";
+import { buildPublicProjectHref } from "@/config/routes";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 

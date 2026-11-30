@@ -3,7 +3,7 @@ import {
   removeAssetsFromPages,
   toAssetIdBatches,
 } from "@/features/assets/utils/asset-list";
-import type { AssetListPage } from "@/utils/assets";
+import type { AssetListPage } from "@/domain/assets";
 import {
   hasDeletionFailure,
   summarizeAssetDeletion,

@@ -1,5 +1,5 @@
-import { readServiceEnv } from "@/server/services";
-import type { OAuthIntent, OAuthStatePayload } from "@/utils/accountLinking";
+import { readServiceEnv } from "@/config/services";
+import type { OAuthIntent, OAuthStatePayload } from "@/domain/account-linking";
 import {
   buildAuthorizeUrl,
   callbackPath,
@@ -9,12 +9,12 @@ import {
   requestOrigin,
   serializeCookie,
   type OAuthProvider,
-} from "@/utils/oauth";
+} from "@/domain/oauth";
 import {
   AUTH_NEXT_PARAM,
   OAUTH_NEXT_COOKIE,
   readAuthNext,
-} from "@/utils/remix";
+} from "@/domain/auth-next";
 import jwt from "jsonwebtoken";
 import { randomBytes } from "node:crypto";
 import type { NextApiRequest, NextApiResponse } from "next";

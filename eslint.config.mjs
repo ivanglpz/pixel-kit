@@ -40,10 +40,7 @@ const TRANSLATED_FILES = [
 
 const UNTRANSLATED_TEXT = ["Pixel kit", "Pixel Kit", "GitHub", "Aa"];
 
-const ROUTE_BUILDER_FILES = [
-  "src/utils/organizationRoutes.ts",
-  "src/utils/projectList.ts",
-];
+const ROUTE_BUILDER_FILES = ["src/config/routes.ts"];
 
 const FORBIDDEN_LIBRARIES =
   "^(jotai|jotai-tanstack-query|konva|react-konva)(/|$)";
@@ -133,13 +130,25 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
-    files: "^src/(components/|hooks/(?!useProjects\\.ts$))",
+    files: "^src/(components/|hooks/(?!useProjects\\.ts$)|utils/|lib/|config/)",
     forbid: [
       {
-        source: "^src/(features|editor|services)(/|$)",
+        source: "^src/(features|editor|services|server|db|mcp)(/|$)",
         allowTypeImports: false,
         message:
           "Código compartido importó una feature. Shared no conoce dominios: si importa uno, cada feature que lo usa arrastra a la otra. Arreglo: mueve el archivo a la feature dueña o recibe el dato por props o argumentos. Ver: skill feature-architecture §1.",
+      },
+    ],
+  },
+  {
+    files: "^src/domain/",
+    forbid: [
+      {
+        source:
+          "^src/(features|services|server|db|mcp|config)(/|$)|^src/editor/(?!(document|variables)(\\.tsx?)?$)",
+        allowTypeImports: false,
+        message:
+          "src/domain importó una feature, un servicio, el servidor, src/config o el editor. domain son tipos y reglas puras que comparten cliente y servidor, y config (rutas, seo, servicios) depende de domain, nunca al revés; del editor solo puede leer el modelo puro (@/editor/document, @/editor/variables). Arreglo: mueve la pieza a la feature o a src/db, o recibe el dato por argumento. Ver: ARCHITECTURE.md §2.",
       },
     ],
   },
@@ -250,7 +259,7 @@ const IMPORT_BOUNDARIES = [
         source: "^mongoose(/|$)|^src/db/adapters/",
         allowTypeImports: false,
         message:
-          "Pages, API routes and the MCP server reach the database only through the repositories (`getDatabase()` in `@/db/ports/database`) or a module in `src/db/*`, never through mongoose, a model or an adapter, so every database adapter serves them the same way. Validate ids with `isEntityId` from `@/utils/ids`. Fix: add the method to the port in `src/db/ports/repositories.ts` and its adapters (planning/self-host-ports/spec.md, Guardrails).",
+          "Pages, API routes and the MCP server reach the database only through the repositories (`getDatabase()` in `@/db/ports/database`) or a module in `src/db/*`, never through mongoose, a model or an adapter, so every database adapter serves them the same way. Validate ids with `isEntityId` from `@/domain/ids`. Fix: add the method to the port in `src/db/ports/repositories.ts` and its adapters (planning/self-host-ports/spec.md, Guardrails).",
       },
     ],
   },
@@ -272,7 +281,7 @@ const IMPORT_BOUNDARIES = [
         source: "^mongoose(/|$)|^src/db/adapters/mongo/schemas/",
         allowTypeImports: false,
         message:
-          "mongoose or a Mongoose model is imported outside the Mongo adapter. Domain code, routes and the client have to run on any database adapter, and a model import ties them to MongoDB (and ships mongoose to the bundle when the file reaches the client). Fix: call `getDatabase()` or the `tx` of `db.transaction` and add the method you need to the port in `src/db/ports/repositories.ts` and to `src/db/adapters/mongo/*`; shared types (`IProject`, `IUser`, records) live in `src/db/ports/records.ts`. Only `src/db/adapters/**` and the Mongo migration scripts in `scripts/` import mongoose (planning/self-host-ports/spec.md, Guardrails).",
+          "mongoose or a Mongoose model is imported outside the Mongo adapter. Domain code, routes and the client have to run on any database adapter, and a model import ties them to MongoDB (and ships mongoose to the bundle when the file reaches the client). Fix: call `getDatabase()` or the `tx` of `db.transaction` and add the method you need to the port in `src/db/ports/repositories.ts` and to `src/db/adapters/mongo/*`; client DTOs (`IProject`, `IUser`) live in `src/domain/types.ts` and records in `src/db/ports/records.ts`. Only `src/db/adapters/**` and the Mongo migration scripts in `scripts/` import mongoose (planning/self-host-ports/spec.md, Guardrails).",
       },
     ],
   },
@@ -329,7 +338,7 @@ const IMPORT_BOUNDARIES = [
         source: "^src/storage/",
         allowTypeImports: false,
         message:
-          "Server storage imported from client code. It drags the provider SDK and its credentials into the bundle. Fix: call the assets service from a hook in `src/features/assets`; the shared types live in `src/utils/assets.ts` (skill feature-architecture).",
+          "Server storage imported from client code. It drags the provider SDK and its credentials into the bundle. Fix: call the assets service from a hook in `src/features/assets`; the shared types live in `src/domain/assets.ts` (skill feature-architecture).",
       },
     ],
   },
@@ -599,7 +608,7 @@ export default defineConfig([
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
-      "src/server/services.ts",
+      "src/config/services.ts",
       "src/db/adapters/*/config.ts",
       "src/storage/providers/*.config.ts",
       "src/analytics/adapters/*.config.ts",

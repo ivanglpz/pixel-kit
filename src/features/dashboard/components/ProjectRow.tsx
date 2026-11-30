@@ -1,9 +1,9 @@
-import type { IProject } from "@/db/ports/records";
+import type { IProject } from "@/domain/types";
 import { InlineRenameInput } from "@/components/InlineRenameInput";
 import { useRenameProject, useTabs } from "@/editor/projects";
-import type { OrganizationRole } from "@/utils/organizationPermissions";
+import type { OrganizationRole } from "@/domain/organization-permissions";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
-import { buildProjectHref } from "@/utils/projectList";
+import { buildProjectHref } from "@/config/routes";
 import Link from "next/link";
 import { useState } from "react";
 import { ProjectActionsMenu } from "./ProjectActionsMenu";

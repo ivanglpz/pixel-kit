@@ -1,4 +1,4 @@
-import type { OrganizationRole } from "@/utils/organizationPermissions";
+import type { OrganizationRole } from "@/domain/organization-permissions";
 import { useOrganization } from "./useOrganization";
 
 export function useOrganizationRole(

@@ -4,8 +4,8 @@ import { importGuestProject } from "@/db/projectImport";
 import {
   GUEST_IMPORT_MAX_NODES,
   parseGuestImportBody,
-} from "@/utils/guestImport";
-import { canManageProjects } from "@/utils/organizationPermissions";
+} from "@/domain/guest-import";
+import { canManageProjects } from "@/domain/organization-permissions";
 import { reportError } from "@/utils/report-error";
 import type { NextApiRequest, NextApiResponse } from "next";
 

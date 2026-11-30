@@ -3,7 +3,7 @@ import { isRecord } from "@/editor/document";
 import type {
   AccessTokenSummary,
   CreatedAccessToken,
-} from "@/utils/accessTokens";
+} from "@/domain/access-tokens";
 import { api } from "@/services/axios";
 
 const READ_TIMEOUT_MS = 30_000;

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { PublicProjectIndex } from "@/utils/public-project";
+import type { PublicProjectIndex } from "@/domain/public-project";
 import { Loader2 } from "lucide-react";
 import { usePublicProjectIndex } from "@/editor/hooks/project/usePublicProject";
 import { useRouteProjectId } from "@/editor/hooks/project/useRouteProjectId";

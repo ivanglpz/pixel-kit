@@ -1,5 +1,5 @@
 import { isRecord } from "@/editor/document";
-import { isGuestImportId } from "@/utils/guestImport";
+import { isGuestImportId } from "@/domain/guest-import";
 
 export const LEGACY_GUEST_RECORD_KEY = "legacy";
 

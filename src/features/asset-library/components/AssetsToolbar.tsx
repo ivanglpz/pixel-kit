@@ -21,7 +21,7 @@ import {
   ASSET_USAGE_FILTERS,
   type AssetFacets,
   type AssetUsageFilter,
-} from "@/utils/assets";
+} from "@/domain/assets";
 import { ChevronDown, LayoutGrid, List, Search, X } from "lucide-react";
 import type { ChangeEvent, RefObject } from "react";
 import {

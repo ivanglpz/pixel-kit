@@ -1,4 +1,4 @@
-import { getMemberInitial } from "@/utils/members";
+import { getMemberInitial } from "@/domain/members";
 import { useState } from "react";
 
 interface MemberAvatarProps {

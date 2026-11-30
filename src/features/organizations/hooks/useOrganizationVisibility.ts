@@ -7,7 +7,7 @@ import {
   updateOrganizationVisibility,
   VisibilityUpdateError,
 } from "@/features/organizations/services/organizations";
-import type { OrganizationVisibility } from "@/utils/organizationVisibility";
+import type { OrganizationVisibility } from "@/domain/organization-visibility";
 import {
   skipToken,
   useMutation,

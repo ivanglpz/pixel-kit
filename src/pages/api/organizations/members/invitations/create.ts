@@ -5,9 +5,9 @@ import type {
   InvitationConflictReason,
   InvitationInvalidReason,
   OrganizationInvitation,
-} from "@/utils/invitations";
-import { validateInvitation } from "@/utils/invitations";
-import { canManageMembers } from "@/utils/organizationPermissions";
+} from "@/domain/invitations";
+import { validateInvitation } from "@/domain/invitations";
+import { canManageMembers } from "@/domain/organization-permissions";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

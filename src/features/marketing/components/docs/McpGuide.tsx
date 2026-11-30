@@ -1,8 +1,8 @@
 import { ConnectInstructions, CopyField } from "@/features/account";
 import { Button } from "@/components/ui/button";
-import { MCP_PATH, TOKEN_PLACEHOLDER } from "@/utils/accessTokens";
-import { DOCS_PATH } from "@/utils/docs";
-import { SITE_URL } from "@/utils/seo";
+import { MCP_PATH, TOKEN_PLACEHOLDER } from "@/domain/access-tokens";
+import { DOCS_PATH } from "@/config/docs";
+import { SITE_URL } from "@/config/seo";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";

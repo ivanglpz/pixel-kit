@@ -13,7 +13,7 @@ import {
 } from "@/features/marketing";
 import { Seo } from "@/components/seo";
 import { toLocale } from "@/i18n/config";
-import { SITE_URL, websiteJsonLd } from "@/utils/seo";
+import { SITE_URL, websiteJsonLd } from "@/config/seo";
 import { useRouter } from "next/router";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { MotionConfig } from "framer-motion";

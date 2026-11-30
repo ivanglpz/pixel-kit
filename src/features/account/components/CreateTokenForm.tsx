@@ -6,7 +6,7 @@ import type { CreateTokenError } from "@/features/account/hooks/useAccessTokenMu
 import {
   ACCESS_TOKEN_NAME_MAX_LENGTH,
   checkTokenName,
-} from "@/utils/accessTokens";
+} from "@/domain/access-tokens";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";

@@ -1,10 +1,10 @@
 import { createLocalStorageCell } from "@/lib/local-storage-cell";
-import { isOrganizationId } from "@/utils/organizationRoutes";
+import { isEntityId } from "@/domain/ids";
 
 const LAST_ORGANIZATION_STORAGE_KEY = "dashboard_last_org";
 
 export function parseLastOrganizationId(raw: string | null): string | null {
-  return isOrganizationId(raw) ? raw : null;
+  return isEntityId(raw) ? raw : null;
 }
 
 const cell = createLocalStorageCell({

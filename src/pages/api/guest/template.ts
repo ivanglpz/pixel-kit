@@ -6,7 +6,7 @@ import {
   PRIVATE_NO_STORE_CACHE_CONTROL,
   PUBLIC_MISSING_CACHE_CONTROL,
 } from "@/utils/cache-control";
-import { isEntityId } from "@/utils/ids";
+import { isEntityId } from "@/domain/ids";
 import { reportError } from "@/utils/report-error";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import type { NextApiRequest, NextApiResponse } from "next";

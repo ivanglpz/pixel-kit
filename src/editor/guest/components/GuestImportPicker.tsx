@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useLastOrganization } from "@/features/organizations";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
-import type { GuestImportSelection } from "@/utils/guestImport";
-import { buildProjectsHref } from "@/utils/organizationRoutes";
+import type { GuestImportSelection } from "@/domain/guest-import";
+import { buildProjectsHref } from "@/config/routes";
 import type { GuestRecord } from "@/editor/guest/utils/guest-record";
 
 const CHECKBOX_CLASS =

@@ -8,7 +8,7 @@ import {
   sendVariableChanges,
   VariableChangeError,
 } from "@/features/variables/services/variables";
-import type { VariableChangeFailure } from "@/utils/variables";
+import type { VariableChangeFailure } from "@/domain/variables";
 import {
   useMutation,
   useMutationState,

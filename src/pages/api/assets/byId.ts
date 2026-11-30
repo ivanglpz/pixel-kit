@@ -1,7 +1,7 @@
 import { findAssetAccess } from "@/db/assetAccess";
 import { findAssetById } from "@/db/assets";
 import { withAuth } from "@/db/middleware/auth";
-import { isObjectIdString, type AssetSummary } from "@/utils/assets";
+import { isObjectIdString, type AssetSummary } from "@/domain/assets";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ErrorReason =

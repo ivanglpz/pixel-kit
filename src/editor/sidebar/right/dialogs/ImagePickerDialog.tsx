@@ -16,7 +16,7 @@ import {
   useRecentUploadHighlight,
 } from "@/features/assets";
 import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
-import type { AssetSummary } from "@/utils/assets";
+import type { AssetSummary } from "@/domain/assets";
 import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toAssetImageRef } from "../../../bridge/insert-image";

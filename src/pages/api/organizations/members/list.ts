@@ -1,6 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership, listMembers } from "@/db/organizationMembers";
-import type { OrganizationMember } from "@/utils/members";
+import type { OrganizationMember } from "@/domain/members";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

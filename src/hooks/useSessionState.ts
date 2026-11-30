@@ -1,5 +1,5 @@
 import { useStore } from "@/hooks/useStore";
-import type { SessionState } from "@/utils/remix";
+import type { SessionState } from "@/domain/auth-next";
 import Cookies from "js-cookie";
 
 const SESSION_COOKIE = "accessToken";

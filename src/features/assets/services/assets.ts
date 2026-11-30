@@ -15,7 +15,7 @@ import {
   type AssetUsage,
   type AssetUsageFilter,
   type KnownAssetFileType,
-} from "@/utils/assets";
+} from "@/domain/assets";
 import { api } from "@/services/axios";
 import {
   asFields,

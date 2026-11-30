@@ -1,7 +1,7 @@
 import {
   buildOrganizationHref,
   resolveHomeOrganization,
-} from "@/utils/organizationRoutes";
+} from "@/config/routes";
 import { useIsMutating } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { useEffect } from "react";

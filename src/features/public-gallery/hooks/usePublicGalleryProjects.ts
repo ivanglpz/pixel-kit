@@ -1,5 +1,5 @@
 import { fetchPublicGalleryPage } from "@/features/public-gallery/services/public-gallery";
-import type { PublicGalleryPage } from "@/utils/organizationVisibility";
+import type { PublicGalleryPage } from "@/domain/organization-visibility";
 import {
   useInfiniteQuery,
   type InfiniteData,

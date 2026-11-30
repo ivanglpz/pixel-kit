@@ -95,7 +95,7 @@ export const roleChecksThroughPermissions = {
     schema: [],
     messages: {
       handWritten:
-        "Rol comparado a mano. Las reglas de rol viven en un solo lugar y una copia se desincroniza al cambiar los roles. Arreglo: usa canManageProjects, canManageMembers, decideRoleChange o decideMemberRemoval de src/utils/organizationPermissions.ts, y findMembership en el servidor. Ver: planning/user-organizations/spec.md.",
+        "Rol comparado a mano. Las reglas de rol viven en un solo lugar y una copia se desincroniza al cambiar los roles. Arreglo: usa canManageProjects, canManageMembers, decideRoleChange o decideMemberRemoval de src/domain/organization-permissions.ts, y findMembership en el servidor. Ver: planning/user-organizations/spec.md.",
     },
   },
   create(context) {

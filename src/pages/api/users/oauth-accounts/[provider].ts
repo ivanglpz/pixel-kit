@@ -1,6 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
 import { unlinkOAuthAccount, type AccountProfile } from "@/db/userAccount";
-import { isOAuthProvider } from "@/utils/oauth";
+import { isOAuthProvider } from "@/domain/oauth";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =

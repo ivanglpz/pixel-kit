@@ -7,8 +7,8 @@ import {
   ClipPublic,
   ClipSettings,
 } from "@/features/marketing/components/docs/ClipScreens";
-import { usePlatform } from "@/hooks/usePlatform";
-import { useScenePlayback } from "@/hooks/useScenePlayback";
+import { usePlatform } from "@/features/marketing/hooks/usePlatform";
+import { useScenePlayback } from "@/features/marketing/hooks/useScenePlayback";
 import { cn } from "@/lib/utils";
 import {
   sceneFrame,
@@ -16,10 +16,14 @@ import {
   type ClipFrame,
   type ClipScript,
   ZOOM_SCALE,
-} from "@/utils/clipScene";
-import { clipScript } from "@/utils/clipScripts";
-import type { EditorWorld } from "@/utils/clipWorld";
-import { keyLabel, type ClipId, type Platform } from "@/utils/docsClips";
+} from "@/features/marketing/utils/clip-scene";
+import { clipScript } from "@/features/marketing/utils/clip-scripts";
+import type { EditorWorld } from "@/features/marketing/utils/clip-world";
+import {
+  keyLabel,
+  type ClipId,
+  type Platform,
+} from "@/features/marketing/utils/docs-clips";
 import { MousePointer2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 

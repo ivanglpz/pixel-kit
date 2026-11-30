@@ -1,5 +1,5 @@
 import { useAssetUploads } from "@/features/assets";
-import { ASSET_MAX_FILES_PER_BATCH } from "@/utils/assets";
+import { ASSET_MAX_FILES_PER_BATCH } from "@/domain/assets";
 import { useContext, useEffect, useEffectEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { v4 as createId } from "uuid";

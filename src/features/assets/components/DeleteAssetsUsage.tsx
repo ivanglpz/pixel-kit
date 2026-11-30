@@ -1,6 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import type { AssetUsage } from "@/utils/assets";
+import type { AssetUsage } from "@/domain/assets";
 import { useAssetUsageFormat } from "../hooks/useAssetUsageFormat";
 import {
   ASSET_USAGE_PROJECTS_SHOWN,

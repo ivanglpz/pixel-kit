@@ -1,7 +1,7 @@
 import { DocsHub, HomeFooter, HomeHeader } from "@/features/marketing";
 import { Seo } from "@/components/seo";
 import type { NextPageWithLayout } from "@/pages/_app";
-import { DOCS_PATH } from "@/utils/docs";
+import { DOCS_PATH } from "@/config/docs";
 import { useTranslations } from "next-intl";
 
 const DocsPage: NextPageWithLayout = () => {

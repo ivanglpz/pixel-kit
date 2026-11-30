@@ -2,7 +2,7 @@ import { withAuth } from "@/db/middleware/auth";
 import type { AccountProfile } from "@/db/userAccount";
 import { updateProfile } from "@/db/userAccount";
 import { sanitizeInput } from "@/utils/sanitize";
-import { validateFullName } from "@/utils/account";
+import { validateFullName } from "@/domain/account";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =

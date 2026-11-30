@@ -1,4 +1,4 @@
-import { toOAuthErrorCode, type OAuthErrorCode } from "@/utils/oauth";
+import { toOAuthErrorCode, type OAuthErrorCode } from "@/domain/oauth";
 import { useRouter } from "next/router";
 
 export function useOAuthError(): OAuthErrorCode | null {

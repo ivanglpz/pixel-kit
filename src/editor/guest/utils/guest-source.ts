@@ -1,4 +1,4 @@
-import { isGuestImportId } from "@/utils/guestImport";
+import { isGuestImportId } from "@/domain/guest-import";
 
 export type GuestSource =
   | { readonly kind: "template" }

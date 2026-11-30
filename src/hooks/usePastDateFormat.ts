@@ -1,4 +1,4 @@
-import { describePastDate, type FormattedDate } from "@/utils/edited";
+import { describePastDate, type FormattedDate } from "@/utils/past-date";
 import { useLocale, useTranslations } from "next-intl";
 
 export function usePastDateFormat() {
@@ -8,7 +8,8 @@ export function usePastDateFormat() {
   const formatPastDate = (isoDate: string, now: Date): FormattedDate => {
     const past = describePastDate(isoDate, now, locale);
     if (past.kind === "invalid") return { label: t("recently"), title: "" };
-    if (past.kind === "justNow") return { label: t("justNow"), title: past.title };
+    if (past.kind === "justNow")
+      return { label: t("justNow"), title: past.title };
     return { label: past.label, title: past.title };
   };
 

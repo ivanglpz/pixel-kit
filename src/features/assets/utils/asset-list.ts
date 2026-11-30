@@ -12,8 +12,8 @@ import {
   type KnownAssetFileType,
   type RawQuery,
   type RawQueryValue,
-} from "@/utils/assets";
-import { normalizeSearchText } from "@/utils/projectList";
+} from "@/domain/assets";
+import { normalizeSearchText } from "@/domain/project-list";
 
 export const ASSET_LIST_VIEWS = ["grid", "list"] as const;
 export type AssetListView = (typeof ASSET_LIST_VIEWS)[number];

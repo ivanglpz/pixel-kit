@@ -20,7 +20,7 @@ import {
   toAssetIdBatches,
   uniqueIds,
 } from "./asset-list";
-import type { AssetListPage, AssetSummary } from "@/utils/assets";
+import type { AssetListPage, AssetSummary } from "@/domain/assets";
 
 function asset(
   id: string,

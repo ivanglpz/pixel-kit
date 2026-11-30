@@ -1,9 +1,9 @@
 import { LazyClipPlayer } from "@/features/marketing/components/docs/LazyClips";
 import { TutorialCards } from "@/features/marketing/components/docs/TutorialCards";
 import { Button } from "@/components/ui/button";
-import { DOCS_PATH } from "@/utils/docs";
-import { CLIPS_PATH, type ClipId } from "@/utils/docsClips";
-import { buildGuestHref } from "@/utils/organizationRoutes";
+import { CLIPS_PATH, DOCS_PATH } from "@/config/docs";
+import { type ClipId } from "@/features/marketing/utils/docs-clips";
+import { buildGuestHref } from "@/config/routes";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";

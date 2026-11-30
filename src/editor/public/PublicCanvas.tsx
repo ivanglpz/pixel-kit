@@ -2,7 +2,7 @@ import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { PublicProjectIndex } from "@/utils/public-project";
+import type { PublicProjectIndex } from "@/domain/public-project";
 import { createDocumentState } from "../core/document";
 import { CURRENT_SCHEMA_VERSION } from "../core/migrations";
 import {

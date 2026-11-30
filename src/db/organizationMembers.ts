@@ -1,10 +1,10 @@
-import { isEntityId } from "@/utils/ids";
-import type { OrganizationMember } from "@/utils/members";
+import { isEntityId } from "@/domain/ids";
+import type { OrganizationMember } from "@/domain/members";
 import type {
   AssignableRole,
   MemberRef,
-} from "@/utils/organizationPermissions";
-import { normalizeRole } from "@/utils/organizationPermissions";
+} from "@/domain/organization-permissions";
+import { normalizeRole } from "@/domain/organization-permissions";
 import { notifyUser } from "./notifications";
 import { getDatabase } from "./ports/database";
 import type { MemberWithUserRecord, OrganizationRecord } from "./ports/records";

@@ -6,8 +6,8 @@ import {
   type UploadHandlers,
 } from "@/features/assets/stores/asset-uploads";
 import { prependAssetToPages } from "@/features/assets/utils/asset-list";
-import type { AssetListPage, AssetSummary } from "@/utils/assets";
-import { ASSET_MAX_FILES_PER_BATCH } from "@/utils/assets";
+import type { AssetListPage, AssetSummary } from "@/domain/assets";
+import { ASSET_MAX_FILES_PER_BATCH } from "@/domain/assets";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";

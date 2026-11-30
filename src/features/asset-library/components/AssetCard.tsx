@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- asset thumbnails come from the storage provider, a host next.config does not allow-list for next/image */
 import { cn } from "@/lib/utils";
 import { isRangeSelection } from "@/features/assets";
-import type { AssetSummary } from "@/utils/assets";
+import type { AssetSummary } from "@/domain/assets";
 import { formatBytes } from "@/utils/format-bytes";
 import type { ChangeEvent, MouseEvent as ReactMouseEvent } from "react";
 import { useTranslations } from "next-intl";

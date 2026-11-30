@@ -12,7 +12,7 @@ import {
   ACCOUNT_LIMITS,
   validateAvatarFile,
   validateFullName,
-} from "@/utils/account";
+} from "@/domain/account";
 import { Loader2, Lock } from "lucide-react";
 import { useRevokeObjectUrl } from "@/hooks/useRevokeObjectUrl";
 import { useState } from "react";

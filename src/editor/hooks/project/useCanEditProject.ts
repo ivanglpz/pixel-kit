@@ -1,5 +1,5 @@
 import { useOrganizationRole } from "@/features/organizations";
-import { canWriteAssets } from "@/utils/assets";
+import { canWriteAssets } from "@/domain/assets";
 import { useProject } from "./useProject";
 
 export function useCanEditProject(projectId: string | null): boolean {

@@ -6,7 +6,7 @@ import { findProjectPageRows } from "@/db/projectPages";
 import { toProjectSummary } from "@/db/projectResponse";
 import type { PageRow } from "@/editor/document";
 import { PRIVATE_NO_STORE_CACHE_CONTROL } from "@/utils/cache-control";
-import { isEntityId } from "@/utils/ids";
+import { isEntityId } from "@/domain/ids";
 import { createServerTiming } from "@/utils/server-timing";
 
 interface ProjectPagesBody {

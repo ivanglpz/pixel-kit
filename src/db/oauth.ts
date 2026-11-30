@@ -11,7 +11,7 @@ import {
 import { getDatabase } from "@/db/ports/database";
 import type { OAuthAccountRecord, UserRecord } from "@/db/ports/records";
 import { toAccountMatch } from "@/db/userAccount";
-import { readServiceEnv } from "@/server/services";
+import { readServiceEnv } from "@/config/services";
 import {
   ACCOUNT_LINK_COOKIE,
   ACCOUNT_LINK_MAX_AGE_SECONDS,
@@ -19,11 +19,10 @@ import {
   encodeAccountLinkResult,
   parseOAuthStatePayload,
   resolveCallbackIntent,
-  toConnectReturnPath,
   type AccountLinkResult,
   type OAuthIntent,
   type OAuthStatePayload,
-} from "@/utils/accountLinking";
+} from "@/domain/account-linking";
 import {
   AUTH_EVENT_COOKIE,
   AUTH_EVENT_MAX_AGE_SECONDS,
@@ -44,9 +43,13 @@ import {
   type OAuthErrorCode,
   type OAuthIdentity,
   type OAuthProvider,
-} from "@/utils/oauth";
-import { buildHomeHref } from "@/utils/organizationRoutes";
-import { OAUTH_NEXT_COOKIE, oauthErrorPath, readAuthNext } from "@/utils/remix";
+} from "@/domain/oauth";
+import { buildHomeHref, toConnectReturnPath } from "@/config/routes";
+import {
+  OAUTH_NEXT_COOKIE,
+  oauthErrorPath,
+  readAuthNext,
+} from "@/domain/auth-next";
 import jwt, { JsonWebTokenError } from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 

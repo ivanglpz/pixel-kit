@@ -1,8 +1,7 @@
 import { TutorialCards } from "./TutorialCards";
 import { Button } from "@/components/ui/button";
-import { ISSUES_URL } from "@/utils/docs";
-import { CLIPS_PATH } from "@/utils/docsClips";
-import { buildGuestHref } from "@/utils/organizationRoutes";
+import { CLIPS_PATH, ISSUES_URL } from "@/config/docs";
+import { buildGuestHref } from "@/config/routes";
 import { ArrowRight, Clapperboard, Github } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";

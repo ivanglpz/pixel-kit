@@ -1,4 +1,4 @@
-import type { IProject } from "@/db/ports/records";
+import type { IProject } from "@/domain/types";
 import { api } from "@/services/axios";
 
 export const duplicateProject = async (id: string): Promise<IProject> => {

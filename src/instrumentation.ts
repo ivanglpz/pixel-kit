@@ -3,7 +3,7 @@ import {
   describeServices,
   readServiceEnv,
   resolveServices,
-} from "@/server/services";
+} from "@/config/services";
 
 const STARTUP_FAILURE = "pixel-kit cannot start: invalid service configuration";
 

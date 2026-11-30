@@ -7,7 +7,7 @@ import {
   isArticleTutorialSlug,
   tutorialPath,
   type ArticleTutorialSlug,
-} from "@/utils/docs";
+} from "@/config/docs";
 import type { GetStaticPaths, GetStaticProps } from "next";
 import { useTranslations } from "next-intl";
 

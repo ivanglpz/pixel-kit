@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useCancelInvitation } from "@/features/members/hooks/useMemberMutations";
-import type { OrganizationInvitation } from "@/utils/invitations";
-import { invitationDaysLeft } from "@/utils/members";
+import type { OrganizationInvitation } from "@/domain/invitations";
+import { invitationDaysLeft } from "@/domain/members";
 import { Loader2, Mail } from "lucide-react";
 import { MEMBER_ROW_CLASS } from "./MemberRow";
 import { useTranslations } from "next-intl";

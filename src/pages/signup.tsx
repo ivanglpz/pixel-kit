@@ -1,5 +1,9 @@
 import { DEFAULT_LOCALE, toLocale } from "@/i18n/config";
-import { AUTH_NEXT_PARAM, readAuthNext, withAuthNext } from "@/utils/remix";
+import {
+  AUTH_NEXT_PARAM,
+  readAuthNext,
+  withAuthNext,
+} from "@/domain/auth-next";
 import type { GetServerSideProps } from "next";
 
 const MOVED_PERMANENTLY = 301;

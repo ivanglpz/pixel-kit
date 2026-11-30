@@ -1,9 +1,9 @@
 import { isRecord } from "@/editor/document";
-import type { OrganizationSummary } from "@/utils/organizations";
+import type { OrganizationSummary } from "@/domain/organizations";
 import type {
   OrganizationVisibility,
   VisibilityRejection,
-} from "@/utils/organizationVisibility";
+} from "@/domain/organization-visibility";
 import { isAxiosError } from "axios";
 import { api } from "@/services/axios";
 import { toOrganizationSummary } from "../utils/organization-summary";

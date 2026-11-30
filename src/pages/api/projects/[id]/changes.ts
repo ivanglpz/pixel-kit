@@ -2,10 +2,10 @@ import { withAuth } from "@/db/middleware/auth";
 import { applyProjectChanges } from "@/db/projectDocument";
 import { findMembership } from "@/db/organizationMembers";
 import { findProjectOrganizationId } from "@/db/projectAccess";
-import type { IProjectSaved } from "@/db/ports/records";
+import type { IProjectSaved } from "@/domain/types";
 import { parseProjectChanges } from "@/editor/document";
-import { isEntityId } from "@/utils/ids";
-import { canManageProjects } from "@/utils/organizationPermissions";
+import { isEntityId } from "@/domain/ids";
+import { canManageProjects } from "@/domain/organization-permissions";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =

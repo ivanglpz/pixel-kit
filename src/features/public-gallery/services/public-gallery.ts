@@ -2,7 +2,7 @@ import { isRecord } from "@/editor/document";
 import type {
   PublicGalleryPage,
   PublicGalleryProject,
-} from "@/utils/organizationVisibility";
+} from "@/domain/organization-visibility";
 const PUBLIC_GALLERY_ENDPOINT = "/api/organizations/public/projects";
 
 const PUBLIC_GALLERY_TIMEOUT_MS = 15_000;

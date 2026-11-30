@@ -1,7 +1,7 @@
-import type { IProject } from "@/db/ports/records";
-import type { OrganizationRole } from "@/utils/organizationPermissions";
-import { canManageProjects } from "@/utils/organizationPermissions";
-import { normalizeSearchText } from "@/utils/projectList";
+import type { IProject } from "@/domain/types";
+import type { OrganizationRole } from "@/domain/organization-permissions";
+import { canManageProjects } from "@/domain/organization-permissions";
+import { normalizeSearchText } from "@/domain/project-list";
 
 export type ProjectSort = "edited" | "name-asc" | "name-desc" | "created";
 

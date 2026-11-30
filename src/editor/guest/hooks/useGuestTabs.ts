@@ -2,10 +2,7 @@ import { useStore } from "@/hooks/useStore";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
 import { guestTabsStore } from "@/editor/guest/stores/guest-tabs";
-import {
-  buildGuestHref,
-  buildGuestProjectHref,
-} from "@/utils/organizationRoutes";
+import { buildGuestHref, buildGuestProjectHref } from "@/config/routes";
 import { editorSessions } from "@/editor/bridge/registry";
 import type { GuestProjectSummary } from "@/editor/guest/utils/guest-projects";
 import { guestSessionId } from "@/editor/guest/utils/guest-source";

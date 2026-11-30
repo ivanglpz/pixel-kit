@@ -1,7 +1,7 @@
 import { findAssetAccessByOrganization } from "@/db/assetAccess";
 import { findAssetOwners, findAssetUsage } from "@/db/assets";
 import { withAuth } from "@/db/middleware/auth";
-import { parseAssetIds, type AssetUsage } from "@/utils/assets";
+import { parseAssetIds, type AssetUsage } from "@/domain/assets";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ErrorReason = "method-not-allowed" | "invalid-ids" | "server-error";

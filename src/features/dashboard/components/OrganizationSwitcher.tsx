@@ -17,8 +17,8 @@ import {
   buildMembersHref,
   buildOrganizationSettingsHref,
   buildOrganizationHref,
-} from "@/utils/organizationRoutes";
-import { findOrganization } from "@/utils/projectList";
+} from "@/config/routes";
+import { findOrganization } from "@/domain/project-list";
 import {
   Check,
   ChevronDown,
