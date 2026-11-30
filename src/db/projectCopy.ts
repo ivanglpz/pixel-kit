@@ -1,50 +1,30 @@
-import mongoose, { type ClientSession } from "mongoose";
 import {
   detachVariableBindings,
   findImageUsages,
   type DocumentState,
 } from "@/editor/document";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
+import { mongoSession } from "./adapters/mongo/database";
 import { copyProjectAssets, copyRemixAssets } from "./assets";
-import {
-  readProjectDocumentState,
-  writeDocumentRows,
-  type ProjectDataSource,
-} from "./projectDocument";
-import { Project } from "./schemas/projects";
+import { getDatabase } from "./ports/database";
+import type { ProjectRecord } from "./ports/records";
+import type { Repositories } from "./ports/repositories";
+import { readDocumentState, writeDocument } from "./projectDocument";
+import { toProjectResponse } from "./projectResponse";
 
 const COPY_SUFFIX = " copy";
 
-const DUPLICATE_SOURCE_FIELDS =
-  "name organization previewUrl version mode storage currentPageId";
+const COPY_VERSION = 1;
 
-const TEMPLATE_SOURCE_FIELDS = "name previewUrl storage currentPageId";
-
-const REMIX_SOURCE_FIELDS =
-  "name organization previewUrl storage currentPageId";
-
-interface SourceProject extends ProjectDataSource {
-  readonly name: string;
-  readonly organization: unknown;
-  readonly previewUrl?: string;
-  readonly version?: number;
-  readonly mode?: string;
-}
-
-type TemplateSource = Pick<
-  SourceProject,
-  "_id" | "name" | "previewUrl" | "storage" | "currentPageId"
->;
-
-type RemixSource = TemplateSource & Pick<SourceProject, "organization">;
+const COPY_MODE = "DESIGN_MODE";
 
 interface ProjectCopyFields {
   readonly name: string;
-  readonly organization: unknown;
-  readonly createdBy: unknown;
-  readonly previewUrl?: string;
-  readonly version?: number;
-  readonly mode?: string;
+  readonly organizationId: string;
+  readonly createdById: string;
+  readonly previewUrl: string;
+  readonly version: number;
+  readonly mode: string;
 }
 
 export type DuplicateResult =
@@ -71,10 +51,8 @@ export interface TemplateCopyInput {
   readonly userId: unknown;
 }
 
-async function readCopyDocument(
-  source: ProjectDataSource,
-): Promise<DocumentState> {
-  const loaded = await readProjectDocumentState(source, NO_SERVER_TIMING);
+async function readCopyDocument(source: ProjectRecord): Promise<DocumentState> {
+  const loaded = await readDocumentState(source, NO_SERVER_TIMING);
   if (loaded.kind === "unreadable") {
     throw new Error(`The project couldn't be copied (${loaded.reason})`);
   }
@@ -82,15 +60,18 @@ async function readCopyDocument(
 }
 
 async function insertProjectCopy(
+  tx: Repositories,
   fields: ProjectCopyFields,
   doc: DocumentState,
-  session: ClientSession,
-) {
-  const [project] = await Project.create(
-    [{ ...fields, storage: "nodes", isPublic: false }],
-    { session },
-  );
-  await writeDocumentRows(project._id, doc, session);
+): Promise<ProjectRecord> {
+  const project = await tx.projects.create({
+    ...fields,
+    storage: "nodes",
+    currentPageId: null,
+    isPublic: false,
+    guestImportId: null,
+  });
+  await writeDocument(tx, project.id, doc);
   return project;
 }
 
@@ -98,108 +79,96 @@ export async function duplicateProject(
   projectId: string,
   userId: string,
 ): Promise<DuplicateResult> {
-  const source = await Project.findById(projectId)
-    .select(DUPLICATE_SOURCE_FIELDS)
-    .lean<SourceProject>();
+  const db = await getDatabase();
+  const source = await db.projects.findById(projectId);
   if (source === null) return { kind: "not-found" };
 
   const doc = await readCopyDocument(source);
 
-  return mongoose.connection.transaction(
-    async (session): Promise<DuplicateResult> => {
-      const project = await insertProjectCopy(
-        {
-          name: `${source.name}${COPY_SUFFIX}`,
-          organization: source.organization,
-          createdBy: userId,
-          previewUrl: source.previewUrl,
-          version: source.version,
-          mode: source.mode,
-        },
-        doc,
-        session,
-      );
+  return db.transaction(async (tx): Promise<DuplicateResult> => {
+    const project = await insertProjectCopy(
+      tx,
+      {
+        name: `${source.name}${COPY_SUFFIX}`,
+        organizationId: source.organizationId,
+        createdById: userId,
+        previewUrl: source.previewUrl,
+        version: source.version,
+        mode: source.mode,
+      },
+      doc,
+    );
 
-      await copyProjectAssets({
-        sourceProjectId: String(source._id),
-        targetProjectId: project._id.toString(),
-        organizationId: String(source.organization),
-        session,
-      });
+    await copyProjectAssets({
+      sourceProjectId: source.id,
+      targetProjectId: project.id,
+      organizationId: source.organizationId,
+      session: mongoSession(tx),
+    });
 
-      return { kind: "duplicated", project: project.toObject() };
-    },
-  );
+    return { kind: "duplicated", project: toProjectResponse(project) };
+  });
 }
 
 export async function copyTemplateProject(
   input: TemplateCopyInput,
 ): Promise<TemplateCopyResult> {
-  const template = await Project.findById(input.templateId)
-    .select(TEMPLATE_SOURCE_FIELDS)
-    .lean<TemplateSource>();
+  const db = await getDatabase();
+  const template = await db.projects.findById(input.templateId);
   if (template === null) return { kind: "not-found" };
 
   const doc = await readCopyDocument(template);
 
-  return mongoose.connection.transaction(
-    async (session): Promise<TemplateCopyResult> => {
-      const project = await insertProjectCopy(
-        {
-          name: template.name,
-          organization: input.organizationId,
-          createdBy: input.userId,
-          previewUrl: template.previewUrl,
-          version: 1,
-          mode: "DESIGN_MODE",
-        },
-        doc,
-        session,
-      );
-      return { kind: "copied", projectId: project._id.toString() };
-    },
-  );
+  return db.transaction(async (tx): Promise<TemplateCopyResult> => {
+    const project = await insertProjectCopy(
+      tx,
+      {
+        name: template.name,
+        organizationId: String(input.organizationId),
+        createdById: String(input.userId),
+        previewUrl: template.previewUrl,
+        version: COPY_VERSION,
+        mode: COPY_MODE,
+      },
+      doc,
+    );
+    return { kind: "copied", projectId: project.id };
+  });
 }
 
 export async function remixPublicProject(
   input: RemixInput,
 ): Promise<RemixResult> {
-  const source = await Project.findOne({
-    _id: input.projectId,
-    isPublic: true,
-  })
-    .select(REMIX_SOURCE_FIELDS)
-    .lean<RemixSource>();
-  if (source === null) return { kind: "not-found" };
+  const db = await getDatabase();
+  const source = await db.projects.findById(input.projectId);
+  if (source === null || !source.isPublic) return { kind: "not-found" };
 
   const doc = detachVariableBindings(await readCopyDocument(source));
 
-  return mongoose.connection.transaction(
-    async (session): Promise<RemixResult> => {
-      const project = await insertProjectCopy(
-        {
-          name: source.name,
-          organization: input.organizationId,
-          createdBy: input.userId,
-          previewUrl: source.previewUrl,
-          version: 1,
-          mode: "DESIGN_MODE",
-        },
-        doc,
-        session,
-      );
-
-      await copyRemixAssets({
-        sourceProjectId: String(source._id),
-        sourceOrganizationId: String(source.organization),
-        imageUrls: [...findImageUsages(doc.pages).keys()],
-        targetProjectId: project._id.toString(),
+  return db.transaction(async (tx): Promise<RemixResult> => {
+    const project = await insertProjectCopy(
+      tx,
+      {
+        name: source.name,
         organizationId: input.organizationId,
-        userId: input.userId,
-        session,
-      });
+        createdById: input.userId,
+        previewUrl: source.previewUrl,
+        version: COPY_VERSION,
+        mode: COPY_MODE,
+      },
+      doc,
+    );
 
-      return { kind: "remixed", project: project.toObject() };
-    },
-  );
+    await copyRemixAssets({
+      sourceProjectId: source.id,
+      sourceOrganizationId: source.organizationId,
+      imageUrls: [...findImageUsages(doc.pages).keys()],
+      targetProjectId: project.id,
+      organizationId: input.organizationId,
+      userId: input.userId,
+      session: mongoSession(tx),
+    });
+
+    return { kind: "remixed", project: toProjectResponse(project) };
+  });
 }

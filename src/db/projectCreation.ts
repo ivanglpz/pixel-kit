@@ -1,8 +1,8 @@
-import mongoose from "mongoose";
 import { v4 as createId } from "uuid";
-import { DEFAULT_PAGE_COLOR } from "@/editor/document";
-import { Page } from "./schemas/pages";
-import { Project } from "./schemas/projects";
+import { DEFAULT_PAGE_COLOR, type PageRow } from "@/editor/document";
+import { getDatabase } from "./ports/database";
+import { DEFAULT_PROJECT_PREVIEW_URL } from "./ports/records";
+import { toProjectResponse } from "./projectResponse";
 
 export const FIRST_PAGE_NAME = "Page 1";
 
@@ -19,48 +19,46 @@ export interface CreatedProject {
   readonly project: Readonly<Record<string, unknown>>;
 }
 
+function firstPage(pageId: string): PageRow {
+  return {
+    pageId,
+    name: FIRST_PAGE_NAME,
+    color: DEFAULT_PAGE_COLOR,
+    isVisible: true,
+    viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
+    variableModeId: null,
+    rootIds: [],
+    order: 0,
+  };
+}
+
 export async function createProjectWithFirstPage(
   input: ProjectCreationInput,
 ): Promise<CreatedProject> {
   const pageId = createId();
-  const project = await mongoose.connection.transaction(async (session) => {
-    const [created] = await Project.create(
-      [
-        {
-          name: input.name,
-          organization: input.organizationId,
-          createdBy: input.userId,
-          storage: "nodes",
-          currentPageId: pageId,
-          previewUrl: "./default_bg.png",
-          version: 1,
-          mode: "DESIGN_MODE",
-          isPublic: false,
-        },
-      ],
-      { session },
-    );
-    await Page.create(
-      [
-        {
-          projectId: created._id,
-          pageId,
-          name: FIRST_PAGE_NAME,
-          color: DEFAULT_PAGE_COLOR,
-          isVisible: true,
-          viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
-          rootIds: [],
-          order: 0,
-        },
-      ],
-      { session },
-    );
-    return created.toObject();
+  const db = await getDatabase();
+  const project = await db.transaction(async (tx) => {
+    const created = await tx.projects.create({
+      name: input.name,
+      organizationId: input.organizationId,
+      createdById: input.userId,
+      storage: "nodes",
+      currentPageId: pageId,
+      previewUrl: DEFAULT_PROJECT_PREVIEW_URL,
+      version: 1,
+      mode: "DESIGN_MODE",
+      isPublic: false,
+      guestImportId: null,
+    });
+    await tx.documents.applyOps(created.id, [
+      { kind: "upsertPage", page: firstPage(pageId) },
+    ]);
+    return created;
   });
   return {
-    projectId: project._id.toString(),
+    projectId: project.id,
     pageId,
     rev: project.rev,
-    project,
+    project: toProjectResponse(project),
   };
 }

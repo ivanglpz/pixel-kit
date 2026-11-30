@@ -1,15 +1,9 @@
-import { Project } from "./schemas/projects";
-
-interface StoredRevision {
-  readonly rev: number | null;
-}
+import { getDatabase } from "./ports/database";
 
 export async function findProjectRevision(
   projectId: string,
 ): Promise<number | null> {
-  const project = await Project.findById(projectId)
-    .select("rev")
-    .lean<StoredRevision>();
-  if (project === null) return null;
-  return typeof project.rev === "number" ? project.rev : 0;
+  const db = await getDatabase();
+  const revision = await db.projects.findRevision(projectId);
+  return revision === null ? null : revision.rev;
 }

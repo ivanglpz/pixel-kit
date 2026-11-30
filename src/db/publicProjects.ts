@@ -1,101 +1,41 @@
-import { isValidObjectId } from "mongoose";
+import { isEntityId } from "@/utils/ids";
 import {
   resolveInitialPageId,
   toPublicPageIndex,
-  type PublicAuthor,
   type PublicProjectIndex,
 } from "@/utils/public-project";
-import type { PublicOrganizationLink, PublicProjectShare } from "@/utils/seo";
+import type { PublicProjectShare } from "@/utils/seo";
 import type { ServerTiming } from "@/utils/server-timing";
-import { DB_CONNECT } from "./mongodb";
-import { resolveStoredRev } from "./projectDocument";
+import { getDatabase } from "./ports/database";
+import type { AuthorRecord } from "./ports/records";
 import {
   findProjectPage,
   findProjectPageRows,
   type ProjectPageRead,
   type ProjectRevisionRow,
 } from "./projectPages";
-import { Project, type ProjectStorage } from "./schemas/projects";
-import "./schemas/organizations";
-import "./schemas/users";
 
-interface PublicProjectRow {
-  readonly _id: unknown;
-  readonly name?: unknown;
-  readonly previewUrl?: unknown;
-  readonly updatedAt?: unknown;
-  readonly createdBy?: { readonly fullName?: unknown } | null;
-  readonly organization?: {
-    readonly name?: unknown;
-    readonly slug?: unknown;
-  } | null;
-}
-
-function readOrganizationLink(
-  row: PublicProjectRow,
-): PublicOrganizationLink | null {
-  const organization = row.organization;
-  if (typeof organization?.slug !== "string") return null;
-  return {
-    name: typeof organization.name === "string" ? organization.name : "",
-    slug: organization.slug,
-  };
-}
-
-function readAuthorName(row: PublicProjectRow): string | null {
-  const fullName = row.createdBy?.fullName;
-  return typeof fullName === "string" && fullName.trim() !== ""
-    ? fullName.trim()
-    : null;
-}
-
-function readUpdatedAt(value: unknown): string | null {
-  if (value instanceof Date) return value.toISOString();
-  return typeof value === "string" ? value : null;
+function readAuthorName(author: AuthorRecord | null): string | null {
+  if (author === null) return null;
+  const fullName = author.fullName.trim();
+  return fullName === "" ? null : fullName;
 }
 
 export async function findPublicProjectShare(
   projectId: string,
 ): Promise<PublicProjectShare | null> {
-  if (!isValidObjectId(projectId)) return null;
-  await DB_CONNECT();
-  const row = await Project.findOne({ _id: projectId, isPublic: true })
-    .select({
-      name: 1,
-      previewUrl: 1,
-      updatedAt: 1,
-      createdBy: 1,
-      organization: 1,
-    })
-    .populate({ path: "createdBy", select: "fullName -_id" })
-    .populate({
-      path: "organization",
-      select: "name slug -_id",
-      match: { isPublic: true, slug: { $type: "string" } },
-    })
-    .lean<PublicProjectRow>();
-  if (row === null) return null;
+  if (!isEntityId(projectId)) return null;
+  const db = await getDatabase();
+  const found = await db.projects.findPublicById(projectId);
+  if (found === null) return null;
   return {
-    id: String(row._id),
-    name: typeof row.name === "string" ? row.name : "",
-    authorName: readAuthorName(row),
-    previewUrl: typeof row.previewUrl === "string" ? row.previewUrl : "",
-    updatedAt: readUpdatedAt(row.updatedAt),
-    organization: readOrganizationLink(row),
+    id: found.project.id,
+    name: found.project.name,
+    authorName: readAuthorName(found.author),
+    previewUrl: found.project.previewUrl,
+    updatedAt: found.project.updatedAt.toISOString(),
+    organization: found.publicOrganization,
   };
-}
-
-interface PublicIndexRow {
-  readonly _id: unknown;
-  readonly name?: unknown;
-  readonly rev?: number;
-  readonly storage?: ProjectStorage;
-  readonly currentPageId?: string | null;
-  readonly organization?: unknown;
-  readonly createdBy?: {
-    readonly fullName?: unknown;
-    readonly photoUrl?: unknown;
-  } | null;
 }
 
 export type PublicIndexRead =
@@ -103,73 +43,43 @@ export type PublicIndexRead =
   | { readonly kind: "not-found" }
   | { readonly kind: "unreadable" };
 
-function readAuthor(row: PublicIndexRow): PublicAuthor | null {
-  const fullName = row.createdBy?.fullName;
-  if (typeof fullName !== "string") return null;
-  const photoUrl = row.createdBy?.photoUrl;
-  return {
-    fullName,
-    photoUrl: typeof photoUrl === "string" ? photoUrl : null,
-  };
-}
-
-function readOrganizationId(value: unknown): string | null {
-  return value === null || value === undefined ? null : String(value);
-}
-
 export async function findPublicProjectIndex(
   projectId: string,
   timing: ServerTiming,
 ): Promise<PublicIndexRead> {
-  if (!isValidObjectId(projectId)) return { kind: "not-found" };
-  await timing.measure("connect", () => DB_CONNECT());
-  const [project, pageRows] = await timing.measure("index", () =>
+  if (!isEntityId(projectId)) return { kind: "not-found" };
+  const db = await timing.measure("connect", () => getDatabase());
+  const [found, pageRows] = await timing.measure("index", () =>
     Promise.all([
-      Project.findOne({ _id: projectId, isPublic: true })
-        .select({
-          name: 1,
-          rev: 1,
-          storage: 1,
-          currentPageId: 1,
-          organization: 1,
-          createdBy: 1,
-        })
-        .populate({ path: "createdBy", select: "fullName photoUrl -_id" })
-        .lean<PublicIndexRow>(),
+      db.projects.findPublicById(projectId),
       findProjectPageRows(projectId),
     ]),
   );
-  if (project === null) return { kind: "not-found" };
-  if (project.storage !== "nodes" || typeof project.name !== "string") {
-    return { kind: "unreadable" };
-  }
+  if (found === null) return { kind: "not-found" };
+  const { project } = found;
+  if (project.storage !== "nodes") return { kind: "unreadable" };
   const pages = toPublicPageIndex(pageRows);
   return {
     kind: "ok",
     index: {
-      id: String(project._id),
+      id: project.id,
       name: project.name,
-      rev: resolveStoredRev(project),
-      organizationId: readOrganizationId(project.organization),
-      author: readAuthor(project),
+      rev: project.rev,
+      organizationId: project.organizationId,
+      author: found.author,
       pages,
-      initialPageId: resolveInitialPageId(
-        pages,
-        typeof project.currentPageId === "string"
-          ? project.currentPageId
-          : null,
-      ),
+      initialPageId: resolveInitialPageId(pages, project.currentPageId),
     },
   };
 }
 
-function readPublicRevision(
+async function readPublicRevision(
   projectId: string,
 ): Promise<ProjectRevisionRow | null> {
-  return Project.findOne({ _id: projectId, isPublic: true })
-    .select({ rev: 1, storage: 1 })
-    .lean<ProjectRevisionRow>()
-    .exec();
+  const db = await getDatabase();
+  const revision = await db.projects.findRevision(projectId);
+  if (revision === null || !revision.isPublic) return null;
+  return { rev: revision.rev, storage: revision.storage };
 }
 
 export async function findPublicPage(
@@ -178,8 +88,8 @@ export async function findPublicPage(
   rev: number | null,
   timing: ServerTiming,
 ): Promise<ProjectPageRead<"public">> {
-  if (!isValidObjectId(projectId)) return { kind: "not-found" };
-  await timing.measure("connect", () => DB_CONNECT());
+  if (!isEntityId(projectId)) return { kind: "not-found" };
+  await timing.measure("connect", () => getDatabase());
   return findProjectPage(
     "public",
     projectId,

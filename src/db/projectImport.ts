@@ -1,11 +1,11 @@
-import mongoose from "mongoose";
 import {
   resolveCreateRace,
   resolveImportOutcome,
   type GuestImportBody,
 } from "@/utils/guestImport";
-import { writeDocumentRows } from "./projectDocument";
-import { Project } from "./schemas/projects";
+import { getDatabase } from "./ports/database";
+import { DEFAULT_PROJECT_PREVIEW_URL } from "./ports/records";
+import { writeDocument } from "./projectDocument";
 
 export interface GuestImportInput {
   readonly userId: string;
@@ -24,35 +24,29 @@ async function findImportedProjectId(
   userId: string,
   importId: string,
 ): Promise<string | null> {
-  const existing = await Project.findOne({
-    createdBy: userId,
-    guestImportId: importId,
-  })
-    .select("_id")
-    .lean<{ _id: unknown }>();
-  return existing === null ? null : String(existing._id);
+  const db = await getDatabase();
+  const existing = await db.projects.findByGuestImport(userId, importId);
+  return existing === null ? null : existing.id;
 }
 
 async function createImportedProject(input: GuestImportInput): Promise<string> {
   const { body, userId } = input;
-  return mongoose.connection.transaction(async (session) => {
-    const [project] = await Project.create(
-      [
-        {
-          name: body.name,
-          organization: body.organizationId,
-          createdBy: userId,
-          storage: "nodes",
-          version: 1,
-          mode: "DESIGN_MODE",
-          isPublic: false,
-          guestImportId: body.importId,
-        },
-      ],
-      { session },
-    );
-    await writeDocumentRows(project._id, body.doc, session);
-    return String(project._id);
+  const db = await getDatabase();
+  return db.transaction(async (tx) => {
+    const project = await tx.projects.create({
+      name: body.name,
+      organizationId: body.organizationId,
+      createdById: userId,
+      storage: "nodes",
+      currentPageId: null,
+      previewUrl: DEFAULT_PROJECT_PREVIEW_URL,
+      version: 1,
+      mode: "DESIGN_MODE",
+      isPublic: false,
+      guestImportId: body.importId,
+    });
+    await writeDocument(tx, project.id, body.doc);
+    return project.id;
   });
 }
 

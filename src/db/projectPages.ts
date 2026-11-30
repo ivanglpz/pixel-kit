@@ -1,20 +1,13 @@
 import type { NextApiResponse } from "next";
 import {
-  parseNodeRow,
-  parsePageRow,
   rowsToWireProject,
   type PageRow,
   type WirePagePayload,
 } from "@/editor/document";
 import type { ServerTiming } from "@/utils/server-timing";
-import {
-  keepParsed,
-  resolveStoredRev,
-  ROW_PROJECTION,
-} from "./projectDocument";
-import { Node } from "./schemas/nodes";
-import { Page } from "./schemas/pages";
-import type { ProjectStorage } from "./schemas/projects";
+import { getDatabase } from "./ports/database";
+import type { ProjectStorage } from "./ports/records";
+import { resolveStoredRev } from "./projectDocument";
 
 export interface ProjectRevisionRow {
   readonly rev?: number;
@@ -55,10 +48,9 @@ export type ProjectPageRead<Audience extends PageAudience> =
 export async function findProjectPageRows(
   projectId: string,
 ): Promise<readonly PageRow[]> {
-  const rawPages = await Page.find({ projectId }, ROW_PROJECTION).lean();
-  return keepParsed<PageRow>(rawPages, parsePageRow, "page").toSorted(
-    (first, second) => first.order - second.order,
-  );
+  const db = await getDatabase();
+  const pages = await db.documents.listPages(projectId);
+  return pages.toSorted((first, second) => first.order - second.order);
 }
 
 function verifyProjectPage<Audience extends PageAudience>(
@@ -89,19 +81,14 @@ export async function findProjectPage<Audience extends PageAudience>(
   const currentRev = resolveStoredRev(project);
   if (rev !== currentRev) return { kind: "moved", rev: currentRev };
 
-  const [rawPage, rawNodes] = await timing.measure("rows", () =>
-    Promise.all([
-      Page.findOne({ projectId, pageId }, ROW_PROJECTION).lean(),
-      Node.find({ projectId, pageId }, ROW_PROJECTION).lean(),
-    ]),
+  const db = await getDatabase();
+  const rows = await timing.measure("rows", () =>
+    db.documents.readRows(projectId, { pageId }),
   );
-  const page = rawPage === null ? null : parsePageRow(rawPage);
+  const page = rows.pages.find((row) => row.pageId === pageId) ?? null;
   if (page === null) return { kind: "not-found" };
-  const nodes = await timing.measure("parse", () =>
-    keepParsed(rawNodes, parseNodeRow, "node"),
-  );
   const document = await timing.measure("wire", () =>
-    rowsToWireProject({ pages: [page], nodes }, page.pageId),
+    rowsToWireProject({ pages: [page], nodes: rows.nodes }, page.pageId),
   );
   const recheck = await timing.measure("recheck", readRevision);
   return verifyProjectPage(audience, { rev: currentRev, document }, recheck);

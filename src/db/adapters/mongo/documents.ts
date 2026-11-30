@@ -1,0 +1,167 @@
+import { Types, type AnyBulkWriteOperation } from "mongoose";
+import {
+  chunk,
+  parseNodeRow,
+  parsePageRow,
+  type NodeRow,
+  type PageRow,
+  type ProjectOp,
+  type ProjectRows,
+} from "@/editor/document";
+import type { RowScope } from "@/db/ports/records";
+import type { DocumentRepository } from "@/db/ports/repositories";
+import { Node } from "@/db/schemas/nodes";
+import { Page } from "@/db/schemas/pages";
+import { sessionOptions, type MongoSession } from "./session";
+
+const WRITE_CHUNK_SIZE = 1000;
+
+const ROW_PROJECTION = { _id: 0, projectId: 0 } as const;
+
+function keepParsed<Row>(
+  raws: readonly unknown[],
+  parse: (raw: unknown) => Row | null,
+  label: string,
+): readonly Row[] {
+  const rows = raws.flatMap((raw) => {
+    const row = parse(raw);
+    return row === null ? [] : [row];
+  });
+  const droppedCount = raws.length - rows.length;
+  if (droppedCount > 0) {
+    console.error(`Dropped ${droppedCount} unreadable ${label} rows`);
+  }
+  return rows;
+}
+
+function rowFilter(projectId: Types.ObjectId, scope: RowScope) {
+  return scope.pageId === null
+    ? { projectId }
+    : { projectId, pageId: scope.pageId };
+}
+
+function pageFilter(projectId: Types.ObjectId, pageId: string) {
+  return { projectId, pageId };
+}
+
+function pageReplace(
+  projectId: Types.ObjectId,
+  page: PageRow,
+): AnyBulkWriteOperation {
+  return {
+    replaceOne: {
+      filter: pageFilter(projectId, page.pageId),
+      replacement: { projectId, ...page },
+      upsert: true,
+    },
+  };
+}
+
+function nodeReplace(
+  projectId: Types.ObjectId,
+  node: NodeRow,
+): AnyBulkWriteOperation {
+  return {
+    replaceOne: {
+      filter: { projectId, nodeId: node.nodeId },
+      replacement: { projectId, ...node },
+      upsert: true,
+    },
+  };
+}
+
+function toPageWrites(
+  projectId: Types.ObjectId,
+  ops: readonly ProjectOp[],
+): readonly AnyBulkWriteOperation[] {
+  return ops.flatMap((op): readonly AnyBulkWriteOperation[] => {
+    if (op.kind === "upsertPage") {
+      return [pageReplace(projectId, op.page)];
+    }
+    if (op.kind === "deletePage") {
+      return [{ deleteOne: { filter: pageFilter(projectId, op.pageId) } }];
+    }
+    return [];
+  });
+}
+
+function toNodeWrites(
+  projectId: Types.ObjectId,
+  ops: readonly ProjectOp[],
+): readonly AnyBulkWriteOperation[] {
+  return ops.flatMap((op): readonly AnyBulkWriteOperation[] => {
+    if (op.kind === "upsertNode") return [nodeReplace(projectId, op.node)];
+    if (op.kind === "deleteNode") {
+      return [
+        {
+          deleteOne: {
+            filter: { ...pageFilter(projectId, op.pageId), nodeId: op.nodeId },
+          },
+        },
+      ];
+    }
+    if (op.kind === "deletePage") {
+      return [{ deleteMany: { filter: pageFilter(projectId, op.pageId) } }];
+    }
+    return [];
+  });
+}
+
+async function writeInChunks(
+  model: typeof Node,
+  writes: readonly AnyBulkWriteOperation[],
+  session: MongoSession,
+): Promise<void> {
+  await chunk(writes, WRITE_CHUNK_SIZE).reduce(
+    (previous, group) =>
+      previous.then(async () => {
+        await model.bulkWrite([...group], sessionOptions(session));
+      }),
+    Promise.resolve(),
+  );
+}
+
+export function createMongoDocuments(
+  session: MongoSession,
+): DocumentRepository {
+  return {
+    async readRows(projectId: string, scope: RowScope): Promise<ProjectRows> {
+      const filter = rowFilter(new Types.ObjectId(projectId), scope);
+      const [rawPages, rawNodes] = await Promise.all([
+        Page.find(filter, ROW_PROJECTION).session(session).lean(),
+        Node.find(filter, ROW_PROJECTION).session(session).lean(),
+      ]);
+      return {
+        pages: keepParsed(rawPages, parsePageRow, "page"),
+        nodes: keepParsed(rawNodes, parseNodeRow, "node"),
+      };
+    },
+
+    async listPages(projectId: string): Promise<readonly PageRow[]> {
+      const rawPages = await Page.find(
+        { projectId: new Types.ObjectId(projectId) },
+        ROW_PROJECTION,
+      )
+        .session(session)
+        .lean();
+      return keepParsed(rawPages, parsePageRow, "page");
+    },
+
+    async applyOps(
+      projectId: string,
+      ops: readonly ProjectOp[],
+    ): Promise<void> {
+      const objectId = new Types.ObjectId(projectId);
+      await writeInChunks(Page, toPageWrites(objectId, ops), session);
+      await writeInChunks(Node, toNodeWrites(objectId, ops), session);
+    },
+
+    async deleteForProjects(projectIds: readonly string[]): Promise<void> {
+      const filter = {
+        projectId: { $in: projectIds.map((id) => new Types.ObjectId(id)) },
+      };
+      await Page.deleteMany(filter, sessionOptions(session));
+      await Node.deleteMany(filter, sessionOptions(session));
+    },
+  };
+}
