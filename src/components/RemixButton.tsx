@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useSessionState } from "@/hooks/useSessionState";
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import { remixEntryHref } from "@/utils/remix";
 import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";

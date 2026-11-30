@@ -40,9 +40,11 @@ const nextConfig: NextConfig = {
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   skipTrailingSlashRedirect: true,
   rewrites: async () =>
-    buildAnalyticsRewrites(
-      resolvePosthogRegion(process.env.NEXT_PUBLIC_POSTHOG_HOST),
-    ),
+    (process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ?? "").trim().length > 0
+      ? buildAnalyticsRewrites(
+          resolvePosthogRegion(process.env.NEXT_PUBLIC_POSTHOG_HOST),
+        )
+      : [],
 };
 
 export default nextConfig;

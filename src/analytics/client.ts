@@ -1,0 +1,168 @@
+import type {
+  AnalyticsEvent,
+  AnalyticsEventProperties,
+  EventArgs,
+} from "./events";
+import type { AnalyticsCapability, AnalyticsClientAdapter } from "./types";
+import { readAnalyticsConfig } from "@/utils/analytics";
+import { AUTH_EVENT_COOKIE, parseAuthEvent } from "@/utils/oauth";
+import { reportError } from "@/utils/report-error";
+import Cookies from "js-cookie";
+
+type ClientCapability = Extract<
+  AnalyticsCapability,
+  "track" | "identify" | "reset" | "pageview"
+>;
+
+interface ClientCell {
+  state: ClientState;
+  ready: Promise<void>;
+}
+
+interface AnalyticsCall {
+  readonly capability: ClientCapability;
+  readonly deliver: (adapter: AnalyticsClientAdapter) => void;
+}
+
+type ClientState =
+  | { readonly kind: "idle" }
+  | { readonly kind: "loading"; readonly pending: readonly AnalyticsCall[] }
+  | {
+      readonly kind: "ready";
+      readonly adapters: readonly AnalyticsClientAdapter[];
+    };
+
+export type LoadAnalyticsAdapters = () => Promise<
+  readonly AnalyticsClientAdapter[]
+>;
+
+export interface AnalyticsClient {
+  readonly initAnalytics: () => Promise<void>;
+  readonly track: <E extends AnalyticsEvent>(
+    event: E,
+    ...args: EventArgs<E>
+  ) => void;
+  readonly identifyUser: (userId: string) => void;
+  readonly resetUser: () => void;
+  readonly trackPageview: (path: string) => void;
+}
+
+function runSafely(label: string, run: () => void): boolean {
+  try {
+    run();
+    return true;
+  } catch (error) {
+    reportError(`Analytics ${label} failed:`, error);
+    return false;
+  }
+}
+
+function deliverCall(
+  adapters: readonly AnalyticsClientAdapter[],
+  call: AnalyticsCall,
+): void {
+  adapters
+    .filter((adapter) => adapter.capabilities[call.capability])
+    .forEach((adapter) =>
+      runSafely(call.capability, () => call.deliver(adapter)),
+    );
+}
+
+function startAdapters(
+  adapters: readonly AnalyticsClientAdapter[],
+): readonly AnalyticsClientAdapter[] {
+  return adapters.filter((adapter) => runSafely("init", () => adapter.init()));
+}
+
+function propertiesOf(
+  args: readonly [] | readonly [AnalyticsEventProperties],
+): AnalyticsEventProperties | null {
+  return args.length === 0 ? null : args[0];
+}
+
+export function createAnalyticsClient(
+  loadAdapters: LoadAnalyticsAdapters,
+): AnalyticsClient {
+  const cell: ClientCell = {
+    state: { kind: "idle" },
+    ready: Promise.resolve(),
+  };
+
+  const send = (call: AnalyticsCall): void => {
+    if (cell.state.kind === "loading") {
+      cell.state = { kind: "loading", pending: [...cell.state.pending, call] };
+      return;
+    }
+    if (cell.state.kind === "ready") deliverCall(cell.state.adapters, call);
+  };
+
+  const finishLoading = (adapters: readonly AnalyticsClientAdapter[]) => {
+    const started = startAdapters(adapters);
+    const pending = cell.state.kind === "loading" ? cell.state.pending : [];
+    cell.state = { kind: "ready", adapters: started };
+    pending.forEach((call) => deliverCall(started, call));
+  };
+
+  const initAnalytics = (): Promise<void> => {
+    if (cell.state.kind !== "idle") return cell.ready;
+    cell.state = { kind: "loading", pending: [] };
+    cell.ready = loadAdapters()
+      .catch((error: unknown) => {
+        reportError("Analytics adapters failed to load:", error);
+        return [];
+      })
+      .then(finishLoading);
+    return cell.ready;
+  };
+
+  return {
+    initAnalytics,
+    track: (event, ...args) =>
+      send({
+        capability: "track",
+        deliver: (adapter) => adapter.track(event, propertiesOf(args)),
+      }),
+    identifyUser: (userId) =>
+      send({
+        capability: "identify",
+        deliver: (adapter) => adapter.identify(userId),
+      }),
+    resetUser: () =>
+      send({ capability: "reset", deliver: (adapter) => adapter.reset() }),
+    trackPageview: (path) =>
+      send({
+        capability: "pageview",
+        deliver: (adapter) => adapter.pageview(path),
+      }),
+  };
+}
+
+const CONFIG = readAnalyticsConfig({
+  token: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
+  host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+  nodeEnv: process.env.NODE_ENV,
+});
+
+async function loadConfiguredAdapters(): Promise<
+  readonly AnalyticsClientAdapter[]
+> {
+  if (CONFIG === null || typeof window === "undefined") return [];
+  const { createPosthogAdapter } = await import("./adapters/posthog");
+  return [createPosthogAdapter(CONFIG)];
+}
+
+const configuredClient = createAnalyticsClient(loadConfiguredAdapters);
+
+export const { track, identifyUser, resetUser, trackPageview } =
+  configuredClient;
+
+export function initAnalytics(): void {
+  void configuredClient.initAnalytics();
+}
+
+export function trackPendingAuthEvent(): void {
+  const pending = parseAuthEvent(Cookies.get(AUTH_EVENT_COOKIE));
+  if (pending === null) return;
+  Cookies.remove(AUTH_EVENT_COOKIE);
+  track(pending.event, { method: pending.method });
+}

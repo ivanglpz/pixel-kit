@@ -3,7 +3,7 @@ import {
   PROJECT_QUERY_KEY,
   PROJECTS_ORGS_QUERY_KEY,
 } from "@/editor/projects";
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import { ASSET_FACETS_QUERY_KEY, ASSETS_QUERY_KEY } from "@/services/assets";
 import {
   createProject,

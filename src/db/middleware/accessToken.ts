@@ -7,7 +7,7 @@ import {
 import { readBearerToken } from "../accessTokenCodec";
 import { verifyToken, type AgentContext } from "../accessTokens";
 import { DB_CONNECT } from "../mongodb";
-import { captureServerEvent } from "../serverAnalytics";
+import { captureServerEvent } from "@/analytics/server";
 
 type AgentHandler = (
   req: NextApiRequest,

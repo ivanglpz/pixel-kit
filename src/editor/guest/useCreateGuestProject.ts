@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { v4 as createId } from "uuid";
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import { fetchGuestTemplate } from "@/services/guestProjects";
 import {
   fetchPublicPage,
