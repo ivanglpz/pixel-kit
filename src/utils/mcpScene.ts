@@ -10,8 +10,6 @@ export type SceneClient = (typeof SCENE_CLIENTS)[number];
 
 export const SCENE_EXAMPLE_TOKEN = "pk_example_7Hq2xV9mLr";
 
-export type SceneTarget = "start" | "tab" | "copy" | "terminal";
-
 export type SceneLineKind =
   | "command"
   | "file"
@@ -26,8 +24,6 @@ export interface SceneLine {
 }
 
 export type SceneStep =
-  | { readonly kind: "move"; readonly target: SceneTarget }
-  | { readonly kind: "click"; readonly target: SceneTarget }
   | { readonly kind: "print"; readonly lines: readonly SceneLine[] }
   | { readonly kind: "type"; readonly line: SceneLine }
   | { readonly kind: "pause"; readonly ticks: number };
@@ -46,18 +42,10 @@ export interface VisibleLine {
 }
 
 export interface SceneFrame {
-  readonly cursor: SceneTarget;
-  readonly clickCount: number;
-  readonly isClicking: boolean;
-  readonly zoom: SceneTarget | null;
-  readonly isTabSelected: boolean;
-  readonly isCopied: boolean;
   readonly lines: readonly VisibleLine[];
   readonly isDone: boolean;
 }
 
-const MOVE_TICKS = 26;
-const CLICK_TICKS = 12;
 const PRINT_TICKS = 10;
 const CHARS_PER_TICK = 1;
 
@@ -97,12 +85,6 @@ export function buildScene(
   const start = START_COMMANDS[client];
   return [
     { kind: "pause", ticks: 8 },
-    { kind: "move", target: "tab" },
-    { kind: "click", target: "tab" },
-    { kind: "move", target: "copy" },
-    { kind: "click", target: "copy" },
-    { kind: "move", target: "terminal" },
-    { kind: "click", target: "terminal" },
     { kind: "print", lines: setupLines(client, code) },
     { kind: "print", lines: [{ kind: "reply", text: copy.connected }] },
     ...commandSteps(start),
@@ -120,10 +102,6 @@ export function buildScene(
 
 function stepTicks(step: SceneStep): number {
   switch (step.kind) {
-    case "move":
-      return MOVE_TICKS;
-    case "click":
-      return CLICK_TICKS;
     case "print":
       return PRINT_TICKS;
     case "type":
@@ -138,12 +116,6 @@ export function sceneLength(steps: readonly SceneStep[]): number {
 }
 
 const INITIAL_FRAME: SceneFrame = {
-  cursor: "start",
-  clickCount: 0,
-  isClicking: false,
-  zoom: null,
-  isTabSelected: false,
-  isCopied: false,
   lines: [],
   isDone: false,
 };
@@ -156,22 +128,9 @@ function applyStep(
 ): SceneFrame {
   const isRunning = elapsed < stepTicks(step);
   switch (step.kind) {
-    case "move":
-      return { ...frame, cursor: step.target, isClicking: false, zoom: null };
-    case "click":
-      return {
-        ...frame,
-        cursor: step.target,
-        clickCount: frame.clickCount + 1,
-        isClicking: isRunning,
-        zoom: step.target,
-        isTabSelected: frame.isTabSelected || step.target === "tab",
-        isCopied: frame.isCopied || step.target === "copy",
-      };
     case "print":
       return {
         ...frame,
-        isClicking: false,
         lines: [
           ...frame.lines,
           ...step.lines.map((line, lineIndex) => ({
@@ -184,7 +143,6 @@ function applyStep(
     case "type":
       return {
         ...frame,
-        isClicking: false,
         lines: [
           ...frame.lines,
           {
@@ -196,7 +154,7 @@ function applyStep(
         ],
       };
     case "pause":
-      return { ...frame, isClicking: false };
+      return frame;
   }
 }
 
@@ -217,7 +175,5 @@ export function sceneFrame(
     { frame: INITIAL_FRAME, remaining: tick },
   );
   const isDone = tick >= sceneLength(steps);
-  return isDone
-    ? { ...result.frame, isDone, isClicking: false, zoom: null }
-    : result.frame;
+  return { ...result.frame, isDone };
 }

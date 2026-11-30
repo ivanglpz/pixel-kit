@@ -5,7 +5,7 @@ import {
   rectStyle,
   type ClipWorldProps,
 } from "@/components/docs/ClipCanvas";
-import { TOOL_BUTTONS } from "@/editor/ui";
+import { iconsWithTools, TOOL_BUTTONS } from "@/editor/ui";
 import { cn } from "@/lib/utils";
 import {
   CLIP_ICONS,
@@ -19,6 +19,7 @@ import {
   UI,
   variableOptionPoint,
   variableRowPoint,
+  type ClipLayerKind,
   type ClipVariable,
   type EditorWorld,
 } from "@/utils/clipWorld";
@@ -27,7 +28,9 @@ import {
   Check,
   ChevronDown,
   Copy,
+  File,
   Hexagon,
+  House,
   ImageIcon,
   Plus,
   Search,
@@ -50,14 +53,18 @@ export function ClipAppBar({ world }: ClipWorldProps) {
       <div
         className={cn(
           PANEL,
-          "inset-x-0 top-0 flex items-center gap-[0.6em] border-b px-[1.2%]",
+          "inset-x-0 top-0 flex items-center gap-[0.5em] border-b px-[0.8%] text-muted-foreground [&_svg]:size-[1.1em]",
         )}
         style={{ height: `${STAGE.appBar}%` }}
       >
-        <span className="size-[1.4em] rounded-[0.35em] bg-brand" />
-        <span className="font-medium text-foreground">
-          {world.screen === "settings" ? tSettings("title") : t("project")}
+        <House aria-hidden="true" />
+        <span className="flex h-[70%] w-[15%] items-center gap-[0.5em] rounded-[0.4em] bg-selected px-[0.6em] font-medium text-foreground">
+          <span className="size-[0.9em] shrink-0 rounded-[0.25em] bg-brand" />
+          <span className="truncate">
+            {world.screen === "settings" ? tSettings("title") : t("project")}
+          </span>
         </span>
+        <Plus aria-hidden="true" />
       </div>
       {world.screen === "editor" && (
         <span
@@ -79,8 +86,12 @@ function Toolbar({ world }: ClipWorldProps) {
   return (
     <>
       <div
-        className={cn(PANEL, "bottom-0 left-0 border-r")}
-        style={{ top: `${STAGE.appBar}%`, width: `${STAGE.toolbar}%` }}
+        className={cn(PANEL, "bottom-0 border-r")}
+        style={{
+          top: `${STAGE.appBar}%`,
+          left: `${STAGE.sidebarRight}%`,
+          width: `${STAGE.toolbarRight - STAGE.sidebarRight}%`,
+        }}
       />
       {TOOL_BUTTONS.map((button, index) => (
         <span
@@ -88,7 +99,7 @@ function Toolbar({ world }: ClipWorldProps) {
           className={cn(
             "absolute flex items-center justify-center rounded-[0.35em] [&_svg]:size-[1.2em]",
             button.tool === world.tool
-              ? "bg-brand text-on-brand"
+              ? "bg-selected text-foreground"
               : "text-muted-foreground",
           )}
           style={centeredAt(toolPoint(index), 3.2, 5.2)}
@@ -126,6 +137,30 @@ function VariableValue({ variable, world }: VariableProps) {
   );
 }
 
+interface SectionTitleProps {
+  readonly label: string;
+  readonly y: number;
+}
+
+function SectionTitle({ label, y }: SectionTitleProps) {
+  return (
+    <>
+      <span
+        className="absolute flex items-center font-medium text-foreground"
+        style={rectStyle({ x: 1.2, y: y - 2, w: 12, h: 4 })}
+      >
+        {label}
+      </span>
+      <span
+        className="absolute flex items-center justify-center text-muted-foreground"
+        style={centeredAt({ x: UI.newVariable.x, y }, 2.2, 3.6)}
+      >
+        <Plus className="size-[1em]" aria-hidden="true" />
+      </span>
+    </>
+  );
+}
+
 function VariablesList({ world }: ClipWorldProps) {
   const t = useTranslations("docs.clips.stage");
 
@@ -133,23 +168,12 @@ function VariablesList({ world }: ClipWorldProps) {
 
   return (
     <>
-      <span
-        className="absolute flex items-center text-muted-foreground"
-        style={{ left: "6%", top: "17%", height: "4%" }}
-      >
-        {t("variables")}
-      </span>
-      <span
-        className="absolute flex items-center justify-center rounded-[0.3em] text-muted-foreground"
-        style={centeredAt(UI.newVariable, 2.2, 3.6)}
-      >
-        <Plus className="size-[1em]" aria-hidden="true" />
-      </span>
+      <SectionTitle label={t("variables")} y={UI.newVariable.y} />
       {world.variables.map((variable, index) => (
         <span
           key={variable.id}
           className="absolute flex items-center gap-[0.5em] text-foreground"
-          style={centeredAt(variableRowPoint(index), 13, 4.6)}
+          style={centeredAt(variableRowPoint(index), 14, 4.6)}
         >
           <VariableValue variable={variable} world={world} />
           <span className="truncate">{variable.name}</span>
@@ -162,7 +186,7 @@ function VariablesList({ world }: ClipWorldProps) {
         <>
           <span
             className={cn(FIELD, "border-brand")}
-            style={centeredAt(variableRowPoint(draftRow), 13, 4.6)}
+            style={centeredAt(variableRowPoint(draftRow), 14, 4.6)}
           >
             {world.draftVariable}
             {world.focus === "variable" && <span className={CARET} />}
@@ -185,32 +209,82 @@ function VariablesList({ world }: ClipWorldProps) {
   );
 }
 
+const LAYER_TOOLS = {
+  frame: "FRAME",
+  text: "TEXT",
+  image: "IMAGE",
+  icon: "ICON",
+  path: "DRAW",
+} as const satisfies Readonly<
+  Record<ClipLayerKind, keyof typeof iconsWithTools>
+>;
+
+const PAGES_TITLE_Y = 19;
+const PAGE_ROW_Y = 24;
+const LAYERS_TITLE_Y = 31;
+const LAYER_ROWS_TOP = 34;
+
 function LayersList({ world }: ClipWorldProps) {
   const t = useTranslations("docs.clips.stage");
+  const tEditor = useTranslations("editor");
 
-  return world.layers.map((layer, index) => (
-    <span
-      key={layer.id}
-      className={cn(
-        "absolute flex items-center gap-[0.5em] rounded-[0.3em] px-[0.5em]",
-        world.selection.includes(layer.id)
-          ? "bg-brand/15 text-foreground"
-          : "text-muted-foreground",
-      )}
-      style={rectStyle({ x: 5.5, y: 17 + index * 5, w: 15, h: 4.4 })}
-    >
-      <Swatch color={resolveFill(world, layer)} />
-      {t(`layerNames.${layer.kind}`)}
-    </span>
-  ));
+  return (
+    <>
+      <SectionTitle label={tEditor("pages.title")} y={PAGES_TITLE_Y} />
+      <span
+        className="absolute flex items-center gap-[0.5em] rounded-[0.35em] bg-selected px-[0.6em] text-foreground"
+        style={centeredAt({ x: 8.5, y: PAGE_ROW_Y }, 15, 4.4)}
+      >
+        <File className="size-[1em] text-muted-foreground" aria-hidden="true" />
+        {t("pageName")}
+      </span>
+      <div
+        className="absolute inset-x-0 border-t border-edge"
+        style={{ top: `${PAGE_ROW_Y + 3.5}%`, width: `${STAGE.sidebarRight}%` }}
+      />
+      <span
+        className="absolute flex items-center font-medium text-foreground"
+        style={rectStyle({ x: 1.2, y: LAYERS_TITLE_Y - 2, w: 12, h: 4 })}
+      >
+        {tEditor("layers.title")}
+      </span>
+      {world.layers.map((layer, index) => (
+        <span
+          key={layer.id}
+          className={cn(
+            "absolute flex items-center gap-[0.5em] rounded-[0.35em] px-[0.6em] [&_svg]:size-[1em]",
+            world.selection.includes(layer.id)
+              ? "bg-selected text-foreground"
+              : "text-muted-foreground",
+          )}
+          style={rectStyle({
+            x: 1,
+            y: LAYER_ROWS_TOP + index * 5,
+            w: 15,
+            h: 4.4,
+          })}
+        >
+          {iconsWithTools[LAYER_TOOLS[layer.kind]]}
+          <span className="truncate text-foreground">
+            {t(`layerNames.${layer.kind}`)}
+          </span>
+          <span className="ml-auto">
+            <Swatch color={resolveFill(world, layer)} />
+          </span>
+        </span>
+      ))}
+    </>
+  );
 }
 
 function Sidebar({ world }: ClipWorldProps) {
   const t = useTranslations("docs.clips.stage");
+  const tTabs = useTranslations("editor.sidebar.tabs");
 
   const tabs = [
-    { id: "layers", point: UI.sidebarLayers, label: t("layers") },
-    { id: "variables", point: UI.sidebarVariables, label: t("variables") },
+    { id: "layers", point: UI.sidebarLayers, label: tTabs("layers") },
+    { id: "assets", point: UI.sidebarAssets, label: tTabs("assets") },
+    { id: "variables", point: UI.sidebarVariables, label: tTabs("variables") },
   ] as const;
   const modes = [
     { id: "light", point: UI.modeLight, label: t("light") },
@@ -220,23 +294,34 @@ function Sidebar({ world }: ClipWorldProps) {
   return (
     <>
       <div
-        className={cn(PANEL, "bottom-0 border-r")}
+        className={cn(PANEL, "bottom-0 left-0 border-r")}
         style={{
           top: `${STAGE.appBar}%`,
-          left: `${STAGE.toolbar}%`,
-          width: `${STAGE.sidebarRight - STAGE.toolbar}%`,
+          width: `${STAGE.sidebarRight}%`,
+        }}
+      />
+      <div
+        className="absolute left-0 border-t border-edge"
+        style={{
+          top: `${STAGE.tabsBottom}%`,
+          width: `${STAGE.sidebarRight}%`,
         }}
       />
       {tabs.map((tab) => (
         <span
           key={tab.id}
           className={cn(
-            "absolute flex items-center justify-center rounded-[0.35em]",
+            "absolute flex items-center justify-center text-[0.9em] font-medium whitespace-nowrap",
             world.sidebar === tab.id
-              ? "bg-muted font-medium text-foreground"
+              ? "text-foreground after:absolute after:inset-x-[15%] after:bottom-0 after:h-[0.15em] after:rounded-full after:bg-foreground"
               : "text-muted-foreground",
           )}
-          style={centeredAt(tab.point, 7.5, 4.6)}
+          style={rectStyle({
+            x: tab.point.x - 2.65,
+            y: STAGE.appBar,
+            w: 5.3,
+            h: STAGE.tabsBottom - STAGE.appBar,
+          })}
         >
           {tab.label}
         </span>
@@ -255,7 +340,7 @@ function Sidebar({ world }: ClipWorldProps) {
               ? "border-brand bg-brand/10 font-medium text-brand"
               : "border-edge text-muted-foreground",
           )}
-          style={centeredAt(mode.point, 7.5, 5)}
+          style={centeredAt(mode.point, 7.2, 5)}
         >
           {mode.label}
         </span>
@@ -345,6 +430,22 @@ function Inspector({ world }: ClipWorldProps) {
         className={cn(PANEL, "right-0 bottom-0 border-l")}
         style={{ top: `${STAGE.appBar}%`, left: `${STAGE.panelLeft}%` }}
       />
+      <span
+        className="absolute flex items-center gap-[0.5em] border-b border-edge px-[0.9em] font-medium text-foreground [&_svg]:size-[1em] [&_svg]:text-muted-foreground"
+        style={{
+          top: `${STAGE.appBar}%`,
+          left: `${STAGE.panelLeft}%`,
+          right: 0,
+          height: `${STAGE.tabsBottom - STAGE.appBar}%`,
+        }}
+      >
+        {selected === null ? (
+          <File aria-hidden="true" />
+        ) : (
+          iconsWithTools[LAYER_TOOLS[selected.kind]]
+        )}
+        {selected === null ? t("pageName") : t(`layerNames.${selected.kind}`)}
+      </span>
       {selected !== null && (
         <>
           <PropertyRow

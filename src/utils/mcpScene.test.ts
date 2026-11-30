@@ -14,26 +14,8 @@ describe("sceneFrame", () => {
   const steps = buildScene("claude-code", CLAUDE_COMMAND, COPY);
   const total = sceneLength(steps);
 
-  it("starts with the cursor at rest and an empty terminal", () => {
-    expect(sceneFrame(steps, 0)).toMatchObject({
-      cursor: "start",
-      isTabSelected: false,
-      isCopied: false,
-      lines: [],
-      isDone: false,
-    });
-  });
-
-  it("clicks the tab, then copy, then the terminal, zooming on each click", () => {
-    const frames = Array.from({ length: total }, (_, tick) =>
-      sceneFrame(steps, tick),
-    );
-    const clicked = frames.filter((frame) => frame.isClicking);
-    const order = clicked
-      .map((frame) => frame.zoom)
-      .filter((zoom, index, all) => zoom !== all[index - 1]);
-    expect(order).toEqual(["tab", "copy", "terminal"]);
-    expect(clicked.every((frame) => frame.cursor === frame.zoom)).toBe(true);
+  it("starts with an empty terminal", () => {
+    expect(sceneFrame(steps, 0)).toMatchObject({ lines: [], isDone: false });
   });
 
   it("types the prompt one character at a time", () => {
@@ -48,15 +30,9 @@ describe("sceneFrame", () => {
     expect(COPY.prompt.startsWith(prompt?.text ?? "x")).toBe(true);
   });
 
-  it("ends with every line shown, copied and zoomed out", () => {
+  it("ends with every line shown in order", () => {
     const frame = sceneFrame(steps, total);
-    expect(frame).toMatchObject({
-      isDone: true,
-      isCopied: true,
-      isTabSelected: true,
-      isClicking: false,
-      zoom: null,
-    });
+    expect(frame.isDone).toBe(true);
     expect(frame.lines.map((line) => line.text)).toEqual([
       CLAUDE_COMMAND,
       "connected",
