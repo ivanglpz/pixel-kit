@@ -1,9 +1,11 @@
 import { useDashboardPrefs } from "@/features/dashboard/hooks/useDashboardPrefs";
 import { useHomeRedirect } from "@/features/dashboard/hooks/useHomeRedirect";
 import { useState } from "react";
-import { CreateOrganizationDialog } from "@/components/dashboard/CreateOrganizationDialog";
+import {
+  CreateOrganizationDialog,
+  NoOrganizationState,
+} from "@/features/organizations";
 import { InvitationsBanner } from "./InvitationsBanner";
-import { NoOrganizationState } from "@/components/dashboard/NoOrganizationState";
 import { ProjectsErrorState } from "./ProjectsErrorState";
 import { ProjectsLoadingState } from "./ProjectsLoadingState";
 import { useTranslations } from "next-intl";

@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import type { VariableChangeStatus } from "@/hooks/useVariableChanges";
+import type { VariableChangeStatus } from "@/features/variables";
 import type { VariablesDialogFilter } from "@/editor/sidebar/left/left-sidebar-store";
 import { cn } from "@/lib/utils";
 import { InlineRenameInput } from "@/components/InlineRenameInput";

@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import type { VariableSubmitResult } from "@/hooks/useVariableChanges";
+import type { VariableSubmitResult } from "@/features/variables";
 import {
   buildDeleteVariableOps,
   buildDuplicateVariableOps,

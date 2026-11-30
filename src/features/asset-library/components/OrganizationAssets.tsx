@@ -25,7 +25,7 @@ import { AssetRow } from "./AssetRow";
 import { AssetsSelectionBar } from "./AssetsSelectionBar";
 import { AssetsStates } from "./AssetsStates";
 import { AssetsToolbar } from "./AssetsToolbar";
-import { DeleteAssetsDialog } from "./DeleteAssetsDialog";
+import { DeleteAssetsDialog } from "@/features/assets";
 import { useTranslations } from "next-intl";
 
 interface OrganizationAssetsProps {

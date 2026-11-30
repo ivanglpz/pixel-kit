@@ -1,14 +1,16 @@
-import { HomeCta } from "@/components/home/HomeCta";
-import { HomeFeatures } from "@/components/home/HomeFeatures";
-import { HomeFooter } from "@/components/home/HomeFooter";
-import { HomeHeader } from "@/components/home/HomeHeader";
-import { HomeHero } from "@/components/home/HomeHero";
-import { HomeLearn } from "@/components/home/HomeLearn";
-import { HomeMcp } from "@/components/home/HomeMcp";
-import { HomeShare } from "@/components/home/HomeShare";
-import { HomeShowcase } from "@/components/home/HomeShowcase";
-import { HomeTeams } from "@/components/home/HomeTeams";
-import { HomeWorkflow } from "@/components/home/HomeWorkflow";
+import {
+  HomeCta,
+  HomeFeatures,
+  HomeFooter,
+  HomeHeader,
+  HomeHero,
+  HomeLearn,
+  HomeMcp,
+  HomeShare,
+  HomeShowcase,
+  HomeTeams,
+  HomeWorkflow,
+} from "@/features/marketing";
 import { Seo } from "@/components/seo";
 import { toLocale } from "@/i18n/config";
 import { SITE_URL, websiteJsonLd } from "@/utils/seo";
