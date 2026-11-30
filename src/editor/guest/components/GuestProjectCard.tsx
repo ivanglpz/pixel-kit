@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import { buildGuestProjectHref } from "@/utils/organizationRoutes";
+import { buildGuestProjectHref } from "@/config/routes";
 import type { GuestProjectSummary } from "@/editor/guest/utils/guest-projects";
 
 const ITEM_CLASS = "gap-2 text-xs";

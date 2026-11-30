@@ -1,5 +1,5 @@
 import { CURRENT_SCHEMA_VERSION } from "@/editor/document";
-import type { MODE } from "@/db/ports/records";
+import type { MODE } from "@/domain/types";
 import type { Types } from "mongoose";
 import mongoose, { Schema } from "mongoose";
 

@@ -1,7 +1,7 @@
 import type { Document, Types } from "mongoose";
 import mongoose, { Schema } from "mongoose";
 import type { Role } from "./organizations";
-import { ASSIGNABLE_ROLES } from "@/utils/organizationPermissions";
+import { ASSIGNABLE_ROLES } from "@/domain/organization-permissions";
 
 export type InvitationStatus =
   | "pending"

@@ -1,4 +1,4 @@
-import { AUTH_NEXT_PARAM, readAuthNext } from "@/utils/remix";
+import { AUTH_NEXT_PARAM, readAuthNext } from "@/domain/auth-next";
 import type { Route } from "next";
 import { useRouter } from "next/router";
 

@@ -1,5 +1,5 @@
 import { v4 as createId } from "uuid";
-import type { AssetSummary } from "@/utils/assets";
+import type { AssetSummary } from "@/domain/assets";
 import { buildUploadedImage } from "../core/interaction/external";
 import type { EditorCore } from "../core/session";
 import type { ImageRef, Point } from "../core/types";

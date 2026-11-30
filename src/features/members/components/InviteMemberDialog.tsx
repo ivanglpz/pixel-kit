@@ -11,8 +11,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useInviteMember } from "@/features/members/hooks/useMemberMutations";
-import type { AssignableRole } from "@/utils/organizationPermissions";
-import { DEFAULT_INVITE_ROLE, validateInvitation } from "@/utils/invitations";
+import type { AssignableRole } from "@/domain/organization-permissions";
+import { DEFAULT_INVITE_ROLE, validateInvitation } from "@/domain/invitations";
 import { Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { RoleMenu } from "./RoleMenu";

@@ -1,21 +1,21 @@
-import { isEntityId } from "@/utils/ids";
+import { isEntityId } from "@/domain/ids";
 import type {
   InvitationConflictReason,
   OrganizationInvitation,
   PendingInvitation,
-} from "@/utils/invitations";
+} from "@/domain/invitations";
 import {
   computeInvitationExpiry,
   isInvitationExpired,
   normalizeEmail,
-} from "@/utils/invitations";
-import type { AssignableRole } from "@/utils/organizationPermissions";
+} from "@/domain/invitations";
+import type { AssignableRole } from "@/domain/organization-permissions";
 import {
   ROLE_LABELS,
   normalizeInvitationRole,
   normalizeRole,
-} from "@/utils/organizationPermissions";
-import type { OrganizationSummary } from "@/utils/organizations";
+} from "@/domain/organization-permissions";
+import type { OrganizationSummary } from "@/domain/organizations";
 import type { Membership } from "./organizationMembers";
 import { forgetNotifications, notifyUser } from "./notifications";
 import { findMembership } from "./organizationMembers";

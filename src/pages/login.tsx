@@ -6,9 +6,9 @@ import {
 } from "@/features/account";
 import { Seo } from "@/components/seo";
 import { AuthCanvasHero } from "@/features/marketing";
-import { enabledOAuthProviders, type OAuthProvider } from "@/utils/oauth";
+import { enabledOAuthProviders, type OAuthProvider } from "@/domain/oauth";
 import type { GetStaticProps } from "next";
-import { readServiceEnv } from "@/server/services";
+import { readServiceEnv } from "@/config/services";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ReactNode } from "react";

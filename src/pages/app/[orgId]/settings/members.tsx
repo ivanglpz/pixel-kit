@@ -1,6 +1,6 @@
 import { MembersView } from "@/features/members";
 import type { NextPageWithLayout } from "@/pages/_app";
-import { readOrganizationIdParam } from "@/utils/organizationRoutes";
+import { readOrganizationIdParam } from "@/config/routes";
 import { useRouter } from "next/router";
 
 const OrganizationMembers: NextPageWithLayout = () => {

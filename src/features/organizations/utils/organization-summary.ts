@@ -1,6 +1,6 @@
 import { isRecord } from "@/editor/document";
-import { normalizeRole } from "@/utils/organizationPermissions";
-import type { OrganizationSummary } from "@/utils/organizations";
+import { normalizeRole } from "@/domain/organization-permissions";
+import type { OrganizationSummary } from "@/domain/organizations";
 
 export function toOrganizationSummary(value: unknown): OrganizationSummary {
   if (

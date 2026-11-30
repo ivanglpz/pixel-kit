@@ -1,8 +1,8 @@
 import { withAuth } from "@/db/middleware/auth";
 import { createOrganization } from "@/db/organizations";
-import type { OrganizationSummary } from "@/utils/organizations";
-import type { OrganizationNameInvalidReason } from "@/utils/organizations";
-import { validateOrganizationName } from "@/utils/organizations";
+import type { OrganizationSummary } from "@/domain/organizations";
+import type { OrganizationNameInvalidReason } from "@/domain/organizations";
+import { validateOrganizationName } from "@/domain/organizations";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

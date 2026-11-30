@@ -4,7 +4,7 @@ import {
   activeAnalytics,
   PUBLIC_ANALYTICS_ENV,
   resolveAnalytics,
-} from "@/server/services";
+} from "@/config/services";
 import {
   absoluteUrl,
   alternateUrls,
@@ -21,7 +21,7 @@ import {
   truncateDescription,
   type JsonLd,
   type SeoImage,
-} from "@/utils/seo";
+} from "@/config/seo";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import Script from "next/script";

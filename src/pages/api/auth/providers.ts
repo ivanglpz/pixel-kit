@@ -1,5 +1,5 @@
-import { readServiceEnv } from "@/server/services";
-import { enabledOAuthProviders, type OAuthProvider } from "@/utils/oauth";
+import { readServiceEnv } from "@/config/services";
+import { enabledOAuthProviders, type OAuthProvider } from "@/domain/oauth";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =

@@ -4,7 +4,7 @@ import {
 } from "@/db/invitations";
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
-import { canManageMembers } from "@/utils/organizationPermissions";
+import { canManageMembers } from "@/domain/organization-permissions";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

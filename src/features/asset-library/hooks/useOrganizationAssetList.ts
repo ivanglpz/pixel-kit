@@ -8,7 +8,7 @@ import {
   useOrganizationAssetFacets,
 } from "@/features/assets";
 import type { OrganizationAssetLookup } from "@/features/assets";
-import type { AssetSummary } from "@/utils/assets";
+import type { AssetSummary } from "@/domain/assets";
 import { useAssetListQuery } from "./useAssetListQuery";
 import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
 import { useOrganizationAssets } from "./useOrganizationAssets";

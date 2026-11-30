@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { ChevronDown, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { projectSharePath } from "@/utils/seo";
+import { projectSharePath } from "@/config/seo";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";

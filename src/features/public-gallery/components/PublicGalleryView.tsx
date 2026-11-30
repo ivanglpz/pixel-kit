@@ -1,9 +1,9 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
-import type { PublicOrganizationGallery } from "@/utils/organizationVisibility";
+import type { PublicOrganizationGallery } from "@/domain/organization-visibility";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { usePublicGalleryProjects } from "@/features/public-gallery/hooks/usePublicGalleryProjects";
-import { buildPublicGalleryHref } from "@/utils/organizationRoutes";
+import { buildPublicGalleryHref } from "@/config/routes";
 import { LayoutDashboard, Link as LinkIcon, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";

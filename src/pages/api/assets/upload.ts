@@ -6,7 +6,7 @@ import {
   ASSET_MAX_BYTES,
   type AssetSummary,
   type AssetUploadErrorReason,
-} from "@/utils/assets";
+} from "@/domain/assets";
 import { parseMultipartForm, readFormField } from "@/utils/parse-form";
 import type { NextApiRequest, NextApiResponse } from "next";
 

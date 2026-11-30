@@ -1,5 +1,5 @@
-import { readServiceEnv, resolveStorage } from "@/server/services";
-import type { StorageProviderId } from "@/utils/assets";
+import { readServiceEnv, resolveStorage } from "@/config/services";
+import type { StorageProviderId } from "@/domain/assets";
 import { createCloudinaryProvider } from "./providers/cloudinary";
 import { requireCloudinaryConfig } from "./providers/cloudinary.config";
 import type { StorageProvider } from "./types";

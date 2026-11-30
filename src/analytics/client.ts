@@ -9,8 +9,8 @@ import {
   activeAnalytics,
   PUBLIC_ANALYTICS_ENV,
   resolveAnalytics,
-} from "@/server/services";
-import { AUTH_EVENT_COOKIE, parseAuthEvent } from "@/utils/oauth";
+} from "@/config/services";
+import { AUTH_EVENT_COOKIE, parseAuthEvent } from "@/domain/oauth";
 import { reportError } from "@/utils/report-error";
 import Cookies from "js-cookie";
 

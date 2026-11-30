@@ -2,10 +2,7 @@ import { useRouter } from "next/router";
 import { useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
-import {
-  buildGuestHref,
-  buildGuestProjectHref,
-} from "@/utils/organizationRoutes";
+import { buildGuestHref, buildGuestProjectHref } from "@/config/routes";
 import { reportError } from "@/utils/report-error";
 import {
   resolveGuestRoute,

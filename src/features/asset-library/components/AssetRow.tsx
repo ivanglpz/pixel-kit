@@ -9,9 +9,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { formatAssetType, isRangeSelection } from "@/features/assets";
-import type { AssetSummary } from "@/utils/assets";
+import type { AssetSummary } from "@/domain/assets";
 import { formatBytes } from "@/utils/format-bytes";
-import { buildProjectHref } from "@/utils/projectList";
+import { buildProjectHref } from "@/config/routes";
 import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import type { ChangeEvent, MouseEvent as ReactMouseEvent } from "react";

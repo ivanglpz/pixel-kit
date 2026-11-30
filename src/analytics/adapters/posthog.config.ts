@@ -1,4 +1,4 @@
-import type { ServiceEnv } from "@/server/services";
+import type { ServiceEnv } from "@/config/services";
 import { readAnalyticsConfig, type AnalyticsConfig } from "@/utils/analytics";
 
 export function readPosthogConfig(env: ServiceEnv): AnalyticsConfig | null {

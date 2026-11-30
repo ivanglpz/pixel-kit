@@ -3,7 +3,7 @@ import { withAuth } from "@/db/middleware/auth";
 import {
   validateTokenName,
   type CreatedAccessToken,
-} from "@/utils/accessTokens";
+} from "@/domain/access-tokens";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

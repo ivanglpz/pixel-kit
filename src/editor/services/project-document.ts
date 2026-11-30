@@ -1,5 +1,5 @@
 import { isAxiosError } from "axios";
-import type { IProject } from "@/db/ports/records";
+import type { IProject } from "@/domain/types";
 import {
   isRecord,
   parsePageRow,
@@ -7,7 +7,7 @@ import {
   type ProjectChanges,
 } from "@/editor/document";
 import { api } from "@/services/axios";
-import type { ProjectThumbnail } from "@/utils/assets";
+import type { ProjectThumbnail } from "@/domain/assets";
 import { asFields, asNumber, asString } from "@/utils/response-shape";
 
 const SAVE_CHANGES_TIMEOUT_MS = 30_000;

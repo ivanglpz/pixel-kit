@@ -4,9 +4,9 @@ import {
   OrganizationNameRejectedError,
 } from "@/features/organizations/services/organizations";
 import { lastOrganizationStore } from "@/features/organizations/stores/last-organization";
-import { buildOrganizationHref } from "@/utils/organizationRoutes";
-import type { OrganizationSummary } from "@/utils/organizations";
-import { addOrganization } from "@/utils/organizations";
+import { buildOrganizationHref } from "@/config/routes";
+import type { OrganizationSummary } from "@/domain/organizations";
+import { addOrganization } from "@/domain/organizations";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { toast } from "sonner";

@@ -1,6 +1,6 @@
 import type { PageRow, ProjectOp, ProjectRows } from "@/editor/document";
-import type { StorageObjectRef } from "@/utils/assets";
-import type { OAuthProvider } from "@/utils/oauth";
+import type { StorageObjectRef } from "@/domain/assets";
+import type { OAuthProvider } from "@/domain/oauth";
 import type {
   AccessTokenRecord,
   AccountRecord,

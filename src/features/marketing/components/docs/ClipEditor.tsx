@@ -22,8 +22,8 @@ import {
   type ClipLayerKind,
   type ClipVariable,
   type EditorWorld,
-} from "@/utils/clipWorld";
-import { EXPORT_FILE } from "@/utils/clipScripts";
+} from "@/features/marketing/utils/clip-world";
+import { EXPORT_FILE } from "@/features/marketing/utils/clip-scripts";
 import {
   Check,
   ChevronDown,

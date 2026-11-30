@@ -4,7 +4,7 @@ import {
   type AssetListParams,
 } from "@/features/assets/services/assets";
 import type { AssetServerFilters } from "@/features/assets/utils/asset-list";
-import { ASSET_PAGE_SIZE, type AssetSort } from "@/utils/assets";
+import { ASSET_PAGE_SIZE, type AssetSort } from "@/domain/assets";
 import { infiniteQueryOptions, skipToken } from "@tanstack/react-query";
 
 export const ASSETS_QUERY_KEY = "assets";

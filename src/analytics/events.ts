@@ -1,5 +1,5 @@
 import type { GateReason } from "@/editor/projects";
-import type { AuthMethod } from "@/utils/oauth";
+import type { AuthMethod } from "@/domain/oauth";
 
 export interface AnalyticsEvents {
   readonly signed_up: { readonly method: AuthMethod };

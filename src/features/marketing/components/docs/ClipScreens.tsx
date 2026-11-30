@@ -9,7 +9,7 @@ import {
   ClipToast,
 } from "@/features/marketing/components/docs/ClipEditor";
 import { cn } from "@/lib/utils";
-import { UI } from "@/utils/clipWorld";
+import { UI } from "@/features/marketing/utils/clip-world";
 import { Check, Copy, KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 

@@ -1,6 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
 import { removeAvatar, setAvatar } from "@/db/userAccount";
-import { ACCOUNT_LIMITS, validateAvatarFile } from "@/utils/account";
+import { ACCOUNT_LIMITS, validateAvatarFile } from "@/domain/account";
 import type { File } from "formidable";
 import { IncomingForm } from "formidable";
 import type { NextApiRequest, NextApiResponse } from "next";

@@ -3,8 +3,8 @@ import type { GetServerSideProps } from "next";
 import { PrivatePageHead } from "@/components/seo";
 import { PixelGuestEditorApp } from "@/editor";
 import type { NextPageWithLayout } from "@/pages/_app";
-import { readServiceEnv } from "@/server/services";
-import { enabledOAuthProviders, type OAuthProvider } from "@/utils/oauth";
+import { readServiceEnv } from "@/config/services";
+import { enabledOAuthProviders, type OAuthProvider } from "@/domain/oauth";
 
 interface GuestPageProps {
   readonly oauthProviders: OAuthProvider[];

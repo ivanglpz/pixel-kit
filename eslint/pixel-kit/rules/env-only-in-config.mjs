@@ -60,9 +60,9 @@ export const envOnlyInConfig = {
     schema: [],
     messages: {
       serviceVariable:
-        "process.env.{{name}} se lee fuera de la config de servicios. Si cada archivo lee su variable, el adapter que corre puede no ser el que se loguea al arrancar y una config a medias falla tarde, en el primer request. Arreglo: usa los resolvers de @/server/services (resolveDatabase, resolveStorage, resolveAnalytics, resolveAuth) o pasa readServiceEnv() (PUBLIC_ANALYTICS_ENV en el cliente) al lector puro del adapter. Ver: planning/self-host-ports/spec.md, Guardrails.",
+        "process.env.{{name}} se lee fuera de la config de servicios. Si cada archivo lee su variable, el adapter que corre puede no ser el que se loguea al arrancar y una config a medias falla tarde, en el primer request. Arreglo: usa los resolvers de @/config/services (resolveDatabase, resolveStorage, resolveAnalytics, resolveAuth) o pasa readServiceEnv() (PUBLIC_ANALYTICS_ENV en el cliente) al lector puro del adapter. Ver: planning/self-host-ports/spec.md, Guardrails.",
       wholeEnv:
-        "process.env se usa entero o con una clave dinámica fuera de la config de servicios, y así puede leer variables de servicios sin pasar por la detección. Arreglo: pasa readServiceEnv() de @/server/services o lee la variable por nombre literal. Ver: planning/self-host-ports/spec.md, Guardrails.",
+        "process.env se usa entero o con una clave dinámica fuera de la config de servicios, y así puede leer variables de servicios sin pasar por la detección. Arreglo: pasa readServiceEnv() de @/config/services o lee la variable por nombre literal. Ver: planning/self-host-ports/spec.md, Guardrails.",
       serviceEnvRead:
         "Lees {{name}} de ServiceEnv fuera de la config del adaptador. Esquiva la detección y el log de arranque. Arreglo: mueve la lectura a un lector puro read<Id>Config(env) en <adaptador>.config.ts. Ver: planning/self-host-ports/spec.md, Guardrails.",
     },

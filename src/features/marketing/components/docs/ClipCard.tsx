@@ -1,6 +1,6 @@
 import { ClipKeys } from "@/features/marketing/components/docs/ClipKeys";
 import { LazyClipPlayer } from "@/features/marketing/components/docs/LazyClips";
-import type { Clip } from "@/utils/docsClips";
+import type { Clip } from "@/features/marketing/utils/docs-clips";
 import { useTranslations } from "next-intl";
 
 interface ClipCardProps {

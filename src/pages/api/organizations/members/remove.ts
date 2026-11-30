@@ -1,7 +1,7 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership, removeMember } from "@/db/organizationMembers";
-import type { RoleDeniedReason } from "@/utils/organizationPermissions";
-import { decideMemberRemoval } from "@/utils/organizationPermissions";
+import type { RoleDeniedReason } from "@/domain/organization-permissions";
+import { decideMemberRemoval } from "@/domain/organization-permissions";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

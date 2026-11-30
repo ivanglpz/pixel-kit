@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { AssetSort } from "@/utils/assets";
+import type { AssetSort } from "@/domain/assets";
 import { ASSET_ROW_GRID_CLASS } from "./AssetRow";
 import { useTranslations } from "next-intl";
 

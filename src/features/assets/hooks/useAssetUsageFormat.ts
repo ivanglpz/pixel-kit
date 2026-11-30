@@ -1,4 +1,4 @@
-import type { AssetUsage } from "@/utils/assets";
+import type { AssetUsage } from "@/domain/assets";
 import {
   summarizeAssetUsage,
   summarizeSeveralAssetsUsage,

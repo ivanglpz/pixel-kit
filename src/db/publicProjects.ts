@@ -1,10 +1,10 @@
-import { isEntityId } from "@/utils/ids";
+import { isEntityId } from "@/domain/ids";
 import {
   resolveInitialPageId,
   toPublicPageIndex,
   type PublicProjectIndex,
-} from "@/utils/public-project";
-import type { PublicProjectShare } from "@/utils/seo";
+} from "@/domain/public-project";
+import type { PublicProjectShare } from "@/config/seo";
 import type { ServerTiming } from "@/utils/server-timing";
 import { getDatabase } from "./ports/database";
 import type { AuthorRecord } from "./ports/records";

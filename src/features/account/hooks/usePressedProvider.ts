@@ -1,4 +1,4 @@
-import type { OAuthProvider } from "@/utils/oauth";
+import type { OAuthProvider } from "@/domain/oauth";
 import { useState } from "react";
 import { useBfcacheRestore } from "@/hooks/useBfcacheRestore";
 

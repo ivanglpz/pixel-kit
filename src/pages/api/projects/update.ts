@@ -1,11 +1,12 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { getDatabase } from "@/db/ports/database";
-import type { IProjectSaved, ProjectDetailsPatch } from "@/db/ports/records";
+import type { ProjectDetailsPatch } from "@/db/ports/records";
+import type { IProjectSaved } from "@/domain/types";
 import { findProjectOrganizationId } from "@/db/projectAccess";
 import { toProjectSaved } from "@/db/projectResponse";
-import { isEntityId } from "@/utils/ids";
-import { canManageProjects } from "@/utils/organizationPermissions";
+import { isEntityId } from "@/domain/ids";
+import { canManageProjects } from "@/domain/organization-permissions";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

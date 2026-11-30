@@ -1,4 +1,4 @@
-import type { ImageTransform, StorageProviderId } from "@/utils/assets";
+import type { ImageTransform, StorageProviderId } from "@/domain/assets";
 
 export type { ImageTransform, StorageProviderId };
 

@@ -2,8 +2,8 @@ import {
   ACCOUNT_LINK_COOKIE,
   parseAccountLinkResult,
   type AccountLinkResult,
-} from "@/utils/accountLinking";
-import { OAUTH_PROVIDER_LABELS } from "@/utils/oauth";
+} from "@/domain/account-linking";
+import { OAUTH_PROVIDER_LABELS } from "@/domain/oauth";
 import { useQueryClient } from "@tanstack/react-query";
 import Cookies from "js-cookie";
 import { useTranslations } from "next-intl";

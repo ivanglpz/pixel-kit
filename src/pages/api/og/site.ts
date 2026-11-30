@@ -11,7 +11,7 @@ import {
   SITE_URL,
   siteCardPath,
   siteCardVersion,
-} from "@/utils/seo";
+} from "@/config/seo";
 import {
   OG_CARD_CACHE_CONTROL,
   OG_REDIRECT_CACHE_CONTROL,

@@ -8,7 +8,7 @@ import {
   resolveTokenListStatus,
   type AccessTokenSummary,
   type CreatedAccessToken,
-} from "@/utils/accessTokens";
+} from "@/domain/access-tokens";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";

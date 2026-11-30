@@ -1,4 +1,4 @@
-import type { IProject } from "@/db/ports/records";
+import type { IProject } from "@/domain/types";
 import { isRecord } from "@/editor/document";
 import { api } from "./axios";
 

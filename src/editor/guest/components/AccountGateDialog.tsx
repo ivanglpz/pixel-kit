@@ -8,8 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { OAuthProvider } from "@/utils/oauth";
-import { buildGuestImportHref } from "@/utils/organizationRoutes";
+import type { OAuthProvider } from "@/domain/oauth";
+import { buildGuestImportHref } from "@/config/routes";
 import type { GateReason } from "@/editor/utils/accountGate";
 
 interface AccountGateDialogProps {

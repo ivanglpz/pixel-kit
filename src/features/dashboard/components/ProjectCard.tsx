@@ -1,7 +1,7 @@
-import type { IProject } from "@/db/ports/records";
+import type { IProject } from "@/domain/types";
 import { useRenameProject, useTabs } from "@/editor/projects";
-import type { OrganizationRole } from "@/utils/organizationPermissions";
-import { buildProjectHref } from "@/utils/projectList";
+import type { OrganizationRole } from "@/domain/organization-permissions";
+import { buildProjectHref } from "@/config/routes";
 import { useState } from "react";
 import { ProjectActionsMenu } from "./ProjectActionsMenu";
 import { ProjectCardFrame } from "@/components/ProjectCardFrame";

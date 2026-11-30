@@ -1,6 +1,6 @@
 import { withAuth } from "@/db/middleware/auth";
 import { listUserOrganizations } from "@/db/organizations";
-import type { OrganizationSummary } from "@/utils/organizations";
+import type { OrganizationSummary } from "@/domain/organizations";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =

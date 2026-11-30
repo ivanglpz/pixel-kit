@@ -10,7 +10,7 @@ import type {
   UserRecord,
 } from "@/db/ports/records";
 import type { UsersRepository } from "@/db/ports/repositories";
-import { isOAuthProvider, type OAuthProvider } from "@/utils/oauth";
+import { isOAuthProvider, type OAuthProvider } from "@/domain/oauth";
 import { UserSchema } from "./schemas/users";
 import { sessionOptions, type MongoSession } from "./session";
 

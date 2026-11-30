@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { hasProjectPreview } from "@/utils/projectList";
+import { hasProjectPreview } from "@/domain/project-list";
 import { LayoutDashboard } from "lucide-react";
 import { useState } from "react";
 

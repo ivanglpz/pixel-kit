@@ -2,7 +2,7 @@ import { findPublicOrganizationGallery } from "@/db/publicOrganizations";
 import { renderOrganizationCard } from "@/editor/server-raster";
 import { toLocale } from "@/i18n/config";
 import { MESSAGES } from "@/i18n/messages";
-import { readOrganizationSlugParam } from "@/utils/organizationSlug";
+import { readOrganizationSlugParam } from "@/domain/organization-slug";
 import { reportError } from "@/utils/report-error";
 import { sanitizeInput } from "@/utils/sanitize";
 import { siteHost } from "@/utils/ogCard";
@@ -11,7 +11,7 @@ import {
   organizationCardProjects,
   organizationCardVersion,
   SITE_URL,
-} from "@/utils/seo";
+} from "@/config/seo";
 import {
   OG_CARD_CACHE_CONTROL,
   OG_REDIRECT_CACHE_CONTROL,

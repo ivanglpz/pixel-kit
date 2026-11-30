@@ -1,6 +1,6 @@
-import { isEntityId } from "@/utils/ids";
-import type { OrganizationVisibility } from "@/utils/organizationVisibility";
-import { readOrganizationVisibility } from "@/utils/organizationVisibility";
+import { isEntityId } from "@/domain/ids";
+import type { OrganizationVisibility } from "@/domain/organization-visibility";
+import { readOrganizationVisibility } from "@/domain/organization-visibility";
 import { getDatabase } from "./ports/database";
 import type { VisibilityRecord } from "./ports/records";
 

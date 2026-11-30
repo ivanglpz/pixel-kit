@@ -1,4 +1,4 @@
-import { buildGuestProjectHref } from "@/utils/organizationRoutes";
+import { buildGuestProjectHref } from "@/config/routes";
 import { ProjectTabFrame } from "@/editor/app-bar/ProjectTabFrame";
 import { useHasUnsavedChanges } from "@/editor/bridge/useHasUnsavedChanges";
 import { useAccountGate } from "@/editor/hooks/useAccountGate";

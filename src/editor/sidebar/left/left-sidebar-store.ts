@@ -1,6 +1,6 @@
 import type { VariableType } from "@/editor/variables";
 import { createListeners } from "@/lib/store";
-import type { AssetSort } from "@/utils/assets";
+import type { AssetSort } from "@/domain/assets";
 
 export const LEFT_SIDEBAR_TABS = ["layers", "assets", "variables"] as const;
 

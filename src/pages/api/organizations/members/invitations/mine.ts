@@ -1,6 +1,6 @@
 import { listMyInvitations } from "@/db/invitations";
 import { withAuth } from "@/db/middleware/auth";
-import type { PendingInvitation } from "@/utils/invitations";
+import type { PendingInvitation } from "@/domain/invitations";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData = { data: readonly PendingInvitation[] } | { error: string };

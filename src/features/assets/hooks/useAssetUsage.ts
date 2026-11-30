@@ -3,7 +3,7 @@ import {
   toAssetIdBatches,
   uniqueIds,
 } from "@/features/assets/utils/asset-list";
-import type { AssetUsage } from "@/utils/assets";
+import type { AssetUsage } from "@/domain/assets";
 import { skipToken, useQuery } from "@tanstack/react-query";
 
 export const ASSET_USAGE_QUERY_KEY = "asset_usage";

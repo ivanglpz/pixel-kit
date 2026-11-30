@@ -9,7 +9,7 @@ import { PUBLIC_PAGE_CACHE_CONTROL } from "@/utils/cache-control";
 import {
   initialPublicPagePath,
   type PublicProjectIndex,
-} from "@/utils/public-project";
+} from "@/domain/public-project";
 import { reportError } from "@/utils/report-error";
 import {
   OG_IMAGE_HEIGHT,
@@ -19,7 +19,7 @@ import {
   projectSharePath,
   SITE_URL,
   type PublicProjectShare,
-} from "@/utils/seo";
+} from "@/config/seo";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import type { GetServerSideProps } from "next";
 import { useTranslations } from "next-intl";

@@ -21,7 +21,7 @@ import type {
   AssetDeletionSummary,
   LiveAssetUsage,
 } from "../utils/asset-usage-view";
-import type { AssetSummary, AssetUsage } from "@/utils/assets";
+import type { AssetSummary, AssetUsage } from "@/domain/assets";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

@@ -1,7 +1,7 @@
 import jwt, { JsonWebTokenError } from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getDatabase } from "../ports/database";
-import { SESSION_COOKIE } from "@/utils/oauth";
+import { SESSION_COOKIE } from "@/domain/oauth";
 
 type NextHandler<T> = (
   req: NextApiRequest & { userId: string },

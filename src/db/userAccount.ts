@@ -5,13 +5,13 @@ import {
   canRemoveOAuthAccount,
   toConnectedAccounts,
   type ConnectedAccount,
-} from "@/utils/accountLinking";
+} from "@/domain/account-linking";
 import {
   AVATAR_TRANSFORM,
   buildAvatarKey,
   withCacheBust,
-} from "@/utils/assets";
-import type { OAuthAccountMatch, OAuthProvider } from "@/utils/oauth";
+} from "@/domain/assets";
+import type { OAuthAccountMatch, OAuthProvider } from "@/domain/oauth";
 
 export interface AccountProfile {
   readonly userId: string;

@@ -1,7 +1,7 @@
 import { findScopeAssetAccess } from "@/db/assetAccess";
 import { listAssets } from "@/db/assets";
 import { withAuth } from "@/db/middleware/auth";
-import { parseAssetListQuery, type AssetListPage } from "@/utils/assets";
+import { parseAssetListQuery, type AssetListPage } from "@/domain/assets";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ErrorReason =
@@ -25,12 +25,10 @@ async function handler(
 
   const parsed = parseAssetListQuery(req.query);
   if (parsed.kind === "invalid") {
-    return res
-      .status(400)
-      .json({
-        error: `Invalid query (${parsed.problem})`,
-        reason: "invalid-query",
-      });
+    return res.status(400).json({
+      error: `Invalid query (${parsed.problem})`,
+      reason: "invalid-query",
+    });
   }
 
   try {

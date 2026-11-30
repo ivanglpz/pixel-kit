@@ -2,7 +2,7 @@ import {
   resolveCreateRace,
   resolveImportOutcome,
   type GuestImportBody,
-} from "@/utils/guestImport";
+} from "@/domain/guest-import";
 import { getDatabase } from "./ports/database";
 import { DEFAULT_PROJECT_PREVIEW_URL } from "./ports/records";
 import { writeDocument } from "./projectDocument";

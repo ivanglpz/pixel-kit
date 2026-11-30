@@ -5,7 +5,7 @@ import {
   uploadAsset,
   type UploadAssetParams,
 } from "@/features/assets/services/assets";
-import { ASSET_MAX_BYTES, type AssetSummary } from "@/utils/assets";
+import { ASSET_MAX_BYTES, type AssetSummary } from "@/domain/assets";
 import {
   ASSET_UPLOAD_LIMITS,
   EMPTY_UPLOAD_QUEUE,

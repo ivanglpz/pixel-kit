@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { IProject } from "@/db/ports/records";
+import type { IProject } from "@/domain/types";
 import { useDashboardPrefs } from "@/features/dashboard/hooks/useDashboardPrefs";
 import {
   useOrganizations,
@@ -9,13 +9,10 @@ import {
 import type { OrganizationAvailability } from "@/features/organizations";
 import { useRouteRedirect } from "@/hooks/useRouteRedirect";
 import { useProjects } from "@/hooks/useProjects";
-import {
-  buildNewProjectHref,
-  buildOrganizationHref,
-} from "@/utils/organizationRoutes";
-import { canManageProjects } from "@/utils/organizationPermissions";
-import type { OrganizationSummary } from "@/utils/organizations";
-import { findOrganization } from "@/utils/projectList";
+import { buildNewProjectHref, buildOrganizationHref } from "@/config/routes";
+import { canManageProjects } from "@/domain/organization-permissions";
+import type { OrganizationSummary } from "@/domain/organizations";
+import { findOrganization } from "@/domain/project-list";
 import {
   filterProjectsByName,
   resolveProjectsStatus,

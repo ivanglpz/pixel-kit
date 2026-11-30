@@ -2,7 +2,7 @@ import { HomeFooter, HomeHeader, McpGuide } from "@/features/marketing";
 import { Seo } from "@/components/seo";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { NextPageWithLayout } from "@/pages/_app";
-import { MCP_GUIDE_PATH } from "@/utils/accessTokens";
+import { MCP_GUIDE_PATH } from "@/domain/access-tokens";
 import { useTranslations } from "next-intl";
 
 const McpGuidePage: NextPageWithLayout = () => {

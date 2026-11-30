@@ -1,7 +1,7 @@
 import { findScopeAssetAccess } from "@/db/assetAccess";
 import { listAssetFacets } from "@/db/assets";
 import { withAuth } from "@/db/middleware/auth";
-import { parseAssetScopeQuery, type AssetFacets } from "@/utils/assets";
+import { parseAssetScopeQuery, type AssetFacets } from "@/domain/assets";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ErrorReason =

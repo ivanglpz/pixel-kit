@@ -9,7 +9,7 @@ import { downloadImage } from "./fetch-image";
 import { registerServerFonts } from "./fonts";
 import { checkImageBytes } from "./image-header";
 import { getInitials } from "@/utils/initials";
-import { hasProjectPreview } from "@/utils/projectList";
+import { hasProjectPreview } from "@/domain/project-list";
 import {
   fitCover,
   OG_CARD_LAYOUT,
@@ -17,7 +17,7 @@ import {
   wrapLines,
   type CardRect,
 } from "@/utils/ogCard";
-import { SITE_NAME } from "@/utils/seo";
+import { SITE_NAME } from "@/config/seo";
 
 const CARD_FONT_FAMILY = "Inter";
 

@@ -1,12 +1,12 @@
 import mongoose, { type AnyBulkWriteOperation, type Types } from "mongoose";
 import { OrganizationInvitation } from "../src/db/adapters/mongo/schemas/invitations";
 import { Organization } from "../src/db/adapters/mongo/schemas/organizations";
-import { normalizeEmail } from "../src/utils/invitations";
+import { normalizeEmail } from "../src/domain/invitations";
 import {
   LEGACY_ROLE_REPLACEMENTS,
   LEGACY_ROLES,
   ORGANIZATION_ROLES,
-} from "../src/utils/organizationPermissions";
+} from "../src/domain/organization-permissions";
 
 interface RoleCount {
   readonly _id: unknown;

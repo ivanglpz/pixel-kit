@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { ScenePoint } from "@/utils/clipScene";
+import type { ScenePoint } from "@/features/marketing/utils/clip-scene";
 import {
   findLayer,
   resolveFill,
@@ -10,7 +10,7 @@ import {
   type ClipLayer,
   type EditorWorld,
   type SceneRect,
-} from "@/utils/clipWorld";
+} from "@/features/marketing/utils/clip-world";
 import {
   Bell,
   Camera,

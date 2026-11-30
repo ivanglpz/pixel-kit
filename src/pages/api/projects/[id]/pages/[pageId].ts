@@ -8,8 +8,8 @@ import {
 } from "@/db/projectPages";
 import type { WirePagePayload } from "@/editor/document";
 import { PRIVATE_NO_STORE_CACHE_CONTROL } from "@/utils/cache-control";
-import { isEntityId } from "@/utils/ids";
-import { parseRevParam } from "@/utils/public-project";
+import { isEntityId } from "@/domain/ids";
+import { parseRevParam } from "@/domain/public-project";
 import { createServerTiming } from "@/utils/server-timing";
 
 type ResponseData =

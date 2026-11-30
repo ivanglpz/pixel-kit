@@ -1,7 +1,7 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
-import { DOCS_PATH } from "@/utils/docs";
-import { buildGuestHref } from "@/utils/organizationRoutes";
+import { DOCS_PATH } from "@/config/docs";
+import { buildGuestHref } from "@/config/routes";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 

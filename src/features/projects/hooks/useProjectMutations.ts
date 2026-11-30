@@ -6,7 +6,7 @@ import {
   deleteProject,
   duplicateProject,
 } from "@/features/projects/services/projects";
-import { buildProjectHref } from "@/utils/projectList";
+import { buildProjectHref } from "@/config/routes";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { toast } from "sonner";

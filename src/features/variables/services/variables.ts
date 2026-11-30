@@ -5,7 +5,7 @@ import {
   type VariableCollection,
   type VariableOpRejectReason,
 } from "@/editor/variables";
-import type { VariableChangeFailure } from "@/utils/variables";
+import type { VariableChangeFailure } from "@/domain/variables";
 import { isFields, shapeError } from "@/utils/response-shape";
 import { api } from "@/services/axios";
 

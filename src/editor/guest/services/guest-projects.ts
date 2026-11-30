@@ -3,7 +3,7 @@ import { isRecord, loadProject, type DocumentState } from "@/editor/document";
 import type {
   GuestImportFailure,
   GuestImportRequest,
-} from "@/utils/guestImport";
+} from "@/domain/guest-import";
 import { api } from "@/services/axios";
 
 const GUEST_TEMPLATE_TIMEOUT_MS = 5_000;

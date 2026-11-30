@@ -25,15 +25,15 @@ import {
   type AssetUsageFilter,
   type KnownAssetFileType,
   type StorageObjectRef,
-} from "@/utils/assets";
+} from "@/domain/assets";
 import {
   countAssetReferences,
   selectUsedAssetIds,
   summarizeAssetUsage,
   type AssetReferenceCount,
   type LayerRow,
-} from "@/utils/assetUsage";
-import { isEntityId, newEntityId } from "@/utils/ids";
+} from "@/domain/asset-usage";
+import { isEntityId, newEntityId } from "@/domain/ids";
 import type { AssetProject } from "./assetAccess";
 import { getDatabase } from "./ports/database";
 import type {

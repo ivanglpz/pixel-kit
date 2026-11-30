@@ -6,9 +6,9 @@ import { resetUser } from "@/analytics/client";
 import {
   buildHomeHref,
   buildNewProjectHref,
+  buildProjectHref,
   buildProjectsHref,
-} from "@/utils/organizationRoutes";
-import { buildProjectHref } from "@/utils/projectList";
+} from "@/config/routes";
 import { useQueryClient } from "@tanstack/react-query";
 import Cookies from "js-cookie";
 import { Home, Plus } from "lucide-react";

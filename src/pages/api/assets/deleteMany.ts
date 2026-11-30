@@ -5,7 +5,7 @@ import {
   decideAssetDeletion,
   parseAssetIds,
   type AssetDeletionResult,
-} from "@/utils/assets";
+} from "@/domain/assets";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ErrorReason = "method-not-allowed" | "invalid-body" | "server-error";

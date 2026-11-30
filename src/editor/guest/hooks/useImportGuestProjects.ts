@@ -21,12 +21,12 @@ import {
   type GuestImportResult,
   type GuestImportSelection,
   type GuestImportSummary,
-} from "@/utils/guestImport";
+} from "@/domain/guest-import";
 import {
   buildHomeHref,
   buildOrganizationHref,
-} from "@/utils/organizationRoutes";
-import { buildProjectHref } from "@/utils/projectList";
+  buildProjectHref,
+} from "@/config/routes";
 import { editorSessions } from "@/editor/bridge/registry";
 import type { SerializedProject } from "@/editor/core/serializer";
 import { readGuestRecords } from "@/editor/guest/utils/guest-projects";

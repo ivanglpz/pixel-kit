@@ -1,7 +1,7 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { createProjectWithFirstPage } from "@/db/projectCreation";
-import { canManageProjects } from "@/utils/organizationPermissions";
+import { canManageProjects } from "@/domain/organization-permissions";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

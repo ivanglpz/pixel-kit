@@ -3,8 +3,8 @@ import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { findProjectOrganizationId } from "@/db/projectAccess";
 import { deleteProjectWithDocuments } from "@/db/projectDeletion";
-import { canManageProjects } from "@/utils/organizationPermissions";
-import { isEntityId } from "@/utils/ids";
+import { canManageProjects } from "@/domain/organization-permissions";
+import { isEntityId } from "@/domain/ids";
 import { sanitizeInput } from "@/utils/sanitize";
 
 type ResponseData =

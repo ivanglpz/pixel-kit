@@ -3,7 +3,7 @@ import { OrganizationNotFoundState } from "@/features/organizations";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { AssetListStatus, AssetListView } from "@/features/assets";
-import { buildOrganizationHref } from "@/utils/organizationRoutes";
+import { buildOrganizationHref } from "@/config/routes";
 import { Images } from "lucide-react";
 import Link from "next/link";
 import { ASSET_GRID_CLASS } from "./AssetCard";

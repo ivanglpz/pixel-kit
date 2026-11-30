@@ -6,7 +6,7 @@ import {
   buildGuestImportHref,
   buildHomeHref,
   isGuestKeepRequest,
-} from "@/utils/organizationRoutes";
+} from "@/config/routes";
 
 const SESSION_COOKIE = "accessToken";
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET!);
