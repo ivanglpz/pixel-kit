@@ -109,17 +109,17 @@ describe("pickGithubEmail", () => {
   it("picks the primary verified email", () => {
     expect(
       pickGithubEmail([
-        { email: "old@x.dev", primary: false, verified: true },
-        { email: "ada@x.dev", primary: true, verified: true },
+        { email: "old@example.com", primary: false, verified: true },
+        { email: "ada@example.com", primary: true, verified: true },
       ]),
-    ).toBe("ada@x.dev");
+    ).toBe("ada@example.com");
   });
 
   it("returns null when the primary email is not verified", () => {
     expect(
       pickGithubEmail([
-        { email: "ada@x.dev", primary: true, verified: false },
-        { email: "other@x.dev", primary: false, verified: true },
+        { email: "ada@example.com", primary: true, verified: false },
+        { email: "other@example.com", primary: false, verified: true },
       ]),
     ).toBeNull();
     expect(pickGithubEmail({ message: "Bad credentials" })).toBeNull();
@@ -147,13 +147,13 @@ describe("toGoogleIdentity", () => {
 
   it("rejects an unverified email", () => {
     expect(
-      toGoogleIdentity({ sub: "123", email: "a@x.dev", email_verified: false }),
+      toGoogleIdentity({ sub: "123", email: "a@example.com", email_verified: false }),
     ).toBeNull();
   });
 
   it("falls back to the email name when the profile has no name", () => {
     expect(
-      toGoogleIdentity({ sub: "1", email: "ada@x.dev", email_verified: true })
+      toGoogleIdentity({ sub: "1", email: "ada@example.com", email_verified: true })
         ?.fullName,
     ).toBe("ada");
   });
@@ -164,12 +164,12 @@ describe("toGithubIdentity", () => {
     expect(
       toGithubIdentity(
         { id: 42, login: "ada", name: null, avatar_url: "https://a/1" },
-        "Ada@X.dev",
+        "Ada@Example.com",
       ),
     ).toEqual({
       provider: "github",
       providerUserId: "42",
-      email: "ada@x.dev",
+      email: "ada@example.com",
       fullName: "ada",
       photoUrl: "https://a/1",
     });

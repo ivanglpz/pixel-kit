@@ -1167,7 +1167,7 @@ export const en = {
       description:
         "They'll see the invitation the next time they open pixel-kit.",
       email: "Email",
-      emailPlaceholder: "name@company.com",
+      emailPlaceholder: "name@example.com",
       emailErrors: {
         "invalid-email": "Enter a valid email address.",
         "already-member": "{email} is already a member.",

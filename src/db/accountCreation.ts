@@ -1,7 +1,6 @@
 import { getDatabase } from "@/db/ports/database";
 import type { OAuthAccountRecord, UserRecord } from "@/db/ports/records";
 import { copyTemplateProject } from "@/db/projectCopy";
-import { DEFAULT_AVATAR_URL } from "@/db/userAccount";
 
 export interface NewAccount {
   readonly email: string;
@@ -15,7 +14,7 @@ export async function createAccount(account: NewAccount): Promise<UserRecord> {
   const user = await db.users.create({
     email: account.email,
     fullName: account.fullName,
-    photoUrl: account.photoUrl ?? DEFAULT_AVATAR_URL,
+    photoUrl: account.photoUrl,
     oauthAccount: account.oauthAccount,
   });
 

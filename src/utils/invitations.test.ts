@@ -4,11 +4,11 @@ import { validateInvitation } from "./invitations";
 describe("validateInvitation", () => {
   it("trims and lowercases the email", () => {
     expect(
-      validateInvitation({ email: " Ana@Mail.com ", role: "viewer" }),
-    ).toEqual({ kind: "valid", email: "ana@mail.com", role: "viewer" });
+      validateInvitation({ email: " Ana@Example.com ", role: "viewer" }),
+    ).toEqual({ kind: "valid", email: "ana@example.com", role: "viewer" });
   });
 
-  it.each(["ana.mail.com", "ana @mail.com", "", 42, null])(
+  it.each(["ana.mail.com", "ana @example.com", "", 42, null])(
     "rejects %j as invalid-email",
     (email) => {
       expect(validateInvitation({ email, role: "editor" })).toEqual({
@@ -19,7 +19,7 @@ describe("validateInvitation", () => {
   );
 
   it.each(["owner", "member"])("rejects the role %s", (role) => {
-    expect(validateInvitation({ email: "ana@mail.com", role })).toEqual({
+    expect(validateInvitation({ email: "ana@example.com", role })).toEqual({
       kind: "invalid",
       reason: "role-not-allowed",
     });
@@ -27,7 +27,7 @@ describe("validateInvitation", () => {
 
   it("defaults to editor without a role", () => {
     expect(
-      validateInvitation({ email: "ana@mail.com", role: undefined }),
-    ).toEqual({ kind: "valid", email: "ana@mail.com", role: "editor" });
+      validateInvitation({ email: "ana@example.com", role: undefined }),
+    ).toEqual({ kind: "valid", email: "ana@example.com", role: "editor" });
   });
 });
