@@ -96,19 +96,21 @@ export interface EditorWorld {
 
 export const STAGE = {
   appBar: 8,
-  toolbar: 4.5,
-  sidebarRight: 21.5,
+  sidebarRight: 17,
+  toolbarRight: 21.5,
   panelLeft: 78,
+  tabsBottom: 15,
 } as const;
 
 export const CANVAS_CENTER: ScenePoint = { x: 49.75, y: 54 };
 
 export const UI = {
-  sidebarLayers: { x: 9, y: 12.5 },
-  sidebarVariables: { x: 17, y: 12.5 },
-  newVariable: { x: 19.5, y: 19 },
-  modeLight: { x: 9, y: 93 },
-  modeDark: { x: 17, y: 93 },
+  sidebarLayers: { x: 3.2, y: 11.5 },
+  sidebarAssets: { x: 8.5, y: 11.5 },
+  sidebarVariables: { x: 13.8, y: 11.5 },
+  newVariable: { x: 15, y: 19 },
+  modeLight: { x: 4.6, y: 93 },
+  modeDark: { x: 12.4, y: 93 },
   fillVariable: { x: 96.5, y: 19 },
   radiusVariable: { x: 96.5, y: 26 },
   exportScale: { x: 84, y: 41 },
@@ -134,15 +136,18 @@ export function rotationHandlePoint(bounds: SceneRect): ScenePoint {
 }
 
 export function toolPoint(index: number): ScenePoint {
-  return { x: STAGE.toolbar / 2, y: 13 + index * 7 };
+  return {
+    x: (STAGE.sidebarRight + STAGE.toolbarRight) / 2,
+    y: 12 + index * 7,
+  };
 }
 
 export function variableRowPoint(index: number): ScenePoint {
-  return { x: 12, y: 26 + index * 6 };
+  return { x: 8.5, y: 25 + index * 6 };
 }
 
 export function swatchPoint(index: number, row: number): ScenePoint {
-  return { x: 7 + index * 3.5, y: variableRowPoint(row).y };
+  return { x: 3 + index * 3.5, y: variableRowPoint(row).y };
 }
 
 export function variableOptionPoint(index: number): ScenePoint {

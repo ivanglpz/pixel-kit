@@ -1,3 +1,4 @@
+import { AgentLogo } from "@/features/marketing/components/docs/AgentLogo";
 import { CopyField } from "@/components/settings/CopyField";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useScenePlayback } from "@/hooks/useScenePlayback";
@@ -14,27 +15,15 @@ import {
   sceneFrame,
   sceneLength,
   type SceneClient,
-  type SceneFrame,
   type SceneLineKind,
   type SceneStep,
-  type SceneTarget,
   type VisibleLine,
 } from "@/utils/mcpScene";
 import { SITE_URL } from "@/utils/seo";
-import { Check, Copy, MousePointer2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
-const ZOOM_SCALE = 1.3;
-const TERMINAL_ZOOM: Point = { x: 4, y: 70 };
-
-const TAB_LEFT = 4;
-const TAB_STEP = 17;
-const TAB_WIDTH = 16;
+const TERMINAL_CARET =
+  "ml-px inline-block h-[1em] w-[0.5em] translate-y-[0.15em] bg-zinc-100";
 
 const LINE_STYLES: Readonly<Record<SceneLineKind, string>> = {
   command: "text-zinc-100 before:text-emerald-400 before:content-['$_']",
@@ -69,146 +58,28 @@ const SCENE_SNIPPETS: readonly SceneSnippets[] = EXAMPLE_SNIPPETS.flatMap(
   },
 );
 
-function targetPoint(target: SceneTarget, clientIndex: number): Point {
-  switch (target) {
-    case "start":
-      return { x: 72, y: 96 };
-    case "tab":
-      return { x: TAB_LEFT + TAB_STEP * clientIndex + TAB_WIDTH / 2, y: 18 };
-    case "copy":
-      return { x: 91.5, y: 31 };
-    case "terminal":
-      return { x: 50, y: 70 };
-  }
-}
-
 interface TerminalLineProps {
   readonly line: VisibleLine;
-}
-
-function zoomPoint(target: SceneTarget, clientIndex: number): Point {
-  return target === "terminal"
-    ? TERMINAL_ZOOM
-    : targetPoint(target, clientIndex);
 }
 
 function TerminalLine({ line }: TerminalLineProps) {
   return (
     <p className={cn("break-all whitespace-pre-wrap", LINE_STYLES[line.kind])}>
       {line.text}
-      {line.isTyping && (
-        <span className="ml-px inline-block h-[1em] w-[0.5em] translate-y-[0.15em] bg-zinc-100" />
-      )}
+      {line.isTyping && <span className={TERMINAL_CARET} />}
     </p>
-  );
-}
-
-interface StageProps {
-  readonly clientIndex: number;
-  readonly code: string;
-  readonly frame: SceneFrame;
-  readonly isAnimated: boolean;
-}
-
-function Stage({ clientIndex, code, frame, isAnimated }: StageProps) {
-  const t = useTranslations("docs.clips.scene");
-
-  const cursor = targetPoint(frame.cursor, clientIndex);
-  const zoom = frame.zoom === null ? null : zoomPoint(frame.zoom, clientIndex);
-  const selectedIndex = frame.isTabSelected ? clientIndex : 0;
-
-  return (
-    <div
-      className={cn(
-        "absolute inset-0 bg-card",
-        isAnimated &&
-          "transition-[transform,transform-origin] duration-700 ease-out",
-      )}
-      style={{
-        transform: `scale(${zoom === null ? 1 : ZOOM_SCALE})`,
-        transformOrigin: zoom === null ? "50% 50%" : `${zoom.x}% ${zoom.y}%`,
-      }}
-    >
-      <p className="absolute top-[4%] left-[4%] text-[clamp(8px,1.8cqw,13px)] font-semibold text-foreground">
-        {t("howToConnect")}
-      </p>
-      {SCENE_SNIPPETS.map(({ client, example }, index) => (
-        <span
-          key={client}
-          className={cn(
-            "absolute top-[13%] flex h-[10%] items-center justify-center rounded-md text-[clamp(7px,1.5cqw,12px)]",
-            index === selectedIndex
-              ? "bg-brand text-on-brand"
-              : "bg-muted text-muted-foreground",
-          )}
-          style={{
-            left: `${TAB_LEFT + TAB_STEP * index}%`,
-            width: `${TAB_WIDTH}%`,
-          }}
-        >
-          {example.label}
-        </span>
-      ))}
-      <div className="absolute top-[26%] right-[4%] left-[4%] flex h-[10%] items-center gap-2 rounded-md border border-border bg-muted/50 pl-2">
-        <code className="min-w-0 flex-1 truncate font-mono text-[clamp(6px,1.3cqw,11px)] text-muted-foreground">
-          {code.split("\n").join(" ")}
-        </code>
-        <span
-          className={cn(
-            "flex aspect-square h-full items-center justify-center rounded-md border-l border-border",
-            frame.isCopied ? "text-brand" : "text-muted-foreground",
-          )}
-        >
-          {frame.isCopied ? (
-            <Check className="size-[45%]" />
-          ) : (
-            <Copy className="size-[45%]" />
-          )}
-        </span>
-      </div>
-      <div className="absolute top-[42%] right-[4%] bottom-[5%] left-[4%] flex flex-col justify-end gap-[0.35em] overflow-hidden rounded-lg bg-zinc-950 p-[2.5%] font-mono text-[clamp(7px,1.45cqw,12px)] leading-snug">
-        {frame.lines.length === 0 && (
-          <p className="text-zinc-500">{t("waiting")}</p>
-        )}
-        {frame.lines.map((line) => (
-          <TerminalLine key={line.id} line={line} />
-        ))}
-      </div>
-      {isAnimated && !frame.isDone && (
-        <span
-          className="pointer-events-none absolute inset-0 transition-transform duration-[780ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ transform: `translate(${cursor.x}%, ${cursor.y}%)` }}
-        >
-          {frame.isClicking && (
-            <span
-              key={frame.clickCount}
-              className="absolute top-0 left-0 size-[clamp(18px,5cqw,40px)] -translate-1/2 animate-ping rounded-full bg-brand/50"
-            />
-          )}
-          <MousePointer2
-            className={cn(
-              "absolute top-0 left-0 size-[clamp(14px,3cqw,24px)] -translate-x-[15%] -translate-y-[10%] fill-foreground text-background drop-shadow-md transition-transform",
-              frame.isClicking && "scale-85",
-            )}
-          />
-        </span>
-      )}
-    </div>
   );
 }
 
 interface ClientSceneProps {
   readonly snippets: SceneSnippets;
-  readonly clientIndex: number;
   readonly steps: readonly SceneStep[];
 }
 
-function ClientScene({ snippets, clientIndex, steps }: ClientSceneProps) {
+function ClientScene({ snippets, steps }: ClientSceneProps) {
   const t = useTranslations("docs.clips.scene");
   const tConnect = useTranslations("settings.connect");
-  const { containerRef, tick, isAnimated } = useScenePlayback(
-    sceneLength(steps),
-  );
+  const { containerRef, tick } = useScenePlayback(sceneLength(steps));
 
   const { client, example, real } = snippets;
   const frame = sceneFrame(steps, tick);
@@ -219,18 +90,37 @@ function ClientScene({ snippets, clientIndex, steps }: ClientSceneProps) {
         ref={containerRef}
         role="img"
         aria-label={t("label", { client: example.label })}
-        className="rounded-3xl border border-border bg-muted p-[4%]"
+        className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-lg"
       >
         <div
           aria-hidden="true"
-          className="@container relative aspect-[16/10] overflow-hidden rounded-xl border border-border shadow-2xl"
+          className="flex h-9 items-center gap-3 border-b border-zinc-800 bg-zinc-900 px-3"
         >
-          <Stage
-            clientIndex={clientIndex}
-            code={example.code}
-            frame={frame}
-            isAnimated={isAnimated}
-          />
+          <span className="flex w-12 shrink-0 gap-1.5">
+            <span className="size-2.5 rounded-full bg-zinc-700" />
+            <span className="size-2.5 rounded-full bg-zinc-700" />
+            <span className="size-2.5 rounded-full bg-zinc-700" />
+          </span>
+          <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-xs font-medium text-zinc-300">
+            <AgentLogo client={client} className="size-3.5 shrink-0" />
+            <span className="truncate">{example.label}</span>
+          </span>
+          <span className="w-12 shrink-0" />
+        </div>
+        <div
+          aria-hidden="true"
+          className="flex h-72 flex-col p-4 font-mono text-[11px] leading-relaxed sm:text-xs"
+        >
+          <div className="flex max-h-full min-h-0 flex-col justify-end gap-1 overflow-hidden">
+            {frame.lines.map((line) => (
+              <TerminalLine key={line.id} line={line} />
+            ))}
+            {frame.lines.length === 0 && (
+              <p className={LINE_STYLES.command}>
+                <span className={TERMINAL_CARET} />
+              </p>
+            )}
+          </div>
         </div>
       </div>
       <div className="flex flex-col gap-2">
@@ -268,16 +158,20 @@ export function McpScene() {
     <Tabs defaultValue={SCENE_CLIENTS[0]} className="gap-4">
       <TabsList aria-label={tConnect("tool")} className="h-auto flex-wrap px-0">
         {SCENE_SNIPPETS.map(({ client, real }) => (
-          <TabsTrigger key={client} value={client}>
+          <TabsTrigger
+            key={client}
+            value={client}
+            className="gap-1.5 transition-none"
+          >
+            <AgentLogo client={client} className="size-3.5 shrink-0" />
             {real.label}
           </TabsTrigger>
         ))}
       </TabsList>
-      {SCENE_SNIPPETS.map((snippets, index) => (
+      {SCENE_SNIPPETS.map((snippets) => (
         <TabsContent key={snippets.client} value={snippets.client}>
           <ClientScene
             snippets={snippets}
-            clientIndex={index}
             steps={buildScene(snippets.client, snippets.example.code, copy)}
           />
         </TabsContent>
