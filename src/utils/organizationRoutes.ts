@@ -71,3 +71,27 @@ export function buildOrganizationAssetsHref(
   const path = `/app/${organizationId}/assets`;
   return (search === "" ? path : `${path}?${search}`) as Route;
 }
+
+export const GUEST_PATH = "/guest";
+
+export const GUEST_IMPORT_PATH = "/app/guest-import";
+
+export function buildGuestHref(): Route {
+  return GUEST_PATH;
+}
+
+const GUEST_KEEP_PARAM = "keep";
+
+const GUEST_KEEP_VALUE = "1";
+
+export function buildGuestKeepHref(): Route {
+  return `${GUEST_PATH}?${GUEST_KEEP_PARAM}=${GUEST_KEEP_VALUE}` as Route;
+}
+
+export function isGuestKeepRequest(search: URLSearchParams): boolean {
+  return search.get(GUEST_KEEP_PARAM) === GUEST_KEEP_VALUE;
+}
+
+export function buildGuestImportHref(): Route {
+  return GUEST_IMPORT_PATH;
+}

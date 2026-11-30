@@ -21,6 +21,7 @@ import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toAssetImageRef } from "../../../bridge/insert-image";
 import type { ImageRef } from "../../../core/types";
+import { useAccountGate } from "../../../hooks/useAccountGate";
 import { useCanEditProject } from "../../../hooks/useCanEditProject";
 import { useRouteProjectId } from "../../../hooks/useRouteProjectId";
 import { AssetFileInput } from "../../left/assets/AssetFileInput";
@@ -56,6 +57,7 @@ export function ImagePickerDialog({
   const tUploads = useTranslations("assets.uploads");
   const projectId = useRouteProjectId();
   const canEdit = useCanEditProject(projectId);
+  const { isGuest, runOrGate, requestAccount } = useAccountGate();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -73,13 +75,15 @@ export function ImagePickerDialog({
   const visibleAssets = filterAssets(loadedAssets, query);
   const selectedAsset =
     loadedAssets.find((asset) => asset._id === selectedId) ?? null;
-  const status = resolveAssetListStatus({
+  const canUpload = canEdit || isGuest;
+  const listStatus = resolveAssetListStatus({
     isPending: projectAssets.isPending,
     isError: projectAssets.isError,
     loadedCount: loadedAssets.length,
     visibleCount: visibleAssets.length,
     hasMorePages: projectAssets.hasNextPage,
   });
+  const status = isGuest ? "empty" : listStatus;
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) return;
@@ -98,10 +102,16 @@ export function ImagePickerDialog({
   };
 
   const handleUploadFiles = (files: readonly File[]) => {
-    enqueue(files, null);
+    runOrGate("upload", () => enqueue(files, null));
   };
 
-  const handleOpenFilePicker = () => fileInputRef.current?.click();
+  const handleOpenFilePicker = () => {
+    if (isGuest) {
+      requestAccount("upload");
+      return;
+    }
+    fileInputRef.current?.click();
+  };
 
   const renderTile = (asset: AssetSummary) => (
     <AssetTile
@@ -134,7 +144,7 @@ export function ImagePickerDialog({
           <AssetFileInput inputRef={fileInputRef} onFiles={handleUploadFiles} />
         )}
         <AssetsDropZone
-          isEnabled={canEdit}
+          isEnabled={canUpload}
           onFiles={handleUploadFiles}
           className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden"
         >
@@ -154,7 +164,7 @@ export function ImagePickerDialog({
             )}
             {status === "empty" && (
               <AssetsEmpty
-                canUpload={canEdit}
+                canUpload={canUpload}
                 onUpload={handleOpenFilePicker}
               />
             )}
@@ -192,7 +202,7 @@ export function ImagePickerDialog({
           </div>
         </AssetsDropZone>
         <DialogFooter className="flex-row items-center sm:justify-between">
-          {canEdit ? (
+          {canUpload ? (
             <Button
               type="button"
               variant="ghost"

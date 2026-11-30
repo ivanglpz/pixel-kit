@@ -178,12 +178,17 @@ export const fetchProjectPage = async (
   }
 };
 
-export type UpdateProjectPayload = Pick<IProject, "_id" | "name" | "isPublic">;
+export type RenameProjectPayload = Pick<IProject, "_id" | "name">;
+
+export type ProjectVisibilityPayload = Pick<IProject, "_id" | "isPublic">;
 
 export type UpdateProjectPreviewPayload = Pick<IProject, "_id" | "previewUrl">;
 
 export const updateProject = async (
-  payload: UpdateProjectPayload | UpdateProjectPreviewPayload,
+  payload:
+    | RenameProjectPayload
+    | ProjectVisibilityPayload
+    | UpdateProjectPreviewPayload,
 ) => {
   return api.put(`/projects/update`, payload).then((e) => e.data?.data);
 };

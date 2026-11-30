@@ -9,6 +9,7 @@ import { insertImageAt, toAssetImageRef } from "../bridge/insert-image";
 import { editorClipboard, editorSessions } from "../bridge/registry";
 import { createInputController } from "../core/interaction/controller";
 import type { ImageRef, Point } from "../core/types";
+import { useAccountGate } from "../hooks/useAccountGate";
 import { useLeftSidebarTab } from "../hooks/useLeftSidebarTab";
 import { useRouteProjectId } from "../hooks/useRouteProjectId";
 import { CREATE_DEFAULTS } from "./defaults";
@@ -32,43 +33,46 @@ export function useCanvasInput(
   const { enqueue } = useAssetUploads(projectId);
 
   const { tab } = useLeftSidebarTab();
+  const { runOrGate } = useAccountGate();
 
-  const uploadImages = useEffectEvent((files: readonly File[], at: Point) => {
-    if (projectId === null) return;
-    const originProjectId = projectId;
-    const toastIds = new Map<File, UploadToastId>(
-      tab === "assets"
-        ? []
-        : files
-            .slice(0, ASSET_MAX_FILES_PER_BATCH)
-            .map((file) => [
-              file,
-              toast.loading(t("uploadingToast", { name: file.name })),
-            ]),
-    );
-    enqueue(files, {
-      onUploaded: (asset, file) => {
-        const session = editorSessions.get(originProjectId);
-        if (session !== null) {
-          insertImageAt(session, toAssetImageRef(asset), at);
-        }
-        const toastId = toastIds.get(file);
-        if (toastId === undefined) return;
-        toast.success(session === null ? t("savedToAssets") : t("inserted"), {
-          id: toastId,
-          description: file.name,
-        });
-      },
-      onFailed: (failure, file) => {
-        const toastId = toastIds.get(file);
-        if (toastId === undefined) return;
-        toast.error(t(`failures.${failure}`), {
-          id: toastId,
-          description: file.name,
-        });
-      },
-    });
-  });
+  const uploadImages = useEffectEvent((files: readonly File[], at: Point) =>
+    runOrGate("upload", () => {
+      if (projectId === null) return;
+      const originProjectId = projectId;
+      const toastIds = new Map<File, UploadToastId>(
+        tab === "assets"
+          ? []
+          : files
+              .slice(0, ASSET_MAX_FILES_PER_BATCH)
+              .map((file) => [
+                file,
+                toast.loading(t("uploadingToast", { name: file.name })),
+              ]),
+      );
+      enqueue(files, {
+        onUploaded: (asset, file) => {
+          const session = editorSessions.get(originProjectId);
+          if (session !== null) {
+            insertImageAt(session, toAssetImageRef(asset), at);
+          }
+          const toastId = toastIds.get(file);
+          if (toastId === undefined) return;
+          toast.success(session === null ? t("savedToAssets") : t("inserted"), {
+            id: toastId,
+            description: file.name,
+          });
+        },
+        onFailed: (failure, file) => {
+          const toastId = toastIds.get(file);
+          if (toastId === undefined) return;
+          toast.error(t(`failures.${failure}`), {
+            id: toastId,
+            description: file.name,
+          });
+        },
+      });
+    }),
+  );
 
   const insertImage = useEffectEvent((image: ImageRef, at: Point) => {
     if (core !== null) insertImageAt(core, image, at);

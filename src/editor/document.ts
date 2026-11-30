@@ -20,7 +20,13 @@ export {
 export { isRecord } from "./core/schema";
 export { detachVariableBindings } from "./core/variables/detach";
 export { findImageUsages } from "./core/asset-usage";
-export { loadProjectJson, type LoadResult } from "./core/serializer";
+export {
+  loadProject,
+  loadProjectJson,
+  serializeProject,
+  type LoadResult,
+  type SerializedProject,
+} from "./core/serializer";
 export {
   rowsToDocumentState,
   rowsToWireProject,

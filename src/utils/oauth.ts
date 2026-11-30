@@ -21,6 +21,7 @@ export const OAUTH_ERROR_CODES = [
 export type OAuthErrorCode = (typeof OAUTH_ERROR_CODES)[number];
 
 export const OAUTH_STATE_COOKIE = "oauthState";
+export const OAUTH_NEXT_COOKIE = "oauthNext";
 export const AUTH_EVENT_COOKIE = "authEvent";
 export const SESSION_COOKIE = "accessToken";
 export const OAUTH_STATE_MAX_AGE_SECONDS = 600;

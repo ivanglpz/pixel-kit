@@ -14,6 +14,8 @@ export type ProjectStorage = "legacy" | "nodes";
 
 export const PUBLIC_PROJECTS_INDEX_NAME = "organization_public_recent";
 
+export const GUEST_IMPORT_INDEX_NAME = "created_by_guest_import";
+
 type ProjectSchema = {
   _id: string;
   name: string;
@@ -30,6 +32,7 @@ type ProjectSchema = {
   currentPageId: string | null;
   mode: MODE;
   isPublic: boolean;
+  guestImportId: string | null;
 };
 
 const ProjectSchema = new Schema(
@@ -50,6 +53,7 @@ const ProjectSchema = new Schema(
     schemaVersion: { type: Number, default: CURRENT_SCHEMA_VERSION },
     currentPageId: { type: String, default: null },
     mode: { type: String, default: "DESIGN_MODE" },
+    guestImportId: { type: String, default: null },
   },
   { timestamps: true },
 );
@@ -58,6 +62,15 @@ ProjectSchema.index({ organization: 1, updatedAt: -1 });
 ProjectSchema.index(
   { organization: 1, isPublic: 1, updatedAt: -1, _id: -1 },
   { name: PUBLIC_PROJECTS_INDEX_NAME },
+);
+
+ProjectSchema.index(
+  { createdBy: 1, guestImportId: 1 },
+  {
+    name: GUEST_IMPORT_INDEX_NAME,
+    unique: true,
+    partialFilterExpression: { guestImportId: { $type: "string" } },
+  },
 );
 
 export const Project =

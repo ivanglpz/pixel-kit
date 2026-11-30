@@ -8,9 +8,11 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { useHasUnsavedChanges } from "../bridge/useHasUnsavedChanges";
 import { InlineRenameInput } from "../components/InlineRenameInput";
+import { useAccountGate } from "../hooks/useAccountGate";
 import { useProject } from "../hooks/useProject";
 import { useScrollIntoViewWhen } from "../hooks/useScrollIntoViewWhen";
-import { useUpdateProject } from "../hooks/useUpdateProject";
+import { useRenameProject } from "../hooks/useRenameProject";
+import { useSetProjectVisibility } from "../hooks/useSetProjectVisibility";
 import { ICON_MODES_TABS } from "../icons/mode";
 import { ProjectTabMenu } from "./ProjectTabMenu";
 import { useTranslations } from "next-intl";
@@ -46,16 +48,18 @@ export function ProjectTab({
   const [isRenaming, setIsRenaming] = useState(false);
 
   const project = useProject(tab._id);
-  const updateProject = useUpdateProject();
+  const renameProject = useRenameProject();
+  const setProjectVisibility = useSetProjectVisibility();
   const { copy } = useCopyToClipboard();
   const tToasts = useTranslations("toasts");
   const hasUnsavedChanges = useHasUnsavedChanges(tab._id);
+  const { runOrGate } = useAccountGate();
 
   const summary = project.data?.summary ?? null;
   const isPublic = summary?.isPublic ?? tab.isPublic;
   const savedName = summary?.name ?? null;
-  const name = updateProject.isPending
-    ? updateProject.variables.name
+  const name = renameProject.isPending
+    ? renameProject.variables.name
     : savedName;
   const displayName = name ?? UNTITLED_NAME;
   const isNameLoading = name === null && project.isPending;
@@ -69,20 +73,23 @@ export function ProjectTab({
 
   const handleRename = (nextName: string) => {
     if (summary === null) return;
-    updateProject.mutate({ _id: tab._id, name: nextName, isPublic });
+    renameProject.mutate({ _id: tab._id, name: nextName });
   };
 
   const handleTogglePublic = () => {
     if (summary === null) return;
-    updateProject.mutate({
-      _id: tab._id,
-      name: name ?? summary.name,
-      isPublic: !isPublic,
-    });
+    runOrGate("share", () =>
+      setProjectVisibility.mutate({ _id: tab._id, isPublic: !isPublic }),
+    );
   };
 
   const handleCopyLink = () =>
-    copy(`${window.location.origin}/project/${tab._id}`, tToasts("linkCopied"));
+    runOrGate("share", () =>
+      copy(
+        `${window.location.origin}/project/${tab._id}`,
+        tToasts("linkCopied"),
+      ),
+    );
 
   const handleClose = () => {
     if (isClosing) return;

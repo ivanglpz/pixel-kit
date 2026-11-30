@@ -1,6 +1,6 @@
 import type { IProject } from "@/db/schemas/types";
 import { InlineRenameInput } from "@/editor/ui";
-import { useUpdateProject } from "@/editor/projects";
+import { useRenameProject } from "@/editor/projects";
 import { useTabs } from "@/hooks/useTabs";
 import type { OrganizationRole } from "@/utils/organizationPermissions";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
@@ -31,22 +31,21 @@ export function ProjectCard({
   const t = useTranslations("dashboard");
   const { addTab } = useTabs();
   const { formatEditedAt } = usePastDateFormat();
-  const updateProject = useUpdateProject();
+  const renameProject = useRenameProject();
 
   const [isRenaming, setIsRenaming] = useState(false);
 
-  const name = updateProject.isPending
-    ? updateProject.variables.name
+  const name = renameProject.isPending
+    ? renameProject.variables.name
     : project.name;
   const edited = formatEditedAt(project.updatedAt, now);
 
   const handleStartRename = () => setIsRenaming(true);
   const handleEndRename = () => setIsRenaming(false);
   const handleRename = (nextName: string) =>
-    updateProject.mutate({
+    renameProject.mutate({
       _id: project._id,
       name: nextName,
-      isPublic: project.isPublic,
     });
 
   const handleOpen = () => addTab(project);

@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { buildGuestHref } from "@/utils/organizationRoutes";
 import { HeroEditorMock } from "./HeroEditorMock";
 
 const UNDERLINE_PATH = "M2 9 C 30 2, 60 2, 88 7 S 140 12, 178 4";
@@ -68,7 +69,7 @@ export function HomeHero() {
         </p>
         <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <Button asChild size="lg" className="max-sm:w-full">
-            <Link href="/signup">
+            <Link href={buildGuestHref()}>
               {t("primaryCta")}
               <ArrowRight />
             </Link>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OrganizationSummary } from "@/utils/organizations";
 import { DEFAULT_ASSET_LIST_FILTERS } from "@/utils/assetList";
 import {
+  buildGuestKeepHref,
   buildHomeHref,
   buildMembersHref,
   buildNewProjectHref,
@@ -10,6 +11,7 @@ import {
   buildOrganizationSettingsHref,
   buildProjectsHref,
   buildPublicGalleryHref,
+  isGuestKeepRequest,
   readOrganizationIdParam,
   resolveHomeOrganization,
 } from "@/utils/organizationRoutes";
@@ -98,5 +100,16 @@ describe("buildProjectsHref", () => {
 
   it("falls back to /app when no organization was visited yet", () => {
     expect(buildProjectsHref(null)).toBe("/app");
+  });
+});
+
+describe("guest keep request", () => {
+  it("lets /guest?keep=1 skip the import redirect and nothing else", () => {
+    const href = buildGuestKeepHref();
+
+    expect(href).toBe("/guest?keep=1");
+    expect(isGuestKeepRequest(new URLSearchParams("keep=1"))).toBe(true);
+    expect(isGuestKeepRequest(new URLSearchParams(""))).toBe(false);
+    expect(isGuestKeepRequest(new URLSearchParams("keep=true"))).toBe(false);
   });
 });

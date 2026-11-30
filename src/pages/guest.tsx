@@ -1,0 +1,30 @@
+import { useTranslations } from "next-intl";
+import type { GetServerSideProps } from "next";
+import { PrivatePageHead } from "@/components/seo";
+import { PixelGuestEditorApp } from "@/editor";
+import type { NextPageWithLayout } from "@/pages/_app";
+import { enabledOAuthProviders, type OAuthProvider } from "@/utils/oauth";
+
+interface GuestPageProps {
+  readonly oauthProviders: OAuthProvider[];
+}
+
+export const getServerSideProps: GetServerSideProps<
+  GuestPageProps
+> = async () => ({
+  props: { oauthProviders: enabledOAuthProviders(process.env) },
+});
+
+export const GuestPage: NextPageWithLayout<GuestPageProps> = ({
+  oauthProviders,
+}) => {
+  const t = useTranslations("seo.editor");
+  return (
+    <>
+      <PrivatePageHead title={t("fallbackTitle")} />
+      <PixelGuestEditorApp oauthProviders={oauthProviders} />
+    </>
+  );
+};
+GuestPage.layout = "Default";
+export default GuestPage;

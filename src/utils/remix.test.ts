@@ -18,9 +18,9 @@ describe("remixEntryHref", () => {
     );
   });
 
-  it("sends a visitor without session to signup and back to the remix", () => {
+  it("opens the guest editor with the remix for a visitor without session", () => {
     expect(remixEntryHref(PROJECT_ID, "signed-out")).toBe(
-      `/signup?next=%2Fapp%2Fremix%2F${PROJECT_ID}`,
+      `/guest?remix=${PROJECT_ID}`,
     );
   });
 });

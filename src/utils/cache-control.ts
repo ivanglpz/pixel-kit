@@ -17,3 +17,6 @@ export const OG_CARD_CACHE_CONTROL =
 export const OG_REDIRECT_CACHE_CONTROL = "public, max-age=60, s-maxage=300";
 
 export const PRIVATE_NO_STORE_CACHE_CONTROL = "private, no-store";
+
+export const GUEST_TEMPLATE_CACHE_CONTROL =
+  "public, s-maxage=300, stale-while-revalidate=3600";

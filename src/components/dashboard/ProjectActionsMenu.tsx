@@ -16,7 +16,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import type { IProject } from "@/db/schemas/types";
 import { useDuplicateProject } from "@/hooks/useProjectMutations";
 import { useTabs } from "@/hooks/useTabs";
-import { useUpdateProject } from "@/editor/projects";
+import { useSetProjectVisibility } from "@/editor/projects";
 import { cn } from "@/lib/utils";
 import type { OrganizationRole } from "@/utils/organizationPermissions";
 import {
@@ -76,7 +76,7 @@ export function ProjectActionsMenu({
   const router = useRouter();
 
   const { addTab } = useTabs();
-  const updateProject = useUpdateProject();
+  const setProjectVisibility = useSetProjectVisibility();
   const duplicateProject = useDuplicateProject();
   const { copy } = useCopyToClipboard();
 
@@ -115,9 +115,8 @@ export function ProjectActionsMenu({
       return;
     }
     if (actionId === "toggle-public") {
-      updateProject.mutate({
+      setProjectVisibility.mutate({
         _id: project._id,
-        name: project.name,
         isPublic: !project.isPublic,
       });
       return;

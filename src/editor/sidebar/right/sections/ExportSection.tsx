@@ -2,6 +2,7 @@ import { Download, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formats } from "../../../constants/formats";
+import { useAccountGate } from "../../../hooks/useAccountGate";
 import { useExportSelection } from "../../../hooks/useExportSelection";
 import {
   DEFAULT_EXPORT_FORMAT,
@@ -23,6 +24,7 @@ export function ExportSection() {
   const [format, setFormat] = useState<ExportFormat>(DEFAULT_EXPORT_FORMAT);
 
   const exportSelection = useExportSelection();
+  const { runOrGate } = useAccountGate();
 
   const formatOptions = EXPORT_FORMATS.map((option) => ({
     id: option,
@@ -33,7 +35,8 @@ export function ExportSection() {
     value: option,
   }));
 
-  const handleExport = () => exportSelection.mutate(format);
+  const handleExport = () =>
+    runOrGate("export", () => exportSelection.mutate(format));
 
   return (
     <PropertySection title={t("export")}>

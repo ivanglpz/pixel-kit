@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { isLeftSidebarTab, type LeftSidebarTab } from "@/stores/leftSidebar";
+import { GuestAccountEmptyState } from "../../guest/GuestAccountEmptyState";
+import { useAccountGate } from "../../hooks/useAccountGate";
 import { useLeftSidebarTab } from "../../hooks/useLeftSidebarTab";
 import { AssetsPanel } from "./assets/AssetsPanel";
 import { LayersPanel } from "./LayersPanel";
@@ -11,6 +13,7 @@ import { useTranslations } from "next-intl";
 interface LeftSidebarTabEntry {
   readonly value: LeftSidebarTab;
   readonly keepMounted: boolean;
+  readonly requiresAccount: boolean;
   readonly panel: ReactNode;
 }
 
@@ -18,6 +21,7 @@ const LEFT_SIDEBAR_TAB_ENTRIES: readonly LeftSidebarTabEntry[] = [
   {
     value: "layers",
     keepMounted: true,
+    requiresAccount: false,
     panel: (
       <>
         <PagesPanel />
@@ -28,11 +32,13 @@ const LEFT_SIDEBAR_TAB_ENTRIES: readonly LeftSidebarTabEntry[] = [
   {
     value: "assets",
     keepMounted: false,
+    requiresAccount: true,
     panel: <AssetsPanel />,
   },
   {
     value: "variables",
     keepMounted: false,
+    requiresAccount: true,
     panel: <VariablesPanel />,
   },
 ];
@@ -40,6 +46,7 @@ const LEFT_SIDEBAR_TAB_ENTRIES: readonly LeftSidebarTabEntry[] = [
 export function LeftSidebar() {
   const t = useTranslations("editor.sidebar");
   const { tab, setTab } = useLeftSidebarTab();
+  const { isGuest } = useAccountGate();
 
   const handleTabChange = (value: string) => {
     if (isLeftSidebarTab(value)) setTab(value);
@@ -67,7 +74,11 @@ export function LeftSidebar() {
             hidden={entry.value !== tab}
             className="flex flex-col overflow-hidden data-[state=inactive]:hidden"
           >
-            {entry.panel}
+            {isGuest && entry.requiresAccount ? (
+              <GuestAccountEmptyState />
+            ) : (
+              entry.panel
+            )}
           </TabsContent>
         ))}
       </Tabs>

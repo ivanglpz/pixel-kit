@@ -12,6 +12,7 @@ import {
   type AuthMethod,
 } from "@/utils/oauth";
 import Cookies from "js-cookie";
+import type { GateReason } from "@/editor/projects";
 import posthog from "posthog-js";
 
 export interface AnalyticsEvents {
@@ -34,6 +35,9 @@ export interface AnalyticsEvents {
   readonly asset_uploaded: Record<string, never>;
   readonly access_token_created: Record<string, never>;
   readonly access_token_revoked: Record<string, never>;
+  readonly guest_started: { readonly source: "template" | "remix" };
+  readonly guest_gate_shown: { readonly reason: GateReason };
+  readonly guest_imported: { readonly droppedCount: number };
 }
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

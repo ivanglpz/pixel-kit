@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import { canManageProjects } from "./organizationPermissions";
+import { GUEST_PATH } from "./organizationRoutes";
 import type { OAuthErrorCode, OAuthProvider } from "./oauth";
 import type { OrganizationSummary } from "./organizations";
 
@@ -50,8 +51,8 @@ export function remixEntryHref(
   projectId: string,
   session: SessionState,
 ): Route {
-  const target = remixPath(projectId);
-  return session === "signed-in" ? target : withAuthNext("/signup", target);
+  if (session === "signed-in") return remixPath(projectId);
+  return withQuery(GUEST_PATH, { remix: projectId }) as Route;
 }
 
 export function readAuthNext(value: unknown): Route | null {
