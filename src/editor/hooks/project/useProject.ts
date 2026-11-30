@@ -4,7 +4,7 @@ import {
   fetchProjectPages,
   ProjectPageMovedError,
   type ProjectSummary,
-} from "@/services/projects";
+} from "@/editor/services/project-document";
 import type { DocumentState, PageHydration } from "@/editor/core/document";
 import {
   hydratePage,

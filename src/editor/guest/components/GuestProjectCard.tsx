@@ -1,7 +1,7 @@
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ProjectCardFrame } from "@/components/dashboard/ProjectCardFrame";
+import { ProjectCardFrame } from "@/components/ProjectCardFrame";
 import {
   ContextMenu,
   ContextMenuContent,

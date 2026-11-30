@@ -1,4 +1,7 @@
-import { saveProjectChanges, ProjectConflictError } from "@/services/projects";
+import {
+  saveProjectChanges,
+  ProjectConflictError,
+} from "@/editor/services/project-document";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {

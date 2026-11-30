@@ -1,5 +1,5 @@
 import { CardGridSkeleton } from "@/components/CardGridSkeleton";
-import type { ProjectsViewMode } from "@/utils/projectList";
+import type { ProjectsViewMode } from "@/features/dashboard/utils/project-list";
 import { useTranslations } from "next-intl";
 
 export function ProjectsLoadingState({

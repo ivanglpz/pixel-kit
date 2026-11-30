@@ -4,13 +4,13 @@ import {
   createProject,
   deleteProject,
   duplicateProject,
-} from "@/services/projects";
+} from "@/features/projects/services/projects";
 import { buildProjectHref } from "@/utils/projectList";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { PROJECTS_ORGS_QUERY_KEY } from "./useProjects";
+import { PROJECTS_ORGS_QUERY_KEY } from "@/hooks/useProjects";
 import { ASSETS_QUERY_KEY, ASSET_FACETS_QUERY_KEY } from "@/features/assets";
 
 export function useCreateProject() {

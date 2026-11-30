@@ -1,7 +1,7 @@
 import {
   updateProject,
   type ProjectVisibilityPayload,
-} from "@/services/projects";
+} from "@/editor/services/project-document";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";

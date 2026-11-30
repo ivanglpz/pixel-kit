@@ -1,4 +1,4 @@
-import { ProjectPreview } from "@/components/dashboard/ProjectPreview";
+import { ProjectPreview } from "@/components/ProjectPreview";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import type { PublicGalleryProject } from "@/utils/organizationVisibility";
 import { buildPublicProjectHref } from "@/utils/organizationRoutes";

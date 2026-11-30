@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useCreateProject } from "@/hooks/useProjectMutations";
+import { useCreateProject } from "@/features/projects";
 import { useOrganizations } from "@/hooks/useOrganizations";
 import { canManageProjects } from "@/utils/organizationPermissions";
 import { ChevronDown, Loader2 } from "lucide-react";
@@ -77,9 +77,7 @@ function CreateProjectForm({
     <DialogContent className="max-w-sm gap-5 sm:max-w-sm">
       <DialogHeader>
         <DialogTitle>{t("title")}</DialogTitle>
-        <DialogDescription>
-          {t("description")}
-        </DialogDescription>
+        <DialogDescription>{t("description")}</DialogDescription>
       </DialogHeader>
       {organizations.isPending && (
         <div
@@ -111,9 +109,7 @@ function CreateProjectForm({
         </Alert>
       )}
       {organizations.isSuccess && organization === null && (
-        <p className="text-xs text-subtle">
-          {t("noPermission")}
-        </p>
+        <p className="text-xs text-subtle">{t("noPermission")}</p>
       )}
       {organization !== null && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">

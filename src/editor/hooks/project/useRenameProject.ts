@@ -1,4 +1,7 @@
-import { updateProject, type RenameProjectPayload } from "@/services/projects";
+import {
+  updateProject,
+  type RenameProjectPayload,
+} from "@/editor/services/project-document";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";

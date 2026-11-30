@@ -1,6 +1,9 @@
 import { isRecord } from "@/editor/document";
 import { createLocalStorageCell } from "@/lib/local-storage-cell";
-import type { ProjectSort, ProjectsViewMode } from "@/utils/projectList";
+import type {
+  ProjectSort,
+  ProjectsViewMode,
+} from "@/features/dashboard/utils/project-list";
 
 const PREFS_STORAGE_KEY = "dashboard_prefs";
 

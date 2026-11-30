@@ -1,5 +1,5 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
-import { RemixButton } from "@/components/RemixButton";
+import { RemixButton } from "@/features/dashboard";
 import { Button } from "@/components/ui/button";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { buildProjectHref, buildProjectShareUrl } from "@/utils/projectList";

@@ -1,4 +1,4 @@
-import { HomeView } from "@/components/dashboard/HomeView";
+import { HomeView } from "@/features/dashboard";
 import type { NextPageWithLayout } from "../_app";
 
 const App: NextPageWithLayout = () => <HomeView />;

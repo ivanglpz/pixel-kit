@@ -1,4 +1,4 @@
-import { ProjectConflictError } from "@/services/projects";
+import { ProjectConflictError } from "@/editor/services/project-document";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { editorSessions } from "@/editor/bridge/registry";

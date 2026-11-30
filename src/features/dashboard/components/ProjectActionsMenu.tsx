@@ -14,16 +14,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
 import type { IProject } from "@/db/ports/records";
-import { useDuplicateProject } from "@/hooks/useProjectMutations";
+import { useDuplicateProject } from "@/features/projects";
 import { useSetProjectVisibility, useTabs } from "@/editor/projects";
 import { cn } from "@/lib/utils";
 import type { OrganizationRole } from "@/utils/organizationPermissions";
+import { buildProjectHref, buildProjectShareUrl } from "@/utils/projectList";
 import {
   buildProjectActions,
-  buildProjectHref,
-  buildProjectShareUrl,
   type ProjectActionId,
-} from "@/utils/projectList";
+} from "@/features/dashboard/utils/project-list";
 import {
   BookOpen,
   Copy,

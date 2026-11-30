@@ -6,7 +6,7 @@ import {
   type VariableOpRejectReason,
 } from "@/editor/variables";
 import type { VariableChangeFailure } from "@/utils/variables";
-import { shapeError } from "@/utils/response-shape";
+import { isFields, shapeError } from "@/utils/response-shape";
 import { api } from "./axios";
 
 export const VARIABLES_STALE_TIME_MS = 30 * 1000;
@@ -34,10 +34,6 @@ export class VariableChangeError extends Error {
     this.name = "VariableChangeError";
     this.reason = reason;
   }
-}
-
-function isFields(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function toVariableCollection(value: unknown): VariableCollection | null {
