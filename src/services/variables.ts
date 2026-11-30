@@ -8,7 +8,6 @@ import {
 import type { VariableChangeFailure } from "@/utils/variables";
 import { api } from "./axios";
 
-export const VARIABLES_QUERY_KEY = "variables";
 export const VARIABLES_STALE_TIME_MS = 30 * 1000;
 export const VARIABLES_REFETCH_MS = 15 * 1000;
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { renderTruncatedName } from "@/components/truncated-rich-name";
 import { Button } from "@/components/ui/button";
 import type { ProjectsStatus, ProjectsViewMode } from "@/utils/projectList";
 import { LayoutDashboard, Plus } from "lucide-react";
@@ -18,14 +18,6 @@ interface ProjectsStatesProps {
   readonly onClearSearch: () => void;
 }
 
-function renderOrganizationName(chunks: ReactNode) {
-  return (
-    <span className="inline-block max-w-64 truncate align-bottom">
-      {chunks}
-    </span>
-  );
-}
-
 function EmptyProjectsTitle({
   organizationName,
   canCreate,
@@ -41,7 +33,7 @@ function EmptyProjectsTitle({
     <p className="text-sm font-semibold" title={organizationName}>
       {t.rich("titleIn", {
         name: organizationName,
-        organization: renderOrganizationName,
+        organization: renderTruncatedName,
       })}
     </p>
   );

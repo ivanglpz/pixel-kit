@@ -29,7 +29,6 @@ export interface LoadedProjectPage {
 }
 
 export const PROJECT_QUERY_KEY = "project";
-export const PROJECTS_ORGS_QUERY_KEY = "projects_orgs";
 
 const MAX_DETAIL_ATTEMPTS = 3;
 

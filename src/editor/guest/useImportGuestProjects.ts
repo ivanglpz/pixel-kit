@@ -24,10 +24,10 @@ import {
 import { buildProjectHref } from "@/utils/projectList";
 import { editorSessions } from "../bridge/registry";
 import type { SerializedProject } from "../core/serializer";
-import { PROJECTS_ORGS_QUERY_KEY } from "../projects";
 import { readGuestRecords } from "../utils/guestProjects";
 import type { GuestRecord } from "../utils/guestRecord";
 import { guestSessionId } from "../utils/guestSource";
+import { PROJECTS_ORGS_QUERY_KEY } from "@/hooks/useProjects";
 
 type LocalProjects =
   | { readonly kind: "loading" }

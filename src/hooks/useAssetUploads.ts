@@ -1,6 +1,5 @@
 import { track } from "@/analytics/client";
 import { useStore } from "@/hooks/useStore";
-import { ASSET_FACETS_QUERY_KEY, ASSETS_QUERY_KEY } from "@/services/assets";
 import {
   assetUploadsStore,
   type AssetUploadsSnapshot,
@@ -12,6 +11,8 @@ import { ASSET_MAX_FILES_PER_BATCH } from "@/utils/assets";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { ASSET_FACETS_QUERY_KEY } from "./useOrganizationAssetFacets";
+import { ASSETS_QUERY_KEY } from "./asset-pages-query";
 
 const NO_UPLOADS: AssetUploadsSnapshot = assetUploadsStore.getServerSnapshot();
 

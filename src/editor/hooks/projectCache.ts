@@ -1,10 +1,7 @@
 import type { IProject } from "@/db/ports/records";
 import type { QueryClient } from "@tanstack/react-query";
-import {
-  PROJECT_QUERY_KEY,
-  PROJECTS_ORGS_QUERY_KEY,
-  type ProjectDetail,
-} from "./useProject";
+import { PROJECT_QUERY_KEY, type ProjectDetail } from "./useProject";
+import { PROJECTS_ORGS_QUERY_KEY } from "@/hooks/useProjects";
 
 type ProjectSummaryPatch =
   | { readonly name: string }

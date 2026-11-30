@@ -1,8 +1,4 @@
-import {
-  ASSET_QUERY_KEY,
-  ASSETS_STALE_TIME_MS,
-  getAsset,
-} from "@/services/assets";
+import { ASSETS_STALE_TIME_MS, getAsset } from "@/services/assets";
 import {
   resolveOrganizationAssetLookup,
   type FetchedAsset,
@@ -10,6 +6,8 @@ import {
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useProjects } from "./useProjects";
+
+export const ASSET_QUERY_KEY = "asset";
 
 const NOT_FOUND_STATUS = 404;
 

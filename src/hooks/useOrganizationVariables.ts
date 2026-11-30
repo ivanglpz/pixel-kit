@@ -1,10 +1,11 @@
 import {
   fetchOrganizationVariables,
-  VARIABLES_QUERY_KEY,
   VARIABLES_REFETCH_MS,
   VARIABLES_STALE_TIME_MS,
 } from "@/services/variables";
 import { skipToken, useIsMutating, useQuery } from "@tanstack/react-query";
+
+export const VARIABLES_QUERY_KEY = "variables";
 
 export function useOrganizationVariables(organizationId: string | null) {
   const pendingChanges = useIsMutating({
