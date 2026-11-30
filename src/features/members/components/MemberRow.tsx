@@ -5,7 +5,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import { useUpdateMemberRole } from "@/hooks/useMemberMutations";
+import { useUpdateMemberRole } from "@/features/members/hooks/useMemberMutations";
 import type { OrganizationMember } from "@/utils/members";
 import type { AssignableRole } from "@/utils/organizationPermissions";
 import { readAssignableRole } from "@/utils/organizationPermissions";
@@ -90,14 +90,14 @@ export function MemberRow({
             onValueChange={handleRoleChange}
           />
         ) : (
-          <span className="text-xs text-subtle">
-            {tRoles(member.role)}
-          </span>
+          <span className="text-xs text-subtle">{tRoles(member.role)}</span>
         )}
         {isEditable && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <IconButton aria-label={t("moreActions", { name: member.fullName })}>
+              <IconButton
+                aria-label={t("moreActions", { name: member.fullName })}
+              >
                 <MoreHorizontal aria-hidden="true" />
               </IconButton>
             </DropdownMenuTrigger>

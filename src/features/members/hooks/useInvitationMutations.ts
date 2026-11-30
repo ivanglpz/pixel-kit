@@ -1,5 +1,8 @@
 import { track } from "@/analytics/client";
-import { acceptInvitation, rejectInvitation } from "@/services/invitations";
+import {
+  acceptInvitation,
+  rejectInvitation,
+} from "@/features/members/services/invitations";
 import type { PendingInvitation } from "@/utils/invitations";
 import { removeInvitation } from "@/utils/invitations";
 import { buildOrganizationHref } from "@/utils/organizationRoutes";
@@ -8,7 +11,7 @@ import { addOrganization } from "@/utils/organizations";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { toast } from "sonner";
-import { ORGANIZATIONS_QUERY_KEY } from "./useOrganizations";
+import { ORGANIZATIONS_QUERY_KEY } from "@/hooks/useOrganizations";
 import { PENDING_INVITATIONS_QUERY_KEY } from "./usePendingInvitations";
 import { useTranslations } from "next-intl";
 

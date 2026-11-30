@@ -27,12 +27,14 @@ const ROLE_CHECK_FILES = [
   "src/db/**",
   "src/components/**",
   "src/hooks/**",
+  "src/features/**",
   "src/mcp/**",
 ];
 const ROLE_SCHEMA_FILES = ["src/db/adapters/mongo/schemas/**"];
 const TRANSLATED_FILES = [
   "src/**/*.tsx",
   "src/hooks/**/*.ts",
+  "src/features/*/hooks/**/*.ts",
   "src/stores/dashboardPrefs.ts",
 ];
 
@@ -512,6 +514,8 @@ export default defineConfig([
       "react/no-danger": "error",
       "pixel-kit/app-routes-through-builders": "error",
       "pixel-kit/store-through-factory": "error",
+      "pixel-kit/feature-public-api": "error",
+      "pixel-kit/feature-folders": "error",
     },
   },
   {

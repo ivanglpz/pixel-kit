@@ -10,8 +10,8 @@ import {
 import {
   useAcceptInvitation,
   useDeclineInvitation,
-} from "@/hooks/useInvitationMutations";
-import { usePendingInvitations } from "@/hooks/usePendingInvitations";
+} from "@/features/members/hooks/useInvitationMutations";
+import { usePendingInvitations } from "@/features/members/hooks/usePendingInvitations";
 import type { PendingInvitation } from "@/utils/invitations";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -119,9 +119,7 @@ export function InvitationsDialog({
       <DialogContent className="max-w-md gap-4 sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>
-            {t("description")}
-          </DialogDescription>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         {invitations.isPending && (
           <div

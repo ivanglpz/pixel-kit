@@ -8,8 +8,8 @@ import type { AssignableRole } from "@/utils/organizationPermissions";
 import { readAssignableRole } from "@/utils/organizationPermissions";
 import type { OrganizationSummary } from "@/utils/organizations";
 import { isAxiosError } from "axios";
-import { api } from "./axios";
-import { toOrganizationSummary } from "./organizations";
+import { api } from "@/services/axios";
+import { toOrganizationSummary } from "@/services/organizations";
 
 const READ_TIMEOUT_MS = 30_000;
 const INVITATION_WRITE_TIMEOUT_MS = 15 * 1000;

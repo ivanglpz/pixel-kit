@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { dirname, relative, resolve, sep } from "node:path";
+import { normalizeSource, repoPath } from "../utils/paths.mjs";
 
 const checkedZones = new Set();
 const repoFilesByCwd = new Map();
@@ -36,14 +36,6 @@ function findStaleZones(zones, cwd) {
     const matcher = new RegExp(pattern);
     return !files.some((file) => matcher.test(file));
   });
-}
-
-function normalizeSource(source, filename, cwd) {
-  if (source.startsWith("@/")) return `src/${source.slice(2)}`;
-  if (!source.startsWith(".")) return source;
-  return relative(cwd, resolve(dirname(filename), source))
-    .split(sep)
-    .join("/");
 }
 
 function isTypeOnlyImport(node) {
@@ -94,9 +86,7 @@ export const importBoundaries = {
     },
   },
   create(context) {
-    const filePath = relative(context.cwd, context.filename)
-      .split(sep)
-      .join("/");
+    const filePath = repoPath(context);
     const zones = context.options[0] ?? [];
     const staleZones = findStaleZones(zones, context.cwd);
     const reportStaleZones = (program) =>

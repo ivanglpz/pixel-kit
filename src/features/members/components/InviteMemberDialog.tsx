@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useInviteMember } from "@/hooks/useMemberMutations";
+import { useInviteMember } from "@/features/members/hooks/useMemberMutations";
 import type { AssignableRole } from "@/utils/organizationPermissions";
 import { DEFAULT_INVITE_ROLE, validateInvitation } from "@/utils/invitations";
 import { Loader2 } from "lucide-react";
@@ -83,9 +83,7 @@ function InviteMemberForm({
     <DialogContent className="max-w-sm gap-5 sm:max-w-sm">
       <DialogHeader>
         <DialogTitle>{t("title")}</DialogTitle>
-        <DialogDescription>
-          {t("description")}
-        </DialogDescription>
+        <DialogDescription>{t("description")}</DialogDescription>
       </DialogHeader>
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">

@@ -1,4 +1,4 @@
-import { fetchPendingInvitations } from "@/services/invitations";
+import { fetchPendingInvitations } from "@/features/members/services/invitations";
 import { useQuery } from "@tanstack/react-query";
 
 export const PENDING_INVITATIONS_QUERY_KEY = "pending-invitations";

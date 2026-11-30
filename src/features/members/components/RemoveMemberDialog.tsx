@@ -9,7 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useRemoveMember } from "@/hooks/useMemberMutations";
+import { useRemoveMember } from "@/features/members/hooks/useMemberMutations";
 import type { OrganizationMember } from "@/utils/members";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";

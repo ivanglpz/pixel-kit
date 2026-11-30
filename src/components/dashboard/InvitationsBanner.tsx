@@ -1,6 +1,5 @@
-import { InvitationsDialog } from "@/components/members/InvitationsDialog";
+import { InvitationsDialog, usePendingInvitations } from "@/features/members";
 import { Button } from "@/components/ui/button";
-import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import { Mail } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";

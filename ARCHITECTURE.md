@@ -75,6 +75,13 @@ flowchart TD
   stores["src/stores<br/>dashboard prefs, last org, uploads"]
   utils["src/utils<br/>pure helpers"]
 
+  subgraph features["src/features/&lt;feature&gt;"]
+    findex["index.ts<br/>public API"]
+    fcomp["components"]
+    fhooks["hooks"]
+    fservices["services"]
+  end
+
   subgraph editor["src/editor"]
     ecomp["app-bar / toolbar / canvas / sidebar / pickers / guest"]
     ehooks["hooks<br/>project/, variables/, list/"]
@@ -91,6 +98,12 @@ flowchart TD
   storage["src/storage"]
 
   pages --> components
+  pages --> findex
+  components --> findex
+  findex --> fcomp
+  fcomp --> fhooks
+  fhooks --> fservices
+  fservices -->|HTTP| api
   pages --> ecomp
   components --> hooks
   ecomp --> ehooks
@@ -114,26 +127,27 @@ flowchart TD
 
 **What to look at:** arrows only go down. The editor `core` is at the bottom of the client side and imports nothing from React, the DOM or the renderer, which is why the MCP server can reuse it on the server. On the server side, API routes are thin: they check auth, validate input and call a function in `src/db`. `src/db/adapters/mongo/schemas` is the only place that defines Mongoose models, and `src/storage/providers` is the only place that imports the Cloudinary SDK.
 
-| Folder                                       | What lives there                                                                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/pages`                                  | Pages Router routes (`/app`, `/app/project/[id]`, `/guest`, `/project/[id]`, `/o/[slug]`, docs) and API routes under `src/pages/api` |
-| `src/components`                             | App UI; Radix-based primitives in `src/components/ui`                                                                                |
-| `src/hooks`                                  | TanStack Query hooks for users, organizations, assets, tokens, remix                                                                 |
-| `src/services`                               | Client calls over the axios instance in `src/services/axios.ts`, plus `analytics.ts`                                                 |
-| `src/stores`                                 | Client state outside the editor: dashboard preferences, last organization, asset uploads                                             |
-| `src/editor/core`                            | Document, commands, reducer, history, layout, interaction, scene, serializer, agent planning                                         |
-| `src/editor/bridge`                          | The only door between React and the core: session registry, selectors, dispatch                                                      |
-| `src/editor/input`                           | DOM events turned into core interaction calls                                                                                        |
-| `src/editor/renderer`                        | Worker renderer, export, thumbnails; `renderer/server` rasterizes on the server (MCP screenshots, OG cards)                          |
-| `src/editor/canvas`, `sidebar`, `components` | Editor UI built on the bridge                                                                                                        |
-| `src/editor/app-bar`, `toolbar`              | Top bar with the project tabs (`app-bar/tabs.ts`, `useTabs`) and the tool bar                                                        |
-| `src/editor/pickers`                         | Font and icon pickers with their recents stores and hooks, and the shared `FilterChips`                                              |
-| `src/editor/hooks`                           | `project/` (load, session, autosave, save, thumbnail, rename, visibility), `variables/`, `list/` (virtual grid and rows)             |
-| `src/editor/guest`                           | Guest mode: local save to IndexedDB and import after sign-in (`components`, `hooks`, `stores`, `utils`, `services`)                  |
-| `src/db`                                     | Data access functions, auth middleware (`middleware/auth.ts`, `middleware/accessToken.ts`), OAuth                                    |
-| `src/storage`                                | Upload providers behind one interface (`types.ts`, `registry.ts`, `providers/cloudinary.ts`)                                         |
-| `src/mcp`                                    | MCP server, tools, resources and the agent edit pipeline                                                                             |
-| `src/i18n`                                   | English and Spanish messages (next-intl)                                                                                             |
+| Folder                                       | What lives there                                                                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/pages`                                  | Pages Router routes (`/app`, `/app/project/[id]`, `/guest`, `/project/[id]`, `/o/[slug]`, docs) and API routes under `src/pages/api`                          |
+| `src/components`                             | App UI; Radix-based primitives in `src/components/ui`                                                                                                         |
+| `src/features/<feature>`                     | One folder per app feature (`members` so far) with `components`, `hooks`, `services`, `stores`, `utils` and an `index.ts` that is its only entry from outside |
+| `src/hooks`                                  | TanStack Query hooks for users, organizations, assets, tokens, remix                                                                                          |
+| `src/services`                               | Client calls over the axios instance in `src/services/axios.ts`, plus `analytics.ts`                                                                          |
+| `src/stores`                                 | Client state outside the editor: dashboard preferences, last organization, asset uploads                                                                      |
+| `src/editor/core`                            | Document, commands, reducer, history, layout, interaction, scene, serializer, agent planning                                                                  |
+| `src/editor/bridge`                          | The only door between React and the core: session registry, selectors, dispatch                                                                               |
+| `src/editor/input`                           | DOM events turned into core interaction calls                                                                                                                 |
+| `src/editor/renderer`                        | Worker renderer, export, thumbnails; `renderer/server` rasterizes on the server (MCP screenshots, OG cards)                                                   |
+| `src/editor/canvas`, `sidebar`, `components` | Editor UI built on the bridge                                                                                                                                 |
+| `src/editor/app-bar`, `toolbar`              | Top bar with the project tabs (`app-bar/tabs.ts`, `useTabs`) and the tool bar                                                                                 |
+| `src/editor/pickers`                         | Font and icon pickers with their recents stores and hooks, and the shared `FilterChips`                                                                       |
+| `src/editor/hooks`                           | `project/` (load, session, autosave, save, thumbnail, rename, visibility), `variables/`, `list/` (virtual grid and rows)                                      |
+| `src/editor/guest`                           | Guest mode: local save to IndexedDB and import after sign-in (`components`, `hooks`, `stores`, `utils`, `services`)                                           |
+| `src/db`                                     | Data access functions, auth middleware (`middleware/auth.ts`, `middleware/accessToken.ts`), OAuth                                                             |
+| `src/storage`                                | Upload providers behind one interface (`types.ts`, `registry.ts`, `providers/cloudinary.ts`)                                                                  |
+| `src/mcp`                                    | MCP server, tools, resources and the agent edit pipeline                                                                                                      |
+| `src/i18n`                                   | English and Spanish messages (next-intl)                                                                                                                      |
 
 ---
 
@@ -495,6 +509,8 @@ The boundaries above are checked by ESLint, not by convention (`eslint.config.mj
 | Rule                              | What it keeps true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pixel-kit/import-boundaries`     | The core imports nothing outside `src/editor/core`; all editor UI (every `src/editor` folder except `core`, `bridge`, `renderer`, `input`, `icon-catalogs`, `public`, `utils`, `constants` and the guest `utils`/`hooks`) imports the core only as types and goes through the bridge; a zone whose `files` matches no file in the repo is itself an error, so a folder move cannot silently drop a boundary; the asset and variable models are used only through `src/db/assets.ts` and `src/db/variables.ts`; only `src/storage/providers` imports the Cloudinary SDK, and client code never imports `src/storage` |
+| `pixel-kit/feature-public-api`    | Code outside `src/features/<a>` imports that feature only through `@/features/<a>` (its `index.ts`), never a file inside it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `pixel-kit/feature-folders`       | A file in `src/features/<a>` lives in `components`, `hooks`, `services`, `stores` or `utils`, or is `index.ts`, `types.ts` or `constants.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `pixel-kit/no-alloc-in-hot`       | Nothing allocates inside `*.hot.ts` frame functions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `pixel-kit/fonts-through-catalog` | Font files are only resolved through the core font catalog                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `pixel-kit/no-literal-ui-text`    | UI text goes through next-intl, in English and Spanish                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
