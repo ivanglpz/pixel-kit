@@ -379,6 +379,7 @@ export const es: Messages = {
         downloaded: "{file} descargado",
         remix: "Duplicar y editar",
         remixed: "Copiado a tus proyectos",
+        pageName: "Página 1",
         publicDesign: "Diseño público",
       },
       platforms: { mac: "Mac", windows: "Windows" },
@@ -498,8 +499,6 @@ export const es: Messages = {
       },
       scene: {
         label: "Animación: conectar {client} a Pixel Kit",
-        howToConnect: "Cómo conectar",
-        waiting: "Esperando la configuración…",
         connected: "✓ pixel-kit conectado",
         prompt: "Crea un proyecto con un botón de login",
         reply: "Listo: proyecto “Login” con un botón. Captura revisada.",

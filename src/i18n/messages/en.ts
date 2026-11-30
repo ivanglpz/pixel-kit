@@ -375,6 +375,7 @@ export const en = {
         downloaded: "{file} downloaded",
         remix: "Duplicate and edit",
         remixed: "Copied to your projects",
+        pageName: "Page 1",
         publicDesign: "Public design",
       },
       platforms: { mac: "Mac", windows: "Windows" },
@@ -494,8 +495,6 @@ export const en = {
       },
       scene: {
         label: "Animation: connecting {client} to Pixel Kit",
-        howToConnect: "How to connect",
-        waiting: "Waiting for the setup…",
         connected: "✓ pixel-kit connected",
         prompt: "Create a project with a login button",
         reply: "Done: project “Login” with a button. Screenshot checked.",
