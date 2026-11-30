@@ -1,4 +1,5 @@
 import mongoose, { Types, type ClientSession } from "mongoose";
+import { readMongoConfig } from "../src/db/adapters/mongo/config";
 import { connectMongo } from "../src/db/adapters/mongo/connection";
 import { writeDocument } from "../src/db/projectDocument";
 import { mongoRepositories } from "../src/db/adapters/mongo/database";
@@ -140,7 +141,7 @@ async function createIndexes(): Promise<void> {
 async function main(): Promise<void> {
   const isApply = process.argv.includes("--apply");
   const isIndexes = process.argv.includes("--indexes");
-  await connectMongo();
+  await connectMongo(readMongoConfig(process.env));
 
   if (isIndexes) {
     await createIndexes();

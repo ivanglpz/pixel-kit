@@ -1,7 +1,12 @@
+import { readPosthogConfig } from "./adapters/posthog.config";
 import { createPosthogServerAdapter } from "./adapters/posthog.server";
 import type { ServerAnalyticsEvent } from "./events";
 import type { AnalyticsServerAdapter } from "./types";
-import { readAnalyticsConfig } from "@/utils/analytics";
+import {
+  activeAnalytics,
+  readServiceEnv,
+  resolveAnalytics,
+} from "@/server/services";
 import { reportError } from "@/utils/report-error";
 
 export async function captureWithAdapters(
@@ -25,11 +30,9 @@ export async function captureWithAdapters(
 }
 
 function configuredServerAdapters(): readonly AnalyticsServerAdapter[] {
-  const config = readAnalyticsConfig({
-    token: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
-    host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-    nodeEnv: process.env.NODE_ENV,
-  });
+  const env = readServiceEnv();
+  if (!activeAnalytics(resolveAnalytics(env)).includes("posthog")) return [];
+  const config = readPosthogConfig(env);
   if (config === null) return [];
   return [
     createPosthogServerAdapter(config, {

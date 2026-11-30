@@ -1,10 +1,13 @@
 import { v2 as cloudinary, type TransformationOptions } from "cloudinary";
+import { isSafeStorageKey } from "../keys";
+import type { CloudinaryConfig } from "./cloudinary.config";
 import type {
   ImageTransform,
   RemovedKeys,
   StorageFailure,
   StorageProvider,
   StorageResult,
+  StoredBytes,
   StoredObject,
   UploadRequest,
 } from "../types";
@@ -14,14 +17,23 @@ const DELETE_BATCH_SIZE = 100;
 const LIST_PAGE_SIZE = 500;
 const TIMEOUT_HTTP_CODE = 499;
 const FIRST_SERVER_ERROR_CODE = 500;
+const FALLBACK_MIME_TYPE = "application/octet-stream";
 
-function configureCloudinary(): void {
+function configureCloudinary(config: CloudinaryConfig): void {
   cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
+    cloud_name: config.cloudName,
+    api_key: config.apiKey,
+    api_secret: config.apiSecret,
     secure: true,
   });
+}
+
+function rejectUnsafeKey(key: string): StorageFailure {
+  return {
+    kind: "failed",
+    reason: "rejected",
+    detail: `Storage key "${key}" is not allowed`,
+  };
 }
 
 function readField(value: unknown, field: string): unknown {
@@ -100,6 +112,7 @@ function toMimeType(format: string): string {
 async function upload(
   request: UploadRequest,
 ): Promise<StorageResult<StoredObject>> {
+  if (!isSafeStorageKey(request.key)) return rejectUnsafeKey(request.key);
   try {
     const result = await cloudinary.uploader.upload(request.filePath, {
       public_id: request.key,
@@ -152,9 +165,46 @@ function publicUrl(key: string, transform: ImageTransform | null): string {
   });
 }
 
-export function createCloudinaryProvider(): StorageProvider {
-  configureCloudinary();
-  return { id: "cloudinary", upload, remove, publicUrl };
+function toHttpFailure(status: number, key: string): StorageFailure {
+  return {
+    kind: "failed",
+    reason: status < FIRST_SERVER_ERROR_CODE ? "rejected" : "unavailable",
+    detail: `Reading "${key}" answered HTTP ${status}`,
+  };
+}
+
+async function read(key: string): Promise<StorageResult<StoredBytes>> {
+  if (!isSafeStorageKey(key)) return rejectUnsafeKey(key);
+  try {
+    const response = await fetch(cloudinary.url(key, { secure: true }), {
+      signal: AbortSignal.timeout(STORAGE_TIMEOUT_MS),
+    });
+    if (!response.ok) return toHttpFailure(response.status, key);
+    const contentType = response.headers.get("content-type");
+    return {
+      kind: "ok",
+      value: {
+        bytes: new Uint8Array(await response.arrayBuffer()),
+        mimeType: contentType === null ? FALLBACK_MIME_TYPE : contentType,
+      },
+    };
+  } catch (error) {
+    return toFailure(error);
+  }
+}
+
+export function createCloudinaryProvider(
+  config: CloudinaryConfig,
+): StorageProvider {
+  configureCloudinary(config);
+  return {
+    id: "cloudinary",
+    capabilities: { transforms: true, publicUrls: true },
+    upload,
+    read,
+    remove,
+    publicUrl,
+  };
 }
 
 async function listKeysPage(
@@ -182,9 +232,10 @@ async function listKeysPage(
 }
 
 export async function listCloudinaryKeys(
+  config: CloudinaryConfig,
   prefix: string,
 ): Promise<StorageResult<readonly string[]>> {
-  configureCloudinary();
+  configureCloudinary(config);
   try {
     return { kind: "ok", value: await listKeysPage(prefix, null) };
   } catch (error) {

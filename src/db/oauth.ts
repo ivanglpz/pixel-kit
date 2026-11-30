@@ -3,6 +3,7 @@ import { readSessionUserId, withAuth } from "@/db/middleware/auth";
 import { getDatabase } from "@/db/ports/database";
 import type { OAuthAccountRecord, UserRecord } from "@/db/ports/records";
 import { toAccountMatch } from "@/db/userAccount";
+import { readServiceEnv } from "@/server/services";
 import {
   ACCOUNT_LINK_COOKIE,
   ACCOUNT_LINK_MAX_AGE_SECONDS,
@@ -497,7 +498,7 @@ export function startOAuthHandler(provider: OAuthProvider) {
     if (req.method !== "GET") {
       return res.status(405).json({ error: "Method not allowed" });
     }
-    const config = readOAuthConfig(provider, process.env);
+    const config = readOAuthConfig(provider, readServiceEnv());
     if (config === null) {
       return res.status(404).json({ error: "Provider not configured" });
     }
@@ -544,7 +545,7 @@ export function startOAuthConnectHandler(provider: OAuthProvider) {
       if (req.method !== "POST") {
         return res.status(405).json({ error: "Method not allowed" });
       }
-      const config = readOAuthConfig(provider, process.env);
+      const config = readOAuthConfig(provider, readServiceEnv());
       if (config === null) {
         return res.status(404).json({ error: "Provider not configured" });
       }
@@ -583,7 +584,7 @@ export function finishOAuthHandler(provider: OAuthProvider) {
     if (req.method !== "GET") {
       return res.status(405).json({ error: "Method not allowed" });
     }
-    const config = readOAuthConfig(provider, process.env);
+    const config = readOAuthConfig(provider, readServiceEnv());
     if (config === null) {
       return res.status(404).json({ error: "Provider not configured" });
     }

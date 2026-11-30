@@ -3,8 +3,13 @@ import type {
   AnalyticsEventProperties,
   EventArgs,
 } from "./events";
+import { readPosthogConfig } from "./adapters/posthog.config";
 import type { AnalyticsCapability, AnalyticsClientAdapter } from "./types";
-import { readAnalyticsConfig } from "@/utils/analytics";
+import {
+  activeAnalytics,
+  PUBLIC_ANALYTICS_ENV,
+  resolveAnalytics,
+} from "@/server/services";
 import { AUTH_EVENT_COOKIE, parseAuthEvent } from "@/utils/oauth";
 import { reportError } from "@/utils/report-error";
 import Cookies from "js-cookie";
@@ -137,11 +142,11 @@ export function createAnalyticsClient(
   };
 }
 
-const CONFIG = readAnalyticsConfig({
-  token: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
-  host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-  nodeEnv: process.env.NODE_ENV,
-});
+const CONFIG = activeAnalytics(resolveAnalytics(PUBLIC_ANALYTICS_ENV)).includes(
+  "posthog",
+)
+  ? readPosthogConfig(PUBLIC_ANALYTICS_ENV)
+  : null;
 
 async function loadConfiguredAdapters(): Promise<
   readonly AnalyticsClientAdapter[]

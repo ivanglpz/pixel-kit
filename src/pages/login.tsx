@@ -2,6 +2,7 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { Seo } from "@/components/seo";
 import { useAuthNext } from "@/hooks/useAuthNext";
+import { readServiceEnv } from "@/server/services";
 import {
   enabledOAuthProviders,
   toOAuthErrorCode,
@@ -25,7 +26,7 @@ export const getServerSideProps: GetServerSideProps<AuthPageProps> = async ({
   query,
 }) => ({
   props: {
-    oauthProviders: enabledOAuthProviders(process.env),
+    oauthProviders: enabledOAuthProviders(readServiceEnv()),
     oauthError: toOAuthErrorCode(query.oauthError),
   },
 });

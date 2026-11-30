@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import type { MongoConfig } from "./config";
 
 declare global {
   var mongoConnection: Promise<typeof mongoose> | undefined;
@@ -7,12 +8,12 @@ declare global {
 const MAX_POOL_SIZE = 10;
 const SERVER_SELECTION_TIMEOUT_MS = 10_000;
 
-function connect(uri: string): Promise<typeof mongoose> {
+function connect(config: MongoConfig): Promise<typeof mongoose> {
   return mongoose
-    .connect(uri, {
+    .connect(config.uri, {
       maxPoolSize: MAX_POOL_SIZE,
       serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS,
-      autoIndex: process.env.NODE_ENV !== "production",
+      autoIndex: config.autoIndex,
     })
     .catch((error: unknown) => {
       globalThis.mongoConnection = undefined;
@@ -20,10 +21,7 @@ function connect(uri: string): Promise<typeof mongoose> {
     });
 }
 
-export async function connectMongo(): Promise<void> {
-  const uri = process.env.MONGO_URI;
-  if (!uri) throw new Error("MONGO_URI is not set");
-
-  globalThis.mongoConnection ??= connect(uri);
+export async function connectMongo(config: MongoConfig): Promise<void> {
+  globalThis.mongoConnection ??= connect(config);
   await globalThis.mongoConnection;
 }

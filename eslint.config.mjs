@@ -542,6 +542,20 @@ export default defineConfig([
     rules: { "no-console": ["error", { allow: ["error"] }] },
   },
   {
+    files: ["src/instrumentation.ts"],
+    rules: { "no-console": ["error", { allow: ["info"] }] },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/server/services.ts",
+      "src/db/adapters/*/config.ts",
+      "src/storage/providers/*.config.ts",
+      "src/analytics/adapters/*.config.ts",
+    ],
+    rules: { "pixel-kit/env-only-in-config": "error" },
+  },
+  {
     files: HOOK_FILES,
     rules: { "pixel-kit/effects-in-hooks": "off" },
   },
