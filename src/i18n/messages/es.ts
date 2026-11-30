@@ -1663,6 +1663,7 @@ export const es: Messages = {
         },
       },
       projects: {
+        loading: "Cargando proyectos",
         title: "Proyectos en este navegador",
         notice:
           "Solo se guardan en este navegador. Crea una cuenta para tenerlos en cualquier lugar.",

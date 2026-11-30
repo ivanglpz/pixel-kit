@@ -1636,6 +1636,7 @@ export const en = {
         },
       },
       projects: {
+        loading: "Loading projects",
         title: "Projects in this browser",
         notice:
           "They're saved only in this browser. Create an account to keep them anywhere.",
