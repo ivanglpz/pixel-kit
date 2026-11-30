@@ -1,8 +1,10 @@
 import { OAuthProviderButton } from "@/components/auth/OAuthProviderButton";
 import { Alert } from "@/components/ui/alert";
 import type { OAuthErrorCode, OAuthProvider } from "@/utils/oauth";
+import { cn } from "@/lib/utils";
 import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/router";
 import { usePressedProvider } from "@/hooks/usePressedProvider";
 
 interface OAuthButtonsProps {
@@ -14,6 +16,7 @@ interface OAuthButtonsProps {
 export function OAuthButtons({ providers, error, next }: OAuthButtonsProps) {
   const t = useTranslations("auth.oauth");
   const [pressed, setPressed] = usePressedProvider();
+  const { isReady } = useRouter();
 
   return (
     <div className="flex flex-col gap-4">
@@ -29,7 +32,13 @@ export function OAuthButtons({ providers, error, next }: OAuthButtonsProps) {
           <span>{t("unavailable")}</span>
         </Alert>
       ) : (
-        <div className="flex min-w-0 flex-col gap-2">
+        <div
+          aria-busy={!isReady}
+          className={cn(
+            "flex min-w-0 flex-col gap-2",
+            !isReady && "pointer-events-none",
+          )}
+        >
           {providers.map((provider) => (
             <OAuthProviderButton
               key={provider}

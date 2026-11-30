@@ -2,31 +2,23 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { Seo } from "@/components/seo";
 import { useAuthNext } from "@/hooks/useAuthNext";
-import {
-  enabledOAuthProviders,
-  toOAuthErrorCode,
-  type OAuthErrorCode,
-  type OAuthProvider,
-} from "@/utils/oauth";
-import type { GetServerSideProps } from "next";
+import { useOAuthError } from "@/hooks/useOAuthError";
+import { enabledOAuthProviders, type OAuthProvider } from "@/utils/oauth";
+import type { GetStaticProps } from "next";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 interface AuthPageProps {
   readonly oauthProviders: OAuthProvider[];
-  readonly oauthError: OAuthErrorCode | null;
 }
 
 const LEGAL_LINK_CLASS =
   "font-medium text-foreground underline-offset-4 hover:underline";
 
-export const getServerSideProps: GetServerSideProps<AuthPageProps> = async ({
-  query,
-}) => ({
+export const getStaticProps: GetStaticProps<AuthPageProps> = async () => ({
   props: {
     oauthProviders: enabledOAuthProviders(process.env),
-    oauthError: toOAuthErrorCode(query.oauthError),
   },
 });
 
@@ -46,8 +38,9 @@ function PrivacyLink(chunks: ReactNode) {
   );
 }
 
-const LoginPage = ({ oauthProviders, oauthError }: AuthPageProps) => {
+const LoginPage = ({ oauthProviders }: AuthPageProps) => {
   const next = useAuthNext();
+  const oauthError = useOAuthError();
   const t = useTranslations("auth.login");
   const tSeo = useTranslations("seo.login");
 
