@@ -1,4 +1,4 @@
-import { InvitationsDialog } from "@/components/members/InvitationsDialog";
+import { InvitationsDialog, usePendingInvitations } from "@/features/members";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,7 +9,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOrganizations } from "@/hooks/useOrganizations";
-import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import {
   buildMembersHref,
   buildOrganizationSettingsHref,

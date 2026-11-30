@@ -1,4 +1,4 @@
-import { fetchOrganizationInvitations } from "@/services/invitations";
+import { fetchOrganizationInvitations } from "@/features/members/services/invitations";
 import { skipToken, useQuery } from "@tanstack/react-query";
 
 export const ORGANIZATION_INVITATIONS_QUERY_KEY = "organization-invitations";

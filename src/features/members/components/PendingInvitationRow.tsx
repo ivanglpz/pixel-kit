@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { useCancelInvitation } from "@/hooks/useMemberMutations";
+import { useCancelInvitation } from "@/features/members/hooks/useMemberMutations";
 import type { OrganizationInvitation } from "@/utils/invitations";
 import { invitationDaysLeft } from "@/utils/members";
 import { Loader2, Mail } from "lucide-react";
@@ -58,9 +58,7 @@ export function PendingInvitationRow({
         {meta}
       </span>
       <div className="flex items-center justify-end gap-1">
-        <span className="text-xs text-subtle">
-          {tRoles(invitation.role)}
-        </span>
+        <span className="text-xs text-subtle">{tRoles(invitation.role)}</span>
         {canCancel && (
           <Button
             type="button"

@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useOrganizationInvitations } from "@/hooks/useOrganizationInvitations";
-import { useOrganizationMembers } from "@/hooks/useOrganizationMembers";
+import { useOrganizationInvitations } from "@/features/members/hooks/useOrganizationInvitations";
+import { useOrganizationMembers } from "@/features/members/hooks/useOrganizationMembers";
 import { useOrganizations } from "@/hooks/useOrganizations";
 import { useUser } from "@/hooks/useUser";
 import type { OrganizationMember } from "@/utils/members";
@@ -263,9 +263,7 @@ export function MembersView({ organizationId }: MembersViewProps) {
                   </ul>
                   {isOnlyMember && (
                     <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-                      <p className="text-xs text-subtle">
-                        {t("inviteHint")}
-                      </p>
+                      <p className="text-xs text-subtle">{t("inviteHint")}</p>
                       <Button
                         type="button"
                         variant="ghost"

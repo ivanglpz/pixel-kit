@@ -3,12 +3,12 @@ import {
   createInvitation,
   cancelInvitation,
   InviteRejectedError,
-} from "@/services/invitations";
-import type { InviteRejectionReason } from "@/services/invitations";
+} from "@/features/members/services/invitations";
+import type { InviteRejectionReason } from "@/features/members/services/invitations";
 import {
   removeOrganizationMember,
   updateMemberRole,
-} from "@/services/organizationMembers";
+} from "@/features/members/services/organization-members";
 import type { OrganizationInvitation } from "@/utils/invitations";
 import { removeInvitation } from "@/utils/invitations";
 import type { OrganizationMember } from "@/utils/members";
