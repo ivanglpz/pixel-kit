@@ -1,12 +1,8 @@
+import { useStore } from "@/hooks/useStore";
 import { leftSidebarStore } from "@/stores/leftSidebar";
-import { useSyncExternalStore } from "react";
 
 export function useLeftSidebarTab() {
-  const state = useSyncExternalStore(
-    leftSidebarStore.subscribe,
-    leftSidebarStore.getSnapshot,
-    leftSidebarStore.getServerSnapshot,
-  );
+  const state = useStore(leftSidebarStore);
 
   return {
     tab: state.tab,

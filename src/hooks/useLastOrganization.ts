@@ -1,14 +1,11 @@
+import { useStore } from "@/hooks/useStore";
 import { lastOrganizationStore } from "@/stores/lastOrganization";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 
 export type OrganizationAvailability = "pending" | "available" | "unavailable";
 
 export function useLastOrganization(): string | null {
-  return useSyncExternalStore(
-    lastOrganizationStore.subscribe,
-    lastOrganizationStore.getSnapshot,
-    lastOrganizationStore.getServerSnapshot,
-  );
+  return useStore(lastOrganizationStore);
 }
 
 export function useRememberOrganization(

@@ -128,7 +128,7 @@ const IMPORT_BOUNDARIES = [
         source: FORBIDDEN_LIBRARIES,
         allowTypeImports: false,
         message:
-          "Jotai and Konva were removed from the app. Client state outside the editor is a small `useSyncExternalStore` store in `src/stores`; the canvas is drawn by `src/editor/renderer`; server data goes through TanStack Query (`.claude/project.md`, Settled decisions).",
+          "Jotai and Konva were removed from the app. Client state outside the editor is a small store in `src/stores` built with `createListeners` or `createLocalStorageCell` (`src/lib`) and read with `useStore`; the canvas is drawn by `src/editor/renderer`; server data goes through TanStack Query (`.claude/project.md`, Settled decisions).",
       },
     ],
   },
@@ -509,6 +509,7 @@ export default defineConfig([
       "pixel-kit/fonts-through-catalog": "error",
       "react/no-danger": "error",
       "pixel-kit/app-routes-through-builders": "error",
+      "pixel-kit/store-through-factory": "error",
     },
   },
   {
@@ -560,6 +561,10 @@ export default defineConfig([
       "src/**/*.test.ts",
     ],
     rules: { "pixel-kit/gate-account-actions": "error" },
+  },
+  {
+    files: ["src/hooks/useStore.ts", "src/editor/bridge/**/*.{ts,tsx}"],
+    rules: { "pixel-kit/store-through-factory": "off" },
   },
   {
     files: ["src/editor/renderer/**/*.hot.ts"],

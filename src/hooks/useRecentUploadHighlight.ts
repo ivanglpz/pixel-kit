@@ -1,5 +1,6 @@
+import { useStore } from "@/hooks/useStore";
 import { assetUploadsStore } from "@/stores/assetUploads";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 
 const RECENT_UPLOAD_HIGHLIGHT_MS = 1000;
 
@@ -8,14 +9,14 @@ const NO_RECENT_ASSETS: readonly string[] = [];
 export function useRecentUploadHighlight(
   projectId: string | null,
 ): readonly string[] {
-  const recentAssetIds = useSyncExternalStore(
-    assetUploadsStore.subscribe,
-    () =>
+  const recentAssetIds = useStore({
+    subscribe: assetUploadsStore.subscribe,
+    getSnapshot: () =>
       projectId === null
         ? NO_RECENT_ASSETS
         : assetUploadsStore.getSnapshot(projectId).recentAssetIds,
-    () => NO_RECENT_ASSETS,
-  );
+    getServerSnapshot: () => NO_RECENT_ASSETS,
+  });
 
   useEffect(() => {
     if (projectId === null || recentAssetIds.length === 0) return;

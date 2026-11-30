@@ -1,16 +1,12 @@
 import type { IProject } from "@/db/ports/records";
+import { useStore } from "@/hooks/useStore";
 import { tabsStore } from "@/stores/tabs";
-import { useSyncExternalStore } from "react";
 import { useUser } from "./useUser";
 
 export function useTabs() {
   const user = useUser();
 
-  const tabs = useSyncExternalStore(
-    tabsStore.subscribe,
-    tabsStore.getSnapshot,
-    tabsStore.getServerSnapshot,
-  );
+  const tabs = useStore(tabsStore);
 
   const userId = user.data?.userId ?? null;
   const userTabs = tabs.filter((tab) => tab.userId === userId);
