@@ -1,4 +1,4 @@
-import { fetchProjectRevision } from "@/services/projects";
+import { fetchProjectRevision } from "@/editor/services/project-document";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import {
   PROJECT_REVISION_POLL_MS,

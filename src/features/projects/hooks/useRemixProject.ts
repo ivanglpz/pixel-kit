@@ -1,6 +1,6 @@
 import type { IProject } from "@/db/ports/records";
 import { track } from "@/analytics/client";
-import { remixProject } from "@/services/projects";
+import { remixProject } from "@/features/projects/services/projects";
 import { buildProjectHref } from "@/utils/projectList";
 import { pickRemixOrganization } from "@/utils/remix";
 import {
@@ -12,10 +12,10 @@ import {
 import { isAxiosError } from "axios";
 import { useRouter } from "next/router";
 import { useEffect, useEffectEvent } from "react";
-import { useLastOrganization } from "./useLastOrganization";
-import { useOrganizations } from "./useOrganizations";
+import { useLastOrganization } from "@/hooks/useLastOrganization";
+import { useOrganizations } from "@/hooks/useOrganizations";
 import { useTabs } from "@/editor/projects";
-import { PROJECTS_ORGS_QUERY_KEY } from "./useProjects";
+import { PROJECTS_ORGS_QUERY_KEY } from "@/hooks/useProjects";
 
 const HTTP_NOT_FOUND = 404;
 const REMIX_QUERY_KEY = "remix-project";

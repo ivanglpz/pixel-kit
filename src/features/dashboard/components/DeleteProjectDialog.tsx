@@ -1,6 +1,6 @@
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 import type { IProject } from "@/db/ports/records";
-import { useDeleteProject } from "@/hooks/useProjectMutations";
+import { useDeleteProject } from "@/features/projects";
 import { useTranslations } from "next-intl";
 
 interface DeleteProjectDialogProps {

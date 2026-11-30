@@ -1,8 +1,11 @@
 import { renderTruncatedName } from "@/components/truncated-rich-name";
 import { Button } from "@/components/ui/button";
-import type { ProjectsStatus, ProjectsViewMode } from "@/utils/projectList";
+import type {
+  ProjectsStatus,
+  ProjectsViewMode,
+} from "@/features/dashboard/utils/project-list";
 import { LayoutDashboard, Plus } from "lucide-react";
-import { OrganizationNotFoundState } from "./OrganizationNotFoundState";
+import { OrganizationNotFoundState } from "@/components/dashboard/OrganizationNotFoundState";
 import { ProjectsErrorState } from "./ProjectsErrorState";
 import { ProjectsLoadingState } from "./ProjectsLoadingState";
 import { useTranslations } from "next-intl";

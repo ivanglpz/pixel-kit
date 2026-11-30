@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { IProject } from "@/db/ports/records";
-import { useDashboardPrefs } from "@/hooks/useDashboardPrefs";
+import { useDashboardPrefs } from "@/features/dashboard/hooks/useDashboardPrefs";
 import type { OrganizationAvailability } from "@/hooks/useLastOrganization";
 import { useRememberOrganization } from "@/hooks/useLastOrganization";
 import { useRouteRedirect } from "@/hooks/useRouteRedirect";
@@ -13,12 +13,12 @@ import {
 } from "@/utils/organizationRoutes";
 import { canManageProjects } from "@/utils/organizationPermissions";
 import type { OrganizationSummary } from "@/utils/organizations";
+import { findOrganization } from "@/utils/projectList";
 import {
   filterProjectsByName,
-  findOrganization,
   resolveProjectsStatus,
   sortProjects,
-} from "@/utils/projectList";
+} from "@/features/dashboard/utils/project-list";
 import { Plus } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/router";

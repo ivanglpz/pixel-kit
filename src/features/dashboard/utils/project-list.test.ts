@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProjectActions } from "./projectList";
+import { buildProjectActions } from "./project-list";
 
 function actionIds(role: Parameters<typeof buildProjectActions>[0]) {
   return buildProjectActions(role)

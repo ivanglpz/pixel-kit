@@ -1,4 +1,4 @@
-import { ProjectConflictError } from "@/services/projects";
+import { ProjectConflictError } from "@/editor/services/project-document";
 import {
   useMutation,
   useQueryClient,

@@ -8,12 +8,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
-import { useDashboardPrefs } from "@/hooks/useDashboardPrefs";
+import { useDashboardPrefs } from "@/features/dashboard/hooks/useDashboardPrefs";
 import { useWindowKeyDown } from "@/hooks/useWindowKeyDown";
-import { PROJECT_SORTS } from "@/utils/projectList";
+import { PROJECT_SORTS } from "@/features/dashboard/utils/project-list";
 import { ChevronDown, LayoutGrid, List, Search, X } from "lucide-react";
 import { useRef } from "react";
-import { OrganizationSwitcher } from "./OrganizationSwitcher";
+import { OrganizationSwitcher } from "@/components/dashboard/OrganizationSwitcher";
 import { useTranslations } from "next-intl";
 
 interface ProjectsToolbarProps {
@@ -49,7 +49,6 @@ export function ProjectsToolbar({
   const searchRef = useRef<HTMLInputElement>(null);
 
   const { sort, view, setSort, setView } = useDashboardPrefs();
-
 
   const handleSortChange = (value: string) => {
     const option = PROJECT_SORTS.find((candidate) => candidate === value);

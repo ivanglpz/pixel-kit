@@ -1,6 +1,9 @@
 import { useStore } from "@/hooks/useStore";
-import { dashboardPrefsStore } from "@/stores/dashboardPrefs";
-import type { ProjectSort, ProjectsViewMode } from "@/utils/projectList";
+import { dashboardPrefsStore } from "@/features/dashboard/stores/dashboard-prefs";
+import type {
+  ProjectSort,
+  ProjectsViewMode,
+} from "@/features/dashboard/utils/project-list";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 

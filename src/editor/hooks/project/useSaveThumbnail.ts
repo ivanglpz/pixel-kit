@@ -1,4 +1,7 @@
-import { updateProject, uploadProjectThumbnail } from "@/services/projects";
+import {
+  updateProject,
+  uploadProjectThumbnail,
+} from "@/editor/services/project-document";
 import { optimizeImageFile } from "@/utils/opt-img";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {

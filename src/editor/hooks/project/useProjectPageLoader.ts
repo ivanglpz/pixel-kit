@@ -2,7 +2,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ProjectPageMovedError } from "@/services/projects";
+import { ProjectPageMovedError } from "@/editor/services/project-document";
 import { reportError } from "@/utils/report-error";
 import type { DocumentState } from "@/editor/core/document";
 import type { EditorCore, EditorSnapshot } from "@/editor/core/session";

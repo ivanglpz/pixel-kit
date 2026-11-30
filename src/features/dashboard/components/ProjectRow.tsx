@@ -7,7 +7,7 @@ import { buildProjectHref } from "@/utils/projectList";
 import Link from "next/link";
 import { useState } from "react";
 import { ProjectActionsMenu } from "./ProjectActionsMenu";
-import { ProjectPreview } from "./ProjectPreview";
+import { ProjectPreview } from "@/components/ProjectPreview";
 import { useTranslations } from "next-intl";
 
 const MIDDLE_BUTTON = 1;

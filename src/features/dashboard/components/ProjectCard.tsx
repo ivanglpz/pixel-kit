@@ -4,7 +4,7 @@ import type { OrganizationRole } from "@/utils/organizationPermissions";
 import { buildProjectHref } from "@/utils/projectList";
 import { useState } from "react";
 import { ProjectActionsMenu } from "./ProjectActionsMenu";
-import { ProjectCardFrame } from "./ProjectCardFrame";
+import { ProjectCardFrame } from "@/components/ProjectCardFrame";
 import { useTranslations } from "next-intl";
 
 interface ProjectCardProps {

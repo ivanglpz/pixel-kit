@@ -4,10 +4,12 @@ export function shapeError(what: string): Error {
   return new Error(`The ${what} response has an unexpected shape`);
 }
 
+export function isFields(value: unknown): value is Fields {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export function asFields(value: unknown, what: string): Fields {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw shapeError(what);
-  }
+  if (!isFields(value)) throw shapeError(what);
   return { ...value };
 }
 
