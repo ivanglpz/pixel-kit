@@ -28,12 +28,17 @@ import {
   type OAuthProvider,
 } from "@/utils/oauth";
 import { buildHomeHref } from "@/utils/organizationRoutes";
+import {
+  AUTH_NEXT_PARAM,
+  OAUTH_NEXT_COOKIE,
+  oauthErrorPath,
+  readAuthNext,
+} from "@/utils/remix";
 import { randomBytes } from "node:crypto";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 const PROVIDER_REQUEST_TIMEOUT_MS = 10_000;
 const STATE_BYTES = 32;
-const LOGIN_PATH = "/login";
 
 interface TokenRequest {
   readonly code: string;
@@ -223,13 +228,26 @@ function stateCookie(value: string, secure: boolean, maxAge: number): string {
   });
 }
 
+function nextCookie(value: string, secure: boolean, maxAge: number): string {
+  return serializeCookie(OAUTH_NEXT_COOKIE, value, {
+    path: "/api/auth",
+    maxAge,
+    httpOnly: true,
+    secure,
+  });
+}
+
 function redirectToLogin(
   res: NextApiResponse,
   code: OAuthErrorCode,
   secure: boolean,
+  next: string | null,
 ): void {
-  res.setHeader("Set-Cookie", stateCookie("", secure, 0));
-  res.redirect(302, `${LOGIN_PATH}?oauthError=${code}`);
+  res.setHeader("Set-Cookie", [
+    stateCookie("", secure, 0),
+    nextCookie("", secure, 0),
+  ]);
+  res.redirect(302, oauthErrorPath(code, next));
 }
 
 export function startOAuthHandler(provider: OAuthProvider) {
@@ -247,10 +265,13 @@ export function startOAuthHandler(provider: OAuthProvider) {
     }
 
     const state = randomBytes(STATE_BYTES).toString("base64url");
-    res.setHeader(
-      "Set-Cookie",
+    const next = readAuthNext(req.query[AUTH_NEXT_PARAM]);
+    res.setHeader("Set-Cookie", [
       stateCookie(state, callback.secure, OAUTH_STATE_MAX_AGE_SECONDS),
-    );
+      next === null
+        ? nextCookie("", callback.secure, 0)
+        : nextCookie(next, callback.secure, OAUTH_STATE_MAX_AGE_SECONDS),
+    ]);
     res.setHeader("Cache-Control", "no-store");
     return res.redirect(
       302,
@@ -277,6 +298,7 @@ export function finishOAuthHandler(provider: OAuthProvider) {
       return res.status(400).json({ error: "Missing host" });
     }
     res.setHeader("Cache-Control", "no-store");
+    const next = readAuthNext(req.cookies[OAUTH_NEXT_COOKIE]);
 
     try {
       if (
@@ -302,6 +324,7 @@ export function finishOAuthHandler(provider: OAuthProvider) {
       const result = await signInWithOAuth(identity);
       res.setHeader("Set-Cookie", [
         stateCookie("", callback.secure, 0),
+        nextCookie("", callback.secure, 0),
         serializeCookie(SESSION_COOKIE, result.token, {
           path: "/",
           maxAge: SESSION_MAX_AGE_SECONDS,
@@ -319,13 +342,13 @@ export function finishOAuthHandler(provider: OAuthProvider) {
           },
         ),
       ]);
-      return res.redirect(302, buildHomeHref());
+      return res.redirect(302, next ?? buildHomeHref());
     } catch (error) {
       if (error instanceof OAuthFlowError) {
-        return redirectToLogin(res, error.code, callback.secure);
+        return redirectToLogin(res, error.code, callback.secure, next);
       }
       console.error(`OAuth ${provider} sign-in failed:`, error);
-      return redirectToLogin(res, "failed", callback.secure);
+      return redirectToLogin(res, "failed", callback.secure, next);
     }
   };
 }

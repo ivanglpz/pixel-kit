@@ -1,8 +1,10 @@
 import type { Route } from "next";
 import { canManageProjects } from "./organizationPermissions";
+import type { OAuthErrorCode, OAuthProvider } from "./oauth";
 import type { OrganizationSummary } from "./organizations";
 
 export const AUTH_NEXT_PARAM = "next";
+export const OAUTH_NEXT_COOKIE = "oauthNext";
 
 const SAFE_NEXT_PATTERN = /^\/app(?:\/[A-Za-z0-9_-]+)*\/?$/;
 
@@ -12,13 +14,36 @@ export function remixPath(projectId: string): Route {
   return `/app/remix/${encodeURIComponent(projectId)}` as Route;
 }
 
+function withQuery(
+  path: string,
+  params: Readonly<Record<string, string | null>>,
+): string {
+  const entries = Object.entries(params).flatMap(([key, value]) =>
+    value === null ? [] : [[key, value]],
+  );
+  if (entries.length === 0) return path;
+  return `${path}?${new URLSearchParams(entries).toString()}`;
+}
+
 export function withAuthNext(
   authPath: "/login" | "/signup",
   next: string | null,
 ): Route {
-  if (next === null) return authPath;
-  const query = new URLSearchParams({ [AUTH_NEXT_PARAM]: next });
-  return `${authPath}?${query.toString()}` as Route;
+  return withQuery(authPath, { [AUTH_NEXT_PARAM]: next }) as Route;
+}
+
+export function oauthStartPath(
+  provider: OAuthProvider,
+  next: string | null,
+): string {
+  return withQuery(`/api/auth/${provider}`, { [AUTH_NEXT_PARAM]: next });
+}
+
+export function oauthErrorPath(
+  code: OAuthErrorCode,
+  next: string | null,
+): string {
+  return withQuery("/login", { oauthError: code, [AUTH_NEXT_PARAM]: next });
 }
 
 export function remixEntryHref(

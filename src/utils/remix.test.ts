@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { OrganizationSummary } from "./organizations";
 import {
+  oauthErrorPath,
+  oauthStartPath,
   pickRemixOrganization,
   readAuthNext,
   remixEntryHref,
@@ -26,6 +28,26 @@ describe("remixEntryHref", () => {
 describe("withAuthNext", () => {
   it("keeps the plain auth path when there is nowhere to return", () => {
     expect(withAuthNext("/login", null)).toBe("/login");
+  });
+});
+
+describe("oauthStartPath", () => {
+  it("carries the return path into the provider sign-in", () => {
+    expect(oauthStartPath("google", `/app/remix/${PROJECT_ID}`)).toBe(
+      `/api/auth/google?next=%2Fapp%2Fremix%2F${PROJECT_ID}`,
+    );
+  });
+
+  it("starts a plain sign-in when there is nowhere to return", () => {
+    expect(oauthStartPath("github", null)).toBe("/api/auth/github");
+  });
+});
+
+describe("oauthErrorPath", () => {
+  it("keeps the return path when the provider sign-in fails", () => {
+    expect(oauthErrorPath("denied", `/app/remix/${PROJECT_ID}`)).toBe(
+      `/login?oauthError=denied&next=%2Fapp%2Fremix%2F${PROJECT_ID}`,
+    );
   });
 });
 
