@@ -35,7 +35,6 @@ Put them in `.env.local` for local runs, or in your host's environment in produc
 | `NEXT_PUBLIC_POSTHOG_HOST`          | No          | PostHog host, e.g. `https://us.i.posthog.com`                                                                    |
 | `NEXT_PUBLIC_GOOGLE_ANALYTIS`       | No          | Google Analytics id (the name is spelled this way in the code)                                                   |
 | `NEXT_PUBLIC_GOOGLE_VERIFICATION`   | No          | Google Search Console verification code                                                                          |
-| `NEXT_PUBLIC_TUTORIAL_VIDEO_URL`    | No          | YouTube, Vimeo or Loom link to the video tour shown on `/docs`. Without it the video block is hidden             |
 
 `NEXT_PUBLIC_*` variables are written into the bundle by `pnpm build`, so they must be set when you build, not only when you start. Changing one means building again.
 

@@ -300,6 +300,7 @@ describe("organization gallery", () => {
       "/docs/sharing",
       "/docs/mcp",
       "/docs/self-hosting",
+      "/docs/clips",
       "/o/acme",
       "/o/beta",
     ]);

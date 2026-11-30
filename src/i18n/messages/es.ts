@@ -294,6 +294,7 @@ export const es: Messages = {
         "Guías cortas paso a paso, desde tu primer frame hasta dejar que tu IA diseñe. Abre el editor y síguelas: no necesitas cuenta.",
       primaryCta: "Abrir el editor",
       allTutorials: "Ver todos los tutoriales",
+      allClips: "Ver todos los clips",
     },
     cta: {
       title: "Empieza a diseñar, o deja que tu IA empiece por ti.",
@@ -326,15 +327,182 @@ export const es: Messages = {
       loginCta: "Iniciar sesión",
       tryNote:
         "Gratis. Tu primer diseño queda en este navegador hasta que te registres.",
-      videoTitle: "Mira el recorrido",
-      videoDescription:
-        "Unos minutos que recorren todos los tutoriales de abajo.",
-      videoFrameTitle: "Video recorrido de Pixel Kit",
+      clipsTitle: "Clips cortos",
+      clipsDescription:
+        "Animaciones de segundos para cada acción, con las teclas en Mac y Windows.",
+      clipsCta: "Ver los clips",
       tutorialsTitle: "Tutoriales",
       helpTitle: "¿Sigues con dudas?",
       helpDescription:
         "Abre un issue en GitHub y cuéntanos qué intentabas hacer.",
       helpCta: "Preguntar en GitHub",
+    },
+    clips: {
+      seo: {
+        title: "Pixel Kit en clips cortos · Docs de Pixel Kit",
+        description:
+          "Clips de segundos para cada acción en Pixel Kit: frames, texto, imágenes, atajos, variables, exportar, compartir y conectar tu IA por MCP.",
+        keywords:
+          "atajos Pixel Kit, clips Pixel Kit, atajos editor de diseño, variables de diseño, MCP Claude Code, MCP Codex, MCP Cursor",
+      },
+      eyebrow: "Clips",
+      title: "Pixel Kit en clips cortos",
+      intro:
+        "Una acción por clip, unos segundos cada uno, con las teclas a pulsar.",
+      or: "o",
+      animationLabel: "Animación: {title}",
+      stage: {
+        sampleText: "Hola",
+        project: "Landing",
+        layers: "Capas",
+        variables: "Variables",
+        layerNames: {
+          frame: "Frame",
+          text: "Texto",
+          image: "Imagen",
+          icon: "Ícono",
+          path: "Dibujo",
+        },
+        autoLayout: "Auto layout",
+        fill: "Relleno",
+        radius: "Radio de esquina",
+        export: "Exportar",
+        share: "Compartir",
+        public: "Público",
+        publicHint: "Cualquiera con el enlace puede verlo",
+        copyLink: "Copiar enlace",
+        copied: "Copiado",
+        light: "Claro",
+        dark: "Oscuro",
+        searchIcons: "Buscar íconos",
+        downloaded: "{file} descargado",
+        remix: "Duplicar y editar",
+        remixed: "Copiado a tus proyectos",
+        publicDesign: "Diseño público",
+      },
+      platforms: { mac: "Mac", windows: "Windows" },
+      inputs: {
+        click: "Clic",
+        drag: "Arrastrar",
+        scroll: "Rueda",
+        middleDrag: "Arrastrar con la rueda",
+        dropFile: "Soltar un archivo",
+      },
+      gestures: {
+        createFrame: "Dibújalo",
+        placeText: "Coloca el texto",
+        pasteImage: "Pegar una imagen",
+        dropImage: "Soltar una imagen",
+        drawPath: "Dibujar",
+        select: "Seleccionar",
+        addToSelection: "Sumar a la selección",
+        boxSelect: "Seleccionar con un recuadro",
+        move: "Mover",
+        keepRatio: "Redimensionar con proporción",
+        fromCenter: "Redimensionar desde el centro",
+        snapRotation: "Rotar por pasos",
+        duplicateDrag: "Duplicar al arrastrar",
+        copy: "Copiar",
+        paste: "Pegar",
+        zoom: "Zoom",
+        pan: "Desplazar",
+        panMiddle: "Desplazar con el botón central",
+      },
+      groups: {
+        create: "Crear",
+        edit: "Editar",
+        view: "Herramientas y vista",
+        variables: "Variables",
+        share: "Exportar y compartir",
+        mcp: "Conecta tu IA por MCP",
+      },
+      items: {
+        frame: {
+          title: "Dibuja un frame",
+          body: "Pulsa W y arrastra en el lienzo.",
+        },
+        text: { title: "Agrega texto", body: "Pulsa R, haz clic y escribe." },
+        image: {
+          title: "Agrega una imagen",
+          body: "Pulsa E, pega una o suelta un archivo en el lienzo.",
+        },
+        icon: {
+          title: "Agrega un ícono",
+          body: "Pulsa A, busca y haz clic en un ícono.",
+        },
+        draw: { title: "Dibuja a mano alzada", body: "Pulsa S y arrastra." },
+        select: {
+          title: "Selecciona capas",
+          body: "Haz clic en una capa, suma más con Shift o arrastra un recuadro.",
+        },
+        transform: {
+          title: "Mueve, redimensiona y rota",
+          body: "Arrastra la capa, sus tiradores o el tirador de arriba para rotar.",
+        },
+        group: {
+          title: "Agrupa con auto layout",
+          body: "Selecciona capas y pulsa Shift+A.",
+        },
+        duplicate: {
+          title: "Duplica y borra",
+          body: "Mantén Alt al arrastrar para dejar una copia.",
+        },
+        undo: {
+          title: "Deshacer y rehacer",
+          body: "Ve atrás y adelante por cada cambio.",
+        },
+        tools: {
+          title: "Cambia de herramienta",
+          body: "Una tecla por herramienta, sin ir a la barra.",
+        },
+        "zoom-pan": {
+          title: "Zoom y desplazamiento",
+          body: "Haz zoom hacia el cursor y encaja todo con Shift+1.",
+        },
+        "variables-create": {
+          title: "Crea variables",
+          body: "Panel Variables → Nueva: un color, un número o un estilo de texto.",
+        },
+        "variables-use": {
+          title: "Aplica una variable",
+          body: "Haz clic en el botón de variable junto a un relleno, radio, gap o fuente.",
+        },
+        "variables-combine": {
+          title: "Combina variables y modos",
+          body: "Mezcla colores, radio y estilos de texto en una capa y previsualiza Claro y Oscuro.",
+        },
+        export: {
+          title: "Exporta a PNG",
+          body: "Selecciona un frame, elige un tamaño en Exportar y descarga.",
+        },
+        share: {
+          title: "Comparte un diseño",
+          body: "Haz público el proyecto y copia su enlace.",
+        },
+        remix: {
+          title: "Remixa un diseño",
+          body: "Abre un diseño público y haz clic en Duplicar y editar.",
+        },
+        "mcp-token": {
+          title: "Crea tu token",
+          body: "Ajustes → Tokens de acceso → Crear token, y cópialo.",
+        },
+      },
+      mcp: {
+        intro:
+          "Dos tomas: crea el token en Pixel Kit y pégalo en tu herramienta de IA.",
+        takeOne: "1 · En Pixel Kit",
+        takeTwo: "2 · En tu herramienta de IA",
+        fullGuide: "Guía completa de MCP",
+      },
+      scene: {
+        label: "Animación: conectar {client} a Pixel Kit",
+        howToConnect: "Cómo conectar",
+        waiting: "Esperando la configuración…",
+        connected: "✓ pixel-kit conectado",
+        prompt: "Crea un proyecto con un botón de login",
+        reply: "Listo: proyecto “Login” con un botón. Captura revisada.",
+      },
     },
     tutorial: {
       seoTitle: "{title} · Documentación de Pixel Kit",
