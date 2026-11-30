@@ -4,6 +4,7 @@ export {
   MOD_KEY,
   type EditorShortcut,
   type ShortcutGroup,
+  type ShortcutId,
 } from "./constants/shortcuts";
 export { TOOL_BUTTONS } from "./constants/tools";
 export type { Tool } from "./core/types";
