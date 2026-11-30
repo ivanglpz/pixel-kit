@@ -2,6 +2,14 @@ import { createAccount } from "@/db/accountCreation";
 import { readSessionUserId, withAuth } from "@/db/middleware/auth";
 import { DB_CONNECT } from "@/db/mongodb";
 import {
+  createStateCookie,
+  nextCookie,
+  readCallbackUrl,
+  STATE_AUDIENCE,
+  stateCookie,
+  type CallbackUrl,
+} from "@/db/oauthStart";
+import {
   connectOAuthAccount,
   fillOAuthAccountEmail,
   findAccountMatch,
@@ -26,15 +34,12 @@ import {
   AUTH_EVENT_COOKIE,
   AUTH_EVENT_MAX_AGE_SECONDS,
   buildAuthorizeUrl,
-  callbackPath,
   decideOAuthAccount,
   encodeAuthEvent,
   isValidOAuthState,
   OAUTH_STATE_COOKIE,
-  OAUTH_STATE_MAX_AGE_SECONDS,
   pickGithubEmail,
   readOAuthConfig,
-  requestOrigin,
   serializeCookie,
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
@@ -47,20 +52,11 @@ import {
   type OAuthProvider,
 } from "@/utils/oauth";
 import { buildHomeHref } from "@/utils/organizationRoutes";
-import {
-  AUTH_NEXT_PARAM,
-  OAUTH_NEXT_COOKIE,
-  oauthErrorPath,
-  readAuthNext,
-} from "@/utils/remix";
+import { OAUTH_NEXT_COOKIE, oauthErrorPath, readAuthNext } from "@/utils/remix";
 import jwt, { JsonWebTokenError } from "jsonwebtoken";
-import { randomBytes } from "node:crypto";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 const PROVIDER_REQUEST_TIMEOUT_MS = 10_000;
-const STATE_BYTES = 32;
-const STATE_AUDIENCE = "oauth-state";
-const STATE_COOKIE_MAX_AGE_SECONDS = 3_600;
 const MILLISECONDS_PER_SECOND = 1_000;
 
 interface TokenRequest {
@@ -84,11 +80,6 @@ type ConnectTarget = Extract<OAuthIntent, { readonly kind: "connect" }>;
 interface VerifiedState {
   readonly payload: OAuthStatePayload;
   readonly isValid: boolean;
-}
-
-interface CallbackUrl {
-  readonly redirectUri: string;
-  readonly secure: boolean;
 }
 
 interface CallbackFlow {
@@ -204,13 +195,6 @@ function signSessionToken(user: TokenUser): string {
     process.env.JWT_SECRET!,
     { expiresIn: SESSION_MAX_AGE_SECONDS },
   );
-}
-
-function signOAuthState(payload: OAuthStatePayload): string {
-  return jwt.sign({ ...payload }, process.env.JWT_SECRET!, {
-    audience: STATE_AUDIENCE,
-    expiresIn: OAUTH_STATE_MAX_AGE_SECONDS,
-  });
 }
 
 function isExpired(decoded: unknown): boolean {
@@ -349,49 +333,6 @@ async function connectIdentity(
   }
 }
 
-function readCallbackUrl(
-  req: NextApiRequest,
-  provider: OAuthProvider,
-): CallbackUrl | null {
-  const origin = requestOrigin(req.headers);
-  if (origin === null) return null;
-  return {
-    redirectUri: `${origin}${callbackPath(provider)}`,
-    secure: origin.startsWith("https://"),
-  };
-}
-
-function stateCookie(value: string, secure: boolean, maxAge: number): string {
-  return serializeCookie(OAUTH_STATE_COOKIE, value, {
-    path: "/api/auth",
-    maxAge,
-    httpOnly: true,
-    secure,
-  });
-}
-
-function nextCookie(value: string, secure: boolean, maxAge: number): string {
-  return serializeCookie(OAUTH_NEXT_COOKIE, value, {
-    path: "/api/auth",
-    maxAge,
-    httpOnly: true,
-    secure,
-  });
-}
-
-function createStateCookie(
-  provider: OAuthProvider,
-  intent: OAuthIntent,
-  secure: boolean,
-) {
-  const nonce = randomBytes(STATE_BYTES).toString("base64url");
-  const token = signOAuthState({ nonce, provider, intent });
-  return {
-    nonce,
-    cookie: stateCookie(token, secure, STATE_COOKIE_MAX_AGE_SECONDS),
-  };
-}
-
 function redirectToLogin(
   res: NextApiResponse,
   code: OAuthErrorCode,
@@ -508,44 +449,6 @@ async function finishConnect(
     target.returnPath,
     result,
   );
-}
-
-export function startOAuthHandler(provider: OAuthProvider) {
-  return function handler(req: NextApiRequest, res: NextApiResponse) {
-    if (req.method !== "GET") {
-      return res.status(405).json({ error: "Method not allowed" });
-    }
-    const config = readOAuthConfig(provider, process.env);
-    if (config === null) {
-      return res.status(404).json({ error: "Provider not configured" });
-    }
-    const callback = readCallbackUrl(req, provider);
-    if (callback === null) {
-      return res.status(400).json({ error: "Missing host" });
-    }
-
-    const state = createStateCookie(
-      provider,
-      { kind: "login" },
-      callback.secure,
-    );
-    const next = readAuthNext(req.query[AUTH_NEXT_PARAM]);
-    res.setHeader("Set-Cookie", [
-      state.cookie,
-      next === null
-        ? nextCookie("", callback.secure, 0)
-        : nextCookie(next, callback.secure, OAUTH_STATE_MAX_AGE_SECONDS),
-    ]);
-    res.setHeader("Cache-Control", "no-store");
-    return res.redirect(
-      302,
-      buildAuthorizeUrl(provider, {
-        clientId: config.clientId,
-        redirectUri: callback.redirectUri,
-        state: state.nonce,
-      }),
-    );
-  };
 }
 
 function readReturnPath(body: unknown): string {
