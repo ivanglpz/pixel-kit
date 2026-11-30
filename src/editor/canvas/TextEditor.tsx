@@ -11,7 +11,7 @@ import {
   documentFontFace,
   fontFamilyStack,
 } from "../constants/fonts";
-import { useDocumentFont } from "../hooks/useDocumentFont";
+import { useDocumentFont } from "@/editor/pickers/font/useDocumentFont";
 import { useTranslations } from "next-intl";
 
 const PAGE_TOPICS = ["doc", "viewport"] as const;

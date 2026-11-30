@@ -1,7 +1,7 @@
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { useProjectPageLoad } from "../hooks/ProjectPageLoadContext";
+import { useProjectPageLoad } from "@/editor/hooks/project/project-page-load-context";
 
 export function PageLoadOverlay() {
   const t = useTranslations("editor.load");

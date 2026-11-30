@@ -1,0 +1,241 @@
+import { Loader2 } from "lucide-react";
+import { useRouter } from "next/router";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { track } from "@/analytics/client";
+import type { OAuthProvider } from "@/utils/oauth";
+import { buildGuestProjectHref } from "@/utils/organizationRoutes";
+import { reportError } from "@/utils/report-error";
+import { ActiveCoreProvider } from "@/editor/bridge/ActiveCoreProvider";
+import { NativeStage } from "@/editor/canvas/NativeStage";
+import {
+  EditorModeContext,
+  type EditorMode,
+} from "@/editor/hooks/EditorModeContext";
+import { useStopZoom } from "@/editor/hooks/useStopZoom";
+import { LeftSidebar } from "@/editor/sidebar/left/LeftSidebar";
+import { RightSidebar } from "@/editor/sidebar/right/RightSidebar";
+import { Toolbar } from "@/editor/toolbar/Toolbar";
+import type { GateReason } from "@/editor/utils/accountGate";
+import type { GuestProjectSummary } from "@/editor/guest/utils/guest-projects";
+import {
+  guestSessionId,
+  type GuestSource,
+} from "@/editor/guest/utils/guest-source";
+import { GuestAppBar, type GuestAppBarProps } from "./GuestAppBar";
+import { GuestProjectsView } from "./GuestProjectsView";
+import { SignupGateDialog } from "./SignupGateDialog";
+import { useCreateGuestProject } from "@/editor/guest/hooks/useCreateGuestProject";
+import { useGuestLocalSave } from "@/editor/guest/hooks/useGuestLocalSave";
+import {
+  useGuestProject,
+  type GuestStorageStatus,
+} from "@/editor/guest/hooks/useGuestProject";
+import { useGuestProjects } from "@/editor/guest/hooks/useGuestProjects";
+import { useGuestStart } from "@/editor/guest/hooks/useGuestStart";
+import { useGuestTabs } from "@/editor/guest/hooks/useGuestTabs";
+
+type AppBarActions = Omit<GuestAppBarProps, "status">;
+
+const TEMPLATE_SOURCE: GuestSource = { kind: "template" };
+
+function GuestLoading() {
+  const t = useTranslations("editor.guest");
+  return (
+    <div
+      role="status"
+      aria-label={t("loading")}
+      className="flex h-full min-h-0 w-full flex-1 items-center justify-center"
+    >
+      <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
+    </div>
+  );
+}
+
+interface GuestWorkspaceProps {
+  readonly projectId: string;
+  readonly storage: GuestStorageStatus;
+  readonly appBar: AppBarActions;
+}
+
+function GuestWorkspace({ projectId, storage, appBar }: GuestWorkspaceProps) {
+  const status = useGuestLocalSave(projectId, storage);
+
+  return (
+    <>
+      <GuestAppBar {...appBar} status={status} />
+      <div className="relative grid min-h-0 w-full flex-1 grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
+        <LeftSidebar />
+        <Toolbar />
+        <main className="relative min-w-0 overflow-hidden">
+          <NativeStage isPanDraggable={false} canEdit />
+        </main>
+        <RightSidebar />
+      </div>
+    </>
+  );
+}
+
+interface GuestProjectEditorProps {
+  readonly projectId: string;
+  readonly projects: readonly GuestProjectSummary[] | null;
+  readonly isCreating: boolean;
+  readonly onNewProject: () => void;
+  readonly onRename: (projectId: string, name: string) => void;
+}
+
+function GuestProjectEditor({
+  projectId,
+  projects,
+  isCreating,
+  onNewProject,
+  onRename,
+}: GuestProjectEditorProps) {
+  const t = useTranslations("editor.guest");
+  const project = useGuestProject(projectId);
+  const { tabs, closeTab } = useGuestTabs(projectId, projects);
+
+  const appBar: AppBarActions = {
+    tabs,
+    activeId: projectId,
+    isCreating,
+    onNewProject,
+    onRename,
+    onCloseTab: closeTab,
+  };
+
+  if (project.state.kind === "error") {
+    return (
+      <>
+        <GuestAppBar {...appBar} status={null} />
+        <div
+          role="alert"
+          className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-3 text-text"
+        >
+          <p className="text-sm">{t("loadError")}</p>
+          <Button variant="outline" size="sm" onClick={project.retry}>
+            {t("retry")}
+          </Button>
+        </div>
+      </>
+    );
+  }
+
+  if (project.state.kind === "loading") {
+    return (
+      <>
+        <GuestAppBar {...appBar} status={null} />
+        <GuestLoading />
+      </>
+    );
+  }
+
+  return (
+    <ActiveCoreProvider
+      projectId={guestSessionId(projectId)}
+      fallback={<GuestLoading />}
+    >
+      <GuestWorkspace
+        key={projectId}
+        projectId={projectId}
+        storage={project.state.storage}
+        appBar={appBar}
+      />
+    </ActiveCoreProvider>
+  );
+}
+
+interface GuestEditorViewProps {
+  readonly oauthProviders: readonly OAuthProvider[];
+}
+
+export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
+  const router = useRouter();
+  const t = useTranslations("editor.guest");
+  const guestProjects = useGuestProjects();
+  const { createProject, isCreating } = useCreateGuestProject();
+  const [gateReason, setGateReason] = useState<GateReason | null>(null);
+  const { route, isStarting } = useGuestStart(
+    guestProjects.state,
+    createProject,
+  );
+
+  const projects =
+    guestProjects.state.kind === "ready" ? guestProjects.state.projects : null;
+
+  const mode: EditorMode = {
+    kind: "guest",
+    requestAccount: (reason) => {
+      track("guest_gate_shown", { reason });
+      setGateReason(reason);
+    },
+  };
+
+  const handleCloseGate = () => setGateReason(null);
+
+  const handleNewProject = () => {
+    createProject(TEMPLATE_SOURCE, new AbortController().signal)
+      .then((projectId) => {
+        if (projectId === null) return;
+        void router.push(buildGuestProjectHref(projectId), undefined, {
+          shallow: true,
+        });
+      })
+      .catch((error: unknown) => {
+        reportError("The guest project couldn't be created", error);
+        toast.error(t("loadError"));
+      });
+  };
+
+  const handleRename = (projectId: string, name: string) => {
+    void guestProjects.rename(projectId, name);
+  };
+
+  const handleDelete = async (projectId: string) => {
+    const removed = await guestProjects.remove(projectId);
+    return removed.kind !== "failed" && removed.kind !== "quota";
+  };
+
+  useStopZoom();
+
+  return (
+    <TooltipProvider>
+      <div
+        id="pixel-app"
+        className="flex h-dvh w-full flex-col overflow-hidden bg-bg"
+      >
+        <EditorModeContext value={mode}>
+          {(route === null || route.kind === "create" || isStarting) && (
+            <GuestLoading />
+          )}
+          {route !== null && route.kind === "project" && (
+            <GuestProjectEditor
+              projectId={route.projectId}
+              projects={projects}
+              isCreating={isCreating}
+              onNewProject={handleNewProject}
+              onRename={handleRename}
+            />
+          )}
+          {route !== null && route.kind === "list" && !isStarting && (
+            <GuestProjectsView
+              state={guestProjects.state}
+              isCreating={isCreating}
+              onCreate={handleNewProject}
+              onRename={handleRename}
+              onDelete={handleDelete}
+            />
+          )}
+          <SignupGateDialog
+            reason={gateReason}
+            providers={oauthProviders}
+            onClose={handleCloseGate}
+          />
+        </EditorModeContext>
+      </div>
+    </TooltipProvider>
+  );
+}

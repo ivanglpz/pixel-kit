@@ -22,8 +22,8 @@ import { useRef, useState } from "react";
 import { toAssetImageRef } from "../../../bridge/insert-image";
 import type { ImageRef } from "../../../core/types";
 import { useAccountGate } from "../../../hooks/useAccountGate";
-import { useCanEditProject } from "../../../hooks/useCanEditProject";
-import { useRouteProjectId } from "../../../hooks/useRouteProjectId";
+import { useCanEditProject } from "@/editor/hooks/project/useCanEditProject";
+import { useRouteProjectId } from "@/editor/hooks/project/useRouteProjectId";
 import { AssetFileInput } from "../../left/assets/AssetFileInput";
 import { AssetGrid, AssetGridSkeleton } from "../../left/assets/AssetGrid";
 import {

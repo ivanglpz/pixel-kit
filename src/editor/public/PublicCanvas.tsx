@@ -5,7 +5,10 @@ import { Button } from "@/components/ui/button";
 import type { PublicProjectIndex } from "@/utils/public-project";
 import { createDocumentState } from "../core/document";
 import { CURRENT_SCHEMA_VERSION } from "../core/migrations";
-import { usePrefetchPublicPages, usePublicPage } from "../hooks/usePublicPage";
+import {
+  usePrefetchPublicPages,
+  usePublicPage,
+} from "@/editor/hooks/project/usePublicPage";
 import { PublicHeader } from "./PublicHeader";
 import { PublicPageStage } from "./PublicPageStage";
 import { PublicPageSwitcher } from "./PublicPageSwitcher";

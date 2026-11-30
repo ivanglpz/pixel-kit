@@ -1,8 +1,8 @@
 import type { KeyboardEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { useVariableUsageCount } from "../../../bridge/useVariableUsage";
-import { useEditorVariables } from "../../../hooks/useEditorVariables";
-import { useVariableActions } from "../../../hooks/useVariableActions";
+import { useEditorVariables } from "@/editor/hooks/variables/useEditorVariables";
+import { useVariableActions } from "@/editor/hooks/variables/useVariableActions";
 import {
   defaultVariableValue,
   findVariable,

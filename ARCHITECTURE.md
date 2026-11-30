@@ -71,12 +71,12 @@ flowchart TD
   components["src/components<br/>app UI and ui/ primitives"]
   hooks["src/hooks<br/>TanStack Query hooks"]
   services["src/services<br/>axios calls to /api"]
-  stores["src/stores<br/>tabs, guest project, recents"]
+  stores["src/stores<br/>dashboard prefs, last org, uploads"]
   utils["src/utils<br/>pure helpers"]
 
   subgraph editor["src/editor"]
-    ecomp["components / canvas / sidebar"]
-    ehooks["hooks<br/>useProject, useAutosave, ..."]
+    ecomp["app-bar / toolbar / canvas / sidebar / pickers / guest"]
+    ehooks["hooks<br/>project/, variables/, list/"]
     bridge["bridge<br/>useCoreSelector, useDispatch"]
     input["input<br/>pointer and keyboard"]
     core["core<br/>pure TypeScript"]
@@ -119,13 +119,16 @@ flowchart TD
 | `src/components`                             | App UI; Radix-based primitives in `src/components/ui`                                                                                |
 | `src/hooks`                                  | TanStack Query hooks for users, organizations, assets, tokens, remix                                                                 |
 | `src/services`                               | Client calls over the axios instance in `src/services/axios.ts`, plus `analytics.ts`                                                 |
-| `src/stores`                                 | Client state outside the editor: open tabs, guest project, recent fonts and icons                                                    |
+| `src/stores`                                 | Client state outside the editor: dashboard preferences, last organization, asset uploads                                             |
 | `src/editor/core`                            | Document, commands, reducer, history, layout, interaction, scene, serializer, agent planning                                         |
 | `src/editor/bridge`                          | The only door between React and the core: session registry, selectors, dispatch                                                      |
 | `src/editor/input`                           | DOM events turned into core interaction calls                                                                                        |
 | `src/editor/renderer`                        | Worker renderer, export, thumbnails; `renderer/server` rasterizes on the server (MCP screenshots, OG cards)                          |
 | `src/editor/canvas`, `sidebar`, `components` | Editor UI built on the bridge                                                                                                        |
-| `src/editor/guest`                           | Guest mode: local save to IndexedDB and import after sign-in                                                                         |
+| `src/editor/app-bar`, `toolbar`              | Top bar with the project tabs (`app-bar/tabs.ts`, `useTabs`) and the tool bar                                                        |
+| `src/editor/pickers`                         | Font and icon pickers with their recents stores and hooks, and the shared `FilterChips`                                              |
+| `src/editor/hooks`                           | `project/` (load, session, autosave, save, thumbnail, rename, visibility), `variables/`, `list/` (virtual grid and rows)             |
+| `src/editor/guest`                           | Guest mode: local save to IndexedDB and import after sign-in (`components`, `hooks`, `stores`, `utils`, `services`)                  |
 | `src/db`                                     | Data access functions, auth middleware (`middleware/auth.ts`, `middleware/accessToken.ts`), OAuth                                    |
 | `src/storage`                                | Upload providers behind one interface (`types.ts`, `registry.ts`, `providers/cloudinary.ts`)                                         |
 | `src/mcp`                                    | MCP server, tools, resources and the agent edit pipeline                                                                             |
@@ -141,7 +144,7 @@ There are two loops that never block each other: the **server loop** (TanStack Q
 
 ```mermaid
 flowchart LR
-  Comp["Component"] --> Hook["useProject<br/>editor/hooks/useProject.ts"]
+  Comp["Component"] --> Hook["useProject<br/>editor/hooks/project/useProject.ts"]
   Hook --> Query["TanStack Query cache"]
   Query --> Service["fetchProjectPages<br/>services/projects.ts"]
   Service -->|"GET /api/projects/:id/pages"| Route["api/projects/[id]/pages"]
@@ -306,7 +309,7 @@ sequenceDiagram
   end
 ```
 
-**What to look at:** the user never waits for a save. Every edit goes into the core first and is drawn immediately; `useAutosave` (`editor/hooks/useAutosave.ts`) waits 3 seconds without new commits and sends only the operations since the last save through `useSaveChanges` and `saveProjectChanges`. On the server, `applyProjectChanges` (`db/projectDocument.ts`) runs a `bulkWrite` inside a transaction that only succeeds if `baseRev` still matches, so two tabs can never overwrite each other silently.
+**What to look at:** the user never waits for a save. Every edit goes into the core first and is drawn immediately; `useAutosave` (`editor/hooks/project/useAutosave.ts`) waits 3 seconds without new commits and sends only the operations since the last save through `useSaveChanges` and `saveProjectChanges`. On the server, `applyProjectChanges` (`db/projectDocument.ts`) runs a `bulkWrite` inside a transaction that only succeeds if `baseRev` still matches, so two tabs can never overwrite each other silently.
 
 ### Thumbnail, export, share, remix
 
@@ -360,13 +363,13 @@ sequenceDiagram
   L->>I: save project locally
   U->>Imp: sign in, then import
   Imp->>I: read guest project
-  Imp->>API: importGuestProject (services/guestProjects.ts)
+  Imp->>API: importGuestProject (editor/guest/services/guest-projects.ts)
   API->>DB: create project, pages, nodes
   Note over DB: guestImportId makes the import idempotent
   DB-->>U: open the new project
 ```
 
-**What to look at:** a guest never touches the server while designing; the project lives in IndexedDB (`editor/guest/useGuestLocalSave.ts`). After signing in, `useImportGuestProject` sends it once to `db/projectImport.ts`, and the unique `guestImportId` makes a retried import return the same project instead of a duplicate.
+**What to look at:** a guest never touches the server while designing; the project lives in IndexedDB (`editor/guest/hooks/useGuestLocalSave.ts`). After signing in, `useImportGuestProject` sends it once to `db/projectImport.ts`, and the unique `guestImportId` makes a retried import return the same project instead of a duplicate.
 
 ---
 
@@ -474,7 +477,7 @@ sequenceDiagram
 
 ### App state
 
-Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only client state outside the editor is small and local: open tabs (`src/stores/tabs.ts`), the guest project, recent fonts and icons, dashboard preferences, the left sidebar and asset uploads. Every store is built from the same two pieces: `createListeners` (`src/lib/store.ts`) for subscribe and notify, and `createLocalStorageCell` (`src/lib/local-storage-cell.ts`) when the value lives in `localStorage` (snapshot cached by the raw string, `storage` events from other tabs, save errors reported). Components read any store with `useStore` (`src/hooks/useStore.ts`); `pixel-kit/store-through-factory` rejects `useSyncExternalStore` anywhere else except `src/editor/bridge`. There is no Jotai and no Konva.
+Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only client state outside the editor is small and local: open tabs (`src/editor/app-bar/tabs.ts`), the guest project (`src/editor/guest/stores`), recent fonts and icons (`src/editor/pickers`), the left sidebar (`src/editor/sidebar/left/left-sidebar-store.ts`), dashboard preferences and asset uploads (`src/stores`). Every store is built from the same two pieces: `createListeners` (`src/lib/store.ts`) for subscribe and notify, and `createLocalStorageCell` (`src/lib/local-storage-cell.ts`) when the value lives in `localStorage` (snapshot cached by the raw string, `storage` events from other tabs, save errors reported). Components read any store with `useStore` (`src/hooks/useStore.ts`); `pixel-kit/store-through-factory` rejects `useSyncExternalStore` anywhere else except `src/editor/bridge`. There is no Jotai and no Konva.
 
 ### Non-goals
 
@@ -488,11 +491,11 @@ Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only cli
 
 The boundaries above are checked by ESLint, not by convention (`eslint.config.mjs`, rules in `eslint/pixel-kit/`):
 
-| Rule                              | What it keeps true                                                                                                                                                                                                                                                                                                                |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pixel-kit/import-boundaries`     | The core imports nothing outside `src/editor/core`; React code imports the core only as types and goes through the bridge; the asset and variable models are used only through `src/db/assets.ts` and `src/db/variables.ts`; only `src/storage/providers` imports the Cloudinary SDK, and client code never imports `src/storage` |
-| `pixel-kit/no-alloc-in-hot`       | Nothing allocates inside `*.hot.ts` frame functions                                                                                                                                                                                                                                                                               |
-| `pixel-kit/fonts-through-catalog` | Font files are only resolved through the core font catalog                                                                                                                                                                                                                                                                        |
-| `pixel-kit/no-literal-ui-text`    | UI text goes through next-intl, in English and Spanish                                                                                                                                                                                                                                                                            |
-| `pixel-kit/no-comments`           | Intent lives in names and types, not in comments                                                                                                                                                                                                                                                                                  |
-| `no-restricted-syntax` on `data`  | The app never reads the legacy project `data` field                                                                                                                                                                                                                                                                               |
+| Rule                              | What it keeps true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pixel-kit/import-boundaries`     | The core imports nothing outside `src/editor/core`; all editor UI (every `src/editor` folder except `core`, `bridge`, `renderer`, `input`, `icon-catalogs`, `public`, `utils`, `constants` and the guest `utils`/`hooks`) imports the core only as types and goes through the bridge; a zone whose `files` matches no file in the repo is itself an error, so a folder move cannot silently drop a boundary; the asset and variable models are used only through `src/db/assets.ts` and `src/db/variables.ts`; only `src/storage/providers` imports the Cloudinary SDK, and client code never imports `src/storage` |
+| `pixel-kit/no-alloc-in-hot`       | Nothing allocates inside `*.hot.ts` frame functions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `pixel-kit/fonts-through-catalog` | Font files are only resolved through the core font catalog                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `pixel-kit/no-literal-ui-text`    | UI text goes through next-intl, in English and Spanish                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `pixel-kit/no-comments`           | Intent lives in names and types, not in comments                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `no-restricted-syntax` on `data`  | The app never reads the legacy project `data` field                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |

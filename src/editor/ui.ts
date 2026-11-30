@@ -1,5 +1,5 @@
 export { ProfileAvatar } from "./app-bar/ProfileAvatar";
-export { InlineRenameInput } from "./components/InlineRenameInput";
+export { InlineRenameInput } from "@/components/InlineRenameInput";
 export {
   EDITOR_SHORTCUTS,
   MOD_KEY,
@@ -13,6 +13,6 @@ export { FONT_CATALOG } from "./core/fonts/font-catalog.data";
 export { FONT_CATEGORIES } from "./core/fonts/types";
 export { fontFamilyStack } from "./core/fonts/font-family";
 export type { FontCatalogEntry } from "./core/fonts/types";
-export { useDocumentFont } from "./hooks/useDocumentFont";
+export { useDocumentFont } from "@/editor/pickers/font/useDocumentFont";
 export { CATALOGS as ICON_CATALOGS } from "./icon-catalogs/catalogs";
-export { iconsWithTools } from "./icons/tool-icons";
+export { iconsWithTools } from "@/editor/toolbar/tool-icons";

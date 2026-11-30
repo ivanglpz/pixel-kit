@@ -18,12 +18,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
 import type { VariableChangeStatus } from "@/hooks/useVariableChanges";
-import type { VariablesDialogFilter } from "@/stores/leftSidebar";
+import type { VariablesDialogFilter } from "@/editor/sidebar/left/left-sidebar-store";
 import { cn } from "@/lib/utils";
-import { InlineRenameInput } from "../../../components/InlineRenameInput";
-import { useEditorVariables } from "../../../hooks/useEditorVariables";
+import { InlineRenameInput } from "@/components/InlineRenameInput";
+import { useEditorVariables } from "@/editor/hooks/variables/useEditorVariables";
 import { useLeftSidebarTab } from "../../../hooks/useLeftSidebarTab";
-import { useVariableActions } from "../../../hooks/useVariableActions";
+import { useVariableActions } from "@/editor/hooks/variables/useVariableActions";
 import {
   filterVariablesForNav,
   groupVariables,

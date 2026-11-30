@@ -14,7 +14,7 @@ import { useRouter } from "next/router";
 import { useEffect, useEffectEvent } from "react";
 import { useLastOrganization } from "./useLastOrganization";
 import { useOrganizations } from "./useOrganizations";
-import { useTabs } from "./useTabs";
+import { useTabs } from "@/editor/projects";
 import { PROJECTS_ORGS_QUERY_KEY } from "./useProjects";
 
 const HTTP_NOT_FOUND = 404;
