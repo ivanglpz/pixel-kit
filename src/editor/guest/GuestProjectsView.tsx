@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ProjectsLoadingState } from "@/components/dashboard/ProjectsLoadingState";
+import { CardGridSkeleton } from "@/components/CardGridSkeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAccountGate } from "../hooks/useAccountGate";
@@ -103,7 +103,9 @@ export function GuestProjectsView({
             </Alert>
           )}
         </div>
-        {state.kind === "loading" && <ProjectsLoadingState view="grid" />}
+        {state.kind === "loading" && (
+          <CardGridSkeleton view="grid" label={t("loading")} />
+        )}
         {state.kind === "ready" && state.projects.length === 0 && (
           <div
             role="status"
