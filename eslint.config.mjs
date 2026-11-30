@@ -46,7 +46,7 @@ const ROUTE_BUILDER_FILES = [
 const FORBIDDEN_LIBRARIES =
   "^(jotai|jotai-tanstack-query|konva|react-konva)(/|$)";
 const EDITOR_PUBLIC_API_HINT =
-  "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/document`, `@/editor/shell`, `@/editor/agent`, `@/editor/server-raster`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
+  "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/document`, `@/editor/shell`, `@/editor/agent`, `@/editor/server-raster`, `@/editor/guestRecords`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
 
 const ICON_REGISTRY_HINT =
   "Icon set imported outside the icon registry. Every catalog goes through catalogs.ts and a provider so it loads lazily, is searchable from the index, shows its license and is sanitized before insertion. Fix: add the set to src/editor/icon-catalogs/catalogs.ts (or a provider in providers/) and use useIconSets/useInsertIcon. See: planning/icon-catalogs/spec.md";
@@ -59,7 +59,7 @@ const IMMUTABLE_CACHE_RESTRICTION = {
 };
 
 const ORGANIZATION_LIST_EDITOR_FILES =
-  "src/editor/guest/useImportGuestProject.ts";
+  "src/editor/guest/useImportGuestProjects.ts";
 
 const ORGANIZATION_LIST_RESTRICTION = {
   name: "@/hooks/useOrganizations",
@@ -537,6 +537,20 @@ export default defineConfig([
     rules: { "pixel-kit/no-alloc-in-hot": "error" },
   },
   {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/stores/guestProjects.ts"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "indexedDB",
+          message:
+            "indexedDB fuera del store invitado. Dos dueños del mismo esquema rompen la migración de versión. Arreglo: usa guestProjectsStore de @/stores/guestProjects. Ver: planning/guest-polish/spec.md.",
+        },
+      ],
+    },
+  },
+  {
     files: ["src/editor/core/**/*.ts"],
     rules: {
       "no-restricted-globals": [
@@ -550,6 +564,7 @@ export default defineConfig([
           "HTMLElement",
           "OffscreenCanvas",
           "requestAnimationFrame",
+          "indexedDB",
         ].map((name) => ({
           name,
           message:

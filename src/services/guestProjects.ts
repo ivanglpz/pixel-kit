@@ -1,6 +1,9 @@
 import { isAxiosError } from "axios";
 import { isRecord, loadProject, type DocumentState } from "@/editor/document";
-import type { GuestImportRequest } from "@/utils/guestImport";
+import type {
+  GuestImportFailure,
+  GuestImportRequest,
+} from "@/utils/guestImport";
 import { api } from "./axios";
 
 const GUEST_TEMPLATE_TIMEOUT_MS = 5_000;
@@ -16,7 +19,7 @@ export interface GuestImportResponse {
   readonly droppedCount: number;
 }
 
-export type GuestImportFailure = "rejected" | "forbidden" | "failed";
+export type { GuestImportFailure };
 
 export class GuestImportError extends Error {
   readonly reason: GuestImportFailure;

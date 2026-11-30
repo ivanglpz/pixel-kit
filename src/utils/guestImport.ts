@@ -54,6 +54,10 @@ export type ImportOutcome =
   | { readonly kind: "existing"; readonly projectId: string }
   | { readonly kind: "create" };
 
+export function isGuestImportId(value: unknown): value is string {
+  return typeof value === "string" && UUID_V4_PATTERN.test(value);
+}
+
 export function normalizeImportName(raw: unknown): string {
   const trimmed = typeof raw === "string" ? raw.trim() : "";
   if (trimmed === "") return GUEST_IMPORT_FALLBACK_NAME;
@@ -86,7 +90,7 @@ export function parseGuestImportBody(
   maxNodes: number,
 ): GuestImportParse {
   if (!isRecord(raw)) return { kind: "invalid", reason: "not-an-object" };
-  if (typeof raw.importId !== "string" || !UUID_V4_PATTERN.test(raw.importId)) {
+  if (!isGuestImportId(raw.importId)) {
     return { kind: "invalid", reason: "import-id" };
   }
   if (!isOrganizationId(raw.organizationId)) {
@@ -143,4 +147,102 @@ export function orderImportOrganizations(
     .map((organization) => organization._id);
   const last = editable.filter((id) => id === lastOrganizationId);
   return [...last, ...editable.filter((id) => id !== lastOrganizationId)];
+}
+
+export type GuestImportSelection =
+  | { readonly kind: "all" }
+  | { readonly kind: "some"; readonly importIds: readonly string[] };
+
+export function planGuestImport<Item extends { readonly importId: string }>(
+  items: readonly Item[],
+  selection: GuestImportSelection,
+): readonly Item[] {
+  if (selection.kind === "all") return items;
+  return items.filter((item) => selection.importIds.includes(item.importId));
+}
+
+export type GuestImportFailure = "rejected" | "forbidden" | "failed";
+
+export type GuestImportResult =
+  | {
+      readonly kind: "ok";
+      readonly importId: string;
+      readonly projectId: string;
+      readonly organizationId: string;
+      readonly droppedCount: number;
+    }
+  | {
+      readonly kind: "failed";
+      readonly importId: string;
+      readonly reason: GuestImportFailure;
+    };
+
+export type GuestImportDestination =
+  | { readonly kind: "project"; readonly projectId: string }
+  | { readonly kind: "organization"; readonly organizationId: string };
+
+export type GuestImportSummary =
+  | { readonly kind: "empty" }
+  | {
+      readonly kind: "done";
+      readonly removeIds: readonly string[];
+      readonly destination: GuestImportDestination;
+      readonly importedCount: number;
+      readonly droppedCount: number;
+      readonly organizationIds: readonly string[];
+    }
+  | {
+      readonly kind: "partial";
+      readonly removeIds: readonly string[];
+      readonly failures: readonly Extract<
+        GuestImportResult,
+        { readonly kind: "failed" }
+      >[];
+      readonly organizationIds: readonly string[];
+    };
+
+type ImportedResult = Extract<GuestImportResult, { readonly kind: "ok" }>;
+type FailedResult = Extract<GuestImportResult, { readonly kind: "failed" }>;
+
+function isImported(result: GuestImportResult): result is ImportedResult {
+  return result.kind === "ok";
+}
+
+function isFailed(result: GuestImportResult): result is FailedResult {
+  return result.kind === "failed";
+}
+
+function toDestination(
+  imported: readonly ImportedResult[],
+): GuestImportDestination {
+  const [first] = imported;
+  return imported.length === 1
+    ? { kind: "project", projectId: first.projectId }
+    : { kind: "organization", organizationId: first.organizationId };
+}
+
+export function summarizeGuestImport(
+  results: readonly GuestImportResult[],
+): GuestImportSummary {
+  const imported = results.filter(isImported);
+  const failures = results.filter(isFailed);
+  const removeIds = imported.map((result) => result.importId);
+  const organizationIds = [
+    ...new Set(imported.map((result) => result.organizationId)),
+  ];
+  if (failures.length > 0) {
+    return { kind: "partial", removeIds, failures, organizationIds };
+  }
+  if (imported.length === 0) return { kind: "empty" };
+  return {
+    kind: "done",
+    removeIds,
+    destination: toDestination(imported),
+    importedCount: imported.length,
+    droppedCount: imported.reduce(
+      (total, result) => total + result.droppedCount,
+      0,
+    ),
+    organizationIds,
+  };
 }

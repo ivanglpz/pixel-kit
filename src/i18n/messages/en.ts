@@ -1582,7 +1582,7 @@ export const en = {
       loadError: "The project couldn't be opened",
       retry: "Retry",
       appBar: {
-        home: "pixel-kit home",
+        home: "Projects in this browser",
         share: "Share",
         newProject: "New project",
         settings: "Settings",
@@ -1591,6 +1591,7 @@ export const en = {
       },
       storage: {
         saved: "Saved in this browser",
+        saving: "Saving…",
         unavailable: "Couldn't save locally",
         signUp: "Sign up to save",
       },
@@ -1601,15 +1602,16 @@ export const en = {
             "Exporting images needs a free account. Sign up and keep this design.",
           share: "Sharing a link to this design needs a free account.",
           upload: "Uploaded images are stored in your account.",
-          newProject: "Save this project to your account to start another one.",
           save: "Save this project to your account to open it anywhere.",
         },
-        meta: "Nothing is lost: we move this project to your account.",
+        meta: "Nothing is lost: your browser projects move to your account.",
         keepGoing: "Keep going without an account",
       },
       import: {
-        moving: "Moving your project to your account…",
+        moving:
+          "{count, plural, one {Moving your project to your account…} other {Moving # projects to your account…}}",
         saved: "Your project was saved to your account",
+        savedMany: "{count} projects saved to your account",
         failed:
           "Your project couldn't be moved. It's still saved in this browser.",
         rejected:
@@ -1619,6 +1621,43 @@ export const en = {
         retry: "Retry",
         goToProjects: "Go to my projects",
         keepInBrowser: "Keep it in this browser",
+        pickTitle: "Move your projects to your account",
+        pickDescription:
+          "Choose which ones to bring. The rest stay in this browser.",
+        selectAll: "Select all ({count})",
+        notNow: "Not now",
+        move: "{count, plural, one {Move # project} other {Move # projects}}",
+        partial:
+          "Some projects couldn't be moved. They're still saved in this browser.",
+        retryFailed: "Retry failed",
+        rowFailure: {
+          failed: "Couldn't be moved",
+          rejected: "Too large or damaged",
+          forbidden: "No permission to create projects",
+        },
+      },
+      projects: {
+        title: "Projects in this browser",
+        notice:
+          "They're saved only in this browser. Create an account to keep them anywhere.",
+        createAccount: "Create account",
+        newProject: "New project",
+        emptyTitle: "No projects yet",
+        emptyDescription: "Start one and it saves here automatically.",
+        unavailable:
+          "This browser can't save projects. Create an account so you don't lose your work.",
+        menu: "Project actions",
+        rename: "Rename",
+        delete: "Delete project",
+        nameLabel: "Project name",
+      },
+      deleteProject: {
+        title: "Delete {name}?",
+        description:
+          "It's saved only in this browser, so it can't be recovered.",
+        error: "We couldn't delete this project. Try again.",
+        cancel: "Cancel",
+        submit: "Delete project",
       },
       empty: {
         title: "Images and variables live in an account",
