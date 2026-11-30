@@ -1,8 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { buildOAuthStartHref } from "@/utils/authRedirect";
+import { oauthStartPath } from "@/utils/remix";
 import type { OAuthProvider } from "@/utils/oauth";
 import { useTranslations } from "next-intl";
-import type { Route } from "next";
 import type { JSX } from "react";
 
 function GoogleMark() {
@@ -43,7 +42,7 @@ const PROVIDER_MARKS: Readonly<Record<OAuthProvider, () => JSX.Element>> = {
 
 interface OAuthProviderButtonProps {
   readonly provider: OAuthProvider;
-  readonly next: Route | null;
+  readonly next: string | null;
   readonly size: "default" | "sm";
 }
 
@@ -63,7 +62,7 @@ export function OAuthProviderButton({
       size={size}
       className={size === "default" ? "h-10 w-full" : undefined}
     >
-      <a href={buildOAuthStartHref(provider, next)}>
+      <a href={oauthStartPath(provider, next)}>
         <Mark />
         {t(provider)}
       </a>

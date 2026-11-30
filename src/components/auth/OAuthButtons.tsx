@@ -3,12 +3,11 @@ import { OAuthProviderButton } from "@/components/auth/OAuthProviderButton";
 import type { OAuthErrorCode, OAuthProvider } from "@/utils/oauth";
 import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { Route } from "next";
 
 interface OAuthButtonsProps {
   readonly providers: readonly OAuthProvider[];
   readonly error: OAuthErrorCode | null;
-  readonly next: Route | null;
+  readonly next: string | null;
 }
 
 export function OAuthButtons({ providers, error, next }: OAuthButtonsProps) {

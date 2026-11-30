@@ -10,7 +10,6 @@ import {
   decideOAuthAccount,
   encodeAuthEvent,
   isValidOAuthState,
-  OAUTH_NEXT_COOKIE,
   OAUTH_STATE_COOKIE,
   OAUTH_STATE_MAX_AGE_SECONDS,
   pickGithubEmail,
@@ -28,13 +27,18 @@ import {
   type OAuthIdentity,
   type OAuthProvider,
 } from "@/utils/oauth";
-import { resolveAuthRedirect, safeNext } from "@/utils/authRedirect";
+import { buildHomeHref } from "@/utils/organizationRoutes";
+import {
+  AUTH_NEXT_PARAM,
+  OAUTH_NEXT_COOKIE,
+  oauthErrorPath,
+  readAuthNext,
+} from "@/utils/remix";
 import { randomBytes } from "node:crypto";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 const PROVIDER_REQUEST_TIMEOUT_MS = 10_000;
 const STATE_BYTES = 32;
-const LOGIN_PATH = "/login";
 
 interface TokenRequest {
   readonly code: string;
@@ -215,13 +219,8 @@ function readCallbackUrl(req: NextApiRequest, provider: OAuthProvider) {
   };
 }
 
-function flowCookie(
-  name: string,
-  value: string,
-  secure: boolean,
-  maxAge: number,
-): string {
-  return serializeCookie(name, value, {
+function stateCookie(value: string, secure: boolean, maxAge: number): string {
+  return serializeCookie(OAUTH_STATE_COOKIE, value, {
     path: "/api/auth",
     maxAge,
     httpOnly: true,
@@ -229,20 +228,26 @@ function flowCookie(
   });
 }
 
-function clearFlowCookies(secure: boolean): string[] {
-  return [
-    flowCookie(OAUTH_STATE_COOKIE, "", secure, 0),
-    flowCookie(OAUTH_NEXT_COOKIE, "", secure, 0),
-  ];
+function nextCookie(value: string, secure: boolean, maxAge: number): string {
+  return serializeCookie(OAUTH_NEXT_COOKIE, value, {
+    path: "/api/auth",
+    maxAge,
+    httpOnly: true,
+    secure,
+  });
 }
 
 function redirectToLogin(
   res: NextApiResponse,
   code: OAuthErrorCode,
   secure: boolean,
+  next: string | null,
 ): void {
-  res.setHeader("Set-Cookie", clearFlowCookies(secure));
-  res.redirect(302, `${LOGIN_PATH}?oauthError=${code}`);
+  res.setHeader("Set-Cookie", [
+    stateCookie("", secure, 0),
+    nextCookie("", secure, 0),
+  ]);
+  res.redirect(302, oauthErrorPath(code, next));
 }
 
 export function startOAuthHandler(provider: OAuthProvider) {
@@ -260,20 +265,12 @@ export function startOAuthHandler(provider: OAuthProvider) {
     }
 
     const state = randomBytes(STATE_BYTES).toString("base64url");
-    const next = safeNext(req.query.next);
+    const next = readAuthNext(req.query[AUTH_NEXT_PARAM]);
     res.setHeader("Set-Cookie", [
-      flowCookie(
-        OAUTH_STATE_COOKIE,
-        state,
-        callback.secure,
-        OAUTH_STATE_MAX_AGE_SECONDS,
-      ),
-      flowCookie(
-        OAUTH_NEXT_COOKIE,
-        next === null ? "" : next,
-        callback.secure,
-        next === null ? 0 : OAUTH_STATE_MAX_AGE_SECONDS,
-      ),
+      stateCookie(state, callback.secure, OAUTH_STATE_MAX_AGE_SECONDS),
+      next === null
+        ? nextCookie("", callback.secure, 0)
+        : nextCookie(next, callback.secure, OAUTH_STATE_MAX_AGE_SECONDS),
     ]);
     res.setHeader("Cache-Control", "no-store");
     return res.redirect(
@@ -301,6 +298,7 @@ export function finishOAuthHandler(provider: OAuthProvider) {
       return res.status(400).json({ error: "Missing host" });
     }
     res.setHeader("Cache-Control", "no-store");
+    const next = readAuthNext(req.cookies[OAUTH_NEXT_COOKIE]);
 
     try {
       if (
@@ -324,9 +322,9 @@ export function finishOAuthHandler(provider: OAuthProvider) {
       if (identity === null) throw new OAuthFlowError("email");
 
       const result = await signInWithOAuth(identity);
-      const destination = resolveAuthRedirect(req.cookies[OAUTH_NEXT_COOKIE]);
       res.setHeader("Set-Cookie", [
-        ...clearFlowCookies(callback.secure),
+        stateCookie("", callback.secure, 0),
+        nextCookie("", callback.secure, 0),
         serializeCookie(SESSION_COOKIE, result.token, {
           path: "/",
           maxAge: SESSION_MAX_AGE_SECONDS,
@@ -344,13 +342,13 @@ export function finishOAuthHandler(provider: OAuthProvider) {
           },
         ),
       ]);
-      return res.redirect(302, destination);
+      return res.redirect(302, next ?? buildHomeHref());
     } catch (error) {
       if (error instanceof OAuthFlowError) {
-        return redirectToLogin(res, error.code, callback.secure);
+        return redirectToLogin(res, error.code, callback.secure, next);
       }
       console.error(`OAuth ${provider} sign-in failed:`, error);
-      return redirectToLogin(res, "failed", callback.secure);
+      return redirectToLogin(res, "failed", callback.secure, next);
     }
   };
 }

@@ -25,10 +25,10 @@ import {
   combinePageDocuments,
   createEmptyGuestDocument,
   createGuestRecord,
-  detachVariables,
   readGuestRecord,
   type GuestRecord,
 } from "../utils/guestRecord";
+import { detachVariableBindings } from "../core/variables/detach";
 import { resolveGuestSource, type GuestSource } from "../utils/guestSource";
 
 export type GuestStorageStatus = "saved" | "unavailable";
@@ -145,7 +145,7 @@ async function bootGuestProject(
     return {
       kind: "stored",
       record: read.record,
-      doc: detachVariables(read.doc),
+      doc: detachVariableBindings(read.doc),
       storage,
     };
   }
@@ -159,7 +159,7 @@ async function bootGuestProject(
   return {
     kind: "new",
     source,
-    origin: { ...origin, doc: detachVariables(origin.doc) },
+    origin: { ...origin, doc: detachVariableBindings(origin.doc) },
     storage,
   };
 }

@@ -1,10 +1,5 @@
 import { v4 as createId } from "uuid";
-import {
-  createDocumentState,
-  type DocumentState,
-  type PageState,
-  type StoredNode,
-} from "../core/document";
+import { createDocumentState, type DocumentState } from "../core/document";
 import { DEFAULT_PAGE_COLOR } from "../core/factory";
 import { CURRENT_SCHEMA_VERSION } from "../core/migrations";
 import { isRecord } from "../core/schema";
@@ -123,24 +118,4 @@ export function combinePageDocuments(
     pages,
     currentPageId: hasCurrent ? currentPageId : pages[0].id,
   };
-}
-
-function detachNode(node: StoredNode): StoredNode {
-  return node.props.bindings.length === 0
-    ? node
-    : { ...node, props: { ...node.props, bindings: [] } };
-}
-
-function detachPage(page: PageState): PageState {
-  return {
-    ...page,
-    variableModeId: null,
-    nodes: Object.fromEntries(
-      Object.entries(page.nodes).map(([id, node]) => [id, detachNode(node)]),
-    ),
-  };
-}
-
-export function detachVariables(doc: DocumentState): DocumentState {
-  return { ...doc, pages: doc.pages.map(detachPage) };
 }

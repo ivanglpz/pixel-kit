@@ -76,8 +76,6 @@ export const GUEST_PATH = "/guest";
 
 export const GUEST_IMPORT_PATH = "/app/guest-import";
 
-export type AuthEntry = "signup" | "login";
-
 export function buildGuestHref(): Route {
   return GUEST_PATH;
 }

@@ -66,6 +66,18 @@ export const duplicateProject = async (id: string): Promise<IProject> => {
   return api.post(`/projects/duplicate`, { id }).then((e) => e.data?.data);
 };
 
+export const remixProject = async (input: {
+  readonly projectId: string;
+  readonly organizationId: string;
+}): Promise<IProject> => {
+  return api
+    .post(`/projects/remix`, {
+      id: input.projectId,
+      organizationId: input.organizationId,
+    })
+    .then((e) => e.data?.data);
+};
+
 export const createProject = async (
   payload: Pick<IProject, "name"> & { organization: string },
 ): Promise<IProject> => {

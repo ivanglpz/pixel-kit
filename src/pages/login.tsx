@@ -1,6 +1,8 @@
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { Seo } from "@/components/seo";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { useAuthNext } from "@/hooks/useAuth";
+import { withAuthNext } from "@/utils/remix";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
@@ -10,13 +12,11 @@ import {
   type OAuthErrorCode,
   type OAuthProvider,
 } from "@/utils/oauth";
-import { buildAuthEntryHref, safeNext } from "@/utils/authRedirect";
-import type { GetServerSideProps, Route } from "next";
+import type { GetServerSideProps } from "next";
 
 interface AuthPageProps {
   readonly oauthProviders: OAuthProvider[];
   readonly oauthError: OAuthErrorCode | null;
-  readonly next: Route | null;
 }
 
 export const getServerSideProps: GetServerSideProps<AuthPageProps> = async ({
@@ -25,11 +25,11 @@ export const getServerSideProps: GetServerSideProps<AuthPageProps> = async ({
   props: {
     oauthProviders: enabledOAuthProviders(process.env),
     oauthError: toOAuthErrorCode(query.oauthError),
-    next: safeNext(query.next),
   },
 });
 
-const LoginPage = ({ oauthProviders, oauthError, next }: AuthPageProps) => {
+const LoginPage = ({ oauthProviders, oauthError }: AuthPageProps) => {
+  const next = useAuthNext();
   const t = useTranslations("auth.login");
 
   const tSeo = useTranslations("seo.login");
@@ -55,7 +55,7 @@ const LoginPage = ({ oauthProviders, oauthError, next }: AuthPageProps) => {
           <>
             {t("noAccount")}{" "}
             <Link
-              href={buildAuthEntryHref("signup", next)}
+              href={withAuthNext("/signup", next)}
               className="font-medium text-foreground underline-offset-4 hover:underline"
             >
               {t("createOne")}
