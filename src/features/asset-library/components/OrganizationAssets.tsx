@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useAssetSelection } from "@/features/asset-library/hooks/useAssetSelection";
 import { useLoadMoreWhenVisible } from "@/hooks/useLoadMoreWhenVisible";
 import { useOrganizationAssetList } from "@/features/asset-library/hooks/useOrganizationAssetList";
-import { useUser } from "@/hooks/useUser";
+import { useUser } from "@/features/account";
 import { useWindowKeyDown } from "@/hooks/useWindowKeyDown";
 import type { OrganizationSummary } from "@/utils/organizations";
 import { clearAssetFilters } from "@/features/assets";

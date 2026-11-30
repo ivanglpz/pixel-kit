@@ -4,7 +4,7 @@ import type {
   AccessTokenSummary,
   CreatedAccessToken,
 } from "@/utils/accessTokens";
-import { api } from "./axios";
+import { api } from "@/services/axios";
 
 const READ_TIMEOUT_MS = 30_000;
 const TOKEN_WRITE_TIMEOUT_MS = 15 * 1000;

@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
-import { usePressedProvider } from "@/hooks/usePressedProvider";
-import { OAuthProviderButton } from "@/components/auth/OAuthProviderButton";
+import { OAuthProviderButton, usePressedProvider } from "@/features/account";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

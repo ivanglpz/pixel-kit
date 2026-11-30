@@ -1,5 +1,4 @@
-import { ConnectInstructions } from "@/components/settings/ConnectInstructions";
-import { CopyField } from "@/components/settings/CopyField";
+import { ConnectInstructions, CopyField } from "@/features/account";
 import { Button } from "@/components/ui/button";
 import { MCP_PATH, TOKEN_PLACEHOLDER } from "@/utils/accessTokens";
 import { DOCS_PATH } from "@/utils/docs";

@@ -1,5 +1,5 @@
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useIdentifyAnalyticsUser } from "@/hooks/useIdentifyAnalyticsUser";
+import { useIdentifyAnalyticsUser } from "@/features/account";
 import { useLastOrganization } from "@/features/organizations";
 import { useTabs } from "./useTabs";
 import { resetUser } from "@/analytics/client";

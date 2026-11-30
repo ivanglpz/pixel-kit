@@ -2,7 +2,7 @@ import { Keyboard, Palette, Settings2 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ShortcutsSettings } from "@/components/settings/ShortcutsSettings";
+import { ShortcutsSettings } from "@/features/account";
 import {
   Dialog,
   DialogContent,

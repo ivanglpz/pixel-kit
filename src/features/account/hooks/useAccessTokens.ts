@@ -1,4 +1,4 @@
-import { fetchAccessTokens } from "@/services/accessTokens";
+import { fetchAccessTokens } from "@/features/account/services/access-tokens";
 import { useQuery } from "@tanstack/react-query";
 
 export const ACCESS_TOKENS_QUERY_KEY = "access-tokens";

@@ -1,4 +1,4 @@
-import { fetchOAuthProviders } from "@/services/users";
+import { fetchOAuthProviders } from "@/features/account/services/users";
 import { useQuery } from "@tanstack/react-query";
 
 export const OAUTH_PROVIDERS_QUERY_KEY = "oauth-providers";

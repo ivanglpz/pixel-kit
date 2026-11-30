@@ -1,9 +1,11 @@
-import { AuthLayout } from "@/components/auth/AuthLayout";
-import { OAuthButtons } from "@/components/auth/OAuthButtons";
+import {
+  AuthLayout,
+  OAuthButtons,
+  useAuthNext,
+  useOAuthError,
+} from "@/features/account";
 import { Seo } from "@/components/seo";
 import { AuthCanvasHero } from "@/features/marketing";
-import { useAuthNext } from "@/hooks/useAuthNext";
-import { useOAuthError } from "@/hooks/useOAuthError";
 import { enabledOAuthProviders, type OAuthProvider } from "@/utils/oauth";
 import type { GetStaticProps } from "next";
 import { readServiceEnv } from "@/server/services";

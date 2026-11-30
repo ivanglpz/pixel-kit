@@ -1,11 +1,11 @@
-import { PROVIDER_MARKS } from "@/components/auth/OAuthProviderButton";
+import { PROVIDER_MARKS } from "./OAuthProviderButton";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useConnectOAuthAccount } from "@/hooks/useAccount";
+import { useConnectOAuthAccount } from "@/features/account/hooks/useAccount";
 import { useBfcacheRestore } from "@/hooks/useBfcacheRestore";
-import { useOAuthProviders } from "@/hooks/useOAuthProviders";
-import { useUser } from "@/hooks/useUser";
+import { useOAuthProviders } from "@/features/account/hooks/useOAuthProviders";
+import { useUser } from "@/features/account/hooks/useUser";
 import {
   toConnectionRows,
   type ConnectedAccount,
