@@ -1,4 +1,3 @@
-import { ThemeToggle } from "@/components/home/ThemeToggle";
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
 import type { PublicOrganizationGallery } from "@/utils/organizationVisibility";
@@ -31,7 +30,6 @@ function PublicGalleryHeader() {
           <PixelKitLogo />
         </Link>
         <div className="ml-auto flex items-center gap-1.5">
-          <ThemeToggle />
           <Button asChild variant="ghost" size="sm">
             <Link href="/login">{tCommon("login")}</Link>
           </Button>

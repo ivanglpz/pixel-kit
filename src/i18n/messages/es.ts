@@ -56,7 +56,6 @@ export const es: Messages = {
     homeLink: "Inicio de Pixel kit",
     login: "Iniciar sesión",
     signup: "Registrarse",
-    toggleTheme: "Cambiar tema",
     language: "Idioma",
     dates: {
       recently: "recientemente",

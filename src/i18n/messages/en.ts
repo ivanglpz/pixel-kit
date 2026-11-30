@@ -54,7 +54,6 @@ export const en = {
     homeLink: "Pixel kit home",
     login: "Log in",
     signup: "Sign up",
-    toggleTheme: "Toggle theme",
     language: "Language",
     dates: {
       recently: "recently",
