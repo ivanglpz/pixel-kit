@@ -1,5 +1,5 @@
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
-import type { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/ports/records";
 import { useDeleteProject } from "@/hooks/useProjectMutations";
 import { useTranslations } from "next-intl";
 

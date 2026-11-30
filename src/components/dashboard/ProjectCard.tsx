@@ -1,4 +1,4 @@
-import type { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/ports/records";
 import { useRenameProject } from "@/editor/projects";
 import { useTabs } from "@/hooks/useTabs";
 import type { OrganizationRole } from "@/utils/organizationPermissions";

@@ -7,10 +7,7 @@ import type {
   TokenWindowRecord,
 } from "@/db/ports/records";
 import type { AccessTokensRepository } from "@/db/ports/repositories";
-import {
-  AccessToken,
-  type AccessTokenDocument,
-} from "@/db/schemas/accessTokens";
+import { AccessToken, type AccessTokenDocument } from "./schemas/accessTokens";
 import { sessionOptions, type MongoSession } from "./session";
 
 const CHARGED_FIELDS = "_id userId lastUsedAt";

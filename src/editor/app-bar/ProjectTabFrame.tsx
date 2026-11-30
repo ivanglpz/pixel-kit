@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import { IconButton } from "@/components/ui/icon-button";
-import type { MODE } from "@/db/schemas/types";
+import type { MODE } from "@/db/ports/records";
 import { cn } from "@/lib/utils";
 import { Loader2, X } from "lucide-react";
 import Link from "next/link";

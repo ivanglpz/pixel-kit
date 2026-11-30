@@ -1,10 +1,9 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { getDatabase } from "@/db/ports/database";
-import type { ProjectDetailsPatch } from "@/db/ports/records";
+import type { IProjectSaved, ProjectDetailsPatch } from "@/db/ports/records";
 import { findProjectOrganizationId } from "@/db/projectAccess";
 import { toProjectSaved } from "@/db/projectResponse";
-import type { IProjectSaved } from "@/db/schemas/types";
 import { isEntityId } from "@/utils/ids";
 import { canManageProjects } from "@/utils/organizationPermissions";
 import { sanitizeInput } from "@/utils/sanitize";

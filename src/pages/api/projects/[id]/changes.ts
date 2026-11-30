@@ -2,7 +2,7 @@ import { withAuth } from "@/db/middleware/auth";
 import { applyProjectChanges } from "@/db/projectDocument";
 import { findMembership } from "@/db/organizationMembers";
 import { findProjectOrganizationId } from "@/db/projectAccess";
-import type { IProjectSaved } from "@/db/schemas/types";
+import type { IProjectSaved } from "@/db/ports/records";
 import { parseProjectChanges } from "@/editor/document";
 import { isEntityId } from "@/utils/ids";
 import { canManageProjects } from "@/utils/organizationPermissions";

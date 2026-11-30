@@ -29,7 +29,7 @@ const ROLE_CHECK_FILES = [
   "src/hooks/**",
   "src/mcp/**",
 ];
-const ROLE_SCHEMA_FILES = ["src/db/schemas/**"];
+const ROLE_SCHEMA_FILES = ["src/db/adapters/mongo/schemas/**"];
 const TRANSLATED_FILES = [
   "src/**/*.tsx",
   "src/hooks/**/*.ts",
@@ -190,8 +190,7 @@ const IMPORT_BOUNDARIES = [
     files: "^src/(pages|mcp)/",
     forbid: [
       {
-        source:
-          "^mongoose(/|$)|^src/db/schemas/(?!types$)|^src/db/adapters/|^src/db/mongodb$",
+        source: "^mongoose(/|$)|^src/db/adapters/",
         allowTypeImports: false,
         message:
           "Pages, API routes and the MCP server reach the database only through the repositories (`getDatabase()` in `@/db/ports/database`) or a module in `src/db/*`, never through mongoose, a model or an adapter, so every database adapter serves them the same way. Validate ids with `isEntityId` from `@/utils/ids`. Fix: add the method to the port in `src/db/ports/repositories.ts` and its adapters (planning/self-host-ports/spec.md, Guardrails).",
@@ -210,11 +209,22 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
+    files: "^(?!src/db/adapters/|scripts/)",
+    forbid: [
+      {
+        source: "^mongoose(/|$)|^src/db/adapters/mongo/schemas/",
+        allowTypeImports: false,
+        message:
+          "mongoose or a Mongoose model is imported outside the Mongo adapter. Domain code, routes and the client have to run on any database adapter, and a model import ties them to MongoDB (and ships mongoose to the bundle when the file reaches the client). Fix: call `getDatabase()` or the `tx` of `db.transaction` and add the method you need to the port in `src/db/ports/repositories.ts` and to `src/db/adapters/mongo/*`; shared types (`IProject`, `IUser`, records) live in `src/db/ports/records.ts`. Only `src/db/adapters/**` and the Mongo migration scripts in `scripts/` import mongoose (planning/self-host-ports/spec.md, Guardrails).",
+      },
+    ],
+  },
+  {
     files: "^src/mcp/",
     forbid: [
       {
         source:
-          "^src/db/schemas/|^mongoose(/|$)|^src/services/|^(react|react-dom)(/|$)|^@tanstack/",
+          "^src/db/adapters/mongo/schemas/|^mongoose(/|$)|^src/services/|^(react|react-dom)(/|$)|^@tanstack/",
         allowTypeImports: false,
         message:
           "The MCP server reads and writes data only through the services in `src/db/*` (authorizeProject, loadAgentDocument, accessTokens…) and the editor only through `@/editor/agent` or `@/editor/server-raster`. Models, mongoose, client services, React and TanStack stay out of `src/mcp`. Fix: add the function you need to a service in `src/db/` and call it (planning/mcp-server/spec.md, Guardrails).",
@@ -270,7 +280,7 @@ const IMPORT_BOUNDARIES = [
     files: "^(?!src/db/|scripts/)",
     forbid: [
       {
-        source: "^src/db/schemas/assets",
+        source: "^src/db/adapters/mongo/schemas/assets",
         allowTypeImports: false,
         message:
           "The Asset model is used outside its service. Routes are thin, and a loose query skips the provider deletion and the usage count. Fix: use the functions in `src/db/assets.ts` and add the missing one there (`.claude/project.md`, Settled decisions).",
@@ -315,7 +325,7 @@ const IMPORT_BOUNDARIES = [
     files: "^(?!src/db/|scripts/)",
     forbid: [
       {
-        source: "^src/db/schemas/variableCollections",
+        source: "^src/db/adapters/mongo/schemas/variableCollections",
         allowTypeImports: false,
         message:
           "El modelo de variables se usa fuera de su servicio. Una query suelta salta el CAS por rev y el parseo de la colección. Arreglo: usa las funciones de src/db/variables.ts y agrega ahí la que falte. Ver: planning/design-system/spec.md.",
@@ -403,10 +413,7 @@ const BCRYPT_RESTRICTION = {
     "bcrypt no se usa: pixel-kit entra solo con Google o GitHub. Arreglo: usa el flujo de src/db/oauth.ts. Ver: planning/account-linking/spec.md.",
 };
 
-const IDENTITY_OWNER_FILES = [
-  "src/db/oauthAccounts.ts",
-  "src/db/accountCreation.ts",
-];
+const IDENTITY_OWNER_FILES = ["src/db/adapters/mongo/users.ts"];
 
 export default defineConfig([
   ...nextVitals,

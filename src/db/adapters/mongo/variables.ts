@@ -7,7 +7,7 @@ import type { VariablesRepository } from "@/db/ports/repositories";
 import {
   VariableCollectionModel,
   type VariableCollectionDocument,
-} from "@/db/schemas/variableCollections";
+} from "./schemas/variableCollections";
 import { sessionOptions, type MongoSession } from "./session";
 
 type StoredCollection = Omit<

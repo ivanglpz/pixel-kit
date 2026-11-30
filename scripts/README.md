@@ -2,7 +2,7 @@
 
 ## create-indexes.ts
 
-Creates every index declared in `src/db/schemas`. Production connects with `autoIndex: false`, so a new database needs this once (see [SELF_HOSTING.md](../SELF_HOSTING.md)):
+Creates every index declared in `src/db/adapters/mongo/schemas`. Production connects with `autoIndex: false`, so a new database needs this once (see [SELF_HOSTING.md](../SELF_HOSTING.md)):
 
     pnpm dlx tsx --env-file=.env.local scripts/create-indexes.ts
 
