@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { OrganizationSummary } from "@/utils/organizations";
-import { DEFAULT_ASSET_LIST_FILTERS } from "@/utils/assetList";
 import {
   buildGuestHref,
   buildGuestKeepHref,
@@ -8,7 +7,6 @@ import {
   buildHomeHref,
   buildMembersHref,
   buildNewProjectHref,
-  buildOrganizationAssetsHref,
   buildOrganizationHref,
   buildOrganizationSettingsHref,
   buildProjectsHref,
@@ -71,27 +69,6 @@ describe("route builders", () => {
       `/app/${FIRST_ID}/settings/general`,
     );
     expect(buildPublicGalleryHref("acme")).toBe("/o/acme");
-  });
-});
-
-describe("buildOrganizationAssetsHref", () => {
-  it("builds the bare path without filters or asset", () => {
-    expect(buildOrganizationAssetsHref(FIRST_ID, null, null)).toBe(
-      `/app/${FIRST_ID}/assets`,
-    );
-    expect(
-      buildOrganizationAssetsHref(FIRST_ID, DEFAULT_ASSET_LIST_FILTERS, null),
-    ).toBe(`/app/${FIRST_ID}/assets`);
-  });
-
-  it("writes the filters that differ from the defaults and the asset", () => {
-    expect(
-      buildOrganizationAssetsHref(
-        FIRST_ID,
-        { ...DEFAULT_ASSET_LIST_FILTERS, q: "logo", usage: "unused" },
-        SECOND_ID,
-      ),
-    ).toBe(`/app/${FIRST_ID}/assets?q=logo&usage=unused&asset=${SECOND_ID}`);
   });
 });
 
