@@ -4,11 +4,7 @@ import {
   type VariableOp,
   type VariableOpRejectReason,
 } from "@/editor/variables";
-import {
-  sendVariableChanges,
-  VARIABLES_QUERY_KEY,
-  VariableChangeError,
-} from "@/services/variables";
+import { sendVariableChanges, VariableChangeError } from "@/services/variables";
 import type { VariableChangeFailure } from "@/utils/variables";
 import {
   useMutation,
@@ -18,6 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { VARIABLES_QUERY_KEY } from "./useOrganizationVariables";
 
 export type VariableOpsBuilder = (
   collection: VariableCollection,

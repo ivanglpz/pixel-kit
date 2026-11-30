@@ -1,10 +1,5 @@
-import {
-  editorSessions,
-  PROJECT_QUERY_KEY,
-  PROJECTS_ORGS_QUERY_KEY,
-} from "@/editor/projects";
+import { editorSessions, PROJECT_QUERY_KEY } from "@/editor/projects";
 import { track } from "@/analytics/client";
-import { ASSET_FACETS_QUERY_KEY, ASSETS_QUERY_KEY } from "@/services/assets";
 import {
   createProject,
   deleteProject,
@@ -16,6 +11,9 @@ import { useRouter } from "next/router";
 import { toast } from "sonner";
 import { useTabs } from "./useTabs";
 import { useTranslations } from "next-intl";
+import { PROJECTS_ORGS_QUERY_KEY } from "./useProjects";
+import { ASSET_FACETS_QUERY_KEY } from "./useOrganizationAssetFacets";
+import { ASSETS_QUERY_KEY } from "./asset-pages-query";
 
 export function useCreateProject() {
   const t = useTranslations("toasts");

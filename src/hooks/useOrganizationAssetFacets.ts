@@ -1,5 +1,7 @@
-import { ASSET_FACETS_QUERY_KEY, listAssetFacets } from "@/services/assets";
+import { listAssetFacets } from "@/services/assets";
 import { skipToken, useQuery } from "@tanstack/react-query";
+
+export const ASSET_FACETS_QUERY_KEY = "asset_facets";
 
 const ASSET_FACETS_STALE_TIME_MS = 60 * 1000;
 
