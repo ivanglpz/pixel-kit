@@ -1,7 +1,9 @@
 import type { PageRow, ProjectOp, ProjectRows } from "@/editor/document";
 import type { StorageObjectRef } from "@/utils/assets";
+import type { OAuthProvider } from "@/utils/oauth";
 import type {
   AccessTokenRecord,
+  AccountRecord,
   AssetFacetsRecord,
   AssetPageQuery,
   AssetPageRecord,
@@ -18,12 +20,16 @@ import type {
   MemberWithUserRecord,
   NewAccessTokenRecord,
   NewAssetRecord,
+  NewUserRecord,
+  OAuthAccountRecord,
+  OAuthLinkResult,
   ThumbnailAssetRecord,
   NewInvitationRecord,
   NewNotificationRecord,
   NewProjectRecord,
   NotificationContent,
   OrganizationRecord,
+  ProfilePatch,
   NodesStoragePatch,
   ProjectDetailsPatch,
   ProjectListQuery,
@@ -97,6 +103,29 @@ export interface DocumentRepository {
 export interface UsersRepository {
   findById(id: string): Promise<UserRecord | null>;
   findByEmail(email: string): Promise<UserRecord | null>;
+  findAccountById(id: string): Promise<AccountRecord | null>;
+  findAccountByEmail(email: string): Promise<AccountRecord | null>;
+  findAccountByOAuth(
+    account: OAuthAccountRecord,
+  ): Promise<AccountRecord | null>;
+  create(input: NewUserRecord): Promise<UserRecord>;
+  linkOAuthAccount(
+    userId: string,
+    account: OAuthAccountRecord,
+  ): Promise<OAuthLinkResult>;
+  fillOAuthAccountEmail(
+    userId: string,
+    account: OAuthAccountRecord,
+  ): Promise<void>;
+  unlinkOAuthAccountUnlessLast(
+    userId: string,
+    provider: OAuthProvider,
+  ): Promise<AccountRecord | null>;
+  updateProfile(
+    userId: string,
+    patch: ProfilePatch,
+  ): Promise<AccountRecord | null>;
+  setPhotoUrl(userId: string, photoUrl: string | null): Promise<boolean>;
   findPublicNames(
     ids: readonly string[],
   ): Promise<ReadonlyMap<string, AuthorRecord>>;

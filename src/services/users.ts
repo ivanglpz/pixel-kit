@@ -1,4 +1,4 @@
-import type { IUser } from "@/db/schemas/types";
+import type { IUser } from "@/db/ports/records";
 import { isRecord } from "@/editor/document";
 import {
   toConnectedAccounts,

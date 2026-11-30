@@ -1,5 +1,5 @@
+import type { IProject } from "@/db/ports/records";
 import { useStore } from "@/hooks/useStore";
-import type { IProject } from "@/db/schemas/types";
 import { tabsStore } from "@/stores/tabs";
 import { useUser } from "./useUser";
 
