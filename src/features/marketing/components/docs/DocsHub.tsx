@@ -1,36 +1,39 @@
 import { TutorialCards } from "./TutorialCards";
 import { Button } from "@/components/ui/button";
-import { ISSUES_URL, TUTORIAL_VIDEO_EMBED_URL } from "@/utils/docs";
+import { ISSUES_URL } from "@/utils/docs";
+import { CLIPS_PATH } from "@/utils/docsClips";
 import { buildGuestHref } from "@/utils/organizationRoutes";
-import { ArrowRight, Github } from "lucide-react";
+import { ArrowRight, Clapperboard, Github } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
-function TourVideo({ embedUrl }: { readonly embedUrl: string }) {
+function ClipsTeaser() {
   const t = useTranslations("docs.hub");
 
   return (
-    <section aria-labelledby="tour-title" className="flex flex-col gap-3">
-      <div>
-        <h2
-          id="tour-title"
-          className="text-2xl font-semibold tracking-tight text-foreground"
-        >
-          {t("videoTitle")}
-        </h2>
-        <p className="mt-1 text-muted-foreground">{t("videoDescription")}</p>
+    <section
+      aria-labelledby="clips-title"
+      className="flex flex-col items-start gap-4 rounded-2xl border border-brand/40 bg-brand-soft p-6 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="flex items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand">
+          <Clapperboard aria-hidden="true" className="size-4.5" />
+        </span>
+        <div>
+          <h2 id="clips-title" className="font-semibold text-foreground">
+            {t("clipsTitle")}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t("clipsDescription")}
+          </p>
+        </div>
       </div>
-      <div className="aspect-video w-full max-w-full overflow-hidden rounded-2xl border border-border bg-muted shadow-sm">
-        <iframe
-          src={embedUrl}
-          title={t("videoFrameTitle")}
-          loading="lazy"
-          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-          className="size-full"
-        />
-      </div>
+      <Button asChild className="shrink-0 max-sm:w-full">
+        <Link href={CLIPS_PATH}>
+          {t("clipsCta")}
+          <ArrowRight />
+        </Link>
+      </Button>
     </section>
   );
 }
@@ -62,9 +65,7 @@ export function DocsHub() {
         <p className="mt-3 text-sm text-muted-foreground">{t("tryNote")}</p>
       </header>
 
-      {TUTORIAL_VIDEO_EMBED_URL !== null && (
-        <TourVideo embedUrl={TUTORIAL_VIDEO_EMBED_URL} />
-      )}
+      <ClipsTeaser />
 
       <section
         aria-labelledby="tutorials-title"

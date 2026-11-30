@@ -1,10 +1,45 @@
+import { LazyClipPlayer } from "@/features/marketing/components/docs/LazyClips";
 import { TutorialCards } from "@/features/marketing/components/docs/TutorialCards";
 import { Button } from "@/components/ui/button";
 import { DOCS_PATH } from "@/utils/docs";
+import { CLIPS_PATH, type ClipId } from "@/utils/docsClips";
 import { buildGuestHref } from "@/utils/organizationRoutes";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+
+const LANDING_CLIPS: readonly ClipId[] = [
+  "frame",
+  "variables-combine",
+  "mcp-token",
+];
+
+function LandingClips() {
+  const t = useTranslations("landing.learn");
+  const tItems = useTranslations("docs.clips.items");
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ul className="grid gap-4 md:grid-cols-3">
+        {LANDING_CLIPS.map((id) => (
+          <li key={id} className="flex flex-col gap-2">
+            <LazyClipPlayer id={id} title={tItems(`${id}.title`)} />
+            <p className="text-sm font-medium text-foreground">
+              {tItems(`${id}.title`)}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <Link
+        href={CLIPS_PATH}
+        className="inline-flex items-center gap-1.5 self-start rounded-sm text-sm font-medium text-brand outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        {t("allClips")}
+        <ArrowRight aria-hidden="true" className="size-4" />
+      </Link>
+    </div>
+  );
+}
 
 export function HomeLearn() {
   const t = useTranslations("landing.learn");
@@ -46,6 +81,7 @@ export function HomeLearn() {
             </Button>
           </div>
         </div>
+        <LandingClips />
         <TutorialCards />
       </div>
     </section>

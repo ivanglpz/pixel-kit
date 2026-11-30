@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import type { PublicOrganizationGallery } from "./organizationVisibility";
 import { DOCS_PATH, TUTORIAL_SLUGS, tutorialPath } from "./docs";
+import { CLIPS_PATH } from "./docsClips";
 
 export const SITE_NAME = "Pixel Kit";
 
@@ -327,6 +328,7 @@ const SITEMAP_PATHS = [
   "/terms",
   DOCS_PATH,
   ...TUTORIAL_SLUGS.map(tutorialPath),
+  CLIPS_PATH,
 ] as const;
 
 export function sitemapPaths(
