@@ -18,6 +18,8 @@ export {
   type ProjectRows,
 } from "./core/records";
 export { isRecord } from "./core/schema";
+export { detachVariableBindings } from "./core/variables/detach";
+export { findImageUsages } from "./core/asset-usage";
 export { loadProjectJson, type LoadResult } from "./core/serializer";
 export {
   rowsToDocumentState,

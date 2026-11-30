@@ -16,6 +16,7 @@ import {
   buildAssetKey,
   buildThumbnailKey,
   selectKeysToRemove,
+  uniqueStorageObjects,
   toAssetFileType,
   readAssetMimeType,
   toAssetMimeType,
@@ -630,6 +631,48 @@ export async function copyProjectAssets(input: {
       organizationId: toObjectId(input.organizationId),
       projectId: toObjectId(input.targetProjectId),
       uploadedBy: asset.uploadedBy,
+      purpose: asset.purpose,
+      provider: asset.provider,
+      storageKey: asset.storageKey,
+      url: asset.url,
+      name: asset.name,
+      mimeType: asset.mimeType,
+      sizeBytes: asset.sizeBytes,
+      width: asset.width,
+      height: asset.height,
+    })),
+    { session: input.session },
+  );
+}
+
+export async function copyRemixAssets(input: {
+  readonly sourceProjectId: string;
+  readonly sourceOrganizationId: string;
+  readonly imageUrls: readonly string[];
+  readonly targetProjectId: string;
+  readonly organizationId: string;
+  readonly userId: string;
+  readonly session: ClientSession;
+}): Promise<void> {
+  const assets = await Asset.find({
+    $or: [
+      { projectId: toObjectId(input.sourceProjectId), purpose: "thumbnail" },
+      {
+        organizationId: toObjectId(input.sourceOrganizationId),
+        purpose: "upload",
+        url: { $in: input.imageUrls },
+      },
+    ],
+  })
+    .session(input.session)
+    .lean<AssetDocument[]>();
+  const unique = uniqueStorageObjects(assets);
+  if (unique.length === 0) return;
+  await Asset.insertMany(
+    unique.map((asset) => ({
+      organizationId: toObjectId(input.organizationId),
+      projectId: toObjectId(input.targetProjectId),
+      uploadedBy: toObjectId(input.userId),
       purpose: asset.purpose,
       provider: asset.provider,
       storageKey: asset.storageKey,

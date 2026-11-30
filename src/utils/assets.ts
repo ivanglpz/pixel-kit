@@ -440,6 +440,22 @@ export function decideAssetDeletion(
   return access.canWrite ? "delete" : "forbidden";
 }
 
+function isSameStorageObject(
+  a: StorageObjectRef,
+  b: StorageObjectRef,
+): boolean {
+  return a.provider === b.provider && a.storageKey === b.storageKey;
+}
+
+export function uniqueStorageObjects<T extends StorageObjectRef>(
+  refs: readonly T[],
+): readonly T[] {
+  return refs.filter(
+    (ref, index) =>
+      refs.findIndex((other) => isSameStorageObject(other, ref)) === index,
+  );
+}
+
 export function selectKeysToRemove(
   removed: readonly StorageObjectRef[],
   stillUsed: readonly StorageObjectRef[],

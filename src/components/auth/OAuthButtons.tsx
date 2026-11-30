@@ -1,6 +1,7 @@
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { OAuthErrorCode, OAuthProvider } from "@/utils/oauth";
+import { oauthStartPath } from "@/utils/remix";
 import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { JSX } from "react";
@@ -8,6 +9,7 @@ import type { JSX } from "react";
 interface OAuthButtonsProps {
   readonly providers: readonly OAuthProvider[];
   readonly error: OAuthErrorCode | null;
+  readonly next: string | null;
 }
 
 function GoogleMark() {
@@ -46,7 +48,7 @@ const PROVIDER_MARKS: Readonly<Record<OAuthProvider, () => JSX.Element>> = {
   github: GithubMark,
 };
 
-export function OAuthButtons({ providers, error }: OAuthButtonsProps) {
+export function OAuthButtons({ providers, error, next }: OAuthButtonsProps) {
   const t = useTranslations("auth.oauth");
 
   if (providers.length === 0 && error === null) return null;
@@ -71,7 +73,7 @@ export function OAuthButtons({ providers, error }: OAuthButtonsProps) {
                   variant="outline"
                   className="h-10 w-full"
                 >
-                  <a href={`/api/auth/${provider}`}>
+                  <a href={oauthStartPath(provider, next)}>
                     <Mark />
                     {t(provider)}
                   </a>

@@ -1,6 +1,8 @@
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { Seo } from "@/components/seo";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { useAuthNext } from "@/hooks/useAuth";
+import { withAuthNext } from "@/utils/remix";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
@@ -27,6 +29,7 @@ export const getServerSideProps: GetServerSideProps<AuthPageProps> = async ({
 });
 
 const LoginPage = ({ oauthProviders, oauthError }: AuthPageProps) => {
+  const next = useAuthNext();
   const t = useTranslations("auth.login");
 
   const tSeo = useTranslations("seo.login");
@@ -52,7 +55,7 @@ const LoginPage = ({ oauthProviders, oauthError }: AuthPageProps) => {
           <>
             {t("noAccount")}{" "}
             <Link
-              href="/signup"
+              href={withAuthNext("/signup", next)}
               className="font-medium text-foreground underline-offset-4 hover:underline"
             >
               {t("createOne")}
@@ -60,7 +63,11 @@ const LoginPage = ({ oauthProviders, oauthError }: AuthPageProps) => {
           </>
         }
       >
-        <OAuthButtons providers={oauthProviders} error={oauthError} />
+        <OAuthButtons
+          providers={oauthProviders}
+          error={oauthError}
+          next={next}
+        />
         <LoginForm />
       </AuthLayout>
     </>

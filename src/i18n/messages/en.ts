@@ -176,7 +176,7 @@ export const en = {
       eyebrow: "Showcase",
       title: "Designed by AI, right on the canvas.",
       description:
-        "Every screen below was built by an AI agent through the Pixel Kit MCP server: real, editable frames, text, icons and layers.",
+        "Every screen below was built by an AI agent through the Pixel Kit MCP server: real, editable frames, text, icons and layers. Open one to explore it, or duplicate it and keep editing.",
       badge: "Made with MCP",
       showAll: "Show all designs",
       showLess: "Show fewer designs",
@@ -791,6 +791,19 @@ export const en = {
     siteBadge: "Design editor + MCP",
     siteTitle: "A design editor your AI can use",
     siteTagline: "Design by hand, or let your AI design through MCP",
+  },
+  remix: {
+    cta: "Duplicate & edit",
+    ctaLabel: "Duplicate {name} and edit it",
+    viewDesign: "View {name}",
+    copying: "Copying the design to your workspace…",
+    noOrganization:
+      "You need a workspace where you can create projects to copy this design.",
+    failed: "We couldn't copy this design.",
+    notFound: "This design is no longer public.",
+    retry: "Try again",
+    back: "Back to the design",
+    goHome: "Go to my projects",
   },
   publicGallery: {
     homeLink: "Pixel Kit home",

@@ -19,6 +19,11 @@ export interface AnalyticsEvents {
   readonly logged_in: { readonly method: AuthMethod };
   readonly project_created: Record<string, never>;
   readonly project_duplicated: Record<string, never>;
+  readonly remix_clicked: {
+    readonly source: "public_view" | "showcase";
+    readonly signed_in: boolean;
+  };
+  readonly project_remixed: Record<string, never>;
   readonly selection_exported: {
     readonly format: string;
     readonly count: number;
