@@ -1395,6 +1395,63 @@ export const en = {
       followOnX: "Follow on X",
       logOut: "Log out",
     },
+    guest: {
+      untitled: "Untitled",
+      loading: "Loading project",
+      loadError: "The project couldn't be opened",
+      retry: "Retry",
+      appBar: {
+        home: "pixel-kit home",
+        share: "Share",
+        newProject: "New project",
+        settings: "Settings",
+        keyboardShortcuts: "Keyboard shortcuts",
+        theme: "Theme",
+      },
+      storage: {
+        saved: "Saved in this browser",
+        unavailable: "Couldn't save locally",
+        signUp: "Sign up to save",
+        logIn: "Log in",
+      },
+      gate: {
+        title: "Create an account to continue",
+        reasons: {
+          export:
+            "Exporting images needs a free account. Sign up and keep this design.",
+          share: "Sharing a link to this design needs a free account.",
+          upload: "Uploaded images are stored in your account.",
+          newProject: "Save this project to your account to start another one.",
+          save: "Save this project to your account to open it anywhere.",
+        },
+        meta: "Nothing is lost: we move this project to your account.",
+        keepGoing: "Keep going without an account",
+        logIn: "Log in",
+        signUp: "Sign up",
+      },
+      import: {
+        moving: "Moving your project to your account…",
+        saved: "Your project was saved to your account",
+        failed:
+          "Your project couldn't be moved. It's still saved in this browser.",
+        rejected:
+          "This project couldn't be moved (too large or damaged). It's still saved in this browser.",
+        forbidden:
+          "You can't create projects in your organizations. It's still saved in this browser.",
+        retry: "Retry",
+        goToProjects: "Go to my projects",
+      },
+      empty: {
+        title: "Images and variables live in an account",
+        description:
+          "Sign up to upload images and use your organization's variables.",
+        signUp: "Sign up",
+      },
+      toasts: {
+        storageUnavailable: "Sign up so you don't lose your changes",
+        remixUnavailable: "That design isn't public anymore",
+      },
+    },
     tab: {
       nameLabel: "Project name",
       saving: "Saving changes",

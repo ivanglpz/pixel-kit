@@ -93,6 +93,18 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
+    files: "^src/editor/guest/",
+    forbid: [
+      {
+        source:
+          "^src/services/(?!guestProjects(\\.tsx?)?$|publicProjects(\\.tsx?)?$|analytics(\\.tsx?)?$)|^src/hooks/useAsset|^src/editor/hooks/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
+        allowTypeImports: false,
+        message:
+          "Servicio con red importado en el modo invitado. El invitado no tiene sesión: autosave, subida y MCP devuelven 401 y el proyecto solo vive en IndexedDB. Arreglo: guarda con useGuestLocalSave o pide cuenta con useAccountGate().runOrGate; la red del invitado vive en src/services/guestProjects.ts. Ver: planning/guest-mode/spec.md.",
+      },
+    ],
+  },
+  {
     files: ".*",
     forbid: [
       {
@@ -470,6 +482,15 @@ export default defineConfig([
   {
     files: ROUTE_FILES,
     rules: { "pixel-kit/no-default-export": "off" },
+  },
+  {
+    files: ["src/editor/**/*.{ts,tsx}"],
+    ignores: [
+      "src/editor/hooks/**",
+      "src/editor/canvas/activeRenderer.ts",
+      "src/**/*.test.ts",
+    ],
+    rules: { "pixel-kit/gate-account-actions": "error" },
   },
   {
     files: ["src/editor/renderer/**/*.hot.ts"],

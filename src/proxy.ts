@@ -1,7 +1,11 @@
 import { jwtVerify } from "jose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { buildHomeHref } from "@/utils/organizationRoutes";
+import {
+  GUEST_PATH,
+  buildGuestImportHref,
+  buildHomeHref,
+} from "@/utils/organizationRoutes";
 
 const SESSION_COOKIE = "accessToken";
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET!);
@@ -33,6 +37,10 @@ export async function proxy(request: NextRequest) {
 
     if (pathname === "/login" || pathname === "/") {
       return redirectTo(request, buildHomeHref());
+    }
+
+    if (pathname === GUEST_PATH) {
+      return redirectTo(request, buildGuestImportHref());
     }
 
     const headers = new Headers(request.headers);

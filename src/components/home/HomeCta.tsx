@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { buildGuestHref } from "@/utils/organizationRoutes";
 
 function CornerShapes() {
   return (
@@ -77,7 +78,7 @@ export function HomeCta() {
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="max-sm:w-full">
-              <Link href="/signup">
+              <Link href={buildGuestHref()}>
                 {t("primaryCta")}
                 <ArrowRight />
               </Link>

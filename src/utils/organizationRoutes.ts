@@ -71,3 +71,22 @@ export function buildOrganizationAssetsHref(
   const path = `/app/${organizationId}/assets`;
   return (search === "" ? path : `${path}?${search}`) as Route;
 }
+
+export const GUEST_PATH = "/guest";
+
+export const GUEST_IMPORT_PATH = "/app/guest-import";
+
+export type AuthEntry = "signup" | "login";
+
+export function buildGuestHref(): Route {
+  return GUEST_PATH;
+}
+
+export function buildGuestImportHref(): Route {
+  return GUEST_IMPORT_PATH;
+}
+
+export function buildGuestAuthHref(entry: AuthEntry, reason: string): Route {
+  const search = new URLSearchParams({ next: GUEST_IMPORT_PATH, reason });
+  return `/${entry}?${search.toString()}` as Route;
+}

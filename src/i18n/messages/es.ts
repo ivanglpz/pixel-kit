@@ -1417,6 +1417,64 @@ export const es: Messages = {
       followOnX: "Seguir en X",
       logOut: "Cerrar sesión",
     },
+    guest: {
+      untitled: "Sin título",
+      loading: "Cargando proyecto",
+      loadError: "No se pudo abrir el proyecto",
+      retry: "Reintentar",
+      appBar: {
+        home: "Inicio de pixel-kit",
+        share: "Compartir",
+        newProject: "Nuevo proyecto",
+        settings: "Ajustes",
+        keyboardShortcuts: "Atajos de teclado",
+        theme: "Tema",
+      },
+      storage: {
+        saved: "Guardado en este navegador",
+        unavailable: "No se pudo guardar localmente",
+        signUp: "Crea una cuenta para guardar",
+        logIn: "Entrar",
+      },
+      gate: {
+        title: "Crea una cuenta para continuar",
+        reasons: {
+          export:
+            "Exportar imágenes requiere una cuenta gratis. Regístrate y conserva este diseño.",
+          share:
+            "Compartir un enlace a este diseño requiere una cuenta gratis.",
+          upload: "Las imágenes que subes se guardan en tu cuenta.",
+          newProject: "Guarda este proyecto en tu cuenta para empezar otro.",
+          save: "Guarda este proyecto en tu cuenta para abrirlo desde cualquier lugar.",
+        },
+        meta: "No se pierde nada: movemos este proyecto a tu cuenta.",
+        keepGoing: "Seguir sin cuenta",
+        logIn: "Entrar",
+        signUp: "Crear cuenta",
+      },
+      import: {
+        moving: "Moviendo tu proyecto a tu cuenta…",
+        saved: "Tu proyecto se guardó en tu cuenta",
+        failed:
+          "No se pudo mover tu proyecto. Sigue guardado en este navegador.",
+        rejected:
+          "Este proyecto no se pudo mover (es muy grande o está dañado). Sigue guardado en este navegador.",
+        forbidden:
+          "No puedes crear proyectos en tus organizaciones. Sigue guardado en este navegador.",
+        retry: "Reintentar",
+        goToProjects: "Ir a mis proyectos",
+      },
+      empty: {
+        title: "Las imágenes y las variables viven en una cuenta",
+        description:
+          "Crea una cuenta para subir imágenes y usar las variables de tu organización.",
+        signUp: "Crear cuenta",
+      },
+      toasts: {
+        storageUnavailable: "Crea una cuenta para no perder tus cambios",
+        remixUnavailable: "Ese diseño ya no es público",
+      },
+    },
     tab: {
       nameLabel: "Nombre del proyecto",
       saving: "Guardando cambios",

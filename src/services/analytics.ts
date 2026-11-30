@@ -23,6 +23,9 @@ export interface AnalyticsEvents {
   readonly asset_uploaded: Record<string, never>;
   readonly access_token_created: Record<string, never>;
   readonly access_token_revoked: Record<string, never>;
+  readonly guest_started: { readonly source: "template" | "remix" };
+  readonly guest_gate_shown: { readonly reason: string };
+  readonly guest_imported: { readonly droppedCount: number };
 }
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

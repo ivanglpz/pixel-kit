@@ -29,6 +29,7 @@ import { useHasPendingPages } from "../../../bridge/useHasPendingPages";
 import { useImageUsages } from "../../../bridge/useImageUsages";
 import { useInsertImage } from "../../../bridge/useInsertImage";
 import { useSelectedKinds } from "../../../bridge/useSelectedProps";
+import { useAccountGate } from "../../../hooks/useAccountGate";
 import { useCanEditProject } from "../../../hooks/useCanEditProject";
 import { useLeftSidebarTab } from "../../../hooks/useLeftSidebarTab";
 import { useProject } from "../../../hooks/useProject";
@@ -108,6 +109,7 @@ export function AssetsPanel() {
   const { insertAtCenter, applyFill } = useInsertImage();
   const selectedKinds = useSelectedKinds();
   const hasPendingPages = useHasPendingPages();
+  const { runOrGate } = useAccountGate();
 
   const pages = projectAssets.data?.pages ?? [];
   const loadedAssets = sortAssets(mergeAssetPages(pages), assetSort);
@@ -129,7 +131,7 @@ export function AssetsPanel() {
   };
 
   const handleUploadFiles = (files: readonly File[]) => {
-    enqueue(files, null);
+    runOrGate("upload", () => enqueue(files, null));
   };
 
   const handleOpenFilePicker = () => fileInputRef.current?.click();

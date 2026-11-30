@@ -18,7 +18,13 @@ export {
   type ProjectRows,
 } from "./core/records";
 export { isRecord } from "./core/schema";
-export { loadProjectJson, type LoadResult } from "./core/serializer";
+export {
+  loadProject,
+  loadProjectJson,
+  serializeProject,
+  type LoadResult,
+  type SerializedProject,
+} from "./core/serializer";
 export {
   rowsToDocumentState,
   rowsToWireProject,

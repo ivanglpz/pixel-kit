@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { useHasUnsavedChanges } from "../bridge/useHasUnsavedChanges";
 import { InlineRenameInput } from "../components/InlineRenameInput";
+import { useAccountGate } from "../hooks/useAccountGate";
 import { useProject } from "../hooks/useProject";
 import { useScrollIntoViewWhen } from "../hooks/useScrollIntoViewWhen";
 import { useUpdateProject } from "../hooks/useUpdateProject";
@@ -50,6 +51,7 @@ export function ProjectTab({
   const { copy } = useCopyToClipboard();
   const tToasts = useTranslations("toasts");
   const hasUnsavedChanges = useHasUnsavedChanges(tab._id);
+  const { runOrGate } = useAccountGate();
 
   const summary = project.data?.summary ?? null;
   const isPublic = summary?.isPublic ?? tab.isPublic;
@@ -74,15 +76,23 @@ export function ProjectTab({
 
   const handleTogglePublic = () => {
     if (summary === null) return;
-    updateProject.mutate({
-      _id: tab._id,
-      name: name ?? summary.name,
-      isPublic: !isPublic,
-    });
+    const currentName = name ?? summary.name;
+    runOrGate("share", () =>
+      updateProject.mutate({
+        _id: tab._id,
+        name: currentName,
+        isPublic: !isPublic,
+      }),
+    );
   };
 
   const handleCopyLink = () =>
-    copy(`${window.location.origin}/project/${tab._id}`, tToasts("linkCopied"));
+    runOrGate("share", () =>
+      copy(
+        `${window.location.origin}/project/${tab._id}`,
+        tToasts("linkCopied"),
+      ),
+    );
 
   const handleClose = () => {
     if (isClosing) return;

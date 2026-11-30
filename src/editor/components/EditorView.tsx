@@ -3,6 +3,7 @@ import { PrivatePageHead } from "@/components/seo";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ActiveCoreProvider } from "../bridge/ActiveCoreProvider";
+import { EditorModeContext, type EditorMode } from "../hooks/EditorModeContext";
 import { NativeStage } from "../canvas/NativeStage";
 import { useCanEditProject } from "../hooks/useCanEditProject";
 import { useProjectSession } from "../hooks/useProjectSession";
@@ -30,6 +31,8 @@ export function EditorView() {
     projectName === null || projectName.trim() === ""
       ? tSeo("fallbackTitle")
       : tSeo("title", { name: projectName });
+  const editorMode: EditorMode | null =
+    projectId === null ? null : { kind: "cloud", projectId };
 
   useStopZoom();
 
@@ -54,36 +57,38 @@ export function EditorView() {
       className="flex h-full w-full flex-col overflow-hidden bg-bg"
     >
       <PrivatePageHead title={pageTitle} />
-      <ActiveCoreProvider
-        projectId={projectId}
-        fallback={
-          <div
-            role="status"
-            aria-label={t("loading")}
-            className="flex h-full w-full items-center justify-center"
-          >
-            <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
-          </div>
-        }
-      >
-        <ProjectPageLoader>
-          <Autosave />
-          <ThumbnailSync key={projectId} />
-          <VariablesSync />
-          <TooltipProvider>
-            <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
-              <LeftSidebar />
-              <Toolbar />
-              <main className="relative min-w-0 overflow-hidden">
-                <NativeStage isPanDraggable={false} canEdit={canEdit} />
-                <PageLoadOverlay />
-              </main>
-              <RightSidebar />
+      <EditorModeContext value={editorMode}>
+        <ActiveCoreProvider
+          projectId={projectId}
+          fallback={
+            <div
+              role="status"
+              aria-label={t("loading")}
+              className="flex h-full w-full items-center justify-center"
+            >
+              <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
             </div>
-            <VariablesDialog />
-          </TooltipProvider>
-        </ProjectPageLoader>
-      </ActiveCoreProvider>
+          }
+        >
+          <ProjectPageLoader>
+            <Autosave />
+            <ThumbnailSync key={projectId} />
+            <VariablesSync />
+            <TooltipProvider>
+              <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
+                <LeftSidebar />
+                <Toolbar />
+                <main className="relative min-w-0 overflow-hidden">
+                  <NativeStage isPanDraggable={false} canEdit={canEdit} />
+                  <PageLoadOverlay />
+                </main>
+                <RightSidebar />
+              </div>
+              <VariablesDialog />
+            </TooltipProvider>
+          </ProjectPageLoader>
+        </ActiveCoreProvider>
+      </EditorModeContext>
     </div>
   );
 }
