@@ -474,7 +474,7 @@ sequenceDiagram
 
 ### App state
 
-Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only client state outside the editor is small and local: open tabs (`src/stores/tabs.ts`, `localStorage` + `useSyncExternalStore`), the guest project, recent fonts and icons. There is no Jotai and no Konva.
+Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only client state outside the editor is small and local: open tabs (`src/stores/tabs.ts`), the guest project, recent fonts and icons, dashboard preferences, the left sidebar and asset uploads. Every store is built from the same two pieces: `createListeners` (`src/lib/store.ts`) for subscribe and notify, and `createLocalStorageCell` (`src/lib/local-storage-cell.ts`) when the value lives in `localStorage` (snapshot cached by the raw string, `storage` events from other tabs, save errors reported). Components read any store with `useStore` (`src/hooks/useStore.ts`); `pixel-kit/store-through-factory` rejects `useSyncExternalStore` anywhere else except `src/editor/bridge`. There is no Jotai and no Konva.
 
 ### Non-goals
 

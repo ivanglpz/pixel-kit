@@ -1,3 +1,4 @@
+import { createListeners } from "@/lib/store";
 import { v4 as createUploadId } from "uuid";
 import {
   toAssetUploadError,
@@ -46,12 +47,9 @@ interface UploadEntry {
   readonly handlers: UploadHandlers;
 }
 
-type Listener = () => void;
-
 interface AssetUploadsCell {
   snapshots: Readonly<Record<string, AssetUploadsSnapshot>>;
   entries: Readonly<Record<string, UploadEntry>>;
-  listeners: readonly Listener[];
 }
 
 type PreparedFile =
@@ -74,12 +72,11 @@ function omitKey<Value>(
 }
 
 export function createAssetUploadsStore(deps: AssetUploadsDeps) {
-  const cell: AssetUploadsCell = { snapshots: {}, entries: {}, listeners: [] };
+  const cell: AssetUploadsCell = { snapshots: {}, entries: {} };
+  const { subscribe, notify } = createListeners({ storageEvents: false });
 
   const getSnapshot = (projectId: string): AssetUploadsSnapshot =>
     cell.snapshots[projectId] ?? EMPTY_SNAPSHOT;
-
-  const notify = () => cell.listeners.forEach((listener) => listener());
 
   const write = (projectId: string, next: AssetUploadsSnapshot) => {
     if (next === getSnapshot(projectId)) return;
@@ -230,15 +227,6 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
     );
     if (recentAssetIds.length === current.recentAssetIds.length) return;
     write(projectId, { ...current, recentAssetIds });
-  };
-
-  const subscribe = (listener: Listener) => {
-    cell.listeners = [...cell.listeners, listener];
-    return () => {
-      cell.listeners = cell.listeners.filter(
-        (candidate) => candidate !== listener,
-      );
-    };
   };
 
   return {

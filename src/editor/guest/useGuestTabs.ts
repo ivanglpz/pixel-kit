@@ -1,5 +1,6 @@
+import { useStore } from "@/hooks/useStore";
 import { useRouter } from "next/router";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { guestTabsStore } from "@/stores/guestTabs";
 import {
   buildGuestHref,
@@ -19,11 +20,7 @@ export function useGuestTabs(
   projects: readonly GuestProjectSummary[] | null,
 ) {
   const router = useRouter();
-  const storedTabs = useSyncExternalStore(
-    guestTabsStore.subscribe,
-    guestTabsStore.getSnapshot,
-    guestTabsStore.getServerSnapshot,
-  );
+  const storedTabs = useStore(guestTabsStore);
 
   const knownIds =
     projects === null ? null : projects.map((project) => project.id);
