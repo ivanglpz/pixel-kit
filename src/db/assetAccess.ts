@@ -1,25 +1,11 @@
-import { isValidObjectId, type Types } from "mongoose";
 import {
   canWriteAssets,
   type AssetAccess,
   type AssetScope,
 } from "@/utils/assets";
-import { Organization } from "./schemas/organizations";
-import { Project } from "./schemas/projects";
-
-interface OrganizationMembers {
-  readonly _id: Types.ObjectId;
-  readonly members: readonly {
-    readonly user: Types.ObjectId;
-    readonly role: string;
-  }[];
-}
-
-interface StoredProject {
-  readonly _id: Types.ObjectId;
-  readonly name: string;
-  readonly organization: Types.ObjectId;
-}
+import { isEntityId } from "@/utils/ids";
+import { getDatabase } from "./ports/database";
+import type { OrganizationRecord } from "./ports/records";
 
 export interface AssetProject {
   readonly projectId: string;
@@ -36,12 +22,12 @@ export type ProjectAssetAccess =
     };
 
 function toAccess(
-  organization: OrganizationMembers | undefined,
+  organization: OrganizationRecord | undefined,
   userId: string,
 ): AssetAccess {
   if (organization === undefined) return { kind: "not-found" };
   const member = organization.members.find(
-    (candidate) => candidate.user.toString() === userId,
+    (candidate) => candidate.userId === userId,
   );
   return member === undefined
     ? { kind: "not-member" }
@@ -52,17 +38,14 @@ export async function findAssetAccessByOrganization(
   userId: string,
   organizationIds: readonly string[],
 ): Promise<Readonly<Record<string, AssetAccess>>> {
-  const ids = [...new Set(organizationIds)].filter((id) => isValidObjectId(id));
-  const organizations = await Organization.find({ _id: { $in: ids } })
-    .select("members")
-    .lean<OrganizationMembers[]>();
+  const ids = [...new Set(organizationIds)].filter((id) => isEntityId(id));
+  const db = await getDatabase();
+  const organizations = await db.organizations.listByIds(ids);
   return Object.fromEntries(
     ids.map((id) => [
       id,
       toAccess(
-        organizations.find(
-          (organization) => organization._id.toString() === id,
-        ),
+        organizations.find((organization) => organization.id === id),
         userId,
       ),
     ]),
@@ -85,20 +68,18 @@ export async function findProjectAssetAccess(
   userId: string,
   projectId: string,
 ): Promise<ProjectAssetAccess> {
-  if (!isValidObjectId(projectId)) return { kind: "not-found" };
-  const project = await Project.findById(projectId)
-    .select("name organization")
-    .lean<StoredProject>();
+  if (!isEntityId(projectId)) return { kind: "not-found" };
+  const db = await getDatabase();
+  const project = await db.projects.findById(projectId);
   if (project === null) return { kind: "not-found" };
-  const organizationId = project.organization.toString();
   return {
     kind: "found",
     project: {
-      projectId: project._id.toString(),
-      organizationId,
+      projectId: project.id,
+      organizationId: project.organizationId,
       name: project.name,
     },
-    access: await findAssetAccess(userId, organizationId),
+    access: await findAssetAccess(userId, project.organizationId),
   };
 }
 

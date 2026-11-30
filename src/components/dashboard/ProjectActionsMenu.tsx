@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import type { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/ports/records";
 import { useDuplicateProject } from "@/hooks/useProjectMutations";
 import { useTabs } from "@/hooks/useTabs";
 import { useSetProjectVisibility } from "@/editor/projects";

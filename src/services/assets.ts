@@ -19,10 +19,6 @@ import {
 } from "@/utils/assets";
 import { api } from "./axios";
 
-export const ASSETS_QUERY_KEY = "assets";
-export const ASSET_QUERY_KEY = "asset";
-export const ASSET_FACETS_QUERY_KEY = "asset_facets";
-export const ASSET_USAGE_QUERY_KEY = "asset_usage";
 export const ASSETS_STALE_TIME_MS = 30 * 1000;
 
 const UPLOAD_TIMEOUT_MS = 60_000;

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import type { OAuthProvider } from "@/utils/oauth";
 import { buildGuestProjectHref } from "@/utils/organizationRoutes";
 import { reportError } from "@/utils/report-error";

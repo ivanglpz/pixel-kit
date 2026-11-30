@@ -1,19 +1,12 @@
-import type { IProject } from "@/db/schemas/types";
-import { InlineRenameInput } from "@/editor/ui";
+import type { IProject } from "@/db/ports/records";
 import { useRenameProject } from "@/editor/projects";
 import { useTabs } from "@/hooks/useTabs";
 import type { OrganizationRole } from "@/utils/organizationPermissions";
-import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import { buildProjectHref } from "@/utils/projectList";
-import Link from "next/link";
 import { useState } from "react";
 import { ProjectActionsMenu } from "./ProjectActionsMenu";
-import { ProjectPreview } from "./ProjectPreview";
+import { ProjectCardFrame } from "./ProjectCardFrame";
 import { useTranslations } from "next-intl";
-
-const MIDDLE_BUTTON = 1;
-const CARD_CLASS =
-  "flex flex-col overflow-hidden rounded-xl border border-edge bg-panel outline-none transition-[border-color,box-shadow] duration-150 hover:border-line-muted hover:shadow-sm focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none";
 
 interface ProjectCardProps {
   readonly project: IProject;
@@ -30,7 +23,6 @@ export function ProjectCard({
 }: ProjectCardProps) {
   const t = useTranslations("dashboard");
   const { addTab } = useTabs();
-  const { formatEditedAt } = usePastDateFormat();
   const renameProject = useRenameProject();
 
   const [isRenaming, setIsRenaming] = useState(false);
@@ -38,7 +30,6 @@ export function ProjectCard({
   const name = renameProject.isPending
     ? renameProject.variables.name
     : project.name;
-  const edited = formatEditedAt(project.updatedAt, now);
 
   const handleStartRename = () => setIsRenaming(true);
   const handleEndRename = () => setIsRenaming(false);
@@ -49,42 +40,6 @@ export function ProjectCard({
     });
 
   const handleOpen = () => addTab(project);
-  const handleAuxClick = (event: React.MouseEvent) => {
-    if (event.button === MIDDLE_BUTTON) addTab(project);
-  };
-
-  const content = (
-    <>
-      <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-field">
-        <ProjectPreview
-          previewUrl={project.previewUrl}
-          imageClassName="absolute inset-0 size-full object-cover"
-          iconClassName="size-8"
-        />
-      </div>
-      <div className="flex flex-col gap-0.5 p-3">
-        {isRenaming ? (
-          <InlineRenameInput
-            label={project.name}
-            ariaLabel={t("projectName")}
-            onCommit={handleRename}
-            onClose={handleEndRename}
-            variant="underline"
-          />
-        ) : (
-          <p title={name} className="truncate text-xs font-semibold text-text">
-            {name}
-          </p>
-        )}
-        <p
-          title={edited.title}
-          className="truncate text-2xs text-subtle tabular-nums"
-        >
-          {edited.label}
-        </p>
-      </div>
-    </>
-  );
 
   return (
     <ProjectActionsMenu
@@ -95,19 +50,20 @@ export function ProjectCard({
       onRename={handleStartRename}
       onDelete={onDelete}
     >
-      {isRenaming ? (
-        <div className={CARD_CLASS}>{content}</div>
-      ) : (
-        <Link
-          href={buildProjectHref(project._id)}
-          draggable={false}
-          onClick={handleOpen}
-          onAuxClick={handleAuxClick}
-          className={CARD_CLASS}
-        >
-          {content}
-        </Link>
-      )}
+      <ProjectCardFrame
+        href={buildProjectHref(project._id)}
+        isShallow={false}
+        previewUrl={project.previewUrl}
+        name={project.name}
+        displayName={name}
+        nameLabel={t("projectName")}
+        updatedAt={project.updatedAt}
+        now={now}
+        isRenaming={isRenaming}
+        onRename={handleRename}
+        onEndRename={handleEndRename}
+        onOpen={handleOpen}
+      />
     </ProjectActionsMenu>
   );
 }

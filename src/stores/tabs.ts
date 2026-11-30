@@ -1,20 +1,12 @@
-import type { IProject } from "@/db/schemas/types";
+import type { IProject } from "@/db/ports/records";
 import { isRecord } from "@/editor/document";
-import { reportError } from "@/utils/report-error";
+import { createLocalStorageCell } from "@/lib/local-storage-cell";
 
 const TABS_STORAGE_KEY = "tabs_app";
 
 export interface ProjectTab
   extends Pick<IProject, "_id" | "isPublic" | "mode"> {
   readonly userId: string;
-}
-
-type Listener = () => void;
-
-interface TabsCell {
-  raw: string | null;
-  tabs: readonly ProjectTab[];
-  listeners: readonly Listener[];
 }
 
 const NO_TABS: readonly ProjectTab[] = [];
@@ -50,14 +42,6 @@ function parseTabs(raw: string | null): readonly ProjectTab[] {
   }
 }
 
-function readStorage(): string | null {
-  try {
-    return window.localStorage.getItem(TABS_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
 function toTab(project: IProject, userId: string): ProjectTab {
   return {
     _id: project._id,
@@ -67,59 +51,31 @@ function toTab(project: IProject, userId: string): ProjectTab {
   };
 }
 
-const cell: TabsCell = { raw: null, tabs: NO_TABS, listeners: [] };
-
-function notify() {
-  cell.listeners.forEach((listener) => listener());
-}
-
-function getSnapshot(): readonly ProjectTab[] {
-  const raw = readStorage();
-  if (raw === cell.raw) return cell.tabs;
-  cell.raw = raw;
-  cell.tabs = parseTabs(raw);
-  return cell.tabs;
-}
-
-function getServerSnapshot(): readonly ProjectTab[] {
-  return NO_TABS;
-}
+const cell = createLocalStorageCell({
+  key: TABS_STORAGE_KEY,
+  parse: parseTabs,
+  serverSnapshot: NO_TABS,
+  saveError: { kind: "report", message: "The open tabs couldn't be saved" },
+});
 
 function write(tabs: readonly ProjectTab[]) {
-  try {
-    window.localStorage.setItem(TABS_STORAGE_KEY, JSON.stringify(tabs));
-  } catch (error) {
-    reportError("The open tabs couldn't be saved", error);
-    return;
-  }
-  notify();
-}
-
-function subscribe(listener: Listener): () => void {
-  cell.listeners = [...cell.listeners, listener];
-  window.addEventListener("storage", listener);
-  return () => {
-    cell.listeners = cell.listeners.filter(
-      (candidate) => candidate !== listener,
-    );
-    window.removeEventListener("storage", listener);
-  };
+  cell.write(JSON.stringify(tabs));
 }
 
 function add(project: IProject, userId: string) {
-  const tabs = getSnapshot();
+  const tabs = cell.getSnapshot();
   if (tabs.some((tab) => tab._id === project._id)) return;
   write([...tabs, toTab(project, userId)]);
 }
 
 function remove(projectId: string) {
-  write(getSnapshot().filter((tab) => tab._id !== projectId));
+  write(cell.getSnapshot().filter((tab) => tab._id !== projectId));
 }
 
 export const tabsStore = {
-  subscribe,
-  getSnapshot,
-  getServerSnapshot,
+  subscribe: cell.subscribe,
+  getSnapshot: cell.getSnapshot,
+  getServerSnapshot: cell.getServerSnapshot,
   add,
   remove,
 };

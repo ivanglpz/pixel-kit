@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
 import { useLastOrganization } from "@/hooks/useLastOrganization";
 import { useOrganizations } from "@/hooks/useOrganizations";
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import { GuestImportError, importGuestProject } from "@/services/guestProjects";
 import { guestProjectsStore } from "@/stores/guestProjects";
 import {
@@ -24,10 +24,10 @@ import {
 import { buildProjectHref } from "@/utils/projectList";
 import { editorSessions } from "../bridge/registry";
 import type { SerializedProject } from "../core/serializer";
-import { PROJECTS_ORGS_QUERY_KEY } from "../projects";
 import { readGuestRecords } from "../utils/guestProjects";
 import type { GuestRecord } from "../utils/guestRecord";
 import { guestSessionId } from "../utils/guestSource";
+import { PROJECTS_ORGS_QUERY_KEY } from "@/hooks/useProjects";
 
 type LocalProjects =
   | { readonly kind: "loading" }

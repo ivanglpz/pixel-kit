@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { v4 as createId } from "uuid";
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import { fetchGuestTemplate } from "@/services/guestProjects";
 import {
   fetchPublicPage,
@@ -14,7 +14,6 @@ import { wireToDocument } from "../bridge/pure-core";
 import { NEVER_STALE_TIME } from "../constants/cache";
 import {
   GUEST_STORAGE_TOAST_ID,
-  GUEST_TEMPLATE_QUERY_KEY,
   GUEST_TEMPLATE_RETRY_COUNT,
 } from "../constants/guest";
 import type { DocumentState } from "../core/document";
@@ -25,6 +24,8 @@ import {
   createGuestRecord,
 } from "../utils/guestRecord";
 import type { GuestSource } from "../utils/guestSource";
+
+const GUEST_TEMPLATE_QUERY_KEY = "guest_template";
 
 interface GuestOrigin {
   readonly name: string;

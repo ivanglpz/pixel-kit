@@ -1,14 +1,17 @@
-import { UserSchema } from "@/db/schemas/users";
+import { getDatabase } from "@/db/ports/database";
+import type { AccountRecord } from "@/db/ports/records";
 import { getActiveStorageProvider } from "@/storage/registry";
+import {
+  canRemoveOAuthAccount,
+  toConnectedAccounts,
+  type ConnectedAccount,
+} from "@/utils/accountLinking";
 import {
   AVATAR_TRANSFORM,
   buildAvatarKey,
   withCacheBust,
 } from "@/utils/assets";
-import {
-  toConnectedAccounts,
-  type ConnectedAccount,
-} from "@/utils/accountLinking";
+import type { OAuthAccountMatch, OAuthProvider } from "@/utils/oauth";
 
 export interface AccountProfile {
   readonly userId: string;
@@ -19,17 +22,10 @@ export interface AccountProfile {
   readonly createdAt: string;
 }
 
-export interface TokenUser {
-  readonly _id: { toString(): string };
-  readonly email: string;
-  readonly fullName: string;
-}
-
-interface StoredUser extends TokenUser {
-  readonly photoUrl?: string | null;
-  readonly oauthAccounts: unknown;
-  readonly createdAt: Date;
-}
+export type UnlinkOAuthAccountResult =
+  | { readonly kind: "removed"; readonly user: AccountProfile }
+  | { readonly kind: "not-connected" }
+  | { readonly kind: "last-provider" };
 
 export function toOwnPhotoUrl(
   photoUrl: string | null | undefined,
@@ -37,34 +33,42 @@ export function toOwnPhotoUrl(
   return photoUrl || null;
 }
 
-export function toAccountProfile(user: StoredUser): AccountProfile {
+export function toAccountProfile(account: AccountRecord): AccountProfile {
   return {
-    userId: user._id.toString(),
-    email: user.email,
-    fullName: user.fullName,
-    photoUrl: toOwnPhotoUrl(user.photoUrl),
-    connectedAccounts: toConnectedAccounts(user.oauthAccounts),
-    createdAt: new Date(user.createdAt).toISOString(),
+    userId: account.id,
+    email: account.email,
+    fullName: account.fullName,
+    photoUrl: toOwnPhotoUrl(account.photoUrl),
+    connectedAccounts: toConnectedAccounts(account.oauthAccounts),
+    createdAt: new Date(account.createdAt).toISOString(),
+  };
+}
+
+export function toAccountMatch(
+  account: AccountRecord | null,
+): OAuthAccountMatch | null {
+  if (account === null) return null;
+  return {
+    userId: account.id,
+    connectedProviders: account.oauthAccounts.map((linked) => linked.provider),
   };
 }
 
 export async function findProfile(
   userId: string,
 ): Promise<AccountProfile | null> {
-  const user = await UserSchema.findById(userId);
-  return user ? toAccountProfile(user) : null;
+  const db = await getDatabase();
+  const account = await db.users.findAccountById(userId);
+  return account === null ? null : toAccountProfile(account);
 }
 
 export async function updateProfile(
   userId: string,
   fullName: string,
 ): Promise<AccountProfile | null> {
-  const user = await UserSchema.findByIdAndUpdate(
-    userId,
-    { $set: { fullName } },
-    { new: true },
-  );
-  return user ? toAccountProfile(user) : null;
+  const db = await getDatabase();
+  const account = await db.users.updateProfile(userId, { fullName });
+  return account === null ? null : toAccountProfile(account);
 }
 
 export async function setAvatar(
@@ -85,12 +89,9 @@ export async function setAvatar(
     provider.publicUrl(stored.value.key, AVATAR_TRANSFORM),
     Date.now(),
   );
-  const user = await UserSchema.findByIdAndUpdate(
-    userId,
-    { $set: { photoUrl } },
-    { new: true },
-  );
-  return user ? photoUrl : null;
+  const db = await getDatabase();
+  const wasUpdated = await db.users.setPhotoUrl(userId, photoUrl);
+  return wasUpdated ? photoUrl : null;
 }
 
 export async function removeAvatar(userId: string): Promise<boolean> {
@@ -101,10 +102,27 @@ export async function removeAvatar(userId: string): Promise<boolean> {
     console.error("Avatar delete failed:", removed.detail);
   }
 
-  const user = await UserSchema.findByIdAndUpdate(
-    userId,
-    { $set: { photoUrl: null } },
-    { new: true },
-  );
-  return user !== null;
+  const db = await getDatabase();
+  return db.users.setPhotoUrl(userId, null);
+}
+
+export async function unlinkOAuthAccount(
+  userId: string,
+  provider: OAuthProvider,
+): Promise<UnlinkOAuthAccountResult | null> {
+  const db = await getDatabase();
+  const removed = await db.users.unlinkOAuthAccountUnlessLast(userId, provider);
+  if (removed !== null) {
+    return { kind: "removed", user: toAccountProfile(removed) };
+  }
+
+  const current = toAccountMatch(await db.users.findAccountById(userId));
+  if (current === null) return null;
+  const decision = canRemoveOAuthAccount(current.connectedProviders, provider);
+  if (decision.kind === "rejected") return { kind: decision.reason };
+
+  const retried = await db.users.unlinkOAuthAccountUnlessLast(userId, provider);
+  return retried === null
+    ? { kind: "last-provider" }
+    : { kind: "removed", user: toAccountProfile(retried) };
 }

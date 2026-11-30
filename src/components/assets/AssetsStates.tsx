@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { renderTruncatedName } from "@/components/truncated-rich-name";
 import { OrganizationNotFoundState } from "@/components/dashboard/OrganizationNotFoundState";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -29,14 +29,6 @@ interface AssetsStatesProps {
   readonly onRetrySearch: () => unknown;
   readonly onClearFilters: () => unknown;
   readonly onClearSearch: () => unknown;
-}
-
-function renderOrganizationName(chunks: ReactNode) {
-  return (
-    <span className="inline-block max-w-64 truncate align-bottom">
-      {chunks}
-    </span>
-  );
 }
 
 function AssetsLoadingState({ view }: { readonly view: AssetListView }) {
@@ -89,7 +81,7 @@ function AssetsEmptyState({
             ? t("emptyTitle")
             : t.rich("emptyTitleIn", {
                 name: organizationName,
-                organization: renderOrganizationName,
+                organization: renderTruncatedName,
               })}
         </p>
         <p className="text-xs text-subtle">{t("emptyDescription")}</p>

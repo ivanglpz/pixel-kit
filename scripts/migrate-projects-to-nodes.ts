@@ -1,12 +1,13 @@
 import mongoose, { Types, type ClientSession } from "mongoose";
-import { DB_CONNECT } from "../src/db/mongodb";
-import { writeDocumentRows } from "../src/db/projectDocument";
-import { OrganizationInvitation } from "../src/db/schemas/invitations";
-import { Node } from "../src/db/schemas/nodes";
-import { UserNotification } from "../src/db/schemas/notifications";
-import { Organization } from "../src/db/schemas/organizations";
-import { Page } from "../src/db/schemas/pages";
-import { Project } from "../src/db/schemas/projects";
+import { connectMongo } from "../src/db/adapters/mongo/connection";
+import { writeDocument } from "../src/db/projectDocument";
+import { mongoRepositories } from "../src/db/adapters/mongo/database";
+import { OrganizationInvitation } from "../src/db/adapters/mongo/schemas/invitations";
+import { Node } from "../src/db/adapters/mongo/schemas/nodes";
+import { UserNotification } from "../src/db/adapters/mongo/schemas/notifications";
+import { Organization } from "../src/db/adapters/mongo/schemas/organizations";
+import { Page } from "../src/db/adapters/mongo/schemas/pages";
+import { Project } from "../src/db/adapters/mongo/schemas/projects";
 import { documentToRows, loadProjectJson } from "../src/editor/document";
 
 type ProjectCheck =
@@ -72,7 +73,11 @@ async function migrateLegacyProject(
     return { kind: "unreadable", reason: "dropped-nodes" };
   }
 
-  await writeDocumentRows(source._id, loaded.doc, session);
+  await writeDocument(
+    mongoRepositories(session),
+    source._id.toString(),
+    loaded.doc,
+  );
   return { kind: "migrated" };
 }
 
@@ -135,7 +140,7 @@ async function createIndexes(): Promise<void> {
 async function main(): Promise<void> {
   const isApply = process.argv.includes("--apply");
   const isIndexes = process.argv.includes("--indexes");
-  await DB_CONNECT();
+  await connectMongo();
 
   if (isIndexes) {
     await createIndexes();

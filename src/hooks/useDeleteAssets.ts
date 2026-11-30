@@ -1,10 +1,4 @@
-import {
-  ASSET_FACETS_QUERY_KEY,
-  ASSET_QUERY_KEY,
-  ASSET_USAGE_QUERY_KEY,
-  ASSETS_QUERY_KEY,
-  deleteAssets,
-} from "@/services/assets";
+import { deleteAssets } from "@/services/assets";
 import { removeAssetsFromPages, toAssetIdBatches } from "@/utils/assetList";
 import type { AssetListPage } from "@/utils/assets";
 import {
@@ -19,6 +13,10 @@ import {
   type InfiniteData,
 } from "@tanstack/react-query";
 import { ORGANIZATIONS_QUERY_KEY } from "./useOrganizations";
+import { ASSET_USAGE_QUERY_KEY } from "./useAssetUsage";
+import { ASSET_FACETS_QUERY_KEY } from "./useOrganizationAssetFacets";
+import { ASSET_QUERY_KEY } from "./useOrganizationAsset";
+import { ASSETS_QUERY_KEY } from "./asset-pages-query";
 
 async function deleteAssetsInBatches(
   assetIds: readonly string[],

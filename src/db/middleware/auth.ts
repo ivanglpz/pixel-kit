@@ -1,6 +1,6 @@
 import jwt, { JsonWebTokenError } from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { DB_CONNECT } from "../mongodb";
+import { getDatabase } from "../ports/database";
 import { SESSION_COOKIE } from "@/utils/oauth";
 
 type NextHandler<T> = (
@@ -43,7 +43,7 @@ export function withAuth<T>(handler: NextHandler<T>) {
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET!) as Response;
 
-      await DB_CONNECT();
+      await getDatabase();
 
       (req as NextApiRequest & { userId: string }).userId = decoded.userId;
 

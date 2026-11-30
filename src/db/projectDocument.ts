@@ -1,4 +1,3 @@
-import type { ClientSession } from "mongoose";
 import {
   CURRENT_SCHEMA_VERSION,
   documentToRows,
@@ -9,12 +8,10 @@ import {
   type ProjectRows,
 } from "@/editor/document";
 import type { ServerTiming } from "@/utils/server-timing";
-import { mongoRepositories } from "./adapters/mongo/database";
 import { getDatabase } from "./ports/database";
-import type { ProjectRecord } from "./ports/records";
+import type { IProjectSaved, ProjectRecord } from "./ports/records";
 import type { Repositories } from "./ports/repositories";
 import { toProjectSaved } from "./projectResponse";
-import type { IProjectSaved } from "./schemas/types";
 
 export type DocumentSource = Pick<
   ProjectRecord,
@@ -77,14 +74,6 @@ export async function writeDocument(
   });
 }
 
-export async function writeDocumentRows(
-  projectId: unknown,
-  doc: DocumentState,
-  session: ClientSession,
-): Promise<void> {
-  await writeDocument(mongoRepositories(session), String(projectId), doc);
-}
-
 function isRepeatedChange(
   source: ProjectRecord,
   changes: ProjectChanges,
@@ -134,13 +123,4 @@ export async function applyProjectChanges(
 
     return applyNodesChanges(tx, source, changes);
   });
-}
-
-export async function deleteProjectDocuments(
-  projectIds: readonly unknown[],
-  session: ClientSession,
-): Promise<void> {
-  await mongoRepositories(session).documents.deleteForProjects(
-    projectIds.map(String),
-  );
 }

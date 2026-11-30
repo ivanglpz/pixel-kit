@@ -9,8 +9,8 @@ import {
 } from "../bridge/pure-core";
 import type { EditorCore } from "../core/session";
 import { rasterizeActive } from "../canvas/activeRenderer";
-import { PROJECTS_ORGS_QUERY_KEY } from "./useProject";
 import { reportError } from "@/utils/report-error";
+import { PROJECTS_ORGS_QUERY_KEY } from "@/hooks/useProjects";
 
 const THUMBNAIL_WIDTH = 640;
 const THUMBNAIL_HEIGHT = 400;

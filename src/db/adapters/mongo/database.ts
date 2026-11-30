@@ -1,5 +1,7 @@
-import mongoose, { type ClientSession } from "mongoose";
+import mongoose from "mongoose";
 import type { Database, Repositories } from "@/db/ports/repositories";
+import { createMongoAccessTokens } from "./accessTokens";
+import { createMongoAssets } from "./assets";
 import { createMongoDocuments } from "./documents";
 import { createMongoInvitations } from "./invitations";
 import { createMongoNotifications } from "./notifications";
@@ -7,32 +9,20 @@ import { createMongoOrganizations } from "./organizations";
 import { createMongoProjects } from "./projects";
 import type { MongoSession } from "./session";
 import { createMongoUsers } from "./users";
+import { createMongoVariables } from "./variables";
 
-interface MongoRepositories extends Repositories {
-  readonly session: MongoSession;
-}
-
-export function mongoRepositories(session: MongoSession): MongoRepositories {
+export function mongoRepositories(session: MongoSession): Repositories {
   return {
-    session,
     users: createMongoUsers(session),
     organizations: createMongoOrganizations(session),
     projects: createMongoProjects(session),
     documents: createMongoDocuments(session),
     invitations: createMongoInvitations(session),
     notifications: createMongoNotifications(session),
+    variables: createMongoVariables(session),
+    accessTokens: createMongoAccessTokens(session),
+    assets: createMongoAssets(session),
   };
-}
-
-function isMongoRepositories(tx: Repositories): tx is MongoRepositories {
-  return "session" in tx;
-}
-
-export function mongoSession(tx: Repositories): ClientSession {
-  if (!isMongoRepositories(tx) || tx.session === null) {
-    throw new Error("A Mongo transaction is required");
-  }
-  return tx.session;
 }
 
 function runMongoTransaction<T>(
@@ -44,11 +34,6 @@ function runMongoTransaction<T>(
 }
 
 export const MONGO_DATABASE: Database = {
-  users: createMongoUsers(null),
-  organizations: createMongoOrganizations(null),
-  projects: createMongoProjects(null),
-  documents: createMongoDocuments(null),
-  invitations: createMongoInvitations(null),
-  notifications: createMongoNotifications(null),
+  ...mongoRepositories(null),
   transaction: runMongoTransaction,
 };

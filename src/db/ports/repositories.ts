@@ -1,16 +1,35 @@
 import type { PageRow, ProjectOp, ProjectRows } from "@/editor/document";
+import type { StorageObjectRef } from "@/utils/assets";
+import type { OAuthProvider } from "@/utils/oauth";
 import type {
+  AccessTokenRecord,
+  AccountRecord,
+  AssetFacetsRecord,
+  AssetPageQuery,
+  AssetPageRecord,
+  AssetRecord,
+  AssetScopeQuery,
+  AssetSearchQuery,
   AuthorRecord,
+  ChargedTokenRecord,
   CommitRevResult,
+  ImageLayerRecord,
   InvitationAnswer,
   InvitationRecord,
   MemberRecord,
   MemberWithUserRecord,
+  NewAccessTokenRecord,
+  NewAssetRecord,
+  NewUserRecord,
+  OAuthAccountRecord,
+  OAuthLinkResult,
+  ThumbnailAssetRecord,
   NewInvitationRecord,
   NewNotificationRecord,
   NewProjectRecord,
   NotificationContent,
   OrganizationRecord,
+  ProfilePatch,
   NodesStoragePatch,
   ProjectDetailsPatch,
   ProjectListQuery,
@@ -18,8 +37,13 @@ import type {
   ProjectRevisionRecord,
   PublicProjectPageQuery,
   PublicProjectRecord,
+  RemixSourcesQuery,
   RowScope,
+  TokenCharge,
+  TokenWindowRecord,
   UserRecord,
+  VariableCollectionFields,
+  VariableCollectionRecord,
   VisibilityRecord,
   VisibilityWriteResult,
 } from "./records";
@@ -34,6 +58,10 @@ export interface ProjectsRepository {
     query: ProjectListQuery,
   ): Promise<readonly ProjectRecord[]>;
   listIdsByOrganization(organizationId: string): Promise<readonly string[]>;
+  findNames(ids: readonly string[]): Promise<ReadonlyMap<string, string>>;
+  listNamesByOrganization(
+    organizationId: string,
+  ): Promise<ReadonlyMap<string, string>>;
   listPublicByOrganization(
     organizationId: string,
     query: PublicProjectPageQuery,
@@ -65,6 +93,9 @@ export interface ProjectsRepository {
 export interface DocumentRepository {
   readRows(projectId: string, scope: RowScope): Promise<ProjectRows>;
   listPages(projectId: string): Promise<readonly PageRow[]>;
+  listImageLayers(
+    projectIds: readonly string[],
+  ): Promise<readonly ImageLayerRecord[]>;
   applyOps(projectId: string, ops: readonly ProjectOp[]): Promise<void>;
   deleteForProjects(projectIds: readonly string[]): Promise<void>;
 }
@@ -72,6 +103,29 @@ export interface DocumentRepository {
 export interface UsersRepository {
   findById(id: string): Promise<UserRecord | null>;
   findByEmail(email: string): Promise<UserRecord | null>;
+  findAccountById(id: string): Promise<AccountRecord | null>;
+  findAccountByEmail(email: string): Promise<AccountRecord | null>;
+  findAccountByOAuth(
+    account: OAuthAccountRecord,
+  ): Promise<AccountRecord | null>;
+  create(input: NewUserRecord): Promise<UserRecord>;
+  linkOAuthAccount(
+    userId: string,
+    account: OAuthAccountRecord,
+  ): Promise<OAuthLinkResult>;
+  fillOAuthAccountEmail(
+    userId: string,
+    account: OAuthAccountRecord,
+  ): Promise<void>;
+  unlinkOAuthAccountUnlessLast(
+    userId: string,
+    provider: OAuthProvider,
+  ): Promise<AccountRecord | null>;
+  updateProfile(
+    userId: string,
+    patch: ProfilePatch,
+  ): Promise<AccountRecord | null>;
+  setPhotoUrl(userId: string, photoUrl: string | null): Promise<boolean>;
   findPublicNames(
     ids: readonly string[],
   ): Promise<ReadonlyMap<string, AuthorRecord>>;
@@ -85,6 +139,7 @@ export interface OrganizationsRepository {
   findById(id: string): Promise<OrganizationRecord | null>;
   findPublicBySlug(slug: string): Promise<OrganizationRecord | null>;
   findNames(ids: readonly string[]): Promise<ReadonlyMap<string, string>>;
+  listByIds(ids: readonly string[]): Promise<readonly OrganizationRecord[]>;
   listForUser(userId: string): Promise<readonly OrganizationRecord[]>;
   listMembers(organizationId: string): Promise<readonly MemberWithUserRecord[]>;
   listPublicSlugs(limit: number): Promise<readonly string[]>;
@@ -140,6 +195,58 @@ export interface NotificationsRepository {
   deleteForReference(referenceId: string): Promise<void>;
 }
 
+export interface VariablesRepository {
+  listByOrganization(
+    organizationId: string,
+  ): Promise<readonly VariableCollectionRecord[]>;
+  findFirst(
+    organizationId: string,
+    collectionId: string | null,
+  ): Promise<VariableCollectionRecord | null>;
+  insertIfNameFree(collection: VariableCollectionRecord): Promise<void>;
+  replaceAtRev(
+    organizationId: string,
+    collectionId: string,
+    rev: number,
+    fields: VariableCollectionFields,
+  ): Promise<boolean>;
+  deleteForOrganization(organizationId: string): Promise<void>;
+}
+
+export interface AccessTokensRepository {
+  listActive(userId: string): Promise<readonly AccessTokenRecord[]>;
+  countActive(userId: string): Promise<number>;
+  create(input: NewAccessTokenRecord): Promise<AccessTokenRecord>;
+  revoke(userId: string, tokenId: string, now: Date): Promise<boolean>;
+  chargeLiveWindow(
+    hash: string,
+    charge: TokenCharge,
+  ): Promise<ChargedTokenRecord | null>;
+  restartExpiredWindow(
+    hash: string,
+    charge: TokenCharge,
+  ): Promise<ChargedTokenRecord | null>;
+  findWindow(hash: string): Promise<TokenWindowRecord | null>;
+}
+
+export interface AssetsRepository {
+  insert(id: string, input: NewAssetRecord): Promise<AssetRecord>;
+  insertMany(inputs: readonly NewAssetRecord[]): Promise<void>;
+  upsertThumbnail(input: ThumbnailAssetRecord): Promise<void>;
+  listPage(query: AssetPageQuery): Promise<AssetPageRecord>;
+  listInScope(scope: AssetScopeQuery): Promise<readonly AssetRecord[]>;
+  facets(scope: AssetScopeQuery): Promise<AssetFacetsRecord>;
+  findUploads(ids: readonly string[]): Promise<readonly AssetRecord[]>;
+  listByProject(projectId: string): Promise<readonly AssetRecord[]>;
+  findRemixSources(query: RemixSourcesQuery): Promise<readonly AssetRecord[]>;
+  search(query: AssetSearchQuery): Promise<readonly AssetRecord[]>;
+  findStorageObjectsInUse(
+    refs: readonly StorageObjectRef[],
+  ): Promise<readonly StorageObjectRef[]>;
+  deleteMany(ids: readonly string[]): Promise<void>;
+  deleteByProject(projectId: string): Promise<void>;
+}
+
 export interface Database {
   readonly users: UsersRepository;
   readonly organizations: OrganizationsRepository;
@@ -147,6 +254,9 @@ export interface Database {
   readonly documents: DocumentRepository;
   readonly invitations: InvitationsRepository;
   readonly notifications: NotificationsRepository;
+  readonly variables: VariablesRepository;
+  readonly accessTokens: AccessTokensRepository;
+  readonly assets: AssetsRepository;
   transaction<T>(work: (tx: Repositories) => Promise<T>): Promise<T>;
 }
 

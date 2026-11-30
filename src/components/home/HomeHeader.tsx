@@ -1,16 +1,15 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
-import { MCP_GUIDE_PATH } from "@/utils/accessTokens";
+import { DOCS_PATH } from "@/utils/docs";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_LINKS = [
   { href: "/#showcase", labelKey: "showcase" },
   { href: "/#features", labelKey: "features" },
   { href: "/#mcp", labelKey: "mcp" },
   { href: "/#teams", labelKey: "teams" },
-  { href: MCP_GUIDE_PATH, labelKey: "docs" },
+  { href: DOCS_PATH, labelKey: "docs" },
 ] as const;
 
 export function HomeHeader() {
@@ -48,7 +47,6 @@ export function HomeHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
-          <ThemeToggle />
           <Button asChild variant="ghost" size="sm">
             <Link href="/login">{tCommon("login")}</Link>
           </Button>

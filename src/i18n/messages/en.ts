@@ -54,7 +54,6 @@ export const en = {
     homeLink: "Pixel kit home",
     login: "Log in",
     signup: "Sign up",
-    toggleTheme: "Toggle theme",
     language: "Language",
     dates: {
       recently: "recently",
@@ -143,7 +142,7 @@ export const en = {
       showcase: "Showcase",
       features: "Features",
       mcp: "MCP",
-      docs: "MCP guide",
+      docs: "Docs",
       teams: "Teams",
     },
     hero: {
@@ -285,6 +284,14 @@ export const en = {
       projectMobile: "Mobile app",
       projectBrand: "Brand kit",
     },
+    learn: {
+      eyebrow: "Tutorials",
+      title: "Learn Pixel Kit in a few minutes.",
+      description:
+        "Short step-by-step guides, from your first frame to letting your AI design. Open the editor and follow along: no account needed.",
+      primaryCta: "Open the editor",
+      allTutorials: "See all tutorials",
+    },
     cta: {
       title: "Start designing, or let your AI start for you.",
       description:
@@ -300,6 +307,215 @@ export const en = {
     },
   },
   docs: {
+    hub: {
+      seo: {
+        title: "Pixel Kit docs and tutorials · Pixel Kit",
+        description:
+          "Short step-by-step tutorials to use Pixel Kit: start as a guest or log in, create organizations and projects, use the editor, share designs, connect your AI with MCP and self-host.",
+        keywords:
+          "Pixel Kit docs, Pixel Kit tutorial, design editor tutorial, MCP setup, organizations, share designs, self-host",
+      },
+      eyebrow: "Docs",
+      title: "Learn Pixel Kit",
+      intro:
+        "Short, step-by-step tutorials. Each one takes a couple of minutes, and you can follow along in the editor right away: no account needed to start.",
+      tryCta: "Open the editor",
+      loginCta: "Log in",
+      tryNote:
+        "Free. Your first design stays in this browser until you sign up.",
+      videoTitle: "Watch the tour",
+      videoDescription: "A few minutes that walk through every tutorial below.",
+      videoFrameTitle: "Pixel Kit video tour",
+      tutorialsTitle: "Tutorials",
+      helpTitle: "Still stuck?",
+      helpDescription:
+        "Open an issue on GitHub and tell us what you were trying to do.",
+      helpCta: "Ask on GitHub",
+    },
+    tutorial: {
+      seoTitle: "{title} · Pixel Kit docs",
+      backToDocs: "All tutorials",
+      position: "Tutorial {index} of {total}",
+      stepsTitle: "Steps",
+      tryTitle: "Try it now",
+      tryDescription:
+        "Open the editor in another tab and follow the steps. No account needed to start.",
+      tryCta: "Open the editor",
+      next: "Next: {title}",
+      allTutorials: "Back to all tutorials",
+      navigation: "Tutorial navigation",
+      newTab: "(opens in a new tab)",
+      selfHostingGuide: "Read the full self-hosting guide",
+    },
+    tutorials: {
+      "getting-started": {
+        title: "Get started",
+        summary:
+          "Design right away as a guest, then log in with Google or GitHub to keep your work.",
+        steps: {
+          one: {
+            title: "Open the editor",
+            body: "Click Start designing on the home page. The editor opens with a sample project, no account needed.",
+          },
+          two: {
+            title: "Design as a guest",
+            body: "Guest projects are saved in this browser. You can create several and switch between them with the tabs at the top.",
+          },
+          three: {
+            title: "Know what needs an account",
+            body: "Exporting images, sharing a link and uploading images ask you to sign up. Everything else works as a guest.",
+          },
+          four: {
+            title: "Log in with Google or GitHub",
+            body: "Click Log in and pick a provider. If you are new, we create your account and your first organization.",
+          },
+          five: {
+            title: "Keep what you made",
+            body: "After you log in, pick which projects from this browser to move to your account. They open from your projects list.",
+          },
+        },
+      },
+      organizations: {
+        title: "Create an organization",
+        summary:
+          "Group projects and people, invite your team with roles and keep assets together.",
+        steps: {
+          one: {
+            title: "Know what an organization is",
+            body: "Every project lives in an organization. You get one when you sign up, and you can create more for teams or clients.",
+          },
+          two: {
+            title: "Create one",
+            body: "In your projects list, open the organization menu and choose Create organization. Give it a name and you're in.",
+          },
+          three: {
+            title: "Invite members",
+            body: "From the same menu, open Members and click Invite members. Enter their email and pick a role: Admin, Editor or Viewer.",
+          },
+          four: {
+            title: "Switch between organizations",
+            body: "The organization menu lists every organization you belong to. Picking one shows only its projects.",
+          },
+          five: {
+            title: "Share assets",
+            body: "Images you upload stay in that project's Assets. The organization's Assets page (organization menu → Assets) lists every image across its projects.",
+          },
+        },
+      },
+      projects: {
+        title: "Create projects and pages",
+        summary:
+          "Start a project, split it into pages and let autosave keep every change.",
+        steps: {
+          one: {
+            title: "Create a project",
+            body: "In your projects list, click New project or press N. Name it, pick the organization and it opens in the editor.",
+          },
+          two: {
+            title: "Add pages",
+            body: "The left sidebar lists the project's pages. Click New page to add one, like Home, Checkout or Mobile.",
+          },
+          three: {
+            title: "Organize pages",
+            body: "Rename or delete pages from the same list. Each page has its own canvas and layers.",
+          },
+          four: {
+            title: "Let it save",
+            body: "Every change saves by itself a few seconds after you stop. The dot in the top bar shows unsaved changes.",
+          },
+          five: {
+            title: "Manage projects",
+            body: "Back in the projects list, a project's menu lets you rename, duplicate, copy its link or delete it.",
+          },
+        },
+      },
+      editor: {
+        title: "Use the editor",
+        summary:
+          "Frames, text, images, layers and PNG export: the basics of the canvas.",
+        steps: {
+          one: {
+            title: "Pick a tool",
+            body: "Use the toolbar or a key: Q move, W frame, E image, R text, A icon, S draw. Drag on the canvas to create the layer.",
+          },
+          two: {
+            title: "Build with frames",
+            body: "Frames hold other layers. Click Add auto layout in the Layout section of the right sidebar, or select layers and press Shift+A, to stack them with gap, padding and alignment.",
+          },
+          three: {
+            title: "Add text and images",
+            body: "With the text tool, click and type, then change font, size and weight in Typography. Drop or paste an image onto the canvas, or use Fill → Choose image.",
+          },
+          four: {
+            title: "Work with layers",
+            body: "The left sidebar lists every layer: drag to reorder or nest, rename, hide or lock. Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes.",
+          },
+          five: {
+            title: "Export to PNG",
+            body: "Select a frame or layer and use Export in the right sidebar. Pick a quality and the PNG downloads.",
+          },
+        },
+      },
+      sharing: {
+        title: "Share and remix",
+        summary:
+          "Make a design public, share its link, publish a gallery and let others duplicate it.",
+        steps: {
+          one: {
+            title: "Make a project public",
+            body: "In your projects list, open the project's menu and choose Make public. You can make it private again anytime.",
+          },
+          two: {
+            title: "Share the link",
+            body: "Choose Copy link. Anyone can open it in the browser, view only, without an account.",
+          },
+          three: {
+            title: "Publish a gallery",
+            body: "In the organization's Settings, turn on Public organization and pick a public address. Its public projects show up at /o/your-address.",
+          },
+          four: {
+            title: "Remix a design",
+            body: "Visitors can click Duplicate & edit on a public design to copy it into their own workspace and keep editing.",
+          },
+          five: {
+            title: "Keep control",
+            body: "Members, emails and private projects never show in the gallery, and nobody can change your original design.",
+          },
+        },
+      },
+      mcp: {
+        title: "Connect your AI with MCP",
+        summary:
+          "Plug Claude Code, Codex, Cursor or VS Code into Pixel Kit and let it design on the canvas.",
+      },
+      "self-hosting": {
+        title: "Self-host Pixel Kit",
+        summary:
+          "Run Pixel Kit on your own server: what you need, the variables and the commands.",
+        steps: {
+          one: {
+            title: "Get what you need",
+            body: "Node.js 24, pnpm 11, a MongoDB replica set (Atlas free tier works) and a Cloudinary account for image uploads.",
+          },
+          two: {
+            title: "Set the variables",
+            body: "Put MONGO_URI, JWT_SECRET, your Cloudinary keys and NEXT_PUBLIC_SITE_URL in .env.local, or in your host's environment.",
+          },
+          three: {
+            title: "Turn on sign-in",
+            body: "Create a Google or GitHub OAuth app with the callback /api/auth/google/callback or /api/auth/github/callback and set its client id and secret.",
+          },
+          four: {
+            title: "Build and run",
+            body: "Run pnpm install, pnpm build and pnpm start, then run scripts/create-indexes.ts once against the database. The app, the API and the MCP server run in the same process on port 3000.",
+          },
+          five: {
+            title: "Read the full guide",
+            body: "SELF_HOSTING.md has every variable, the database setup and deploys on Vercel, a VPS or Docker.",
+          },
+        },
+      },
+    },
     mcp: {
       seo: {
         title: "Connect your AI to Pixel Kit with MCP · Pixel Kit",
@@ -313,7 +529,6 @@ export const en = {
       intro:
         "Pixel Kit has an MCP server. Point your AI client at it with a personal access token and the agent can read your projects, design on the canvas and check its own work.",
       contents: "On this page",
-      backHome: "Back to home",
       url: {
         title: "Server URL",
         description:
@@ -1637,6 +1852,7 @@ export const en = {
         },
       },
       projects: {
+        loading: "Loading projects",
         title: "Projects in this browser",
         notice:
           "They're saved only in this browser. Create an account to keep them anywhere.",

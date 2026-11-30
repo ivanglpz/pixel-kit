@@ -7,8 +7,8 @@ import type {
   VisibilityWriteResult,
 } from "@/db/ports/records";
 import type { OrganizationsRepository } from "@/db/ports/repositories";
-import { Organization } from "@/db/schemas/organizations";
-import { UserSchema } from "@/db/schemas/users";
+import { Organization } from "./schemas/organizations";
+import { UserSchema } from "./schemas/users";
 import { sessionOptions, type MongoSession } from "./session";
 
 const DUPLICATE_KEY_ERROR_CODE = 11000;
@@ -189,6 +189,16 @@ export function createMongoOrganizations(
         .session(session)
         .lean<StoredOrganizationName[]>();
       return new Map(rows.map((row) => [row._id.toString(), row.name]));
+    },
+
+    async listByIds(
+      ids: readonly string[],
+    ): Promise<readonly OrganizationRecord[]> {
+      const rows = await Organization.find({ _id: { $in: ids } })
+        .select(ORGANIZATION_FIELDS)
+        .session(session)
+        .lean<StoredOrganization[]>();
+      return rows.map(toOrganizationRecord);
     },
 
     async listForUser(userId: string): Promise<readonly OrganizationRecord[]> {

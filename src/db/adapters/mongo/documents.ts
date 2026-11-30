@@ -8,15 +8,28 @@ import {
   type ProjectOp,
   type ProjectRows,
 } from "@/editor/document";
-import type { RowScope } from "@/db/ports/records";
+import type { ImageLayerRecord, RowScope } from "@/db/ports/records";
 import type { DocumentRepository } from "@/db/ports/repositories";
-import { Node } from "@/db/schemas/nodes";
-import { Page } from "@/db/schemas/pages";
+import { Node } from "./schemas/nodes";
+import { Page } from "./schemas/pages";
 import { sessionOptions, type MongoSession } from "./session";
 
 const WRITE_CHUNK_SIZE = 1000;
 
 const ROW_PROJECTION = { _id: 0, projectId: 0 } as const;
+
+const IMAGE_LAYER_KIND = "IMAGE";
+
+interface StoredImageNode {
+  readonly projectId: Types.ObjectId;
+  readonly kind: string;
+  readonly props?: { readonly image?: { readonly src?: unknown } };
+}
+
+function readImageSrc(node: StoredImageNode): string | null {
+  const src = node.props?.image?.src;
+  return typeof src === "string" ? src : null;
+}
 
 function keepParsed<Row>(
   raws: readonly unknown[],
@@ -154,6 +167,24 @@ export function createMongoDocuments(
       const objectId = new Types.ObjectId(projectId);
       await writeInChunks(Page, toPageWrites(objectId, ops), session);
       await writeInChunks(Node, toNodeWrites(objectId, ops), session);
+    },
+
+    async listImageLayers(
+      projectIds: readonly string[],
+    ): Promise<readonly ImageLayerRecord[]> {
+      if (projectIds.length === 0) return [];
+      const nodes = await Node.find({
+        projectId: { $in: projectIds.map((id) => new Types.ObjectId(id)) },
+        kind: IMAGE_LAYER_KIND,
+      })
+        .session(session)
+        .select({ projectId: 1, kind: 1, "props.image.src": 1 })
+        .lean<StoredImageNode[]>();
+      return nodes.map((node) => ({
+        projectId: node.projectId.toString(),
+        kind: node.kind,
+        src: readImageSrc(node),
+      }));
     },
 
     async deleteForProjects(projectIds: readonly string[]): Promise<void> {

@@ -14,9 +14,11 @@ import { noManualMemoization } from "./rules/no-manual-memoization.mjs";
 import { noMutatingArrayMethods } from "./rules/no-mutating-array-methods.mjs";
 import { oauthAccountsSingleWriter } from "./rules/oauth-accounts-single-writer.mjs";
 import { queryKeyConstant } from "./rules/query-key-constant.mjs";
+import { queryThroughOwner } from "./rules/query-through-owner.mjs";
 import { requireDisableReason } from "./rules/require-disable-reason.mjs";
 import { restrictTimers } from "./rules/restrict-timers.mjs";
 import { roleChecksThroughPermissions } from "./rules/role-checks-through-permissions.mjs";
+import { storeThroughFactory } from "./rules/store-through-factory.mjs";
 
 export const pixelKitPlugin = {
   meta: { name: "pixel-kit" },
@@ -37,8 +39,10 @@ export const pixelKitPlugin = {
     "no-mutating-array-methods": noMutatingArrayMethods,
     "oauth-accounts-single-writer": oauthAccountsSingleWriter,
     "query-key-constant": queryKeyConstant,
+    "query-through-owner": queryThroughOwner,
     "require-disable-reason": requireDisableReason,
     "restrict-timers": restrictTimers,
+    "store-through-factory": storeThroughFactory,
     "role-checks-through-permissions": roleChecksThroughPermissions,
   },
 };

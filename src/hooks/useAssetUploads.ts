@@ -1,5 +1,5 @@
-import { track } from "@/services/analytics";
-import { ASSET_FACETS_QUERY_KEY, ASSETS_QUERY_KEY } from "@/services/assets";
+import { track } from "@/analytics/client";
+import { useStore } from "@/hooks/useStore";
 import {
   assetUploadsStore,
   type AssetUploadsSnapshot,
@@ -9,23 +9,24 @@ import { prependAssetToPages } from "@/utils/assetList";
 import type { AssetListPage, AssetSummary } from "@/utils/assets";
 import { ASSET_MAX_FILES_PER_BATCH } from "@/utils/assets";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { ASSET_FACETS_QUERY_KEY } from "./useOrganizationAssetFacets";
+import { ASSETS_QUERY_KEY } from "./asset-pages-query";
 
 const NO_UPLOADS: AssetUploadsSnapshot = assetUploadsStore.getServerSnapshot();
 
 export function useAssetUploads(projectId: string | null) {
   const t = useTranslations("assets.uploads");
   const queryClient = useQueryClient();
-  const uploads = useSyncExternalStore(
-    assetUploadsStore.subscribe,
-    () =>
+  const uploads = useStore({
+    subscribe: assetUploadsStore.subscribe,
+    getSnapshot: () =>
       projectId === null
         ? NO_UPLOADS
         : assetUploadsStore.getSnapshot(projectId),
-    assetUploadsStore.getServerSnapshot,
-  );
+    getServerSnapshot: assetUploadsStore.getServerSnapshot,
+  });
 
   const showUploaded = (uploadProjectId: string, asset: AssetSummary) => {
     queryClient.setQueriesData<InfiniteData<AssetListPage, number>>(

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
 import { MIXED, type MaybeMixed } from "../../bridge/selectors";
-import { useDraftValue } from "../../components/useDraftValue";
+import { useDraftValue } from "./useDraftValue";
 import { useInvalidFlash } from "../../hooks/useInvalidFlash";
 import {
   formatColorLabel,
