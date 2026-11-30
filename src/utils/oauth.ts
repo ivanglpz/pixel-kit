@@ -103,13 +103,20 @@ export function isOAuthProvider(value: unknown): value is OAuthProvider {
   return OAUTH_PROVIDERS.some((provider) => provider === value);
 }
 
+export function oauthVariableNames(
+  provider: OAuthProvider,
+): readonly [string, string] {
+  const prefix = PROVIDER_ENDPOINTS[provider].envPrefix;
+  return [`${prefix}_CLIENT_ID`, `${prefix}_CLIENT_SECRET`];
+}
+
 export function readOAuthConfig(
   provider: OAuthProvider,
   env: Env,
 ): OAuthClientConfig | null {
-  const prefix = PROVIDER_ENDPOINTS[provider].envPrefix;
-  const clientId = readEnvValue(env, `${prefix}_CLIENT_ID`);
-  const clientSecret = readEnvValue(env, `${prefix}_CLIENT_SECRET`);
+  const [clientIdName, clientSecretName] = oauthVariableNames(provider);
+  const clientId = readEnvValue(env, clientIdName);
+  const clientSecret = readEnvValue(env, clientSecretName);
   return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 

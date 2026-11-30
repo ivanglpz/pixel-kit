@@ -13,6 +13,7 @@ Every name in the diagrams is a real file or function in `src/`, so you can jump
 - [7. MCP: AI agents editing a project](#7-mcp-ai-agents-editing-a-project)
 - [8. Editor internals](#8-editor-internals)
 - [9. Rules the lint enforces](#9-rules-the-lint-enforces)
+- [10. Choosing adapters at startup](#10-choosing-adapters-at-startup)
 
 ---
 
@@ -496,3 +497,36 @@ The boundaries above are checked by ESLint, not by convention (`eslint.config.mj
 | `pixel-kit/no-literal-ui-text`    | UI text goes through next-intl, in English and Spanish                                                                                                                                                                                                                                                                            |
 | `pixel-kit/no-comments`           | Intent lives in names and types, not in comments                                                                                                                                                                                                                                                                                  |
 | `no-restricted-syntax` on `data`  | The app never reads the legacy project `data` field                                                                                                                                                                                                                                                                               |
+| `pixel-kit/env-only-in-config`    | Service variables (`MONGO_URI`, `CLOUDINARY_*`, `NEXT_PUBLIC_POSTHOG_*`, OAuth client ids…) are read only in `src/server/services.ts`; everything else asks the resolvers or passes `readServiceEnv()` to an adapter's pure config reader                                                                                         |
+
+---
+
+## 10. Choosing adapters at startup
+
+```mermaid
+flowchart TD
+  Boot[next start] --> Reg["register() in src/instrumentation.ts"]
+  Reg --> Build{NEXT_PHASE is the build?}
+  Build -->|yes| Skip[skip]
+  Build -->|no| Resolve["resolveServices(readServiceEnv())"]
+  Resolve --> Each[for database, storage, analytics, auth]
+  Each --> Partial{a group is half set?}
+  Partial -->|yes| Invalid[invalid]
+  Partial -->|no| Forced{*_PROVIDER set?}
+  Forced -->|yes| Known{known id with its variables?}
+  Known -->|no| Invalid
+  Known -->|yes| Available{adapter exists in this version?}
+  Forced -->|no| Detect{how many complete groups?}
+  Detect -->|two or more| Invalid
+  Detect -->|one| Available
+  Detect -->|none| Default[default: sqlite, local, no analytics]
+  Default --> Vercel{VERCEL set and the default keeps data on disk?}
+  Vercel -->|yes| Invalid
+  Vercel -->|no| Available
+  Available -->|no| Invalid
+  Available -->|yes| Ok[ok]
+  Invalid --> Throw[throw: the app does not start, every message listed]
+  Ok --> Log["console.info: [pixel-kit] database: mongo (detected MONGO_URI)"]
+```
+
+**What to look at:** the adapter is picked from the variables that are set, and a `*_PROVIDER` variable (`DATABASE_PROVIDER`, `STORAGE_PROVIDER`, `NEXT_PUBLIC_ANALYTICS_PROVIDER`) only forces a choice. The rules live in one pure function, `resolveServices` (`src/server/services.ts:492`), built on `resolveSingle` (`:231`) for database and storage, `resolveAnalytics` (`:441`), which allows several providers at once and stays off outside production, and `resolveAuth` (`:461`), which needs `JWT_SECRET` and at least one complete Google or GitHub pair. The variable groups are the tables at `:98`, `:105` and `:116`. `register()` (`src/instrumentation.ts`) runs it once when the server starts and throws when anything is invalid, so a half-set config fails at boot instead of on the first request; otherwise it logs one line per service with variable names, never values. The same resolution picks the adapter at runtime in `getDatabase` (`src/db/ports/database.ts:7`) and `getActiveStorageProvider` (`src/storage/registry.ts:18`), and the browser reads the public analytics variables through `PUBLIC_ANALYTICS_ENV` (`:139`). Each adapter reads its own variables in a pure `read<Id>Config(env)` inside its config file (`src/db/adapters/mongo/config.ts`, `src/storage/providers/cloudinary.config.ts`, `src/analytics/adapters/posthog.config.ts` and `ga4.config.ts`); `pixel-kit/env-only-in-config` flags any other read of a service variable, from `process.env` or from a `ServiceEnv`. With `VERCEL` set, the sqlite and local defaults are refused, because Vercel throws the instance disk away. Today only mongo, cloudinary, posthog and ga4 have adapters: without `MONGO_URI` or the Cloudinary credentials the app does not start yet, because the sqlite and local defaults arrive in later PRs.

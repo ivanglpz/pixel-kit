@@ -37,4 +37,20 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
       - run: pnpm typecheck
+      - name: Mongo con replica set para el contrato de DB
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for attempt in $(seq 1 30); do
+            docker exec mongo mongosh --quiet --eval "db.adminCommand('ping').ok" && break
+            sleep 2
+          done
+          docker exec mongo mongosh --quiet --eval "rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]})"
+          for attempt in $(seq 1 30); do
+            [ "$(docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary')" = "true" ] && exit 0
+            sleep 2
+          done
+          echo "::error::Mongo no quedó como primario del replica set"
+          exit 1
       - run: pnpm test
+        env:
+          TEST_MONGO_URI: mongodb://localhost:27017/pixel-kit-contract?replicaSet=rs0&directConnection=true

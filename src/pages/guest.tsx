@@ -3,6 +3,7 @@ import type { GetServerSideProps } from "next";
 import { PrivatePageHead } from "@/components/seo";
 import { PixelGuestEditorApp } from "@/editor";
 import type { NextPageWithLayout } from "@/pages/_app";
+import { readServiceEnv } from "@/server/services";
 import { enabledOAuthProviders, type OAuthProvider } from "@/utils/oauth";
 
 interface GuestPageProps {
@@ -12,7 +13,7 @@ interface GuestPageProps {
 export const getServerSideProps: GetServerSideProps<
   GuestPageProps
 > = async () => ({
-  props: { oauthProviders: enabledOAuthProviders(process.env) },
+  props: { oauthProviders: enabledOAuthProviders(readServiceEnv()) },
 });
 
 export const GuestPage: NextPageWithLayout<GuestPageProps> = ({

@@ -5,6 +5,7 @@ import { useAuthNext } from "@/hooks/useAuthNext";
 import { useOAuthError } from "@/hooks/useOAuthError";
 import { enabledOAuthProviders, type OAuthProvider } from "@/utils/oauth";
 import type { GetStaticProps } from "next";
+import { readServiceEnv } from "@/server/services";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -18,7 +19,7 @@ const LEGAL_LINK_CLASS =
 
 export const getStaticProps: GetStaticProps<AuthPageProps> = async () => ({
   props: {
-    oauthProviders: enabledOAuthProviders(process.env),
+    oauthProviders: enabledOAuthProviders(readServiceEnv()),
   },
 });
 

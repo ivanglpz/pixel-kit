@@ -1,3 +1,4 @@
+import { readServiceEnv } from "@/server/services";
 import { enabledOAuthProviders, type OAuthProvider } from "@/utils/oauth";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -14,5 +15,5 @@ export default function handler(
   }
   return res
     .status(200)
-    .json({ providers: enabledOAuthProviders(process.env) });
+    .json({ providers: enabledOAuthProviders(readServiceEnv()) });
 }

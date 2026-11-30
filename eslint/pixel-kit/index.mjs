@@ -1,6 +1,7 @@
 import { appRoutesThroughBuilders } from "./rules/app-routes-through-builders.mjs";
 import { cachePolicyConstant } from "./rules/cache-policy-constant.mjs";
 import { effectsInHooks } from "./rules/effects-in-hooks.mjs";
+import { envOnlyInConfig } from "./rules/env-only-in-config.mjs";
 import { gateAccountActions } from "./rules/gate-account-actions.mjs";
 import { fontsThroughCatalog } from "./rules/fonts-through-catalog.mjs";
 import { hookBodyOrder } from "./rules/hook-body-order.mjs";
@@ -26,6 +27,7 @@ export const pixelKitPlugin = {
     "app-routes-through-builders": appRoutesThroughBuilders,
     "cache-policy-constant": cachePolicyConstant,
     "effects-in-hooks": effectsInHooks,
+    "env-only-in-config": envOnlyInConfig,
     "fonts-through-catalog": fontsThroughCatalog,
     "gate-account-actions": gateAccountActions,
     "hook-body-order": hookBodyOrder,
