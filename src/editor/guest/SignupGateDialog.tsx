@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { OAuthProviderButton } from "@/components/auth/OAuthProviderButton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,15 +9,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { buildGuestAuthHref } from "@/utils/organizationRoutes";
+import type { OAuthProvider } from "@/utils/oauth";
+import { buildGuestImportHref } from "@/utils/organizationRoutes";
 import type { GateReason } from "../utils/accountGate";
 
 interface SignupGateDialogProps {
   readonly reason: GateReason | null;
+  readonly providers: readonly OAuthProvider[];
   readonly onClose: () => void;
 }
 
-export function SignupGateDialog({ reason, onClose }: SignupGateDialogProps) {
+export function SignupGateDialog({
+  reason,
+  providers,
+  onClose,
+}: SignupGateDialogProps) {
   const t = useTranslations("editor.guest.gate");
 
   const shownReason = reason ?? "save";
@@ -38,16 +44,14 @@ export function SignupGateDialog({ reason, onClose }: SignupGateDialogProps) {
           <Button variant="ghost" size="sm" onClick={onClose}>
             {t("keepGoing")}
           </Button>
-          <Button variant="outline" size="sm" asChild>
-            <Link href={buildGuestAuthHref("login", shownReason)}>
-              {t("logIn")}
-            </Link>
-          </Button>
-          <Button size="sm" asChild>
-            <Link href={buildGuestAuthHref("signup", shownReason)}>
-              {t("signUp")}
-            </Link>
-          </Button>
+          {providers.map((provider) => (
+            <OAuthProviderButton
+              key={provider}
+              provider={provider}
+              next={buildGuestImportHref()}
+              size="sm"
+            />
+          ))}
         </DialogFooter>
       </DialogContent>
     </Dialog>

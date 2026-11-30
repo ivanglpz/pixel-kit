@@ -51,6 +51,23 @@ const EDITOR_PUBLIC_API_HINT =
 const ICON_REGISTRY_HINT =
   "Icon set imported outside the icon registry. Every catalog goes through catalogs.ts and a provider so it loads lazily, is searchable from the index, shows its license and is sanitized before insertion. Fix: add the set to src/editor/icon-catalogs/catalogs.ts (or a provider in providers/) and use useIconSets/useInsertIcon. See: planning/icon-catalogs/spec.md";
 
+const IMMUTABLE_CACHE_RESTRICTION = {
+  name: "@/utils/cache-control",
+  importNames: ["IMMUTABLE_CACHE_CONTROL"],
+  message:
+    "An immutable response is cached for a year with no purge. Only `sendImmutablePublicPage` in src/pages/api/projects/[id]/public/[pageId].ts sets it, and it takes a `VerifiedPublicPage` whose rev was read again after the rows (src/db/publicProjects.ts).",
+};
+
+const ORGANIZATION_LIST_EDITOR_FILES =
+  "src/editor/guest/useImportGuestProject.ts";
+
+const ORGANIZATION_LIST_RESTRICTION = {
+  name: "@/hooks/useOrganizations",
+  importNames: ["useOrganizations"],
+  message:
+    "useOrganizations() pide /api/organizations/byList siempre, y el editor también se monta sin sesión (/guest), donde da 401. Arreglo: useOrganization(organizationId) de @/hooks/useOrganization, que usa skipToken cuando el id es null. Ver: planning/guest-mode/spec.md.",
+};
+
 const IMPORT_BOUNDARIES = [
   {
     files: "^src/editor/core/",
@@ -524,16 +541,17 @@ export default defineConfig([
     rules: {
       "no-restricted-imports": [
         "error",
-        {
-          paths: [
-            {
-              name: "@/utils/cache-control",
-              importNames: ["IMMUTABLE_CACHE_CONTROL"],
-              message:
-                "An immutable response is cached for a year with no purge. Only `sendImmutablePublicPage` in src/pages/api/projects/[id]/public/[pageId].ts sets it, and it takes a `VerifiedPublicPage` whose rev was read again after the rows (src/db/publicProjects.ts).",
-            },
-          ],
-        },
+        { paths: [IMMUTABLE_CACHE_RESTRICTION] },
+      ],
+    },
+  },
+  {
+    files: ["src/editor/**/*.{ts,tsx}"],
+    ignores: [IMMUTABLE_CACHE_FILE, ORGANIZATION_LIST_EDITOR_FILES],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { paths: [IMMUTABLE_CACHE_RESTRICTION, ORGANIZATION_LIST_RESTRICTION] },
       ],
     },
   },

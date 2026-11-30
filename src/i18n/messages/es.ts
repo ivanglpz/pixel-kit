@@ -1451,7 +1451,6 @@ export const es: Messages = {
         saved: "Guardado en este navegador",
         unavailable: "No se pudo guardar localmente",
         signUp: "Crea una cuenta para guardar",
-        logIn: "Entrar",
       },
       gate: {
         title: "Crea una cuenta para continuar",
@@ -1466,8 +1465,6 @@ export const es: Messages = {
         },
         meta: "No se pierde nada: movemos este proyecto a tu cuenta.",
         keepGoing: "Seguir sin cuenta",
-        logIn: "Entrar",
-        signUp: "Crear cuenta",
       },
       import: {
         moving: "Moviendo tu proyecto a tu cuenta…",
@@ -1480,6 +1477,7 @@ export const es: Messages = {
           "No puedes crear proyectos en tus organizaciones. Sigue guardado en este navegador.",
         retry: "Reintentar",
         goToProjects: "Ir a mis proyectos",
+        keepInBrowser: "Mantenerlo en este navegador",
       },
       empty: {
         title: "Las imágenes y las variables viven en una cuenta",

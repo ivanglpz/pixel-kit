@@ -1427,7 +1427,6 @@ export const en = {
         saved: "Saved in this browser",
         unavailable: "Couldn't save locally",
         signUp: "Sign up to save",
-        logIn: "Log in",
       },
       gate: {
         title: "Create an account to continue",
@@ -1441,8 +1440,6 @@ export const en = {
         },
         meta: "Nothing is lost: we move this project to your account.",
         keepGoing: "Keep going without an account",
-        logIn: "Log in",
-        signUp: "Sign up",
       },
       import: {
         moving: "Moving your project to your account…",
@@ -1455,6 +1452,7 @@ export const en = {
           "You can't create projects in your organizations. It's still saved in this browser.",
         retry: "Retry",
         goToProjects: "Go to my projects",
+        keepInBrowser: "Keep it in this browser",
       },
       empty: {
         title: "Images and variables live in an account",

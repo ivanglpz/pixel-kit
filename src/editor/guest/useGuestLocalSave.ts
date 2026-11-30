@@ -1,12 +1,20 @@
 import { useTranslations } from "next-intl";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
 import { guestProjectStorage } from "@/stores/guestProject";
 import { useCore } from "../bridge/CoreContext";
-import { GUEST_LOCAL_SAVE_DELAY_MS } from "../constants/guest";
+import {
+  GUEST_LOCAL_SAVE_DELAY_MS,
+  GUEST_STORAGE_TOAST_ID,
+} from "../constants/guest";
 import { createIdleDebounce } from "../hooks/idle-debounce";
 import { updateGuestRecord, type GuestRecord } from "../utils/guestRecord";
 import type { GuestStorageStatus } from "./useGuestProject";
+
+interface LocalSaveState {
+  readonly status: GuestStorageStatus;
+  readonly warned: boolean;
+}
 
 export function useGuestLocalSave(
   record: GuestRecord,
@@ -14,18 +22,20 @@ export function useGuestLocalSave(
 ): GuestStorageStatus {
   const core = useCore();
   const t = useTranslations("editor.guest.toasts");
-  const [status, setStatus] = useState<GuestStorageStatus>(initialStatus);
-  const hasWarned = useRef(false);
-
-  const warnOnce = useEffectEvent((next: GuestStorageStatus) => {
-    if (next === "saved" || hasWarned.current) return;
-    hasWarned.current = true;
-    toast.error(t("storageUnavailable"));
+  const [storage, setStorage] = useState<LocalSaveState>({
+    status: initialStatus,
+    warned: initialStatus === "unavailable",
   });
 
   const reportStatus = useEffectEvent((next: GuestStorageStatus) => {
-    setStatus(next);
-    warnOnce(next);
+    const shouldWarn = next === "unavailable" && !storage.warned;
+    setStorage((current) => ({
+      status: next,
+      warned: current.warned || next === "unavailable",
+    }));
+    if (shouldWarn) {
+      toast.error(t("storageUnavailable"), { id: GUEST_STORAGE_TOAST_ID });
+    }
   });
 
   const saveNow = useEffectEvent(() => {
@@ -42,10 +52,6 @@ export function useGuestLocalSave(
         reportStatus("saved");
       });
   });
-
-  useEffect(() => {
-    warnOnce(initialStatus);
-  }, [initialStatus]);
 
   useEffect(() => {
     const debounce = createIdleDebounce(saveNow, GUEST_LOCAL_SAVE_DELAY_MS);
@@ -72,5 +78,5 @@ export function useGuestLocalSave(
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [core]);
 
-  return status;
+  return storage.status;
 }

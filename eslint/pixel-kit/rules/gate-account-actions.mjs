@@ -1,5 +1,5 @@
 const GATE_FUNCTION = "runOrGate";
-const MUTATE = "mutate";
+const MUTATIONS = ["mutate", "mutateAsync"];
 
 function isFunctionNode(node) {
   return (
@@ -35,21 +35,6 @@ function isGated(ancestors) {
   );
 }
 
-function setsIsPublic(args) {
-  return args.some(
-    (arg) =>
-      arg.type === "ObjectExpression" &&
-      arg.properties.some(
-        (property) =>
-          property.type === "Property" &&
-          !property.shorthand &&
-          !property.computed &&
-          property.key.type === "Identifier" &&
-          property.key.name === "isPublic",
-      ),
-  );
-}
-
 export const gateAccountActions = {
   meta: {
     type: "problem",
@@ -62,7 +47,7 @@ export const gateAccountActions = {
   create(context) {
     const exportSelections = new Set();
     const assetUploads = new Set();
-    const projectUpdates = new Set();
+    const visibilityChanges = new Set();
 
     const report = (node, name, action) => {
       if (isGated(context.sourceCode.getAncestors(node))) return;
@@ -74,8 +59,8 @@ export const gateAccountActions = {
         const hook = hookCallName(node.init);
         if (hook === "useExportSelection" && node.id.type === "Identifier")
           exportSelections.add(node.id.name);
-        if (hook === "useUpdateProject" && node.id.type === "Identifier")
-          projectUpdates.add(node.id.name);
+        if (hook === "useSetProjectVisibility" && node.id.type === "Identifier")
+          visibilityChanges.add(node.id.name);
         if (hook !== "useAssetUploads" || node.id.type !== "ObjectPattern")
           return;
         node.id.properties.forEach((property) => {
@@ -95,8 +80,6 @@ export const gateAccountActions = {
             report(node, "rasterizeActive", "export");
           if (assetUploads.has(callee.name))
             report(node, callee.name, "upload");
-          if (callee.name === "updateProject" && setsIsPublic(node.arguments))
-            report(node, "updateProject", "share");
           return;
         }
         if (
@@ -104,14 +87,13 @@ export const gateAccountActions = {
           callee.computed ||
           callee.object.type !== "Identifier" ||
           callee.property.type !== "Identifier" ||
-          callee.property.name !== MUTATE
+          !MUTATIONS.includes(callee.property.name)
         )
           return;
         const owner = callee.object.name;
-        if (exportSelections.has(owner))
-          report(node, `${owner}.mutate`, "export");
-        if (projectUpdates.has(owner) && setsIsPublic(node.arguments))
-          report(node, `${owner}.mutate`, "share");
+        const name = `${owner}.${callee.property.name}`;
+        if (exportSelections.has(owner)) report(node, name, "export");
+        if (visibilityChanges.has(owner)) report(node, name, "share");
       },
     };
   },

@@ -16,6 +16,7 @@ import { editorSessions } from "../bridge/registry";
 import { NEVER_STALE_TIME } from "../constants/cache";
 import {
   GUEST_SESSION_ID,
+  GUEST_STORAGE_TOAST_ID,
   GUEST_TEMPLATE_QUERY_KEY,
   GUEST_TEMPLATE_RETRY_COUNT,
 } from "../constants/guest";
@@ -24,6 +25,7 @@ import {
   combinePageDocuments,
   createEmptyGuestDocument,
   createGuestRecord,
+  detachVariables,
   readGuestRecord,
   type GuestRecord,
 } from "../utils/guestRecord";
@@ -140,7 +142,12 @@ async function bootGuestProject(
     stored.kind === "ok" ? "saved" : "unavailable";
   const read = readGuestRecord(stored.value);
   if (read !== null) {
-    return { kind: "stored", record: read.record, doc: read.doc, storage };
+    return {
+      kind: "stored",
+      record: read.record,
+      doc: detachVariables(read.doc),
+      storage,
+    };
   }
   const origin = await loadOrigin(
     source,
@@ -149,7 +156,12 @@ async function bootGuestProject(
     fallbackName,
     createId(),
   );
-  return { kind: "new", source, origin, storage };
+  return {
+    kind: "new",
+    source,
+    origin: { ...origin, doc: detachVariables(origin.doc) },
+    storage,
+  };
 }
 
 function openGuestSession(doc: DocumentState) {
@@ -182,9 +194,18 @@ export function useGuestProject(): GuestProjectState & {
     setAttempt((current) => current + 1);
   };
 
+  const warnStorage = (storage: GuestStorageStatus) => {
+    if (storage === "unavailable") {
+      toast.error(t("toasts.storageUnavailable"), {
+        id: GUEST_STORAGE_TOAST_ID,
+      });
+    }
+  };
+
   const finishBoot = useEffectEvent(async (boot: GuestBoot) => {
     if (boot.kind === "stored") {
       openGuestSession(boot.doc);
+      warnStorage(boot.storage);
       setState({ kind: "ready", record: boot.record, storage: boot.storage });
       return;
     }
@@ -198,11 +219,9 @@ export function useGuestProject(): GuestProjectState & {
     });
     const written = await guestProjectStorage.save(record);
     track("guest_started", { source: boot.source.kind });
-    setState({
-      kind: "ready",
-      record,
-      storage: written.kind === "ok" ? "saved" : "unavailable",
-    });
+    const storage = written.kind === "ok" ? "saved" : "unavailable";
+    warnStorage(storage);
+    setState({ kind: "ready", record, storage });
   });
 
   const failBoot = useEffectEvent(() => setState({ kind: "error" }));

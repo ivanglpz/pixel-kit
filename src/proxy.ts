@@ -5,6 +5,7 @@ import {
   GUEST_PATH,
   buildGuestImportHref,
   buildHomeHref,
+  isGuestKeepRequest,
 } from "@/utils/organizationRoutes";
 
 const SESSION_COOKIE = "accessToken";
@@ -39,7 +40,10 @@ export async function proxy(request: NextRequest) {
       return redirectTo(request, buildHomeHref());
     }
 
-    if (pathname === GUEST_PATH) {
+    if (
+      pathname === GUEST_PATH &&
+      !isGuestKeepRequest(request.nextUrl.searchParams)
+    ) {
       return redirectTo(request, buildGuestImportHref());
     }
 

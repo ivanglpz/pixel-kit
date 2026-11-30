@@ -10,6 +10,7 @@ import {
   decideOAuthAccount,
   encodeAuthEvent,
   isValidOAuthState,
+  OAUTH_NEXT_COOKIE,
   OAUTH_STATE_COOKIE,
   OAUTH_STATE_MAX_AGE_SECONDS,
   pickGithubEmail,
@@ -27,7 +28,7 @@ import {
   type OAuthIdentity,
   type OAuthProvider,
 } from "@/utils/oauth";
-import { buildHomeHref } from "@/utils/organizationRoutes";
+import { resolveAuthRedirect, safeNext } from "@/utils/authRedirect";
 import { randomBytes } from "node:crypto";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -214,8 +215,13 @@ function readCallbackUrl(req: NextApiRequest, provider: OAuthProvider) {
   };
 }
 
-function stateCookie(value: string, secure: boolean, maxAge: number): string {
-  return serializeCookie(OAUTH_STATE_COOKIE, value, {
+function flowCookie(
+  name: string,
+  value: string,
+  secure: boolean,
+  maxAge: number,
+): string {
+  return serializeCookie(name, value, {
     path: "/api/auth",
     maxAge,
     httpOnly: true,
@@ -223,12 +229,19 @@ function stateCookie(value: string, secure: boolean, maxAge: number): string {
   });
 }
 
+function clearFlowCookies(secure: boolean): string[] {
+  return [
+    flowCookie(OAUTH_STATE_COOKIE, "", secure, 0),
+    flowCookie(OAUTH_NEXT_COOKIE, "", secure, 0),
+  ];
+}
+
 function redirectToLogin(
   res: NextApiResponse,
   code: OAuthErrorCode,
   secure: boolean,
 ): void {
-  res.setHeader("Set-Cookie", stateCookie("", secure, 0));
+  res.setHeader("Set-Cookie", clearFlowCookies(secure));
   res.redirect(302, `${LOGIN_PATH}?oauthError=${code}`);
 }
 
@@ -247,10 +260,21 @@ export function startOAuthHandler(provider: OAuthProvider) {
     }
 
     const state = randomBytes(STATE_BYTES).toString("base64url");
-    res.setHeader(
-      "Set-Cookie",
-      stateCookie(state, callback.secure, OAUTH_STATE_MAX_AGE_SECONDS),
-    );
+    const next = safeNext(req.query.next);
+    res.setHeader("Set-Cookie", [
+      flowCookie(
+        OAUTH_STATE_COOKIE,
+        state,
+        callback.secure,
+        OAUTH_STATE_MAX_AGE_SECONDS,
+      ),
+      flowCookie(
+        OAUTH_NEXT_COOKIE,
+        next === null ? "" : next,
+        callback.secure,
+        next === null ? 0 : OAUTH_STATE_MAX_AGE_SECONDS,
+      ),
+    ]);
     res.setHeader("Cache-Control", "no-store");
     return res.redirect(
       302,
@@ -300,8 +324,9 @@ export function finishOAuthHandler(provider: OAuthProvider) {
       if (identity === null) throw new OAuthFlowError("email");
 
       const result = await signInWithOAuth(identity);
+      const destination = resolveAuthRedirect(req.cookies[OAUTH_NEXT_COOKIE]);
       res.setHeader("Set-Cookie", [
-        stateCookie("", callback.secure, 0),
+        ...clearFlowCookies(callback.secure),
         serializeCookie(SESSION_COOKIE, result.token, {
           path: "/",
           maxAge: SESSION_MAX_AGE_SECONDS,
@@ -319,7 +344,7 @@ export function finishOAuthHandler(provider: OAuthProvider) {
           },
         ),
       ]);
-      return res.redirect(302, buildHomeHref());
+      return res.redirect(302, destination);
     } catch (error) {
       if (error instanceof OAuthFlowError) {
         return redirectToLogin(res, error.code, callback.secure);

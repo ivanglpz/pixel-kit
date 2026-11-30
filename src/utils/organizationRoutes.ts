@@ -82,11 +82,18 @@ export function buildGuestHref(): Route {
   return GUEST_PATH;
 }
 
-export function buildGuestImportHref(): Route {
-  return GUEST_IMPORT_PATH;
+const GUEST_KEEP_PARAM = "keep";
+
+const GUEST_KEEP_VALUE = "1";
+
+export function buildGuestKeepHref(): Route {
+  return `${GUEST_PATH}?${GUEST_KEEP_PARAM}=${GUEST_KEEP_VALUE}` as Route;
 }
 
-export function buildGuestAuthHref(entry: AuthEntry, reason: string): Route {
-  const search = new URLSearchParams({ next: GUEST_IMPORT_PATH, reason });
-  return `/${entry}?${search.toString()}` as Route;
+export function isGuestKeepRequest(search: URLSearchParams): boolean {
+  return search.get(GUEST_KEEP_PARAM) === GUEST_KEEP_VALUE;
+}
+
+export function buildGuestImportHref(): Route {
+  return GUEST_IMPORT_PATH;
 }

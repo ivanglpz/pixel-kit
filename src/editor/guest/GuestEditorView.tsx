@@ -12,6 +12,7 @@ import { useStopZoom } from "../hooks/useStopZoom";
 import { LeftSidebar } from "../sidebar/left/LeftSidebar";
 import { RightSidebar } from "../sidebar/right/RightSidebar";
 import { Toolbar } from "../toolbar/Toolbar";
+import type { OAuthProvider } from "@/utils/oauth";
 import type { GateReason } from "../utils/accountGate";
 import type { GuestRecord } from "../utils/guestRecord";
 import { GuestAppBar } from "./GuestAppBar";
@@ -55,7 +56,11 @@ function GuestWorkspace({ record, storage }: GuestWorkspaceProps) {
   );
 }
 
-export function GuestEditorView() {
+interface GuestEditorViewProps {
+  readonly oauthProviders: readonly OAuthProvider[];
+}
+
+export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
   const t = useTranslations("editor.guest");
   const project = useGuestProject();
   const [gateReason, setGateReason] = useState<GateReason | null>(null);
@@ -103,7 +108,11 @@ export function GuestEditorView() {
         ) : (
           <GuestLoading />
         )}
-        <SignupGateDialog reason={gateReason} onClose={handleCloseGate} />
+        <SignupGateDialog
+          reason={gateReason}
+          providers={oauthProviders}
+          onClose={handleCloseGate}
+        />
       </EditorModeContext>
     </div>
   );

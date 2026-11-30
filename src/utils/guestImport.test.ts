@@ -81,6 +81,19 @@ describe("parseGuestImportBody", () => {
     });
   });
 
+  it("drops unreadable nodes and reports them instead of rejecting the project", () => {
+    const broken = { id: "bad", state: { id: "bad", tool: "NOPE" } };
+    const parsed = parseGuestImportBody(
+      body({ document: v2Document([frame("card"), broken]) }),
+      GUEST_IMPORT_MAX_NODES,
+    );
+
+    expect(parsed.kind).toBe("valid");
+    if (parsed.kind !== "valid") return;
+    expect(parsed.body.doc.pages[0].rootIds).toEqual(["card"]);
+    expect(parsed.body.droppedCount).toBe(1);
+  });
+
   it("migrates a valid document from the previous version", () => {
     const parsed = parseGuestImportBody(body({}), GUEST_IMPORT_MAX_NODES);
 

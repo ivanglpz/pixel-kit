@@ -1,8 +1,10 @@
 import {
+  createDocumentState,
   documentToRows,
   isRecord,
   loadProject,
   parseNodeRow,
+  rowsToPages,
   type DocumentState,
   type SerializedProject,
 } from "@/editor/document";
@@ -41,8 +43,7 @@ export type GuestImportInvalidReason =
   | "import-id"
   | "organization-id"
   | "document"
-  | "pending-pages"
-  | "unreadable-node";
+  | "pending-pages";
 
 export type GuestImportParse =
   | { readonly kind: "valid"; readonly body: GuestImportBody }
@@ -66,8 +67,18 @@ function countNodes(doc: DocumentState): number {
   );
 }
 
-function hasUnreadableNode(doc: DocumentState): boolean {
-  return documentToRows(doc).nodes.some((row) => parseNodeRow(row) === null);
+function dropUnreadableNodes(doc: DocumentState): DocumentState {
+  const rows = documentToRows(doc);
+  const nodes = rows.nodes.flatMap((row) => {
+    const parsed = parseNodeRow(row);
+    return parsed === null ? [] : [parsed];
+  });
+  if (nodes.length === rows.nodes.length) return doc;
+  return createDocumentState({
+    schemaVersion: doc.schemaVersion,
+    currentPageId: doc.currentPageId,
+    pages: rowsToPages({ pages: rows.pages, nodes }),
+  });
 }
 
 export function parseGuestImportBody(
@@ -88,18 +99,17 @@ export function parseGuestImportBody(
   if (loaded.doc.pages.some((page) => page.status !== "loaded")) {
     return { kind: "invalid", reason: "pending-pages" };
   }
-  if (countNodes(loaded.doc) > maxNodes) return { kind: "too-large" };
-  if (hasUnreadableNode(loaded.doc)) {
-    return { kind: "invalid", reason: "unreadable-node" };
-  }
+  const nodeCount = countNodes(loaded.doc);
+  if (nodeCount > maxNodes) return { kind: "too-large" };
+  const doc = dropUnreadableNodes(loaded.doc);
   return {
     kind: "valid",
     body: {
       importId: raw.importId,
       organizationId: raw.organizationId,
       name: normalizeImportName(raw.name),
-      doc: loaded.doc,
-      droppedCount: loaded.dropped.length,
+      doc,
+      droppedCount: loaded.dropped.length + nodeCount - countNodes(doc),
     },
   };
 }

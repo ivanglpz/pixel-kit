@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { DocumentState } from "@/editor/core/document";
+import { DEFAULT_NODE_PROPS } from "@/editor/core/factory";
 import {
   createEmptyGuestDocument,
   createGuestRecord,
+  detachVariables,
   readGuestRecord,
   updateGuestRecord,
 } from "@/editor/utils/guestRecord";
@@ -59,5 +62,41 @@ describe("updateGuestRecord", () => {
 
   it("only createGuestRecord generates a new importId", () => {
     expect(savedRecord().importId).not.toBe(savedRecord().importId);
+  });
+});
+
+describe("detachVariables", () => {
+  it("removes every binding and the page variable mode, keeping resolved props", () => {
+    const empty = createEmptyGuestDocument("page");
+    const bound: DocumentState = {
+      ...empty,
+      pages: empty.pages.map((page) => ({
+        ...page,
+        variableModeId: "mode",
+        rootIds: ["frame"],
+        nodes: {
+          frame: {
+            id: "frame",
+            kind: "FRAME",
+            parentId: null,
+            children: [],
+            version: 1,
+            props: {
+              ...DEFAULT_NODE_PROPS,
+              fillColor: "#ff0000",
+              bindings: [{ prop: "fillColor", variableId: "brand" }],
+            },
+          },
+        },
+      })),
+    };
+
+    const detached = detachVariables(bound);
+    const [page] = detached.pages;
+
+    expect(page.variableModeId).toBeNull();
+    expect(page.nodes.frame.props.bindings).toEqual([]);
+    expect(page.nodes.frame.props.fillColor).toBe("#ff0000");
+    expect(bound.pages[0].nodes.frame.props.bindings).toHaveLength(1);
   });
 });

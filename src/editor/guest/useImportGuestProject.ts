@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/router";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
 import { useLastOrganization } from "@/hooks/useLastOrganization";
 import { useOrganizations } from "@/hooks/useOrganizations";
@@ -98,7 +98,6 @@ export function useImportGuestProject() {
   const organizations = useOrganizations();
   const lastOrganizationId = useLastOrganization();
   const [local, setLocal] = useState<LocalRecord>(LOADING_RECORD);
-  const hasStarted = useRef(false);
 
   const mutation = useMutation({
     mutationFn: (input: ImportInput) =>
@@ -158,11 +157,7 @@ export function useImportGuestProject() {
     startImport();
   };
 
-  const startOnce = useEffectEvent(() => {
-    if (hasStarted.current) return;
-    hasStarted.current = true;
-    startImport();
-  });
+  const autoStart = useEffectEvent(() => startImport());
 
   const leaveWithoutRecord = useEffectEvent(() => {
     void router.replace(buildHomeHref());
@@ -187,8 +182,8 @@ export function useImportGuestProject() {
   }, [local.kind]);
 
   useEffect(() => {
-    if (canStart) startOnce();
-  }, [canStart]);
+    if (canStart && mutation.isIdle) autoStart();
+  }, [canStart, mutation.isIdle]);
 
   return { state, retry, isPending: mutation.isPending };
 }

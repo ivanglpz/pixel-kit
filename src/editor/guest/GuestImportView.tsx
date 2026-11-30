@@ -3,7 +3,10 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useLastOrganization } from "@/hooks/useLastOrganization";
-import { buildProjectsHref } from "@/utils/organizationRoutes";
+import {
+  buildGuestKeepHref,
+  buildProjectsHref,
+} from "@/utils/organizationRoutes";
 import { useImportGuestProject } from "./useImportGuestProject";
 
 export function GuestImportView() {
@@ -12,6 +15,9 @@ export function GuestImportView() {
   const guestImport = useImportGuestProject();
 
   const { state } = guestImport;
+  const canKeepLocally =
+    state.kind === "error" &&
+    (state.failure === "rejected" || state.failure === "forbidden");
 
   if (state.kind === "importing") {
     return (
@@ -40,6 +46,11 @@ export function GuestImportView() {
             {t("goToProjects")}
           </Link>
         </Button>
+        {canKeepLocally && (
+          <Button variant="ghost" size="sm" asChild>
+            <Link href={buildGuestKeepHref()}>{t("keepInBrowser")}</Link>
+          </Button>
+        )}
         {state.failure === "failed" && (
           <Button
             size="sm"

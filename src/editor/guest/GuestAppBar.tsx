@@ -1,9 +1,7 @@
 import { Home, Plus, Share2 } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { buildGuestAuthHref } from "@/utils/organizationRoutes";
 import { AppBarLink } from "../app-bar/AppBarLink";
 import { useAccountGate } from "../hooks/useAccountGate";
 import { GuestSettingsMenu } from "./GuestSettingsMenu";
@@ -21,6 +19,7 @@ export function GuestAppBar({ name, status }: GuestAppBarProps) {
 
   const handleShare = () => requestAccount("share");
   const handleNewProject = () => requestAccount("newProject");
+  const handleSave = () => requestAccount("save");
 
   return (
     <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge bg-panel px-2">
@@ -41,15 +40,8 @@ export function GuestAppBar({ name, status }: GuestAppBarProps) {
       </IconButton>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <GuestStorageStatus status={status} />
-        <Button size="sm" asChild>
-          <Link href={buildGuestAuthHref("signup", "save")}>
-            {t("storage.signUp")}
-          </Link>
-        </Button>
-        <Button variant="ghost" size="sm" asChild>
-          <Link href={buildGuestAuthHref("login", "save")}>
-            {t("storage.logIn")}
-          </Link>
+        <Button size="sm" onClick={handleSave}>
+          {t("storage.signUp")}
         </Button>
         <GuestSettingsMenu />
       </div>
