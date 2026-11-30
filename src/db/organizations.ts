@@ -1,58 +1,78 @@
-import { Organization } from "@/db/schemas/organizations";
 import { normalizeRole } from "@/utils/organizationPermissions";
 import type { OrganizationSummary } from "@/utils/organizations";
-import { Types } from "mongoose";
+import { isEntityId } from "@/utils/ids";
+import { getDatabase } from "./ports/database";
+import type { OrganizationRecord } from "./ports/records";
+
+type OptionalOrganizationField = "slug" | "description" | "websiteUrl";
+
+export type OrganizationResponse = {
+  readonly _id: string;
+  readonly name: string;
+  readonly members: readonly { readonly user: string; readonly role: string }[];
+  readonly isPublic: boolean;
+} & Partial<Readonly<Record<OptionalOrganizationField, string>>>;
+
+export function toOrganizationResponse(
+  organization: OrganizationRecord,
+): OrganizationResponse {
+  const optional = Object.fromEntries(
+    [
+      ["slug", organization.slug],
+      ["description", organization.description],
+      ["websiteUrl", organization.websiteUrl],
+    ].filter(([, value]) => value !== null),
+  );
+  return {
+    _id: organization.id,
+    name: organization.name,
+    members: organization.members.map((member) => ({
+      user: member.userId,
+      role: member.role,
+    })),
+    isPublic: organization.isPublic,
+    ...optional,
+  };
+}
 
 export async function createOrganization(
   userId: string,
   name: string,
 ): Promise<OrganizationSummary> {
-  const organization = await Organization.create({
-    name,
-    members: [{ user: new Types.ObjectId(userId), role: "owner" }],
-  });
-  return { _id: String(organization._id), name, role: "owner" };
+  const db = await getDatabase();
+  const organization = await db.organizations.create({ name, ownerId: userId });
+  return { _id: organization.id, name, role: "owner" };
 }
 
-export function renameOwnedOrganization(
+export async function renameOwnedOrganization(
   organizationId: string,
   ownerId: string,
   name: string,
-) {
-  return Organization.findOneAndUpdate(
-    { _id: organizationId, owner: ownerId },
-    { name },
-    { new: true },
+): Promise<OrganizationResponse | null> {
+  const db = await getDatabase();
+  const organization = await db.organizations.renameOwned(
+    organizationId,
+    ownerId,
+    name,
   );
-}
-
-interface StoredMemberOrganization {
-  readonly _id: Types.ObjectId;
-  readonly name: string;
-  readonly members: readonly {
-    readonly user: Types.ObjectId;
-    readonly role: string;
-  }[];
+  return organization === null ? null : toOrganizationResponse(organization);
 }
 
 export async function listUserOrganizations(
   userId: string,
 ): Promise<readonly OrganizationSummary[]> {
-  if (!Types.ObjectId.isValid(userId)) return [];
-  const organizations = await Organization.find({
-    "members.user": new Types.ObjectId(userId),
-  })
-    .select("name members")
-    .lean<StoredMemberOrganization[]>();
+  if (!isEntityId(userId)) return [];
+  const db = await getDatabase();
+  const organizations = await db.organizations.listForUser(userId);
   return organizations.flatMap((organization) => {
     const member = organization.members.find(
-      (candidate) => candidate.user.toString() === userId,
+      (candidate) => candidate.userId === userId,
     );
     return member === undefined
       ? []
       : [
           {
-            _id: organization._id.toString(),
+            _id: organization.id,
             name: organization.name,
             role: normalizeRole(member.role),
           },

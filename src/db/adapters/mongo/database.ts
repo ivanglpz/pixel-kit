@@ -1,8 +1,12 @@
 import mongoose, { type ClientSession } from "mongoose";
 import type { Database, Repositories } from "@/db/ports/repositories";
 import { createMongoDocuments } from "./documents";
+import { createMongoInvitations } from "./invitations";
+import { createMongoNotifications } from "./notifications";
+import { createMongoOrganizations } from "./organizations";
 import { createMongoProjects } from "./projects";
 import type { MongoSession } from "./session";
+import { createMongoUsers } from "./users";
 
 interface MongoRepositories extends Repositories {
   readonly session: MongoSession;
@@ -11,8 +15,12 @@ interface MongoRepositories extends Repositories {
 export function mongoRepositories(session: MongoSession): MongoRepositories {
   return {
     session,
+    users: createMongoUsers(session),
+    organizations: createMongoOrganizations(session),
     projects: createMongoProjects(session),
     documents: createMongoDocuments(session),
+    invitations: createMongoInvitations(session),
+    notifications: createMongoNotifications(session),
   };
 }
 
@@ -36,7 +44,11 @@ function runMongoTransaction<T>(
 }
 
 export const MONGO_DATABASE: Database = {
+  users: createMongoUsers(null),
+  organizations: createMongoOrganizations(null),
   projects: createMongoProjects(null),
   documents: createMongoDocuments(null),
+  invitations: createMongoInvitations(null),
+  notifications: createMongoNotifications(null),
   transaction: runMongoTransaction,
 };

@@ -1,4 +1,4 @@
-import mongoose, { isValidObjectId, Types } from "mongoose";
+import { isEntityId } from "@/utils/ids";
 import type {
   InvitationConflictReason,
   OrganizationInvitation,
@@ -16,41 +16,14 @@ import {
   normalizeRole,
 } from "@/utils/organizationPermissions";
 import type { OrganizationSummary } from "@/utils/organizations";
-import type { Membership, StoredOrganization } from "./organizationMembers";
+import type { Membership } from "./organizationMembers";
 import { forgetNotifications, notifyUser } from "./notifications";
 import { findMembership } from "./organizationMembers";
-import type { InvitationStatus } from "./schemas/invitations";
-import { OrganizationInvitation as InvitationModel } from "./schemas/invitations";
-import { UserNotification } from "./schemas/notifications";
-import { Organization } from "./schemas/organizations";
-import { UserSchema } from "./schemas/users";
+import { getDatabase } from "./ports/database";
+import type { AuthorRecord, InvitationRecord } from "./ports/records";
+import type { Repositories } from "./ports/repositories";
 
 const FORMER_MEMBER_NAME = "A former member";
-
-interface StoredInvitation {
-  readonly _id: Types.ObjectId;
-  readonly organization: Types.ObjectId;
-  readonly email: string;
-  readonly role: string;
-  readonly invitedBy: Types.ObjectId;
-  readonly status: InvitationStatus;
-  readonly expiresAt: Date;
-}
-
-interface StoredUserName {
-  readonly _id: Types.ObjectId;
-  readonly fullName: string;
-}
-
-interface StoredUserEmail {
-  readonly _id: Types.ObjectId;
-  readonly email: string;
-}
-
-interface StoredOrganizationName {
-  readonly _id: Types.ObjectId;
-  readonly name: string;
-}
 
 export type CreateInvitationResult =
   | { readonly kind: "created"; readonly invitation: OrganizationInvitation }
@@ -73,34 +46,27 @@ export type CancelInvitationResult =
   | { readonly kind: "cancelled" }
   | { readonly kind: "invalid" };
 
-async function readUserNames(
-  userIds: readonly Types.ObjectId[],
-): Promise<ReadonlyMap<string, string>> {
-  const users = await UserSchema.find({ _id: { $in: userIds } })
-    .select("fullName")
-    .lean<StoredUserName[]>();
-  return new Map(users.map((user) => [user._id.toString(), user.fullName]));
-}
+type UserNames = ReadonlyMap<string, AuthorRecord>;
 
-function readName(names: ReadonlyMap<string, string>, userId: Types.ObjectId) {
-  const name = names.get(userId.toString());
-  return name === undefined ? FORMER_MEMBER_NAME : name;
+function readName(names: UserNames, userId: string): string {
+  const author = names.get(userId);
+  return author === undefined ? FORMER_MEMBER_NAME : author.fullName;
 }
 
 function toOrganizationInvitation(
-  invitation: StoredInvitation,
-  names: ReadonlyMap<string, string>,
+  invitation: InvitationRecord,
+  names: UserNames,
 ): OrganizationInvitation {
   return {
-    _id: invitation._id.toString(),
+    _id: invitation.id,
     email: invitation.email,
     role: normalizeInvitationRole(invitation.role),
-    invitedByName: readName(names, invitation.invitedBy),
+    invitedByName: readName(names, invitation.invitedById),
     expiresAt: invitation.expiresAt.toISOString(),
   };
 }
 
-function isAnswerable(invitation: StoredInvitation, now: Date): boolean {
+function isAnswerable(invitation: InvitationRecord, now: Date): boolean {
   return (
     invitation.status === "pending" &&
     !isInvitationExpired(invitation.expiresAt, now)
@@ -108,23 +74,18 @@ function isAnswerable(invitation: StoredInvitation, now: Date): boolean {
 }
 
 async function readInvitationFor(
+  tx: Repositories,
   userId: string,
   invitationId: string,
   now: Date,
-  session: mongoose.ClientSession,
 ): Promise<
-  | { readonly kind: "answerable"; readonly invitation: StoredInvitation }
+  | { readonly kind: "answerable"; readonly invitation: InvitationRecord }
   | InvitationAnswerFailure
 > {
-  if (!isValidObjectId(invitationId)) return { kind: "not-found" };
-  const invitation = await InvitationModel.findById(invitationId)
-    .session(session)
-    .lean<StoredInvitation>();
+  if (!isEntityId(invitationId)) return { kind: "not-found" };
+  const invitation = await tx.invitations.findById(invitationId);
   if (invitation === null) return { kind: "not-found" };
-  const user = await UserSchema.findById(userId)
-    .select("email")
-    .session(session)
-    .lean<StoredUserEmail>();
+  const user = await tx.users.findById(userId);
   if (
     user === null ||
     normalizeEmail(invitation.email) !== normalizeEmail(user.email)
@@ -147,72 +108,50 @@ export async function createInvitation({
   readonly role: AssignableRole;
   readonly now: Date;
 }): Promise<CreateInvitationResult> {
-  const organizationId = new Types.ObjectId(membership.organizationId);
-  const invitedUser = await UserSchema.findOne({ email })
-    .select("email")
-    .lean<StoredUserEmail>();
+  const db = await getDatabase();
+  const { organizationId } = membership;
+  const invitedUser = await db.users.findByEmail(email);
   if (
     invitedUser !== null &&
-    (await findMembership(
-      invitedUser._id.toString(),
-      membership.organizationId,
-    )) !== null
+    (await findMembership(invitedUser.id, organizationId)) !== null
   ) {
     return { kind: "conflict", reason: "already-member" };
   }
-  const isInvited = await InvitationModel.exists({
-    organization: organizationId,
-    email,
-    status: "pending",
-    expiresAt: { $gt: now },
-  });
-  if (isInvited !== null) {
+  if (await db.invitations.hasPending(organizationId, email, now)) {
     return { kind: "conflict", reason: "already-invited" };
   }
-  await InvitationModel.updateMany(
-    {
-      organization: organizationId,
-      email,
-      status: "pending",
-      expiresAt: { $lte: now },
-    },
-    { $set: { status: "cancelled" } },
-  );
-  const created = await InvitationModel.create({
-    organization: organizationId,
+  await db.invitations.cancelExpired(organizationId, email, now);
+  const created = await db.invitations.create({
+    organizationId,
     email,
     role,
-    invitedBy: new Types.ObjectId(membership.userId),
-    status: "pending",
+    invitedById: membership.userId,
     createdAt: now,
     expiresAt: computeInvitationExpiry(now),
   });
   if (invitedUser !== null) {
     await notifyUser({
-      user: invitedUser._id,
+      userId: invitedUser.id,
       type: "organization_invite",
       message: `You have been invited to join the organization "${membership.organizationName}" as ${ROLE_LABELS[role]}.`,
-      referenceId: created._id,
+      referenceId: created.id,
     });
   }
-  const names = await readUserNames([created.invitedBy]);
+  const names = await db.users.findPublicNames([created.invitedById]);
   return {
     kind: "created",
-    invitation: toOrganizationInvitation(created.toObject(), names),
+    invitation: toOrganizationInvitation(created, names),
   };
 }
 
 export async function listOrganizationInvitations(
   organizationId: string,
 ): Promise<readonly OrganizationInvitation[]> {
-  const invitations = await InvitationModel.find({
-    organization: new Types.ObjectId(organizationId),
-    status: "pending",
-  })
-    .sort({ createdAt: -1 })
-    .lean<StoredInvitation[]>();
-  const names = await readUserNames(
-    invitations.map((invitation) => invitation.invitedBy),
+  const db = await getDatabase();
+  const invitations =
+    await db.invitations.listPendingByOrganization(organizationId);
+  const names = await db.users.findPublicNames(
+    invitations.map((invitation) => invitation.invitedById),
   );
   return invitations.map((invitation) =>
     toOrganizationInvitation(invitation, names),
@@ -223,41 +162,33 @@ export async function listMyInvitations(
   userId: string,
   now: Date,
 ): Promise<readonly PendingInvitation[]> {
-  const user = await UserSchema.findById(userId)
-    .select("email")
-    .lean<StoredUserEmail>();
+  const db = await getDatabase();
+  const user = await db.users.findById(userId);
   if (user === null) return [];
-  const invitations = await InvitationModel.find({
-    email: normalizeEmail(user.email),
-    status: "pending",
-    expiresAt: { $gt: now },
-  })
-    .sort({ createdAt: -1 })
-    .lean<StoredInvitation[]>();
-  const [names, organizations] = await Promise.all([
-    readUserNames(invitations.map((invitation) => invitation.invitedBy)),
-    Organization.find({
-      _id: { $in: invitations.map((invitation) => invitation.organization) },
-    })
-      .select("name")
-      .lean<StoredOrganizationName[]>(),
-  ]);
-  const organizationNames = new Map(
-    organizations.map((organization) => [
-      organization._id.toString(),
-      organization.name,
-    ]),
+  const invitations = await db.invitations.listPendingForEmail(
+    normalizeEmail(user.email),
+    now,
   );
+  const [names, organizationNames] = await Promise.all([
+    db.users.findPublicNames(
+      invitations.map((invitation) => invitation.invitedById),
+    ),
+    db.organizations.findNames(
+      invitations.map((invitation) => invitation.organizationId),
+    ),
+  ]);
   return invitations.flatMap((invitation) => {
-    const organizationId = invitation.organization.toString();
-    const organizationName = organizationNames.get(organizationId);
+    const organizationName = organizationNames.get(invitation.organizationId);
     if (organizationName === undefined) return [];
     return [
       {
-        _id: invitation._id.toString(),
-        organization: { _id: organizationId, name: organizationName },
+        _id: invitation.id,
+        organization: {
+          _id: invitation.organizationId,
+          name: organizationName,
+        },
         role: normalizeInvitationRole(invitation.role),
-        invitedByName: readName(names, invitation.invitedBy),
+        invitedByName: readName(names, invitation.invitedById),
         expiresAt: invitation.expiresAt.toISOString(),
       },
     ];
@@ -267,101 +198,76 @@ export async function listMyInvitations(
 export async function findInvitationOrganizationId(
   invitationId: string,
 ): Promise<string | null> {
-  if (!isValidObjectId(invitationId)) return null;
-  const invitation = await InvitationModel.findById(invitationId)
-    .select("organization")
-    .lean<Pick<StoredInvitation, "organization">>();
-  return invitation === null ? null : invitation.organization.toString();
+  if (!isEntityId(invitationId)) return null;
+  const db = await getDatabase();
+  const invitation = await db.invitations.findById(invitationId);
+  return invitation === null ? null : invitation.organizationId;
 }
 
-export function acceptInvitation(
+export async function acceptInvitation(
   userId: string,
   invitationId: string,
   now: Date,
 ): Promise<AcceptInvitationResult> {
-  return mongoose.connection.transaction(
-    async (session): Promise<AcceptInvitationResult> => {
-      const found = await readInvitationFor(userId, invitationId, now, session);
-      if (found.kind !== "answerable") return found;
-      const { invitation } = found;
-      const organization = await Organization.findById(invitation.organization)
-        .select("name members")
-        .session(session)
-        .lean<StoredOrganization>();
-      if (organization === null) return { kind: "invalid" };
-      const existing = organization.members.find(
-        (member) => member.user.toString() === userId,
-      );
-      const role =
-        existing === undefined
-          ? normalizeInvitationRole(invitation.role)
-          : normalizeRole(existing.role);
-      const answered = await InvitationModel.updateOne(
-        { _id: invitation._id, status: "pending" },
-        { $set: { status: "accepted" } },
-        { session },
-      );
-      if (answered.modifiedCount === 0) return { kind: "invalid" };
-      if (existing === undefined) {
-        await Organization.updateOne(
-          { _id: organization._id },
-          { $push: { members: { user: new Types.ObjectId(userId), role } } },
-          { session },
-        );
-      }
-      await UserNotification.updateMany(
-        { user: new Types.ObjectId(userId), referenceId: invitation._id },
-        {
-          $set: {
-            type: "organization_joined",
-            message: `You have joined the organization "${organization.name}" as ${ROLE_LABELS[role]}.`,
-            read: false,
-          },
-        },
-        { session },
-      );
-      return {
-        kind: "accepted",
-        organization: {
-          _id: organization._id.toString(),
-          name: organization.name,
-          role,
-        },
-      };
-    },
-  );
+  const db = await getDatabase();
+  return db.transaction(async (tx): Promise<AcceptInvitationResult> => {
+    const found = await readInvitationFor(tx, userId, invitationId, now);
+    if (found.kind !== "answerable") return found;
+    const { invitation } = found;
+    const organization = await tx.organizations.findById(
+      invitation.organizationId,
+    );
+    if (organization === null) return { kind: "invalid" };
+    const existing = organization.members.find(
+      (member) => member.userId === userId,
+    );
+    const role =
+      existing === undefined
+        ? normalizeInvitationRole(invitation.role)
+        : normalizeRole(existing.role);
+    const answered = await tx.invitations.answer(invitation.id, "accepted");
+    if (!answered) return { kind: "invalid" };
+    if (existing === undefined) {
+      await tx.organizations.addMember(organization.id, { userId, role });
+    }
+    await tx.notifications.replaceForReference(userId, invitation.id, {
+      type: "organization_joined",
+      message: `You have joined the organization "${organization.name}" as ${ROLE_LABELS[role]}.`,
+    });
+    return {
+      kind: "accepted",
+      organization: {
+        _id: organization.id,
+        name: organization.name,
+        role,
+      },
+    };
+  });
 }
 
-export function rejectInvitation(
+export async function rejectInvitation(
   userId: string,
   invitationId: string,
   now: Date,
 ): Promise<RejectInvitationResult> {
-  return mongoose.connection.transaction(
-    async (session): Promise<RejectInvitationResult> => {
-      const found = await readInvitationFor(userId, invitationId, now, session);
-      if (found.kind !== "answerable") return found;
-      const result = await InvitationModel.updateOne(
-        { _id: found.invitation._id, status: "pending" },
-        { $set: { status: "rejected" } },
-        { session },
-      );
-      return result.modifiedCount === 0
-        ? { kind: "invalid" }
-        : { kind: "rejected" };
-    },
-  );
+  const db = await getDatabase();
+  return db.transaction(async (tx): Promise<RejectInvitationResult> => {
+    const found = await readInvitationFor(tx, userId, invitationId, now);
+    if (found.kind !== "answerable") return found;
+    const rejected = await tx.invitations.answer(
+      found.invitation.id,
+      "rejected",
+    );
+    return rejected ? { kind: "rejected" } : { kind: "invalid" };
+  });
 }
 
 export async function cancelInvitation(
   invitationId: string,
 ): Promise<CancelInvitationResult> {
-  const invitationObjectId = new Types.ObjectId(invitationId);
-  const result = await InvitationModel.updateOne(
-    { _id: invitationObjectId, status: "pending" },
-    { $set: { status: "cancelled" } },
-  );
-  if (result.modifiedCount === 0) return { kind: "invalid" };
-  await forgetNotifications(invitationObjectId);
+  const db = await getDatabase();
+  const cancelled = await db.invitations.answer(invitationId, "cancelled");
+  if (!cancelled) return { kind: "invalid" };
+  await forgetNotifications(invitationId);
   return { kind: "cancelled" };
 }

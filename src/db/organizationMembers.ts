@@ -1,4 +1,4 @@
-import { isValidObjectId, Types } from "mongoose";
+import { isEntityId } from "@/utils/ids";
 import type { OrganizationMember } from "@/utils/members";
 import type {
   AssignableRole,
@@ -6,26 +6,8 @@ import type {
 } from "@/utils/organizationPermissions";
 import { normalizeRole } from "@/utils/organizationPermissions";
 import { notifyUser } from "./notifications";
-import { Organization } from "./schemas/organizations";
-import { UserSchema } from "./schemas/users";
-
-interface StoredMember {
-  readonly user: Types.ObjectId;
-  readonly role: string;
-}
-
-export interface StoredOrganization {
-  readonly _id: Types.ObjectId;
-  readonly name: string;
-  readonly members: readonly StoredMember[];
-}
-
-interface StoredUser {
-  readonly _id: Types.ObjectId;
-  readonly fullName: string;
-  readonly email: string;
-  readonly photoUrl: string | null | undefined;
-}
+import { getDatabase } from "./ports/database";
+import type { MemberWithUserRecord, OrganizationRecord } from "./ports/records";
 
 export interface Membership extends MemberRef {
   readonly organizationId: string;
@@ -33,16 +15,16 @@ export interface Membership extends MemberRef {
 }
 
 function toMembership(
-  organization: StoredOrganization,
+  organization: OrganizationRecord,
   userId: string,
 ): Membership | null {
   const member = organization.members.find(
-    (candidate) => candidate.user.toString() === userId,
+    (candidate) => candidate.userId === userId,
   );
   return member === undefined
     ? null
     : {
-        organizationId: organization._id.toString(),
+        organizationId: organization.id,
         organizationName: organization.name,
         userId,
         role: normalizeRole(member.role),
@@ -53,28 +35,24 @@ export async function findMembership(
   userId: string,
   organizationId: unknown,
 ): Promise<Membership | null> {
-  if (!isValidObjectId(userId) || !isValidObjectId(organizationId)) {
+  if (!isEntityId(userId) || !isEntityId(organizationId)) {
     return null;
   }
-  const organization = await Organization.findById(organizationId)
-    .select("name members")
-    .lean<StoredOrganization>();
+  const db = await getDatabase();
+  const organization = await db.organizations.findById(organizationId);
   return organization === null ? null : toMembership(organization, userId);
 }
 
 function toOrganizationMember(
-  member: StoredMember,
-  users: ReadonlyMap<string, StoredUser>,
-): OrganizationMember | null {
-  const user = users.get(member.user.toString());
-  if (user === undefined) return null;
+  member: MemberWithUserRecord,
+): OrganizationMember {
   return {
-    userId: user._id.toString(),
-    fullName: user.fullName,
-    email: user.email,
+    userId: member.userId,
+    fullName: member.fullName,
+    email: member.email,
     photoUrl:
-      typeof user.photoUrl === "string" && user.photoUrl !== ""
-        ? user.photoUrl
+      member.photoUrl !== null && member.photoUrl !== ""
+        ? member.photoUrl
         : null,
     role: normalizeRole(member.role),
   };
@@ -83,20 +61,9 @@ function toOrganizationMember(
 export async function listMembers(
   organizationId: string,
 ): Promise<readonly OrganizationMember[]> {
-  const organization = await Organization.findById(organizationId)
-    .select("name members")
-    .lean<StoredOrganization>();
-  if (organization === null) return [];
-  const users = await UserSchema.find({
-    _id: { $in: organization.members.map((member) => member.user) },
-  })
-    .select("fullName email photoUrl")
-    .lean<StoredUser[]>();
-  const usersById = new Map(users.map((user) => [user._id.toString(), user]));
-  return organization.members.flatMap((member) => {
-    const listed = toOrganizationMember(member, usersById);
-    return listed === null ? [] : [listed];
-  });
+  const db = await getDatabase();
+  const members = await db.organizations.listMembers(organizationId);
+  return members.map(toOrganizationMember);
 }
 
 export async function updateMemberRole(
@@ -104,30 +71,25 @@ export async function updateMemberRole(
   memberId: string,
   role: AssignableRole,
 ): Promise<boolean> {
-  const result = await Organization.updateOne(
-    {
-      _id: new Types.ObjectId(organizationId),
-      "members.user": new Types.ObjectId(memberId),
-    },
-    { $set: { "members.$.role": role } },
-  );
-  return result.matchedCount > 0;
+  const db = await getDatabase();
+  return db.organizations.updateMemberRole(organizationId, memberId, role);
 }
 
 export async function removeMember(
   membership: Membership,
   memberId: string,
 ): Promise<boolean> {
-  const result = await Organization.updateOne(
-    { _id: new Types.ObjectId(membership.organizationId) },
-    { $pull: { members: { user: new Types.ObjectId(memberId) } } },
+  const db = await getDatabase();
+  const removed = await db.organizations.removeMember(
+    membership.organizationId,
+    memberId,
   );
-  if (result.modifiedCount === 0) return false;
+  if (!removed) return false;
   await notifyUser({
-    user: new Types.ObjectId(memberId),
+    userId: memberId,
     type: "organization_removed",
     message: `You have been removed from the organization "${membership.organizationName}".`,
-    referenceId: new Types.ObjectId(membership.organizationId),
+    referenceId: membership.organizationId,
   });
   return true;
 }

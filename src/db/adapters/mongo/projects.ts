@@ -10,6 +10,7 @@ import {
   type ProjectRecord,
   type ProjectRevisionRecord,
   type ProjectStorage,
+  type PublicProjectPageQuery,
   type PublicProjectRecord,
 } from "@/db/ports/records";
 import type { ProjectsRepository } from "@/db/ports/repositories";
@@ -159,6 +160,16 @@ function nameFilter(nameContains: string | null) {
     : { name: { $regex: escapeRegExp(nameContains), $options: "i" } };
 }
 
+function afterPublicCursor(after: PublicProjectPageQuery["after"]) {
+  if (after === null) return {};
+  return {
+    $or: [
+      { updatedAt: { $lt: after.updatedAt } },
+      { updatedAt: after.updatedAt, _id: { $lt: after.id } },
+    ],
+  };
+}
+
 export function createMongoProjects(session: MongoSession): ProjectsRepository {
   async function setFields(
     id: string,
@@ -251,6 +262,39 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
       return rows.map(toProjectRecord);
     },
 
+    async listIdsByOrganization(
+      organizationId: string,
+    ): Promise<readonly string[]> {
+      const ids = await Project.find({ organization: organizationId })
+        .session(session)
+        .distinct("_id");
+      return ids.map(String);
+    },
+
+    async listPublicByOrganization(
+      organizationId: string,
+      query: PublicProjectPageQuery,
+    ): Promise<readonly ProjectRecord[]> {
+      const rows = await Project.find({
+        organization: organizationId,
+        isPublic: true,
+        ...afterPublicCursor(query.after),
+      })
+        .session(session)
+        .select(PROJECT_FIELDS)
+        .sort({ updatedAt: -1, _id: -1 })
+        .limit(query.limit)
+        .lean<StoredProject[]>();
+      return rows.map(toProjectRecord);
+    },
+
+    countPublicByOrganization(organizationId: string): Promise<number> {
+      return Project.countDocuments({
+        organization: organizationId,
+        isPublic: true,
+      }).session(session);
+    },
+
     async findByGuestImport(
       userId: string,
       guestImportId: string,
@@ -326,6 +370,14 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
     async deleteMany(ids: readonly string[]): Promise<number> {
       const deleted = await Project.deleteMany(
         { _id: { $in: ids } },
+        sessionOptions(session),
+      );
+      return deleted.deletedCount;
+    },
+
+    async deleteByOrganization(organizationId: string): Promise<number> {
+      const deleted = await Project.deleteMany(
+        { organization: organizationId },
         sessionOptions(session),
       );
       return deleted.deletedCount;
