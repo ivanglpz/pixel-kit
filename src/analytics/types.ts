@@ -4,12 +4,8 @@ import type {
   ServerAnalyticsEvent,
 } from "./events";
 
-export type AnalyticsProviderId =
-  | "posthog"
-  | "plausible"
-  | "umami"
-  | "ga4"
-  | "vercel";
+export const ANALYTICS_PROVIDER_IDS = ["posthog", "ga4"] as const;
+export type AnalyticsProviderId = (typeof ANALYTICS_PROVIDER_IDS)[number];
 
 export interface AnalyticsCapabilities {
   readonly track: boolean;

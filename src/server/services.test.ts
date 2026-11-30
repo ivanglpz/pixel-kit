@@ -31,8 +31,6 @@ const SECRET_MARKER = "value-";
 const INVALID_ENVS: readonly ServiceEnv[] = [
   { DATABASE_PROVIDER: "value-unknown-database" },
   { DATABASE_PROVIDER: "mongo" },
-  { DATABASE_PROVIDER: "sqlite", VERCEL: "1" },
-  { MONGO_URI: "value-mongo-uri", DATABASE_URL: "postgres://value-postgres" },
   { STORAGE_PROVIDER: "value-unknown-storage" },
   { STORAGE_PROVIDER: "s3", S3_BUCKET: "value-bucket" },
   {
@@ -40,18 +38,9 @@ const INVALID_ENVS: readonly ServiceEnv[] = [
     CLOUDINARY_API_KEY: "value-api-key",
   },
   {
-    CLOUDINARY_CLOUD_NAME: "value-cloud-name",
-    CLOUDINARY_API_KEY: "value-api-key",
-    CLOUDINARY_API_SECRET: "value-api-secret",
-    BLOB_READ_WRITE_TOKEN: "value-blob-token",
-  },
-  { VERCEL: "value-vercel" },
-  {
     NODE_ENV: "production",
     NEXT_PUBLIC_ANALYTICS_PROVIDER: "value-unknown-analytics",
   },
-  { NODE_ENV: "production", NEXT_PUBLIC_UMAMI_WEBSITE_ID: "value-umami-id" },
-  { NODE_ENV: "production", NEXT_PUBLIC_PLAUSIBLE_DOMAIN: "value-domain" },
   { JWT_SECRET: "value-jwt-secret", GITHUB_CLIENT_ID: "value-github-id" },
   { GOOGLE_CLIENT_ID: "value-google-id" },
 ];
@@ -146,35 +135,17 @@ describe("resolveServices", () => {
 });
 
 describe("resolveDatabase", () => {
-  it("fails without MONGO_URI because the sqlite default is not available yet", () => {
-    expect(invalidMessage(resolveDatabase({}))).toContain("MONGO_URI");
+  it("fails without MONGO_URI and points to writing an own adapter", () => {
+    const message = invalidMessage(resolveDatabase({}));
+    expect(message).toContain("MONGO_URI");
+    expect(message).toContain("SELF_HOSTING.md");
   });
 
-  it("fails when MONGO_URI and a postgres DATABASE_URL are both set without forcing", () => {
-    const message = invalidMessage(
-      resolveDatabase({
-        MONGO_URI: "mongodb://db",
-        DATABASE_URL: "postgres://db",
-      }),
-    );
-    expect(message).toContain("DATABASE_PROVIDER");
-  });
-
-  it("ignores a DATABASE_URL that is not postgres", () => {
-    expect(
-      resolveDatabase({
-        MONGO_URI: "mongodb://db",
-        DATABASE_URL: "mysql://db",
-      }),
-    ).toMatchObject({ kind: "ok", adapters: ["mongo"], reason: "detected" });
-  });
-
-  it("lets DATABASE_PROVIDER pick mongo when both are set", () => {
+  it("lets DATABASE_PROVIDER force mongo", () => {
     expect(
       resolveDatabase({
         DATABASE_PROVIDER: "mongo",
         MONGO_URI: "mongodb://db",
-        DATABASE_URL: "postgres://db",
       }),
     ).toEqual({
       kind: "ok",
@@ -184,64 +155,19 @@ describe("resolveDatabase", () => {
     });
   });
 
-  it("fails when forcing an unknown database", () => {
-    expect(
-      invalidMessage(resolveDatabase({ DATABASE_PROVIDER: "mysql" })),
-    ).toContain("DATABASE_PROVIDER is not one of");
-  });
+  it.each(["mysql", "sqlite", "postgres"])(
+    "fails when forcing %s, which has no adapter",
+    (id) => {
+      expect(
+        invalidMessage(resolveDatabase({ DATABASE_PROVIDER: id })),
+      ).toContain("DATABASE_PROVIDER is not one of: mongo");
+    },
+  );
 
   it("fails when forcing mongo without MONGO_URI", () => {
     expect(
       invalidMessage(resolveDatabase({ DATABASE_PROVIDER: "mongo" })),
     ).toContain("needs MONGO_URI");
-  });
-
-  it.each(["sqlite", "postgres"])(
-    "fails when forcing %s, which is not available yet",
-    (id) => {
-      expect(
-        invalidMessage(
-          resolveDatabase({
-            DATABASE_PROVIDER: id,
-            DATABASE_URL: "postgres://db",
-          }),
-        ),
-      ).toContain("not available");
-    },
-  );
-});
-
-describe("ephemeral defaults on Vercel", () => {
-  it.each([
-    ["database", resolveDatabase],
-    ["storage", resolveStorage],
-  ] as const)("fails the %s default when VERCEL is set", (_, resolve) => {
-    expect(invalidMessage(resolve({ VERCEL: "1" }))).toContain("VERCEL");
-  });
-
-  it("fails forcing sqlite or local when VERCEL is set", () => {
-    expect(
-      invalidMessage(
-        resolveDatabase({ VERCEL: "1", DATABASE_PROVIDER: "sqlite" }),
-      ),
-    ).toContain("VERCEL");
-    expect(
-      invalidMessage(
-        resolveStorage({ VERCEL: "1", STORAGE_PROVIDER: "local" }),
-      ),
-    ).toContain("VERCEL");
-  });
-
-  it("keeps production on Vercel working with mongo and cloudinary", () => {
-    const resolution = resolveServices({ ...PRODUCTION_ENV, VERCEL: "1" });
-    expect(resolution.database).toMatchObject({
-      kind: "ok",
-      adapters: ["mongo"],
-    });
-    expect(resolution.storage).toMatchObject({
-      kind: "ok",
-      adapters: ["cloudinary"],
-    });
   });
 });
 
@@ -257,39 +183,18 @@ describe("resolveStorage", () => {
     expect(message).toContain("missing");
   });
 
-  it("fails when cloudinary and vercel blob are both configured without forcing", () => {
-    expect(
-      invalidMessage(
-        resolveStorage({
-          CLOUDINARY_CLOUD_NAME: "cloud",
-          CLOUDINARY_API_KEY: "key",
-          CLOUDINARY_API_SECRET: "secret",
-          BLOB_READ_WRITE_TOKEN: "blob",
-        }),
-      ),
-    ).toContain("STORAGE_PROVIDER");
-  });
-
-  it("fails without configuration because the local default is not available yet", () => {
-    expect(invalidMessage(resolveStorage({}))).toContain(
-      "CLOUDINARY_CLOUD_NAME",
-    );
+  it("fails without configuration and points to writing an own adapter", () => {
+    const message = invalidMessage(resolveStorage({}));
+    expect(message).toContain("CLOUDINARY_CLOUD_NAME");
+    expect(message).toContain("SELF_HOSTING.md");
   });
 
   it.each(["local", "s3", "vercel-blob"])(
-    "fails when forcing %s, which is not available yet",
+    "fails when forcing %s, which has no adapter",
     (id) => {
       expect(
-        invalidMessage(
-          resolveStorage({
-            STORAGE_PROVIDER: id,
-            S3_BUCKET: "bucket",
-            S3_ACCESS_KEY_ID: "id",
-            S3_SECRET_ACCESS_KEY: "secret",
-            BLOB_READ_WRITE_TOKEN: "blob",
-          }),
-        ),
-      ).toContain("not available");
+        invalidMessage(resolveStorage({ STORAGE_PROVIDER: id })),
+      ).toContain("STORAGE_PROVIDER is not one of: cloudinary");
     },
   );
 
@@ -338,29 +243,7 @@ describe("resolveAnalytics", () => {
     ).toMatchObject({ kind: "ok", adapters: ["ga4"], reason: "forced" });
   });
 
-  it("fails when umami has a website id but no host", () => {
-    expect(
-      invalidMessage(
-        resolveAnalytics({
-          NODE_ENV: "production",
-          NEXT_PUBLIC_UMAMI_WEBSITE_ID: "site",
-        }),
-      ),
-    ).toContain("NEXT_PUBLIC_UMAMI_HOST");
-  });
-
-  it("fails when a configured provider has no adapter yet", () => {
-    expect(
-      invalidMessage(
-        resolveAnalytics({
-          NODE_ENV: "production",
-          NEXT_PUBLIC_PLAUSIBLE_DOMAIN: "example.com",
-        }),
-      ),
-    ).toContain("not available");
-  });
-
-  it.each(["vercel", "posthog,mixpanel", "none,posthog"])(
+  it.each(["plausible", "vercel", "posthog,mixpanel", "none,posthog"])(
     "fails when forced to %s",
     (value) => {
       expect(
