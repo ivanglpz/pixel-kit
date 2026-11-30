@@ -1,16 +1,12 @@
+import { useStore } from "@/hooks/useStore";
 import { dashboardPrefsStore } from "@/stores/dashboardPrefs";
 import type { ProjectSort, ProjectsViewMode } from "@/utils/projectList";
 import { useTranslations } from "next-intl";
-import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
 export function useDashboardPrefs() {
   const t = useTranslations("toasts");
-  const prefs = useSyncExternalStore(
-    dashboardPrefsStore.subscribe,
-    dashboardPrefsStore.getSnapshot,
-    dashboardPrefsStore.getServerSnapshot,
-  );
+  const prefs = useStore(dashboardPrefsStore);
 
   const setSort = (sort: ProjectSort) => {
     if (!dashboardPrefsStore.setSort(sort)) toast.error(t("prefsSaveFailed"));

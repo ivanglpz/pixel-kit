@@ -1,3 +1,4 @@
+import { createListeners } from "@/lib/store";
 import {
   applyDocumentToRecord,
   isGuestRecordEnvelope,
@@ -33,31 +34,25 @@ export type GuestStorageWrite =
   | { readonly kind: "failed" }
   | { readonly kind: "missing" };
 
-type Listener = () => void;
-
 type RecordChange = (record: GuestRecord) => GuestRecord;
 
 interface GuestStorageCell {
   database: Promise<IDBDatabase | null> | null;
   memory: ReadonlyMap<string, GuestRecord>;
-  listeners: readonly Listener[];
 }
 
 const cell: GuestStorageCell = {
   database: null,
   memory: new Map(),
-  listeners: [],
 };
+
+const { subscribe, notify } = createListeners({ storageEvents: false });
 
 const WRITE_OK: GuestStorageWrite = { kind: "ok" };
 const WRITE_UNAVAILABLE: GuestStorageWrite = { kind: "unavailable" };
 const WRITE_QUOTA: GuestStorageWrite = { kind: "quota" };
 const WRITE_FAILED: GuestStorageWrite = { kind: "failed" };
 const WRITE_MISSING: GuestStorageWrite = { kind: "missing" };
-
-function notify() {
-  cell.listeners.forEach((listener) => listener());
-}
 
 function setMemory(id: string, record: GuestRecord) {
   cell.memory = new Map([...cell.memory, [id, record]]);
@@ -312,15 +307,6 @@ async function remove(id: string): Promise<GuestStorageWrite> {
       : await runWrite(database, (store) => store.delete(id));
   notify();
   return written;
-}
-
-function subscribe(listener: Listener): () => void {
-  cell.listeners = [...cell.listeners, listener];
-  return () => {
-    cell.listeners = cell.listeners.filter(
-      (candidate) => candidate !== listener,
-    );
-  };
 }
 
 export const guestProjectsStore = {

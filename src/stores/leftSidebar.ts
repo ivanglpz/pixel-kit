@@ -1,4 +1,5 @@
 import type { VariableType } from "@/editor/variables";
+import { createListeners } from "@/lib/store";
 import type { AssetSort } from "@/utils/assets";
 
 export const LEFT_SIDEBAR_TABS = ["layers", "assets", "variables"] as const;
@@ -19,11 +20,8 @@ export type VariablesDialogState =
 
 const CLOSED_VARIABLES_DIALOG: VariablesDialogState = { kind: "closed" };
 
-type Listener = () => void;
-
 interface LeftSidebarCell {
   state: LeftSidebarState;
-  listeners: readonly Listener[];
 }
 
 const DEFAULT_STATE: LeftSidebarState = {
@@ -32,14 +30,12 @@ const DEFAULT_STATE: LeftSidebarState = {
   variablesDialog: CLOSED_VARIABLES_DIALOG,
 };
 
-const cell: LeftSidebarCell = { state: DEFAULT_STATE, listeners: [] };
+const cell: LeftSidebarCell = { state: DEFAULT_STATE };
+
+const { subscribe, notify } = createListeners({ storageEvents: false });
 
 export function isLeftSidebarTab(value: string): value is LeftSidebarTab {
   return LEFT_SIDEBAR_TABS.some((tab) => tab === value);
-}
-
-function notify() {
-  cell.listeners.forEach((listener) => listener());
 }
 
 function getSnapshot(): LeftSidebarState {
@@ -48,15 +44,6 @@ function getSnapshot(): LeftSidebarState {
 
 function getServerSnapshot(): LeftSidebarState {
   return DEFAULT_STATE;
-}
-
-function subscribe(listener: Listener): () => void {
-  cell.listeners = [...cell.listeners, listener];
-  return () => {
-    cell.listeners = cell.listeners.filter(
-      (candidate) => candidate !== listener,
-    );
-  };
 }
 
 function setTab(tab: LeftSidebarTab) {
