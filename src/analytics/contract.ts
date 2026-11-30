@@ -51,7 +51,7 @@ export function createRecordingAdapter(): RecordingAdapter {
   };
   return {
     adapter: {
-      id: "plausible",
+      id: "ga4",
       capabilities: ALL_CAPABILITIES,
       init: () => undefined,
       track: (event, properties) =>

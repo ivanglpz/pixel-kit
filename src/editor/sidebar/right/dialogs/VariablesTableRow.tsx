@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
-import { InlineRenameInput } from "../../../components/InlineRenameInput";
+import { InlineRenameInput } from "@/components/InlineRenameInput";
 import {
   defaultVariableValue,
   formatVariableValue,

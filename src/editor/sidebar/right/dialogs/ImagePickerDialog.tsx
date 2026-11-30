@@ -7,23 +7,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAssetUploads } from "@/hooks/useAssetUploads";
-import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
-import { useProjectAssets } from "@/hooks/useProjectAssets";
-import { useRecentUploadHighlight } from "@/hooks/useRecentUploadHighlight";
 import {
   filterAssets,
   mergeAssetPages,
   resolveAssetListStatus,
-} from "@/utils/assetList";
+  useAssetUploads,
+  useProjectAssets,
+  useRecentUploadHighlight,
+} from "@/features/assets";
+import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
 import type { AssetSummary } from "@/utils/assets";
 import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toAssetImageRef } from "../../../bridge/insert-image";
 import type { ImageRef } from "../../../core/types";
 import { useAccountGate } from "../../../hooks/useAccountGate";
-import { useCanEditProject } from "../../../hooks/useCanEditProject";
-import { useRouteProjectId } from "../../../hooks/useRouteProjectId";
+import { useCanEditProject } from "@/editor/hooks/project/useCanEditProject";
+import { useRouteProjectId } from "@/editor/hooks/project/useRouteProjectId";
 import { AssetFileInput } from "../../left/assets/AssetFileInput";
 import { AssetGrid, AssetGridSkeleton } from "../../left/assets/AssetGrid";
 import {

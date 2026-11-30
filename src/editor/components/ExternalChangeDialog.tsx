@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { useRef } from "react";
-import type { ExternalChangeDialogState } from "../hooks/useExternalChanges";
+import type { ExternalChangeDialogState } from "@/editor/hooks/project/useExternalChanges";
 import { useTranslations } from "next-intl";
 
 function PendingIcon({ isPending }: { readonly isPending: boolean }) {

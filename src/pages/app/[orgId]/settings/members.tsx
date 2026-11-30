@@ -1,4 +1,4 @@
-import { MembersView } from "@/components/members/MembersView";
+import { MembersView } from "@/features/members";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { readOrganizationIdParam } from "@/utils/organizationRoutes";
 import { useRouter } from "next/router";

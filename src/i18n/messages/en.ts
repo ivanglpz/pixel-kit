@@ -144,16 +144,17 @@ export const en = {
       mcp: "MCP",
       docs: "Docs",
       teams: "Teams",
+      tryEditor: "Try the editor",
     },
     hero: {
       pill: "New: let AI design on your canvas with MCP",
-      titleStart: "Design interfaces, pixel by",
-      titleEnd: "pixel.",
+      titleStart: "The design editor",
+      titleEnd: "your AI can use.",
       description:
-        "Pixel Kit is a design editor that runs in your browser on its own fast canvas. Design by hand, or connect Claude Code, Codex, Cursor or VS Code and let AI build the screens for you.",
-      primaryCta: "Start designing",
+        "Design screens in your browser, or connect Claude Code, Cursor or Codex and let AI build them on the same canvas.",
+      primaryCta: "Try the editor free",
       secondaryCta: "See what AI made",
-      note: "Free to use. Export to PNG anytime.",
+      note: "No account needed. Open it and start designing.",
     },
     mock: {
       projectCoffee: "Coffee shop",
@@ -296,8 +297,8 @@ export const en = {
     cta: {
       title: "Start designing, or let your AI start for you.",
       description:
-        "Create a free account, open your first canvas and connect your coding agent in a minute.",
-      primaryCta: "Create free account",
+        "Open a canvas now, no account needed. Sign in with Google or GitHub when you want your projects in the cloud and your AI connected.",
+      primaryCta: "Try the editor free",
     },
     footer: {
       nav: "Footer",

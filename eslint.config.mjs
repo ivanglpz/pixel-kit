@@ -27,12 +27,14 @@ const ROLE_CHECK_FILES = [
   "src/db/**",
   "src/components/**",
   "src/hooks/**",
+  "src/features/**",
   "src/mcp/**",
 ];
 const ROLE_SCHEMA_FILES = ["src/db/adapters/mongo/schemas/**"];
 const TRANSLATED_FILES = [
   "src/**/*.tsx",
   "src/hooks/**/*.ts",
+  "src/features/*/hooks/**/*.ts",
   "src/stores/dashboardPrefs.ts",
 ];
 
@@ -59,7 +61,7 @@ const IMMUTABLE_CACHE_RESTRICTION = {
 };
 
 const ORGANIZATION_LIST_EDITOR_FILES =
-  "src/editor/guest/useImportGuestProjects.ts";
+  "src/editor/guest/hooks/useImportGuestProjects.ts";
 
 const ORGANIZATION_LIST_RESTRICTION = {
   name: "@/hooks/useOrganizations",
@@ -87,7 +89,8 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
-    files: "^src/editor/(components|sidebar|canvas|hooks)/",
+    files:
+      "^src/editor/(?!core/|bridge/|renderer/|input/|icon-catalogs/|public/|utils/|constants/|guest/(utils|hooks)/|[^/]+\\.tsx?$)",
     forbid: [
       {
         source: "^src/editor/core/",
@@ -102,7 +105,7 @@ const IMPORT_BOUNDARIES = [
     forbid: [
       {
         source:
-          "^src/editor/hooks/(useProject|useProjectSession|useCanEditProject)(\\.tsx?)?$|^src/hooks/(useOrganizations|useOrganizationRole|useProjects)(\\.tsx?)?$",
+          "^src/editor/hooks/project/(useProject|useProjectSession|useCanEditProject)(\\.tsx?)?$|^src/hooks/(useOrganizations|useOrganizationRole|useProjects)(\\.tsx?)?$",
         allowTypeImports: true,
         message:
           "The public share view mounts canvas, input and public without a session, so a hook here that fetches the editor document or the user's organizations fires 401s (retried) for anonymous visitors and downloads the whole project again for members. Compute it in EditorView and pass it down as a prop (`NativeStage canEdit`).",
@@ -110,14 +113,14 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
-    files: "^src/editor/guest/",
+    files: "^src/editor/guest/(?!services/)",
     forbid: [
       {
         source:
-          "^src/services/(?!guestProjects(\\.tsx?)?$|publicProjects(\\.tsx?)?$)|^src/hooks/useAsset|^src/editor/hooks/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
+          "^src/(features/[^/]+/)?services/|^src/editor/services/(?!public-projects(\\.tsx?)?$)|^src/features/(assets|asset-library)(/|$)|^src/editor/hooks/project/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
         allowTypeImports: false,
         message:
-          "Servicio con red importado en el modo invitado. El invitado no tiene sesión: autosave, subida y MCP devuelven 401 y el proyecto solo vive en IndexedDB. Arreglo: guarda con useGuestLocalSave o pide cuenta con useAccountGate().runOrGate; la red del invitado vive en src/services/guestProjects.ts. Ver: planning/guest-mode/spec.md.",
+          "Servicio con red importado en el modo invitado. El invitado no tiene sesión: autosave, subida y MCP devuelven 401 y el proyecto solo vive en IndexedDB. Arreglo: guarda con useGuestLocalSave o pide cuenta con useAccountGate().runOrGate; la red del invitado vive en src/editor/guest/services/guest-projects.ts. Ver: planning/guest-mode/spec.md.",
       },
     ],
   },
@@ -150,12 +153,12 @@ const IMPORT_BOUNDARIES = [
         source: "^(react|react-dom|next)(/|$)|^@tanstack/",
         allowTypeImports: false,
         message:
-          "The icon registry and its providers are pure TypeScript: no React, Next or TanStack. React reaches them through the hooks in `src/editor/hooks` (useIconSets, useIconSearch, useInsertIcon). See: planning/icon-catalogs/spec.md",
+          "The icon registry and its providers are pure TypeScript: no React, Next or TanStack. React reaches them through the hooks in `src/editor/pickers/icon` (useIconSets, useIconSearch, useInsertIcon). See: planning/icon-catalogs/spec.md",
       },
     ],
   },
   {
-    files: "^src/editor/(components|sidebar)/",
+    files: "^src/editor/(components|sidebar|pickers)/",
     forbid: [
       {
         source: "^src/editor/icon-catalogs/providers/",
@@ -224,7 +227,7 @@ const IMPORT_BOUNDARIES = [
     forbid: [
       {
         source:
-          "^src/db/adapters/mongo/schemas/|^mongoose(/|$)|^src/services/|^(react|react-dom)(/|$)|^@tanstack/",
+          "^src/db/adapters/mongo/schemas/|^mongoose(/|$)|^src/(features/[^/]+/)?services/|^(react|react-dom)(/|$)|^@tanstack/",
         allowTypeImports: false,
         message:
           "The MCP server reads and writes data only through the services in `src/db/*` (authorizeProject, loadAgentDocument, accessTokens…) and the editor only through `@/editor/agent` or `@/editor/server-raster`. Models, mongoose, client services, React and TanStack stay out of `src/mcp`. Fix: add the function you need to a service in `src/db/` and call it (planning/mcp-server/spec.md, Guardrails).",
@@ -272,7 +275,7 @@ const IMPORT_BOUNDARIES = [
         source: "^src/storage/",
         allowTypeImports: false,
         message:
-          "Server storage imported from client code. It drags the provider SDK and its credentials into the bundle. Fix: call `src/services/assets.ts` from a hook; the shared types live in `src/utils/assets.ts` (skill feature-architecture).",
+          "Server storage imported from client code. It drags the provider SDK and its credentials into the bundle. Fix: call the assets service from a hook in `src/features/assets`; the shared types live in `src/utils/assets.ts` (skill feature-architecture).",
       },
     ],
   },
@@ -289,16 +292,17 @@ const IMPORT_BOUNDARIES = [
   },
   {
     files:
-      "^src/(?!hooks/|services/|stores/assetUploads\\.ts$|editor/hooks/useSaveThumbnail\\.ts$)",
+      "^src/(?!(.+/)?(hooks|services|stores)/)(?!(.+/)?use[A-Z][^/]*\\.tsx?$)",
     forbid: [
       {
-        source: "^src/services/assets",
+        source: "^src/(.+/)?services/",
         allowTypeImports: true,
         message:
-          "Servicio de assets importado fuera de un hook. Subir o borrar desde un componente o desde el input del editor salta la cola, el progreso y las invalidaciones. Arreglo: usa useAssetUploads, useDeleteAssets, useProjectAssets o useOrganizationAssets de src/hooks. Ver: planning/asset-library/spec.md.",
+          "Servicio HTTP importado fuera de un hook. Llamarlo desde un componente o util salta la caché, las invalidaciones y el estado de carga. Arreglo: usa el hook use<Recurso> de la feature dueña; los tipos compartidos van en su types.ts o en src/domain. Ver: .claude/rules/architecture.md.",
       },
     ],
   },
+
   {
     files: "^src/editor/renderer/",
     forbid: [
@@ -310,17 +314,7 @@ const IMPORT_BOUNDARIES = [
       },
     ],
   },
-  {
-    files: "^src/(?!hooks/|services/)",
-    forbid: [
-      {
-        source: "^src/services/variables",
-        allowTypeImports: true,
-        message:
-          "Servicio de variables importado fuera de un hook. Leer o cambiar variables desde un componente o el editor salta el caché optimista, el refetch y el estado de guardado. Arreglo: usa useOrganizationVariables o useVariableChanges de src/hooks; los tipos compartidos viven en src/utils/variables.ts. Ver: planning/design-system/spec.md.",
-      },
-    ],
-  },
+
   {
     files: "^(?!src/db/|scripts/)",
     forbid: [
@@ -511,6 +505,8 @@ export default defineConfig([
       "react/no-danger": "error",
       "pixel-kit/app-routes-through-builders": "error",
       "pixel-kit/store-through-factory": "error",
+      "pixel-kit/feature-public-api": "error",
+      "pixel-kit/feature-folders": "error",
     },
   },
   {
@@ -582,19 +578,30 @@ export default defineConfig([
     rules: { "pixel-kit/store-through-factory": "off" },
   },
   {
+    files: [
+      "src/pages/index.tsx",
+      "src/components/home/**/*.{ts,tsx}",
+      "src/components/canvas-art/**/*.{ts,tsx}",
+      "src/components/editor-mock/**/*.{ts,tsx}",
+      "src/components/auth/AuthCanvasHero.tsx",
+      "src/components/ui/button.tsx",
+    ],
+    rules: { "pixel-kit/no-decorative-gradients": "error" },
+  },
+  {
     files: ["src/editor/renderer/**/*.hot.ts"],
     rules: { "pixel-kit/no-alloc-in-hot": "error" },
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/stores/guestProjects.ts"],
+    ignores: ["src/editor/guest/stores/guest-projects.ts"],
     rules: {
       "no-restricted-globals": [
         "error",
         {
           name: "indexedDB",
           message:
-            "indexedDB fuera del store invitado. Dos dueños del mismo esquema rompen la migración de versión. Arreglo: usa guestProjectsStore de @/stores/guestProjects. Ver: planning/guest-polish/spec.md.",
+            "indexedDB fuera del store invitado. Dos dueños del mismo esquema rompen la migración de versión. Arreglo: usa guestProjectsStore de @/editor/guest/stores/guest-projects. Ver: planning/guest-polish/spec.md.",
         },
       ],
     },

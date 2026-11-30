@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import type { Tool } from "../core/types";
-import { icons } from "../icons/tool-icons";
+import { icons } from "@/editor/toolbar/tool-icons";
 
 type ToolGroup = "navigate" | "create" | "draw";
 

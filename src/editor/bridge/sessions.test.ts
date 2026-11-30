@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createSessionRegistry, MAX_LIVE_SESSIONS } from "./sessions";
-import { createEmptyGuestDocument } from "../utils/guestRecord";
-import { guestSessionId } from "../utils/guestSource";
+import { createEmptyGuestDocument } from "@/editor/guest/utils/guest-record";
+import { guestSessionId } from "@/editor/guest/utils/guest-source";
 
 const PAGE_ID = "page";
 

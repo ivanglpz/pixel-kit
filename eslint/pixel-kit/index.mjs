@@ -3,12 +3,15 @@ import { cachePolicyConstant } from "./rules/cache-policy-constant.mjs";
 import { effectsInHooks } from "./rules/effects-in-hooks.mjs";
 import { envOnlyInConfig } from "./rules/env-only-in-config.mjs";
 import { gateAccountActions } from "./rules/gate-account-actions.mjs";
+import { featureFolders } from "./rules/feature-folders.mjs";
+import { featurePublicApi } from "./rules/feature-public-api.mjs";
 import { fontsThroughCatalog } from "./rules/fonts-through-catalog.mjs";
 import { hookBodyOrder } from "./rules/hook-body-order.mjs";
 import { importBoundaries } from "./rules/import-boundaries.mjs";
 import { lazyIconSets } from "./rules/lazy-icon-sets.mjs";
 import { noAllocInHot } from "./rules/no-alloc-in-hot.mjs";
 import { noComments } from "./rules/no-comments.mjs";
+import { noDecorativeGradients } from "./rules/no-decorative-gradients.mjs";
 import { noDefaultExport } from "./rules/no-default-export.mjs";
 import { noLiteralUiText } from "./rules/no-literal-ui-text.mjs";
 import { noManualMemoization } from "./rules/no-manual-memoization.mjs";
@@ -28,6 +31,8 @@ export const pixelKitPlugin = {
     "cache-policy-constant": cachePolicyConstant,
     "effects-in-hooks": effectsInHooks,
     "env-only-in-config": envOnlyInConfig,
+    "feature-folders": featureFolders,
+    "feature-public-api": featurePublicApi,
     "fonts-through-catalog": fontsThroughCatalog,
     "gate-account-actions": gateAccountActions,
     "hook-body-order": hookBodyOrder,
@@ -35,6 +40,7 @@ export const pixelKitPlugin = {
     "lazy-icon-sets": lazyIconSets,
     "no-alloc-in-hot": noAllocInHot,
     "no-comments": noComments,
+    "no-decorative-gradients": noDecorativeGradients,
     "no-default-export": noDefaultExport,
     "no-literal-ui-text": noLiteralUiText,
     "no-manual-memoization": noManualMemoization,

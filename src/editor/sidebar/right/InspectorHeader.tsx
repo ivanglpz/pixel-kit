@@ -6,7 +6,7 @@ import {
   useSelectionTitle,
 } from "../../bridge/useSelectedProps";
 import type { NodeKind } from "../../core/types";
-import { iconsWithTools } from "../../icons/tool-icons";
+import { iconsWithTools } from "@/editor/toolbar/tool-icons";
 import type { InspectorMode } from "../../utils/inspector";
 import { useTranslations } from "next-intl";
 

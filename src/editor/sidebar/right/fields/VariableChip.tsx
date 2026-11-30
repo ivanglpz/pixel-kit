@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useBindVariable } from "../../../bridge/useBindVariable";
-import { useEditorVariables } from "../../../hooks/useEditorVariables";
+import { useEditorVariables } from "@/editor/hooks/variables/useEditorVariables";
 import {
   findVariable,
   formatVariableValue,

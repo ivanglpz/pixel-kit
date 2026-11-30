@@ -1,12 +1,12 @@
-import type { ProjectTab as ProjectTabData } from "@/stores/tabs";
+import type { ProjectTab as ProjectTabData } from "./tabs";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { buildProjectHref } from "@/utils/projectList";
 import { useTranslations } from "next-intl";
 import { useHasUnsavedChanges } from "../bridge/useHasUnsavedChanges";
 import { useAccountGate } from "../hooks/useAccountGate";
-import { useProject } from "../hooks/useProject";
-import { useRenameProject } from "../hooks/useRenameProject";
-import { useSetProjectVisibility } from "../hooks/useSetProjectVisibility";
+import { useProject } from "@/editor/hooks/project/useProject";
+import { useRenameProject } from "@/editor/hooks/project/useRenameProject";
+import { useSetProjectVisibility } from "@/editor/hooks/project/useSetProjectVisibility";
 import { ProjectTabFrame } from "./ProjectTabFrame";
 
 interface ProjectTabProps {

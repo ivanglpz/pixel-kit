@@ -1,11 +1,41 @@
-import { dirname, relative, resolve, sep } from "node:path";
+import { execFileSync } from "node:child_process";
+import { normalizeSource, repoPath } from "../utils/paths.mjs";
 
-function normalizeSource(source, filename, cwd) {
-  if (source.startsWith("@/")) return `src/${source.slice(2)}`;
-  if (!source.startsWith(".")) return source;
-  return relative(cwd, resolve(dirname(filename), source))
-    .split(sep)
-    .join("/");
+const checkedZones = new Set();
+const repoFilesByCwd = new Map();
+
+function readGitFiles(cwd) {
+  try {
+    return execFileSync(
+      "git",
+      ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+      { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+    )
+      .split("\0")
+      .filter(Boolean);
+  } catch {
+    return null;
+  }
+}
+
+function listRepoFiles(cwd) {
+  if (!repoFilesByCwd.has(cwd)) {
+    repoFilesByCwd.set(cwd, readGitFiles(cwd));
+  }
+  return repoFilesByCwd.get(cwd);
+}
+
+function findStaleZones(zones, cwd) {
+  const files = listRepoFiles(cwd);
+  if (files === null) return [];
+  const unchecked = zones
+    .map((entry) => entry.files)
+    .filter((pattern) => !checkedZones.has(pattern));
+  unchecked.forEach((pattern) => checkedZones.add(pattern));
+  return unchecked.filter((pattern) => {
+    const matcher = new RegExp(pattern);
+    return !files.some((file) => matcher.test(file));
+  });
 }
 
 function isTypeOnlyImport(node) {
@@ -49,13 +79,25 @@ export const importBoundaries = {
         },
       },
     ],
-    messages: { forbidden: "{{message}}" },
+    messages: {
+      forbidden: "{{message}}",
+      staleZone:
+        "La zona {{files}} de import-boundaries no matchea ningún archivo. Tras mover carpetas, una frontera que no matchea deja de proteger sin avisar. Arreglo: actualiza la regex en eslint.config.mjs a la ruta nueva. Ver: planning/internal-structure/spec.md.",
+    },
   },
   create(context) {
-    const filePath = relative(context.cwd, context.filename)
-      .split(sep)
-      .join("/");
-    const forbidden = (context.options[0] ?? [])
+    const filePath = repoPath(context);
+    const zones = context.options[0] ?? [];
+    const staleZones = findStaleZones(zones, context.cwd);
+    const reportStaleZones = (program) =>
+      staleZones.forEach((pattern) =>
+        context.report({
+          node: program,
+          messageId: "staleZone",
+          data: { files: pattern },
+        }),
+      );
+    const forbidden = zones
       .filter((entry) => new RegExp(entry.files).test(filePath))
       .flatMap((entry) =>
         entry.forbid.map((rule) => ({
@@ -63,7 +105,7 @@ export const importBoundaries = {
           pattern: new RegExp(rule.source),
         })),
       );
-    if (forbidden.length === 0) return {};
+    if (forbidden.length === 0) return { Program: reportStaleZones };
 
     const check = (node, isTypeOnly) => {
       const source = normalizeSource(
@@ -86,6 +128,7 @@ export const importBoundaries = {
     };
 
     return {
+      Program: reportStaleZones,
       ImportDeclaration: (node) => check(node, isTypeOnlyImport(node)),
       ExportNamedDeclaration: (node) =>
         node.source && check(node, isTypeOnlyImport(node)),

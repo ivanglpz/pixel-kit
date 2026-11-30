@@ -1,4 +1,4 @@
-import { relative, sep } from "node:path";
+import { repoPath } from "../utils/paths.mjs";
 
 const FONT_LOADER_FILE = "src/editor/renderer/fonts.ts";
 const SERVER_FONTS_FILE = "src/editor/renderer/server/fonts.ts";
@@ -28,9 +28,7 @@ export const fontsThroughCatalog = {
     },
   },
   create(context) {
-    const filePath = relative(context.cwd, context.filename)
-      .split(sep)
-      .join("/");
+    const filePath = repoPath(context);
     const report = (node) =>
       context.report({ node, messageId: "outsideCatalog" });
     const reportRemote = (node) =>

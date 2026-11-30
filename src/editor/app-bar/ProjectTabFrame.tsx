@@ -6,9 +6,9 @@ import { Loader2, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { InlineRenameInput } from "../components/InlineRenameInput";
+import { InlineRenameInput } from "@/components/InlineRenameInput";
 import { useScrollIntoViewWhen } from "../hooks/useScrollIntoViewWhen";
-import { ICON_MODES_TABS } from "../icons/mode";
+import { ICON_MODES_TABS } from "./mode-icons";
 import { ProjectTabMenu } from "./ProjectTabMenu";
 
 const UNTITLED_NAME = "Untitled";

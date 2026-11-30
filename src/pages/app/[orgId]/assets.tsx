@@ -1,4 +1,4 @@
-import { AssetsView } from "@/components/assets/AssetsView";
+import { AssetsView } from "@/features/asset-library";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { readOrganizationIdParam } from "@/utils/organizationRoutes";
 import { useRouter } from "next/router";

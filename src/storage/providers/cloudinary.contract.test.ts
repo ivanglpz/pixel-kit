@@ -4,7 +4,7 @@ import { describeStorageContract, type StorageResponseMode } from "../contract";
 import { createCloudinaryProvider } from "./cloudinary";
 import { readCloudinaryConfig } from "./cloudinary.config";
 
-const UPLOAD_ROOT = "https://res.cloudinary.com/contract/image/upload/";
+const UPLOAD_ROOT = "https://res.cloudinary.com/demo/image/upload/";
 
 interface FakeCloudinaryState {
   mode: StorageResponseMode;
@@ -31,7 +31,7 @@ const fake = vi.hoisted(() => {
     config: () => undefined,
     url: (key: string, options: { readonly transformation?: unknown }) => {
       const transformation = describeTransformation(options.transformation);
-      return `https://res.cloudinary.com/contract/image/upload/${transformation === "" ? "" : `${transformation}/`}${key}`;
+      return `https://res.cloudinary.com/demo/image/upload/${transformation === "" ? "" : `${transformation}/`}${key}`;
     },
     uploader: {
       upload: async (
@@ -43,7 +43,7 @@ const fake = vi.hoisted(() => {
         state.objects = new Map([...state.objects, [options.public_id, bytes]]);
         return {
           public_id: options.public_id,
-          secure_url: `https://res.cloudinary.com/contract/image/upload/${options.public_id}`,
+          secure_url: `https://res.cloudinary.com/demo/image/upload/${options.public_id}`,
           width: 1,
           height: 1,
           bytes: bytes.length,
@@ -92,7 +92,7 @@ function serveFromStore(input: string | URL | Request): Promise<Response> {
 vi.stubGlobal("fetch", serveFromStore);
 
 const CONFIG = {
-  cloudName: "contract",
+  cloudName: "demo",
   apiKey: "contract-key",
   apiSecret: "contract-secret",
 };
@@ -106,14 +106,14 @@ describe("readCloudinaryConfig", () => {
   it("needs the three credentials", () => {
     expect(
       readCloudinaryConfig({
-        CLOUDINARY_CLOUD_NAME: "contract",
+        CLOUDINARY_CLOUD_NAME: "demo",
         CLOUDINARY_API_KEY: "contract-key",
         CLOUDINARY_API_SECRET: "contract-secret",
       }),
     ).toEqual(CONFIG);
     expect(
       readCloudinaryConfig({
-        CLOUDINARY_CLOUD_NAME: "contract",
+        CLOUDINARY_CLOUD_NAME: "demo",
         CLOUDINARY_API_KEY: " ",
         CLOUDINARY_API_SECRET: "contract-secret",
       }),

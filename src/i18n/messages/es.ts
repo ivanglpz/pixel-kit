@@ -146,16 +146,17 @@ export const es: Messages = {
       mcp: "MCP",
       docs: "Docs",
       teams: "Equipos",
+      tryEditor: "Prueba el editor",
     },
     hero: {
       pill: "Nuevo: deja que la IA diseñe en tu canvas con MCP",
-      titleStart: "Diseña interfaces, píxel a",
-      titleEnd: "píxel.",
+      titleStart: "El editor de diseño",
+      titleEnd: "que tu IA usa.",
       description:
-        "Pixel Kit es un editor de diseño que corre en tu navegador sobre su propio canvas rápido. Diseña a mano, o conecta Claude Code, Codex, Cursor o VS Code y deja que la IA construya las pantallas por ti.",
-      primaryCta: "Empieza a diseñar",
+        "Diseña pantallas en tu navegador, o conecta Claude Code, Cursor o Codex y deja que la IA las construya en el mismo canvas.",
+      primaryCta: "Prueba el editor gratis",
       secondaryCta: "Mira lo que hizo la IA",
-      note: "Gratis. Exporta a PNG cuando quieras.",
+      note: "Sin cuenta. Ábrelo y empieza a diseñar.",
     },
     mock: {
       projectCoffee: "Cafetería",
@@ -299,8 +300,8 @@ export const es: Messages = {
     cta: {
       title: "Empieza a diseñar, o deja que tu IA empiece por ti.",
       description:
-        "Crea una cuenta gratis, abre tu primer canvas y conecta tu agente de código en un minuto.",
-      primaryCta: "Crear cuenta gratis",
+        "Abre un canvas ya, sin cuenta. Entra con Google o GitHub cuando quieras tus proyectos en la nube y tu IA conectada.",
+      primaryCta: "Prueba el editor gratis",
     },
     footer: {
       nav: "Pie de página",

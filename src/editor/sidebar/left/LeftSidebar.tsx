@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { isLeftSidebarTab, type LeftSidebarTab } from "@/stores/leftSidebar";
-import { GuestAccountEmptyState } from "../../guest/GuestAccountEmptyState";
+import { isLeftSidebarTab, type LeftSidebarTab } from "./left-sidebar-store";
+import { GuestAccountEmptyState } from "@/editor/guest/components/GuestAccountEmptyState";
 import { useAccountGate } from "../../hooks/useAccountGate";
 import { useLeftSidebarTab } from "../../hooks/useLeftSidebarTab";
 import { AssetsPanel } from "./assets/AssetsPanel";

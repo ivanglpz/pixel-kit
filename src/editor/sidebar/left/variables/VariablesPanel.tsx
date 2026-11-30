@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useSelectedVariableIds } from "../../../bridge/useSelectedBindings";
-import { useEditorVariables } from "../../../hooks/useEditorVariables";
+import { useEditorVariables } from "@/editor/hooks/variables/useEditorVariables";
 import { useLeftSidebarTab } from "../../../hooks/useLeftSidebarTab";
-import { useVariableActions } from "../../../hooks/useVariableActions";
+import { useVariableActions } from "@/editor/hooks/variables/useVariableActions";
 import {
   groupVariables,
   liveVariables,

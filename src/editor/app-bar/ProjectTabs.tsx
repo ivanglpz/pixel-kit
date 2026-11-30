@@ -1,5 +1,5 @@
-import { useTabs } from "@/hooks/useTabs";
-import { useRouteProjectId } from "../hooks/useRouteProjectId";
+import { useTabs } from "./useTabs";
+import { useRouteProjectId } from "@/editor/hooks/project/useRouteProjectId";
 import { ProjectTab } from "./ProjectTab";
 import { TabList } from "./TabList";
 import { useTranslations } from "next-intl";

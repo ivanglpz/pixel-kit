@@ -18,7 +18,9 @@ export const PixelEditorApp = dynamic(
 
 export const PixelGuestEditorApp = dynamic(
   () =>
-    import("./guest/GuestEditorView").then((module) => module.GuestEditorView),
+    import("@/editor/guest/components/GuestEditorView").then(
+      (module) => module.GuestEditorView,
+    ),
   {
     ssr: false,
   },
@@ -26,7 +28,9 @@ export const PixelGuestEditorApp = dynamic(
 
 export const PixelGuestImportApp = dynamic(
   () =>
-    import("./guest/GuestImportView").then((module) => module.GuestImportView),
+    import("@/editor/guest/components/GuestImportView").then(
+      (module) => module.GuestImportView,
+    ),
   {
     ssr: false,
   },

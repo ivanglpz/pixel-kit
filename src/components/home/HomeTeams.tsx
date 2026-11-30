@@ -156,7 +156,6 @@ export function HomeTeams() {
           className="relative mt-12 overflow-hidden rounded-3xl border border-border bg-muted/40 px-4 py-10 sm:px-8"
         >
           <DotGrid />
-          <div className="absolute top-1/2 left-1/2 size-80 -translate-1/2 rounded-full bg-brand-soft blur-3xl" />
           <div className="relative flex flex-col items-center justify-center gap-6 md:flex-row md:items-center md:gap-0">
             <div className="max-md:hidden">
               <InvitationCard />

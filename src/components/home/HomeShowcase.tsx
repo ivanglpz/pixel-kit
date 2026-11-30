@@ -1,4 +1,4 @@
-import { RemixButton } from "@/components/RemixButton";
+import { RemixButton } from "@/features/dashboard";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";

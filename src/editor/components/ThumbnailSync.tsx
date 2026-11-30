@@ -1,4 +1,4 @@
-import { useThumbnailSync } from "../hooks/useThumbnailSync";
+import { useThumbnailSync } from "@/editor/hooks/project/useThumbnailSync";
 
 export function ThumbnailSync() {
   useThumbnailSync();

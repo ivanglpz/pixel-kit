@@ -72,12 +72,19 @@ flowchart TD
   components["src/components<br/>app UI and ui/ primitives"]
   hooks["src/hooks<br/>TanStack Query hooks"]
   services["src/services<br/>axios calls to /api"]
-  stores["src/stores<br/>tabs, guest project, recents"]
+  stores["src/stores<br/>dashboard prefs, last org"]
   utils["src/utils<br/>pure helpers"]
 
+  subgraph features["src/features/&lt;feature&gt;"]
+    findex["index.ts<br/>public API"]
+    fcomp["components"]
+    fhooks["hooks"]
+    fservices["services"]
+  end
+
   subgraph editor["src/editor"]
-    ecomp["components / canvas / sidebar"]
-    ehooks["hooks<br/>useProject, useAutosave, ..."]
+    ecomp["app-bar / toolbar / canvas / sidebar / pickers / guest"]
+    ehooks["hooks<br/>project/, variables/, list/"]
     bridge["bridge<br/>useCoreSelector, useDispatch"]
     input["input<br/>pointer and keyboard"]
     core["core<br/>pure TypeScript"]
@@ -91,6 +98,12 @@ flowchart TD
   storage["src/storage"]
 
   pages --> components
+  pages --> findex
+  components --> findex
+  findex --> fcomp
+  fcomp --> fhooks
+  fhooks --> fservices
+  fservices -->|HTTP| api
   pages --> ecomp
   components --> hooks
   ecomp --> ehooks
@@ -114,23 +127,27 @@ flowchart TD
 
 **What to look at:** arrows only go down. The editor `core` is at the bottom of the client side and imports nothing from React, the DOM or the renderer, which is why the MCP server can reuse it on the server. On the server side, API routes are thin: they check auth, validate input and call a function in `src/db`. `src/db/adapters/mongo/schemas` is the only place that defines Mongoose models, and `src/storage/providers` is the only place that imports the Cloudinary SDK.
 
-| Folder                                       | What lives there                                                                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/pages`                                  | Pages Router routes (`/app`, `/app/project/[id]`, `/guest`, `/project/[id]`, `/o/[slug]`, docs) and API routes under `src/pages/api` |
-| `src/components`                             | App UI; Radix-based primitives in `src/components/ui`                                                                                |
-| `src/hooks`                                  | TanStack Query hooks for users, organizations, assets, tokens, remix                                                                 |
-| `src/services`                               | Client calls over the axios instance in `src/services/axios.ts`, plus `analytics.ts`                                                 |
-| `src/stores`                                 | Client state outside the editor: open tabs, guest project, recent fonts and icons                                                    |
-| `src/editor/core`                            | Document, commands, reducer, history, layout, interaction, scene, serializer, agent planning                                         |
-| `src/editor/bridge`                          | The only door between React and the core: session registry, selectors, dispatch                                                      |
-| `src/editor/input`                           | DOM events turned into core interaction calls                                                                                        |
-| `src/editor/renderer`                        | Worker renderer, export, thumbnails; `renderer/server` rasterizes on the server (MCP screenshots, OG cards)                          |
-| `src/editor/canvas`, `sidebar`, `components` | Editor UI built on the bridge                                                                                                        |
-| `src/editor/guest`                           | Guest mode: local save to IndexedDB and import after sign-in                                                                         |
-| `src/db`                                     | Data access functions, auth middleware (`middleware/auth.ts`, `middleware/accessToken.ts`), OAuth                                    |
-| `src/storage`                                | Upload providers behind one interface (`types.ts`, `registry.ts`, `providers/cloudinary.ts`)                                         |
-| `src/mcp`                                    | MCP server, tools, resources and the agent edit pipeline                                                                             |
-| `src/i18n`                                   | English and Spanish messages (next-intl)                                                                                             |
+| Folder                                       | What lives there                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/pages`                                  | Pages Router routes (`/app`, `/app/project/[id]`, `/guest`, `/project/[id]`, `/o/[slug]`, docs) and API routes under `src/pages/api`                                                                                                                                                                                                                                                                                                            |
+| `src/components`                             | App UI; Radix-based primitives in `src/components/ui`                                                                                                                                                                                                                                                                                                                                                                                           |
+| `src/features/<feature>`                     | One folder per app feature (`members`; `assets` for the asset data layer: service, upload queue, query keys, list and usage rules; `asset-library` for the organization assets page; `projects` for project create, duplicate, delete and remix; `dashboard` for the home and projects pages, their list rules and preferences) with `components`, `hooks`, `services`, `stores`, `utils` and an `index.ts` that is its only entry from outside |
+| `src/hooks`                                  | TanStack Query hooks for users, organizations, tokens and the organization project list (`useProjects`, shared by the editor, assets and dashboard)                                                                                                                                                                                                                                                                                             |
+| `src/services`                               | Client calls over the axios instance in `src/services/axios.ts`, plus `analytics.ts`                                                                                                                                                                                                                                                                                                                                                            |
+| `src/stores`                                 | Client state outside the editor: last organization                                                                                                                                                                                                                                                                                                                                                                                              |
+| `src/editor/core`                            | Document, commands, reducer, history, layout, interaction, scene, serializer, agent planning                                                                                                                                                                                                                                                                                                                                                    |
+| `src/editor/bridge`                          | The only door between React and the core: session registry, selectors, dispatch                                                                                                                                                                                                                                                                                                                                                                 |
+| `src/editor/input`                           | DOM events turned into core interaction calls                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `src/editor/renderer`                        | Worker renderer, export, thumbnails; `renderer/server` rasterizes on the server (MCP screenshots, OG cards)                                                                                                                                                                                                                                                                                                                                     |
+| `src/editor/canvas`, `sidebar`, `components` | Editor UI built on the bridge                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `src/editor/app-bar`, `toolbar`              | Top bar with the project tabs (`app-bar/tabs.ts`, `useTabs`) and the tool bar                                                                                                                                                                                                                                                                                                                                                                   |
+| `src/editor/pickers`                         | Font and icon pickers with their recents stores and hooks, and the shared `FilterChips`                                                                                                                                                                                                                                                                                                                                                         |
+| `src/editor/hooks`                           | `project/` (load, session, autosave, save, thumbnail, rename, visibility), `variables/`, `list/` (virtual grid and rows)                                                                                                                                                                                                                                                                                                                        |
+| `src/editor/guest`                           | Guest mode: local save to IndexedDB and import after sign-in (`components`, `hooks`, `stores`, `utils`, `services`)                                                                                                                                                                                                                                                                                                                             |
+| `src/db`                                     | Data access functions, auth middleware (`middleware/auth.ts`, `middleware/accessToken.ts`), OAuth                                                                                                                                                                                                                                                                                                                                               |
+| `src/storage`                                | Upload providers behind one interface (`types.ts`, `registry.ts`, `providers/cloudinary.ts`)                                                                                                                                                                                                                                                                                                                                                    |
+| `src/mcp`                                    | MCP server, tools, resources and the agent edit pipeline                                                                                                                                                                                                                                                                                                                                                                                        |
+| `src/i18n`                                   | English and Spanish messages (next-intl)                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ---
 
@@ -142,9 +159,9 @@ There are two loops that never block each other: the **server loop** (TanStack Q
 
 ```mermaid
 flowchart LR
-  Comp["Component"] --> Hook["useProject<br/>editor/hooks/useProject.ts"]
+  Comp["Component"] --> Hook["useProject<br/>editor/hooks/project/useProject.ts"]
   Hook --> Query["TanStack Query cache"]
-  Query --> Service["fetchProjectPages<br/>services/projects.ts"]
+  Query --> Service["fetchProjectPages<br/>editor/services/project-document.ts"]
   Service -->|"GET /api/projects/:id/pages"| Route["api/projects/[id]/pages"]
   Route --> Auth["withAuth<br/>db/middleware/auth.ts"]
   Auth --> Data["findProjectPageRows<br/>db/projectPages.ts"]
@@ -307,7 +324,7 @@ sequenceDiagram
   end
 ```
 
-**What to look at:** the user never waits for a save. Every edit goes into the core first and is drawn immediately; `useAutosave` (`editor/hooks/useAutosave.ts`) waits 3 seconds without new commits and sends only the operations since the last save through `useSaveChanges` and `saveProjectChanges`. On the server, `applyProjectChanges` (`db/projectDocument.ts`) runs a `bulkWrite` inside a transaction that only succeeds if `baseRev` still matches, so two tabs can never overwrite each other silently.
+**What to look at:** the user never waits for a save. Every edit goes into the core first and is drawn immediately; `useAutosave` (`editor/hooks/project/useAutosave.ts`) waits 3 seconds without new commits and sends only the operations since the last save through `useSaveChanges` and `saveProjectChanges`. On the server, `applyProjectChanges` (`db/projectDocument.ts`) runs a `bulkWrite` inside a transaction that only succeeds if `baseRev` still matches, so two tabs can never overwrite each other silently.
 
 ### Thumbnail, export, share, remix
 
@@ -361,13 +378,13 @@ sequenceDiagram
   L->>I: save project locally
   U->>Imp: sign in, then import
   Imp->>I: read guest project
-  Imp->>API: importGuestProject (services/guestProjects.ts)
+  Imp->>API: importGuestProject (editor/guest/services/guest-projects.ts)
   API->>DB: create project, pages, nodes
   Note over DB: guestImportId makes the import idempotent
   DB-->>U: open the new project
 ```
 
-**What to look at:** a guest never touches the server while designing; the project lives in IndexedDB (`editor/guest/useGuestLocalSave.ts`). After signing in, `useImportGuestProject` sends it once to `db/projectImport.ts`, and the unique `guestImportId` makes a retried import return the same project instead of a duplicate.
+**What to look at:** a guest never touches the server while designing; the project lives in IndexedDB (`editor/guest/hooks/useGuestLocalSave.ts`). After signing in, `useImportGuestProject` sends it once to `db/projectImport.ts`, and the unique `guestImportId` makes a retried import return the same project instead of a duplicate.
 
 ---
 
@@ -475,7 +492,7 @@ sequenceDiagram
 
 ### App state
 
-Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only client state outside the editor is small and local: open tabs (`src/stores/tabs.ts`), the guest project, recent fonts and icons, dashboard preferences, the left sidebar and asset uploads. Every store is built from the same two pieces: `createListeners` (`src/lib/store.ts`) for subscribe and notify, and `createLocalStorageCell` (`src/lib/local-storage-cell.ts`) when the value lives in `localStorage` (snapshot cached by the raw string, `storage` events from other tabs, save errors reported). Components read any store with `useStore` (`src/hooks/useStore.ts`); `pixel-kit/store-through-factory` rejects `useSyncExternalStore` anywhere else except `src/editor/bridge`. There is no Jotai and no Konva.
+Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only client state outside the editor is small and local: open tabs (`src/editor/app-bar/tabs.ts`), the guest project (`src/editor/guest/stores`), recent fonts and icons (`src/editor/pickers`), the left sidebar (`src/editor/sidebar/left/left-sidebar-store.ts`), dashboard preferences (`src/features/dashboard/stores/dashboard-prefs.ts`), the last organization (`src/stores`) and asset uploads (`src/features/assets/stores/asset-uploads.ts`). Every store is built from the same two pieces: `createListeners` (`src/lib/store.ts`) for subscribe and notify, and `createLocalStorageCell` (`src/lib/local-storage-cell.ts`) when the value lives in `localStorage` (snapshot cached by the raw string, `storage` events from other tabs, save errors reported). Components read any store with `useStore` (`src/hooks/useStore.ts`); `pixel-kit/store-through-factory` rejects `useSyncExternalStore` anywhere else except `src/editor/bridge`. There is no Jotai and no Konva.
 
 ### Non-goals
 
@@ -489,15 +506,18 @@ Server data lives in TanStack Query (`useUser`, `useProject`, ...). The only cli
 
 The boundaries above are checked by ESLint, not by convention (`eslint.config.mjs`, rules in `eslint/pixel-kit/`):
 
-| Rule                              | What it keeps true                                                                                                                                                                                                                                                                                                                |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pixel-kit/import-boundaries`     | The core imports nothing outside `src/editor/core`; React code imports the core only as types and goes through the bridge; the asset and variable models are used only through `src/db/assets.ts` and `src/db/variables.ts`; only `src/storage/providers` imports the Cloudinary SDK, and client code never imports `src/storage` |
-| `pixel-kit/no-alloc-in-hot`       | Nothing allocates inside `*.hot.ts` frame functions                                                                                                                                                                                                                                                                               |
-| `pixel-kit/fonts-through-catalog` | Font files are only resolved through the core font catalog                                                                                                                                                                                                                                                                        |
-| `pixel-kit/no-literal-ui-text`    | UI text goes through next-intl, in English and Spanish                                                                                                                                                                                                                                                                            |
-| `pixel-kit/no-comments`           | Intent lives in names and types, not in comments                                                                                                                                                                                                                                                                                  |
-| `no-restricted-syntax` on `data`  | The app never reads the legacy project `data` field                                                                                                                                                                                                                                                                               |
-| `pixel-kit/env-only-in-config`    | Service variables (`MONGO_URI`, `CLOUDINARY_*`, `NEXT_PUBLIC_POSTHOG_*`, OAuth client ids…) are read only in `src/server/services.ts`; everything else asks the resolvers or passes `readServiceEnv()` to an adapter's pure config reader                                                                                         |
+| Rule                                           | What it keeps true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pixel-kit/import-boundaries`                  | The core imports nothing outside `src/editor/core`; all editor UI (every `src/editor` folder except `core`, `bridge`, `renderer`, `input`, `icon-catalogs`, `public`, `utils`, `constants` and the guest `utils`/`hooks`) imports the core only as types and goes through the bridge; a zone whose `files` matches no file in the repo is itself an error, so a folder move cannot silently drop a boundary; the asset and variable models are used only through `src/db/assets.ts` and `src/db/variables.ts`; only `src/storage/providers` imports the Cloudinary SDK, and client code never imports `src/storage` |
+| `pixel-kit/feature-public-api`                 | Code outside `src/features/<a>` imports that feature only through `@/features/<a>` (its `index.ts`), never a file inside it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `pixel-kit/feature-folders`                    | A file in `src/features/<a>` lives in `components`, `hooks`, `services`, `stores` or `utils`, or is `index.ts`, `types.ts` or `constants.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `import-boundaries` (services only from hooks) | Outside `hooks/`, `services/`, `stores/` and `use*.ts` files, nothing imports a `services/` module except for types                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `pixel-kit/no-alloc-in-hot`                    | Nothing allocates inside `*.hot.ts` frame functions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `pixel-kit/fonts-through-catalog`              | Font files are only resolved through the core font catalog                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `pixel-kit/no-literal-ui-text`                 | UI text goes through next-intl, in English and Spanish                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `pixel-kit/no-comments`                        | Intent lives in names and types, not in comments                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `no-restricted-syntax` on `data`               | The app never reads the legacy project `data` field                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `pixel-kit/env-only-in-config`                 | Service variables (`MONGO_URI`, `CLOUDINARY_*`, `NEXT_PUBLIC_POSTHOG_*`, OAuth client ids…) are read only in `src/server/services.ts`; everything else asks the resolvers or passes `readServiceEnv()` to an adapter's pure config reader                                                                                                                                                                                                                                                                                                                                                                           |
 
 ---
 
@@ -515,18 +535,14 @@ flowchart TD
   Partial -->|no| Forced{*_PROVIDER set?}
   Forced -->|yes| Known{known id with its variables?}
   Known -->|no| Invalid
-  Known -->|yes| Available{adapter exists in this version?}
+  Known -->|yes| Ok[ok]
   Forced -->|no| Detect{how many complete groups?}
   Detect -->|two or more| Invalid
-  Detect -->|one| Available
-  Detect -->|none| Default[default: sqlite, local, no analytics]
-  Default --> Vercel{VERCEL set and the default keeps data on disk?}
-  Vercel -->|yes| Invalid
-  Vercel -->|no| Available
-  Available -->|no| Invalid
-  Available -->|yes| Ok[ok]
+  Detect -->|one| Ok
+  Detect -->|"none (database, storage)"| Invalid
+  Detect -->|"none (analytics)"| Ok
   Invalid --> Throw[throw: the app does not start, every message listed]
   Ok --> Log["console.info: [pixel-kit] database: mongo (detected MONGO_URI)"]
 ```
 
-**What to look at:** the adapter is picked from the variables that are set, and a `*_PROVIDER` variable (`DATABASE_PROVIDER`, `STORAGE_PROVIDER`, `NEXT_PUBLIC_ANALYTICS_PROVIDER`) only forces a choice. The rules live in one pure function, `resolveServices` (`src/server/services.ts:492`), built on `resolveSingle` (`:231`) for database and storage, `resolveAnalytics` (`:441`), which allows several providers at once and stays off outside production, and `resolveAuth` (`:461`), which needs `JWT_SECRET` and at least one complete Google or GitHub pair. The variable groups are the tables at `:98`, `:105` and `:116`. `register()` (`src/instrumentation.ts`) runs it once when the server starts and throws when anything is invalid, so a half-set config fails at boot instead of on the first request; otherwise it logs one line per service with variable names, never values. The same resolution picks the adapter at runtime in `getDatabase` (`src/db/ports/database.ts:7`) and `getActiveStorageProvider` (`src/storage/registry.ts:18`), and the browser reads the public analytics variables through `PUBLIC_ANALYTICS_ENV` (`:139`). Each adapter reads its own variables in a pure `read<Id>Config(env)` inside its config file (`src/db/adapters/mongo/config.ts`, `src/storage/providers/cloudinary.config.ts`, `src/analytics/adapters/posthog.config.ts` and `ga4.config.ts`); `pixel-kit/env-only-in-config` flags any other read of a service variable, from `process.env` or from a `ServiceEnv`. With `VERCEL` set, the sqlite and local defaults are refused, because Vercel throws the instance disk away. Today only mongo, cloudinary, posthog and ga4 have adapters: without `MONGO_URI` or the Cloudinary credentials the app does not start yet, because the sqlite and local defaults arrive in later PRs.
+**What to look at:** the adapter is picked from the variables that are set, and a `*_PROVIDER` variable (`DATABASE_PROVIDER`, `STORAGE_PROVIDER`, `NEXT_PUBLIC_ANALYTICS_PROVIDER`) only forces a choice. The rules live in one pure function, `resolveServices` (`src/server/services.ts:377`), built on `resolveSingle` (`:168`) for database and storage, `resolveAnalytics` (`:326`), which allows several providers at once and stays off outside production, and `resolveAuth` (`:346`), which needs `JWT_SECRET` and at least one complete Google or GitHub pair. The variable groups are the tables at `:70`, `:75` and `:83`. `register()` (`src/instrumentation.ts`) runs it once when the server starts and throws when anything is invalid, so a half-set config fails at boot instead of on the first request; otherwise it logs one line per service with variable names, never values. The same resolution picks the adapter at runtime in `getDatabase` (`src/db/ports/database.ts:7`) and `getActiveStorageProvider` (`src/storage/registry.ts:18`), and the browser reads the public analytics variables through `PUBLIC_ANALYTICS_ENV` (`:101`). Each adapter reads its own variables in a pure `read<Id>Config(env)` inside its config file (`src/db/adapters/mongo/config.ts`, `src/storage/providers/cloudinary.config.ts`, `src/analytics/adapters/posthog.config.ts` and `ga4.config.ts`); `pixel-kit/env-only-in-config` flags any other read of a service variable, from `process.env` or from a `ServiceEnv`. The repo ships only the adapters production uses (mongo, cloudinary, posthog and ga4) and has no default: without `MONGO_URI` or the Cloudinary credentials the app does not start, and the message points to [SELF_HOSTING.md](SELF_HOSTING.md), which explains how to write and register an adapter for another provider.

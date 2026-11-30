@@ -1,4 +1,4 @@
-import { useAssetUploads } from "@/hooks/useAssetUploads";
+import { useAssetUploads } from "@/features/assets";
 import { ASSET_MAX_FILES_PER_BATCH } from "@/utils/assets";
 import { useContext, useEffect, useEffectEvent, type RefObject } from "react";
 import { toast } from "sonner";
@@ -11,7 +11,7 @@ import { createInputController } from "../core/interaction/controller";
 import type { ImageRef, Point } from "../core/types";
 import { useAccountGate } from "../hooks/useAccountGate";
 import { useLeftSidebarTab } from "../hooks/useLeftSidebarTab";
-import { useRouteProjectId } from "../hooks/useRouteProjectId";
+import { useRouteProjectId } from "@/editor/hooks/project/useRouteProjectId";
 import { CREATE_DEFAULTS } from "./defaults";
 import { attachDropInput } from "./drop-input";
 import { attachKeyboardInput } from "./keyboard-input";
