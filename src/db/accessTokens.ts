@@ -26,7 +26,11 @@ export type CreateTokenResult =
   | { readonly kind: "limit-reached"; readonly limit: number };
 
 export type VerifyTokenResult =
-  | { readonly kind: "valid"; readonly context: AgentContext }
+  | {
+      readonly kind: "valid";
+      readonly context: AgentContext;
+      readonly isFirstUse: boolean;
+    }
   | { readonly kind: "invalid" }
   | { readonly kind: "rate-limited"; readonly retryAfterSeconds: number };
 
@@ -35,7 +39,7 @@ type StoredToken = Pick<
   "_id" | "name" | "prefix" | "createdAt" | "lastUsedAt"
 >;
 
-type ChargedToken = Pick<AccessTokenDocument, "_id" | "userId">;
+type ChargedToken = Pick<AccessTokenDocument, "_id" | "userId" | "lastUsedAt">;
 
 type LimitedToken = Pick<
   AccessTokenDocument,
@@ -101,6 +105,7 @@ function toValidResult(token: ChargedToken): VerifyTokenResult {
   return {
     kind: "valid",
     context: { userId: token.userId.toString(), tokenId: token._id.toString() },
+    isFirstUse: token.lastUsedAt === null,
   };
 }
 
@@ -119,7 +124,7 @@ function chargeLiveWindow(
     },
     { $inc: { windowCount: cost }, $set: { lastUsedAt: now } },
   )
-    .select("_id userId")
+    .select("_id userId lastUsedAt")
     .lean<ChargedToken>();
 }
 
@@ -143,7 +148,7 @@ function restartExpiredWindow(
       },
     },
   )
-    .select("_id userId")
+    .select("_id userId lastUsedAt")
     .lean<ChargedToken>();
 }
 

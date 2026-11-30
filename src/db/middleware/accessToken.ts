@@ -7,6 +7,7 @@ import {
 import { readBearerToken } from "../accessTokenCodec";
 import { verifyToken, type AgentContext } from "../accessTokens";
 import { DB_CONNECT } from "../mongodb";
+import { captureServerEvent } from "../serverAnalytics";
 
 type AgentHandler = (
   req: NextApiRequest,
@@ -70,7 +71,11 @@ export function withAccessToken(costOf: CallCost, handler: AgentHandler) {
           `rate_limited: retry in ${result.retryAfterSeconds}s.`,
         );
       }
-      return await handler(req, res, result.context);
+      const connected = result.isFirstUse
+        ? captureServerEvent("mcp_connected", result.context.userId)
+        : Promise.resolve();
+      await Promise.all([handler(req, res, result.context), connected]);
+      return;
     } catch (error) {
       console.error("Access token middleware error:", error);
       if (res.headersSent) return;
