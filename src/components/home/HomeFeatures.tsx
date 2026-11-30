@@ -80,7 +80,7 @@ function IllustrationFrame({ children }: IllustrationFrameProps) {
   return (
     <div
       aria-hidden="true"
-      className="relative h-60 overflow-hidden rounded-xl bg-muted/50 px-6 pt-6 select-none [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
+      className="relative h-60 overflow-hidden rounded-xl bg-muted/50 px-6 pt-6 select-none"
     >
       <MockPanel className="mx-auto w-full max-w-64">{children}</MockPanel>
     </div>

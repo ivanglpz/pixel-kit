@@ -63,7 +63,6 @@ export function AuthCanvasHero() {
       className="relative h-36 shrink-0 overflow-hidden rounded-b-2xl border-b border-border bg-muted/40 select-none lg:m-3 lg:h-auto lg:rounded-xl lg:border"
     >
       <DotGrid />
-      <div className="absolute -top-1/4 -right-1/4 size-3/4 rounded-full bg-brand-soft blur-3xl" />
       <MockPanel className="absolute top-4 left-1/2 w-64 -translate-x-1/2 lg:hidden">
         <MobilePanel />
       </MockPanel>

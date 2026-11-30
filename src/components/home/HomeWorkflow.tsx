@@ -92,7 +92,6 @@ function AssetsIllustration() {
       className="relative overflow-hidden rounded-2xl border border-border bg-muted/40"
     >
       <DotGrid />
-      <div className="absolute -right-16 -bottom-16 size-64 rounded-full bg-brand-soft blur-3xl" />
       <svg viewBox="0 0 480 320" className="relative block w-full">
         <rect
           x={20}

@@ -76,7 +76,6 @@ function ConnectPanel() {
   return (
     <div className="relative isolate overflow-hidden rounded-3xl border border-border bg-muted/40 p-4 sm:p-6">
       <DotGrid className="-z-10" />
-      <div className="absolute -top-16 -right-16 -z-10 size-72 rounded-full bg-brand-soft blur-3xl" />
       <div className="rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex items-center gap-3 border-b border-border px-4 py-3">
           <span className="flex size-8 items-center justify-center rounded-lg bg-brand-soft text-brand">

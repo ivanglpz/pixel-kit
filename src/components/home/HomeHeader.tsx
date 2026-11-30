@@ -1,6 +1,7 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
 import { DOCS_PATH } from "@/utils/docs";
+import { buildGuestHref } from "@/utils/organizationRoutes";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
@@ -51,7 +52,7 @@ export function HomeHeader() {
             <Link href="/login">{tCommon("login")}</Link>
           </Button>
           <Button asChild size="sm">
-            <Link href="/login">{tCommon("signup")}</Link>
+            <Link href={buildGuestHref()}>{t("tryEditor")}</Link>
           </Button>
         </div>
       </div>

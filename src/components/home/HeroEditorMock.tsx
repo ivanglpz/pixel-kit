@@ -213,9 +213,7 @@ function CanvasFrame() {
         </span>
         <span
           className="h-14 rounded-lg sm:h-20"
-          style={{
-            backgroundImage: `linear-gradient(135deg, ${DESIGN_COLORS.accent}, ${DESIGN_COLORS.primary})`,
-          }}
+          style={{ backgroundColor: DESIGN_COLORS.accent }}
         />
       </div>
     </div>

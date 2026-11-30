@@ -9,6 +9,7 @@ import { importBoundaries } from "./rules/import-boundaries.mjs";
 import { lazyIconSets } from "./rules/lazy-icon-sets.mjs";
 import { noAllocInHot } from "./rules/no-alloc-in-hot.mjs";
 import { noComments } from "./rules/no-comments.mjs";
+import { noDecorativeGradients } from "./rules/no-decorative-gradients.mjs";
 import { noDefaultExport } from "./rules/no-default-export.mjs";
 import { noLiteralUiText } from "./rules/no-literal-ui-text.mjs";
 import { noManualMemoization } from "./rules/no-manual-memoization.mjs";
@@ -35,6 +36,7 @@ export const pixelKitPlugin = {
     "lazy-icon-sets": lazyIconSets,
     "no-alloc-in-hot": noAllocInHot,
     "no-comments": noComments,
+    "no-decorative-gradients": noDecorativeGradients,
     "no-default-export": noDefaultExport,
     "no-literal-ui-text": noLiteralUiText,
     "no-manual-memoization": noManualMemoization,
