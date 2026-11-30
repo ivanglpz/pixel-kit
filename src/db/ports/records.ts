@@ -7,7 +7,7 @@ export interface ProjectRecord {
   readonly name: string;
   readonly organizationId: string;
   readonly createdById: string;
-  readonly previewUrl: string;
+  readonly previewUrl: string | null;
   readonly version: number;
   readonly rev: number;
   readonly lastChangeId: string | null;
@@ -17,8 +17,8 @@ export interface ProjectRecord {
   readonly mode: string;
   readonly isPublic: boolean;
   readonly guestImportId: string | null;
-  readonly createdAt: Date;
-  readonly updatedAt: Date;
+  readonly createdAt: Date | null;
+  readonly updatedAt: Date | null;
 }
 
 export interface NewProjectRecord {
@@ -34,9 +34,10 @@ export interface NewProjectRecord {
   readonly guestImportId: string | null;
 }
 
-export type ProjectPatch = Partial<
-  Pick<ProjectRecord, "name" | "storage" | "currentPageId" | "schemaVersion">
->;
+export interface NodesStoragePatch {
+  readonly currentPageId: string | null;
+  readonly schemaVersion: number;
+}
 
 export interface ProjectRevisionRecord {
   readonly rev: number;

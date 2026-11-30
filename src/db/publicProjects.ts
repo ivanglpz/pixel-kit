@@ -32,8 +32,12 @@ export async function findPublicProjectShare(
     id: found.project.id,
     name: found.project.name,
     authorName: readAuthorName(found.author),
-    previewUrl: found.project.previewUrl,
-    updatedAt: found.project.updatedAt.toISOString(),
+    previewUrl:
+      found.project.previewUrl === null ? "" : found.project.previewUrl,
+    updatedAt:
+      found.project.updatedAt === null
+        ? null
+        : found.project.updatedAt.toISOString(),
     organization: found.publicOrganization,
   };
 }

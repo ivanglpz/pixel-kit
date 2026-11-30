@@ -7,7 +7,10 @@ import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import { mongoSession } from "./adapters/mongo/database";
 import { copyProjectAssets, copyRemixAssets } from "./assets";
 import { getDatabase } from "./ports/database";
-import type { ProjectRecord } from "./ports/records";
+import {
+  DEFAULT_PROJECT_PREVIEW_URL,
+  type ProjectRecord,
+} from "./ports/records";
 import type { Repositories } from "./ports/repositories";
 import { readDocumentState, writeDocument } from "./projectDocument";
 import { toProjectResponse } from "./projectResponse";
@@ -59,6 +62,12 @@ async function readCopyDocument(source: ProjectRecord): Promise<DocumentState> {
   return loaded.doc;
 }
 
+function readCopyPreviewUrl(source: ProjectRecord): string {
+  return source.previewUrl === null
+    ? DEFAULT_PROJECT_PREVIEW_URL
+    : source.previewUrl;
+}
+
 async function insertProjectCopy(
   tx: Repositories,
   fields: ProjectCopyFields,
@@ -92,7 +101,7 @@ export async function duplicateProject(
         name: `${source.name}${COPY_SUFFIX}`,
         organizationId: source.organizationId,
         createdById: userId,
-        previewUrl: source.previewUrl,
+        previewUrl: readCopyPreviewUrl(source),
         version: source.version,
         mode: source.mode,
       },
@@ -126,7 +135,7 @@ export async function copyTemplateProject(
         name: template.name,
         organizationId: String(input.organizationId),
         createdById: String(input.userId),
-        previewUrl: template.previewUrl,
+        previewUrl: readCopyPreviewUrl(template),
         version: COPY_VERSION,
         mode: COPY_MODE,
       },
@@ -152,7 +161,7 @@ export async function remixPublicProject(
         name: source.name,
         organizationId: input.organizationId,
         createdById: input.userId,
-        previewUrl: source.previewUrl,
+        previewUrl: readCopyPreviewUrl(source),
         version: COPY_VERSION,
         mode: COPY_MODE,
       },

@@ -2,8 +2,8 @@ import type { PageRow, ProjectOp, ProjectRows } from "@/editor/document";
 import type {
   CommitRevResult,
   NewProjectRecord,
+  NodesStoragePatch,
   ProjectListQuery,
-  ProjectPatch,
   ProjectRecord,
   ProjectRevisionRecord,
   PublicProjectRecord,
@@ -23,12 +23,16 @@ export interface ProjectsRepository {
     userId: string,
     guestImportId: string,
   ): Promise<ProjectRecord | null>;
-  update(id: string, patch: ProjectPatch): Promise<ProjectRecord | null>;
+  rename(id: string, name: string): Promise<ProjectRecord | null>;
+  markNodesStorage(
+    id: string,
+    patch: NodesStoragePatch,
+  ): Promise<ProjectRecord | null>;
   commitRev(
     id: string,
     baseRev: number,
     changeId: string,
-    patch: ProjectPatch,
+    currentPageId: string | null,
   ): Promise<CommitRevResult>;
   deleteMany(ids: readonly string[]): Promise<number>;
 }

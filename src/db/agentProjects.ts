@@ -51,6 +51,9 @@ function readOffset(cursor: string | null): number {
 }
 
 function toProjectSummary(project: ProjectRecord): AgentProjectSummary {
+  if (project.updatedAt === null) {
+    throw new Error(`Project ${project.id} has no updatedAt`);
+  }
   return {
     id: project.id,
     name: project.name,
@@ -202,6 +205,6 @@ export async function renameAgentProject(
 ): Promise<AgentRename> {
   if (!access.canEdit) return "forbidden";
   const db = await getDatabase();
-  const updated = await db.projects.update(access.projectId, { name });
+  const updated = await db.projects.rename(access.projectId, name);
   return updated === null ? "not-found" : "renamed";
 }

@@ -95,8 +95,7 @@ export async function writeDocument(
   doc: DocumentState,
 ): Promise<void> {
   await tx.documents.applyOps(projectId, toRowOps(documentToRows(doc)));
-  await tx.projects.update(projectId, {
-    storage: "nodes",
+  await tx.projects.markNodesStorage(projectId, {
     currentPageId: doc.currentPageId,
     schemaVersion: CURRENT_SCHEMA_VERSION,
   });
@@ -120,7 +119,14 @@ function isRepeatedChange(
   );
 }
 
-function toSaved(id: string, rev: number, updatedAt: Date): IProjectSaved {
+function toSaved(
+  id: string,
+  rev: number,
+  updatedAt: Date | null,
+): IProjectSaved {
+  if (updatedAt === null) {
+    throw new Error(`Project ${id} has no updatedAt`);
+  }
   return { _id: id, updatedAt: updatedAt.toISOString(), rev };
 }
 
@@ -135,7 +141,7 @@ async function applyNodesChanges(
     source.id,
     changes.baseRev,
     changes.changeId,
-    { currentPageId: changes.currentPageId },
+    changes.currentPageId,
   );
   if (result.kind === "conflict") return result;
   await tx.documents.applyOps(source.id, changes.ops);

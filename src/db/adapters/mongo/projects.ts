@@ -1,12 +1,11 @@
 import { Types } from "mongoose";
 import {
-  DEFAULT_PROJECT_PREVIEW_URL,
   type AuthorRecord,
   type CommitRevResult,
   type NewProjectRecord,
+  type NodesStoragePatch,
   type OrganizationLinkRecord,
   type ProjectListQuery,
-  type ProjectPatch,
   type ProjectRecord,
   type ProjectRevisionRecord,
   type ProjectStorage,
@@ -43,7 +42,12 @@ interface StoredProject {
   readonly mode?: string;
   readonly isPublic?: boolean;
   readonly guestImportId?: string | null;
-  readonly createdAt: Date;
+  readonly createdAt?: Date;
+  readonly updatedAt?: Date;
+}
+
+interface CommittedRevision {
+  readonly rev?: number;
   readonly updatedAt: Date;
 }
 
@@ -73,10 +77,7 @@ function toProjectRecord(row: StoredProject): ProjectRecord {
     name: row.name,
     organizationId: String(row.organization),
     createdById: String(row.createdBy),
-    previewUrl:
-      typeof row.previewUrl === "string"
-        ? row.previewUrl
-        : DEFAULT_PROJECT_PREVIEW_URL,
+    previewUrl: typeof row.previewUrl === "string" ? row.previewUrl : null,
     version: typeof row.version === "number" ? row.version : DEFAULT_VERSION,
     rev: readStoredRev(row.rev),
     lastChangeId: row.lastChangeId ?? null,
@@ -87,8 +88,8 @@ function toProjectRecord(row: StoredProject): ProjectRecord {
     mode: typeof row.mode === "string" ? row.mode : DEFAULT_MODE,
     isPublic: row.isPublic === true,
     guestImportId: row.guestImportId ?? null,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
+    createdAt: row.createdAt instanceof Date ? row.createdAt : null,
+    updatedAt: row.updatedAt instanceof Date ? row.updatedAt : null,
   };
 }
 
@@ -142,6 +143,20 @@ function nameFilter(nameContains: string | null) {
 }
 
 export function createMongoProjects(session: MongoSession): ProjectsRepository {
+  async function setFields(
+    id: string,
+    fields: Readonly<Record<string, unknown>>,
+  ): Promise<ProjectRecord | null> {
+    const row = await Project.findOneAndUpdate(
+      { _id: id },
+      { $set: fields },
+      { new: true, ...sessionOptions(session) },
+    )
+      .select(PROJECT_FIELDS)
+      .lean<StoredProject>();
+    return toNullableRecord(row);
+  }
+
   return {
     async create(input: NewProjectRecord): Promise<ProjectRecord> {
       const [created] = await Project.create(
@@ -227,35 +242,36 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
       return toNullableRecord(row);
     },
 
-    async update(
+    async rename(id: string, name: string): Promise<ProjectRecord | null> {
+      return setFields(id, { name });
+    },
+
+    async markNodesStorage(
       id: string,
-      patch: ProjectPatch,
+      patch: NodesStoragePatch,
     ): Promise<ProjectRecord | null> {
-      const row = await Project.findOneAndUpdate(
-        { _id: id },
-        { $set: patch },
-        { new: true, ...sessionOptions(session) },
-      )
-        .select(PROJECT_FIELDS)
-        .lean<StoredProject>();
-      return toNullableRecord(row);
+      return setFields(id, {
+        storage: "nodes",
+        currentPageId: patch.currentPageId,
+        schemaVersion: patch.schemaVersion,
+      });
     },
 
     async commitRev(
       id: string,
       baseRev: number,
       changeId: string,
-      patch: ProjectPatch,
+      currentPageId: string | null,
     ): Promise<CommitRevResult> {
       const saved = await Project.findOneAndUpdate(
         revFilter(id, baseRev),
-        { $inc: { rev: 1 }, $set: { ...patch, lastChangeId: changeId } },
+        { $inc: { rev: 1 }, $set: { currentPageId, lastChangeId: changeId } },
         {
           new: true,
           ...sessionOptions(session),
           projection: { updatedAt: 1, rev: 1 },
         },
-      ).lean<Pick<StoredProject, "rev" | "updatedAt">>();
+      ).lean<CommittedRevision>();
       if (saved !== null) {
         return {
           kind: "applied",
