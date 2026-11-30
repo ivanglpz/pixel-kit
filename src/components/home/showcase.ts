@@ -7,6 +7,7 @@ export type ShowcaseKind =
 
 export interface ShowcaseDesign {
   readonly slug: string;
+  readonly projectId: string | null;
   readonly title: string;
   readonly kind: ShowcaseKind;
   readonly width: number;
@@ -16,6 +17,7 @@ export interface ShowcaseDesign {
 export const SHOWCASE_DESIGNS = [
   {
     slug: "field-guide",
+    projectId: null,
     title: "Pixel Kit — Field Guide",
     kind: "guide",
     width: 803,
@@ -23,6 +25,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "metricly",
+    projectId: "69692d16552a34809536cb68",
     title: "Metricly — SaaS Analytics",
     kind: "dashboard",
     width: 1440,
@@ -30,6 +33,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "neo",
+    projectId: "697f70da6ea6d9255d26f1e0",
     title: "Neo — Mobile Banking",
     kind: "mobileApp",
     width: 1440,
@@ -37,6 +41,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "blunt-studio",
+    projectId: "6b0b518d5493441cdec63551",
     title: "BLUNT® Studio",
     kind: "website",
     width: 1440,
@@ -44,6 +49,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "wander",
+    projectId: "6b0afcc4abf77f7e357bb53d",
     title: "Wander — Travel App",
     kind: "mobileApp",
     width: 1440,
@@ -51,6 +57,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "kicks",
+    projectId: "6b0b4968d73c4bdf9060caf9",
     title: "KICKS — Sneaker Store",
     kind: "store",
     width: 1440,
@@ -58,6 +65,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "violet-bloom",
+    projectId: "697d728f99b6b0d0cc70a306",
     title: "Violet Bloom — Music App",
     kind: "mobileApp",
     width: 1440,
@@ -65,6 +73,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "stride",
+    projectId: "6b0b51d85493441cdec635af",
     title: "Stride — Fitness App",
     kind: "mobileApp",
     width: 1040,
@@ -72,6 +81,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "kawaii-heart-cafe",
+    projectId: "6b0bc0d77ab46e1986c0edf9",
     title: "Kawaii Heart Café",
     kind: "website",
     width: 1440,
@@ -79,6 +89,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "saffron",
+    projectId: null,
     title: "Saffron — Recipes",
     kind: "website",
     width: 1313,
@@ -86,6 +97,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "cafe-aurora",
+    projectId: null,
     title: "Café Aurora",
     kind: "website",
     width: 1440,
@@ -93,6 +105,7 @@ export const SHOWCASE_DESIGNS = [
   },
   {
     slug: "brasa-cafe",
+    projectId: null,
     title: "Brasa Café",
     kind: "website",
     width: 1440,

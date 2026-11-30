@@ -101,7 +101,7 @@ export const es: Messages = {
       eyebrow: "Galería",
       title: "Diseñado por IA, directo en el canvas.",
       description:
-        "Cada pantalla de abajo la construyó un agente de IA a través del servidor MCP de Pixel Kit: frames, textos, íconos y capas reales y editables.",
+        "Cada pantalla de abajo la construyó un agente de IA a través del servidor MCP de Pixel Kit: frames, textos, íconos y capas reales y editables. Abre cualquiera para explorarla, o duplícala y sigue editando.",
       badge: "Hecho con MCP",
       showAll: "Ver todos los diseños",
       showLess: "Ver menos diseños",
@@ -707,6 +707,19 @@ export const es: Messages = {
     siteBadge: "Editor de diseño + MCP",
     siteTitle: "Un editor que tu IA puede usar",
     siteTagline: "Diseña a mano o deja que tu IA diseñe por MCP",
+  },
+  remix: {
+    cta: "Duplicar y editar",
+    ctaLabel: "Duplicar {name} y editarlo",
+    viewDesign: "Ver {name}",
+    copying: "Copiando el diseño a tu espacio de trabajo…",
+    noOrganization:
+      "Necesitas un espacio de trabajo donde puedas crear proyectos para copiar este diseño.",
+    failed: "No pudimos copiar este diseño.",
+    notFound: "Este diseño ya no es público.",
+    retry: "Reintentar",
+    back: "Volver al diseño",
+    goHome: "Ir a mis proyectos",
   },
   publicGallery: {
     homeLink: "Inicio de Pixel Kit",
