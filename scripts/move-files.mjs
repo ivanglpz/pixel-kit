@@ -1,5 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, extname, posix, resolve } from "node:path";
 import ts from "typescript";
 
@@ -43,6 +49,9 @@ function validateMapping(mapping) {
   const targets = new Set();
   mapping.forEach((to, from) => {
     if (!existsSync(resolve(ROOT, from))) fail(`No existe el origen: ${from}`);
+    if (!statSync(resolve(ROOT, from)).isFile()) {
+      fail(`El origen no es un archivo: ${from}`);
+    }
     if (existsSync(resolve(ROOT, to))) fail(`El destino ya existe: ${to}`);
     if (targets.has(to)) fail(`Destino repetido: ${to}`);
     targets.add(to);
@@ -66,12 +75,18 @@ function stripScriptExtension(path) {
     : path;
 }
 
+function specifierBase(specifier, importer) {
+  if (specifier.startsWith(ALIAS)) {
+    return posix.join(SOURCE_ROOT, specifier.slice(ALIAS.length));
+  }
+  if (specifier.startsWith(".")) {
+    return posix.join(posix.dirname(importer), specifier);
+  }
+  return null;
+}
+
 function resolveSpecifier(specifier, importer, files) {
-  const base = specifier.startsWith(ALIAS)
-    ? posix.join(SOURCE_ROOT, specifier.slice(ALIAS.length))
-    : specifier.startsWith(".")
-      ? posix.join(posix.dirname(importer), specifier)
-      : null;
+  const base = specifierBase(specifier, importer);
   if (base === null) return null;
   const match = RESOLVE_SUFFIXES.map((suffix) => `${base}${suffix}`).find(
     (path) => files.has(path),
@@ -83,11 +98,10 @@ function formatSpecifier(original, importerPath, targetPath) {
   const keepsExtension = CODE_EXTENSIONS.includes(extname(original));
   const pointsToIndex =
     !/\/index(\.\w+)?$/.test(original) && /\/index\.\w+$/.test(targetPath);
-  const target = pointsToIndex
-    ? posix.dirname(targetPath)
-    : keepsExtension
-      ? targetPath
-      : stripScriptExtension(targetPath);
+  const withExtension = keepsExtension
+    ? targetPath
+    : stripScriptExtension(targetPath);
+  const target = pointsToIndex ? posix.dirname(targetPath) : withExtension;
   const importerDir = posix.dirname(importerPath);
   const sameDir = posix.dirname(targetPath) === importerDir && !pointsToIndex;
   if (sameDir) return `./${posix.basename(target)}`;
@@ -151,7 +165,7 @@ function scriptKind(path) {
   return ts.ScriptKind.JS;
 }
 
-function rewriteFile(path, mapping, files) {
+function planFile(path, mapping, files) {
   const newPath = mapping.get(path) ?? path;
   const text = readFileSync(resolve(ROOT, path), "utf8");
   const sourceFile = ts.createSourceFile(
@@ -161,12 +175,22 @@ function rewriteFile(path, mapping, files) {
     true,
     scriptKind(path),
   );
-  const edits = collectSpecifiers(sourceFile).flatMap((literal) => {
+  const importerMoved = newPath !== path;
+  const literals = collectSpecifiers(sourceFile);
+  const unresolved = literals
+    .map((literal) => literal.text)
+    .filter(
+      (specifier) =>
+        importerMoved &&
+        specifier.startsWith(".") &&
+        resolveSpecifier(specifier, path, files) === null,
+    )
+    .map((specifier) => `${path}: ${specifier}`);
+  const edits = literals.flatMap((literal) => {
     const specifier = literal.text;
     const target = resolveSpecifier(specifier, path, files);
     if (target === null) return [];
     const targetMoved = mapping.has(target);
-    const importerMoved = newPath !== path;
     if (!targetMoved && !(importerMoved && specifier.startsWith(".")))
       return [];
     const next = formatSpecifier(
@@ -183,7 +207,10 @@ function rewriteFile(path, mapping, files) {
       },
     ];
   });
-  if (edits.length === 0) return false;
+  return { path, text, edits, unresolved };
+}
+
+function applyPlan({ path, text, edits }) {
   const updated = edits
     .toSorted((left, right) => right.start - left.start)
     .reduce(
@@ -192,7 +219,6 @@ function rewriteFile(path, mapping, files) {
       text,
     );
   writeFileSync(resolve(ROOT, path), updated);
-  return true;
 }
 
 function moveFile(from, to) {
@@ -207,9 +233,17 @@ const mapping = readMapping(mappingPath);
 validateMapping(mapping);
 const codeFiles = listCodeFiles();
 const fileSet = new Set(codeFiles);
-const touched = codeFiles
-  .filter((path) => rewriteFile(path, mapping, fileSet))
-  .map((path) => mapping.get(path) ?? path);
+const plans = codeFiles
+  .map((path) => planFile(path, mapping, fileSet))
+  .filter((plan) => plan.edits.length > 0 || plan.unresolved.length > 0);
+const unresolved = plans.flatMap((plan) => plan.unresolved);
+if (unresolved.length > 0) {
+  fail(
+    `Imports relativos que el script no sabe reescribir (no son código o no existen):\n${unresolved.join("\n")}`,
+  );
+}
+plans.forEach(applyPlan);
+const touched = plans.map((plan) => mapping.get(plan.path) ?? plan.path);
 mapping.forEach((to, from) => moveFile(from, to));
 const toFormat = [...new Set([...touched, ...mapping.values()])].filter(
   (path) => CODE_EXTENSIONS.includes(extname(path)),

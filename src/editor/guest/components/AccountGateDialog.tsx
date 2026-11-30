@@ -13,17 +13,17 @@ import type { OAuthProvider } from "@/utils/oauth";
 import { buildGuestImportHref } from "@/utils/organizationRoutes";
 import type { GateReason } from "@/editor/utils/accountGate";
 
-interface SignupGateDialogProps {
+interface AccountGateDialogProps {
   readonly reason: GateReason | null;
   readonly providers: readonly OAuthProvider[];
   readonly onClose: () => void;
 }
 
-export function SignupGateDialog({
+export function AccountGateDialog({
   reason,
   providers,
   onClose,
-}: SignupGateDialogProps) {
+}: AccountGateDialogProps) {
   const t = useTranslations("editor.guest.gate");
 
   const [pressed, setPressed] = usePressedProvider();

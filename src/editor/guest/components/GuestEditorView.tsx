@@ -27,7 +27,7 @@ import {
 } from "@/editor/guest/utils/guest-source";
 import { GuestAppBar, type GuestAppBarProps } from "./GuestAppBar";
 import { GuestProjectsView } from "./GuestProjectsView";
-import { SignupGateDialog } from "./SignupGateDialog";
+import { AccountGateDialog } from "./AccountGateDialog";
 import { useCreateGuestProject } from "@/editor/guest/hooks/useCreateGuestProject";
 import { useGuestLocalSave } from "@/editor/guest/hooks/useGuestLocalSave";
 import {
@@ -229,7 +229,7 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
               onDelete={handleDelete}
             />
           )}
-          <SignupGateDialog
+          <AccountGateDialog
             reason={gateReason}
             providers={oauthProviders}
             onClose={handleCloseGate}

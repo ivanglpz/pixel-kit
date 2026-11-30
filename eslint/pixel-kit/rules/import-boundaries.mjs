@@ -4,20 +4,30 @@ import { dirname, relative, resolve, sep } from "node:path";
 const checkedZones = new Set();
 const repoFilesByCwd = new Map();
 
-function listRepoFiles(cwd) {
-  if (!repoFilesByCwd.has(cwd)) {
-    const output = execFileSync(
+function readGitFiles(cwd) {
+  try {
+    return execFileSync(
       "git",
       ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
       { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-    );
-    repoFilesByCwd.set(cwd, output.split("\0").filter(Boolean));
+    )
+      .split("\0")
+      .filter(Boolean);
+  } catch {
+    return null;
+  }
+}
+
+function listRepoFiles(cwd) {
+  if (!repoFilesByCwd.has(cwd)) {
+    repoFilesByCwd.set(cwd, readGitFiles(cwd));
   }
   return repoFilesByCwd.get(cwd);
 }
 
 function findStaleZones(zones, cwd) {
   const files = listRepoFiles(cwd);
+  if (files === null) return [];
   const unchecked = zones
     .map((entry) => entry.files)
     .filter((pattern) => !checkedZones.has(pattern));
