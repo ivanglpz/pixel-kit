@@ -21,7 +21,7 @@ export function useLogin() {
   return useMutation({
     mutationFn: loginUser,
     onSuccess: (response) => {
-      track("logged_in");
+      track("logged_in", { method: "password" });
       enterApp(response);
     },
   });
@@ -32,7 +32,7 @@ export function useSignup() {
   return useMutation({
     mutationFn: createUser,
     onSuccess: (response) => {
-      track("signed_up");
+      track("signed_up", { method: "password" });
       enterApp(response);
     },
   });

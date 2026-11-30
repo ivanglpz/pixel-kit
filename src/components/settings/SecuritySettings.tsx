@@ -16,6 +16,7 @@ export function SecuritySettings() {
   const [now] = useState(() => new Date());
 
   const passwordUpdatedAt = user.data?.passwordUpdatedAt ?? null;
+  const hasPassword = user.data?.hasPassword ?? null;
   const lastChanged =
     passwordUpdatedAt === null ? null : formatPastDate(passwordUpdatedAt, now);
 
@@ -32,7 +33,10 @@ export function SecuritySettings() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <p className="text-xs font-medium">{t("password")}</p>
-            {lastChanged !== null && (
+            {hasPassword === false && (
+              <p className="text-2xs text-subtle">{t("noPassword")}</p>
+            )}
+            {hasPassword === true && lastChanged !== null && (
               <p
                 title={lastChanged.title}
                 className="truncate text-2xs text-subtle"
@@ -41,7 +45,7 @@ export function SecuritySettings() {
               </p>
             )}
           </div>
-          {!isChanging && (
+          {!isChanging && hasPassword !== null && (
             <Button
               type="button"
               variant="outline"
@@ -49,14 +53,17 @@ export function SecuritySettings() {
               className="text-xs"
               onClick={handleStartChange}
             >
-              {t("changePassword")}
+              {hasPassword ? t("changePassword") : t("setPassword")}
             </Button>
           )}
         </div>
         {isChanging && (
           <>
             <Separator />
-            <ChangePasswordForm onDone={handleEndChange} />
+            <ChangePasswordForm
+              requiresCurrentPassword={hasPassword !== false}
+              onDone={handleEndChange}
+            />
           </>
         )}
       </Card>
