@@ -1,6 +1,7 @@
 import mongoose, { Types, type ClientSession } from "mongoose";
 import { DB_CONNECT } from "../src/db/mongodb";
-import { writeDocumentRows } from "../src/db/projectDocument";
+import { writeDocument } from "../src/db/projectDocument";
+import { mongoRepositories } from "../src/db/adapters/mongo/database";
 import { OrganizationInvitation } from "../src/db/schemas/invitations";
 import { Node } from "../src/db/schemas/nodes";
 import { UserNotification } from "../src/db/schemas/notifications";
@@ -72,7 +73,11 @@ async function migrateLegacyProject(
     return { kind: "unreadable", reason: "dropped-nodes" };
   }
 
-  await writeDocumentRows(source._id, loaded.doc, session);
+  await writeDocument(
+    mongoRepositories(session),
+    source._id.toString(),
+    loaded.doc,
+  );
   return { kind: "migrated" };
 }
 

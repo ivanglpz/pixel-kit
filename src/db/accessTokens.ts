@@ -1,9 +1,9 @@
-import { isValidObjectId, Types } from "mongoose";
 import {
   ACCESS_TOKEN_LIMIT,
   type AccessTokenSummary,
   type CreatedAccessToken,
 } from "@/utils/accessTokens";
+import { isEntityId } from "@/utils/ids";
 import {
   decideRateLimit,
   MCP_RATE_LIMIT,
@@ -14,7 +14,12 @@ import {
   hashAccessToken,
   maskToken,
 } from "./accessTokenCodec";
-import { AccessToken, type AccessTokenDocument } from "./schemas/accessTokens";
+import { getDatabase } from "./ports/database";
+import type {
+  AccessTokenRecord,
+  ChargedTokenRecord,
+  TokenCharge,
+} from "./ports/records";
 
 export interface AgentContext {
   readonly userId: string;
@@ -34,21 +39,9 @@ export type VerifyTokenResult =
   | { readonly kind: "invalid" }
   | { readonly kind: "rate-limited"; readonly retryAfterSeconds: number };
 
-type StoredToken = Pick<
-  AccessTokenDocument,
-  "_id" | "name" | "prefix" | "createdAt" | "lastUsedAt"
->;
-
-type ChargedToken = Pick<AccessTokenDocument, "_id" | "userId" | "lastUsedAt">;
-
-type LimitedToken = Pick<
-  AccessTokenDocument,
-  "windowStartedAt" | "windowCount"
->;
-
-function toSummary(token: StoredToken): AccessTokenSummary {
+function toSummary(token: AccessTokenRecord): AccessTokenSummary {
   return {
-    id: token._id.toString(),
+    id: token.id,
     name: token.name,
     prefix: token.prefix,
     createdAt: token.createdAt.toISOString(),
@@ -57,17 +50,11 @@ function toSummary(token: StoredToken): AccessTokenSummary {
   };
 }
 
-function activeTokensOf(userId: string) {
-  return { userId: new Types.ObjectId(userId), revokedAt: null };
-}
-
 export async function listTokens(
   userId: string,
 ): Promise<readonly AccessTokenSummary[]> {
-  const tokens = await AccessToken.find(activeTokensOf(userId))
-    .select("name prefix createdAt lastUsedAt")
-    .sort({ createdAt: -1 })
-    .lean<StoredToken[]>();
+  const db = await getDatabase();
+  const tokens = await db.accessTokens.listActive(userId);
   return tokens.map(toSummary);
 }
 
@@ -75,13 +62,14 @@ export async function createToken(
   userId: string,
   name: string,
 ): Promise<CreateTokenResult> {
-  const activeCount = await AccessToken.countDocuments(activeTokensOf(userId));
+  const db = await getDatabase();
+  const activeCount = await db.accessTokens.countActive(userId);
   if (activeCount >= ACCESS_TOKEN_LIMIT) {
     return { kind: "limit-reached", limit: ACCESS_TOKEN_LIMIT };
   }
   const token = createAccessToken();
-  const created = await AccessToken.create({
-    userId: new Types.ObjectId(userId),
+  const created = await db.accessTokens.create({
+    userId,
     name: name.trim(),
     hash: hashAccessToken(token),
     prefix: maskToken(token),
@@ -93,63 +81,27 @@ export async function revokeToken(
   userId: string,
   tokenId: string,
 ): Promise<boolean> {
-  if (!isValidObjectId(tokenId)) return false;
-  const result = await AccessToken.updateOne(
-    { _id: new Types.ObjectId(tokenId), ...activeTokensOf(userId) },
-    { $set: { revokedAt: new Date() } },
-  );
-  return result.matchedCount > 0;
+  if (!isEntityId(tokenId)) return false;
+  const db = await getDatabase();
+  return db.accessTokens.revoke(userId, tokenId, new Date());
 }
 
-function toValidResult(token: ChargedToken): VerifyTokenResult {
+function toCharge(now: Date, cost: number): TokenCharge {
+  const charge = resolveRateLimitCharge(now.getTime(), cost, MCP_RATE_LIMIT);
   return {
-    kind: "valid",
-    context: { userId: token.userId.toString(), tokenId: token._id.toString() },
-    isFirstUse: token.lastUsedAt === null,
+    now,
+    cost,
+    expiredUntil: new Date(charge.expiredUntil),
+    maxCountBeforeCharge: charge.maxCountBeforeCharge,
   };
 }
 
-function chargeLiveWindow(
-  hash: string,
-  now: Date,
-  cost: number,
-): Promise<ChargedToken | null> {
-  const charge = resolveRateLimitCharge(now.getTime(), cost, MCP_RATE_LIMIT);
-  return AccessToken.findOneAndUpdate(
-    {
-      hash,
-      revokedAt: null,
-      windowStartedAt: { $gt: new Date(charge.expiredUntil) },
-      windowCount: { $lte: charge.maxCountBeforeCharge },
-    },
-    { $inc: { windowCount: cost }, $set: { lastUsedAt: now } },
-  )
-    .select("_id userId lastUsedAt")
-    .lean<ChargedToken>();
-}
-
-function restartExpiredWindow(
-  hash: string,
-  now: Date,
-  cost: number,
-): Promise<ChargedToken | null> {
-  const charge = resolveRateLimitCharge(now.getTime(), cost, MCP_RATE_LIMIT);
-  return AccessToken.findOneAndUpdate(
-    {
-      hash,
-      revokedAt: null,
-      windowStartedAt: { $lte: new Date(charge.expiredUntil) },
-    },
-    {
-      $set: {
-        windowStartedAt: now,
-        windowCount: cost,
-        lastUsedAt: now,
-      },
-    },
-  )
-    .select("_id userId lastUsedAt")
-    .lean<ChargedToken>();
+function toValidResult(token: ChargedTokenRecord): VerifyTokenResult {
+  return {
+    kind: "valid",
+    context: { userId: token.userId, tokenId: token.id },
+    isFirstUse: token.lastUsedAt === null,
+  };
 }
 
 async function explainRejection(
@@ -157,15 +109,11 @@ async function explainRejection(
   now: Date,
   cost: number,
 ): Promise<VerifyTokenResult> {
-  const stored = await AccessToken.findOne({ hash, revokedAt: null })
-    .select("windowStartedAt windowCount")
-    .lean<LimitedToken>();
+  const db = await getDatabase();
+  const stored = await db.accessTokens.findWindow(hash);
   if (stored === null) return { kind: "invalid" };
   const decision = decideRateLimit(
-    {
-      startedAt: stored.windowStartedAt.getTime(),
-      count: stored.windowCount,
-    },
+    { startedAt: stored.startedAt.getTime(), count: stored.count },
     now.getTime(),
     cost,
     MCP_RATE_LIMIT,
@@ -183,11 +131,13 @@ export async function verifyToken(
   cost: number,
 ): Promise<VerifyTokenResult> {
   const hash = hashAccessToken(token);
-  const live = await chargeLiveWindow(hash, now, cost);
+  const charge = toCharge(now, cost);
+  const db = await getDatabase();
+  const live = await db.accessTokens.chargeLiveWindow(hash, charge);
   if (live !== null) return toValidResult(live);
-  const restarted = await restartExpiredWindow(hash, now, cost);
+  const restarted = await db.accessTokens.restartExpiredWindow(hash, charge);
   if (restarted !== null) return toValidResult(restarted);
-  const liveAfterRestart = await chargeLiveWindow(hash, now, cost);
+  const liveAfterRestart = await db.accessTokens.chargeLiveWindow(hash, charge);
   if (liveAfterRestart !== null) return toValidResult(liveAfterRestart);
   return explainRejection(hash, now, cost);
 }

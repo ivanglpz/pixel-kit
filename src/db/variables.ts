@@ -1,20 +1,16 @@
-import { Types, type ClientSession } from "mongoose";
 import { v4 as createId } from "uuid";
 import {
   applyVariableOps,
   buildVariableIndex,
   createDefaultCollection,
-  DEFAULT_COLLECTION_NAME,
   parseVariableCollection,
   type VariableCollection,
   type VariableIndex,
   type VariableOp,
   type VariableOpRejectReason,
 } from "@/editor/variables";
-import {
-  VariableCollectionModel,
-  type VariableCollectionDocument,
-} from "./schemas/variableCollections";
+import { getDatabase } from "./ports/database";
+import type { VariableCollectionRecord } from "./ports/records";
 
 const CHANGE_ATTEMPTS = 3;
 
@@ -28,17 +24,12 @@ export type VariableChangeOutcome =
   | { readonly kind: "not-found" }
   | { readonly kind: "conflict" };
 
-type StoredCollection = Omit<
-  VariableCollectionDocument,
-  "createdAt" | "updatedAt"
->;
-
 function toVariableCollection(
-  stored: StoredCollection,
+  stored: VariableCollectionRecord,
 ): VariableCollection | null {
   const parsed = parseVariableCollection({
     id: stored.collectionId,
-    organizationId: stored.organizationId.toString(),
+    organizationId: stored.organizationId,
     name: stored.name,
     modes: stored.modes,
     defaultModeId: stored.defaultModeId,
@@ -48,12 +39,16 @@ function toVariableCollection(
   return parsed.kind === "ok" ? parsed.collection : null;
 }
 
-function toStoredFields(collection: VariableCollection) {
+function toCollectionRecord(
+  collection: VariableCollection,
+): VariableCollectionRecord {
   return {
+    collectionId: collection.id,
+    organizationId: collection.organizationId,
     name: collection.name,
-    modes: collection.modes.map((mode) => ({ id: mode.id, name: mode.name })),
+    modes: collection.modes,
     defaultModeId: collection.defaultModeId,
-    variables: [...collection.variables],
+    variables: collection.variables,
     rev: collection.rev,
   };
 }
@@ -61,11 +56,8 @@ function toStoredFields(collection: VariableCollection) {
 export async function listOrganizationVariables(
   organizationId: string,
 ): Promise<readonly VariableCollection[]> {
-  const stored = await VariableCollectionModel.find({
-    organizationId: new Types.ObjectId(organizationId),
-  })
-    .sort({ _id: 1 })
-    .lean<StoredCollection[]>();
+  const db = await getDatabase();
+  const stored = await db.variables.listByOrganization(organizationId);
   return stored.flatMap((item) => {
     const collection = toVariableCollection(item);
     return collection === null ? [] : [collection];
@@ -78,37 +70,14 @@ export async function loadVariableIndex(
   return buildVariableIndex(await listOrganizationVariables(organizationId));
 }
 
-async function findTargetCollection(
-  organizationId: string,
-  collectionId: string | null,
-): Promise<StoredCollection | null> {
-  return VariableCollectionModel.findOne({
-    organizationId: new Types.ObjectId(organizationId),
-    ...(collectionId === null ? {} : { collectionId }),
-  })
-    .sort({ _id: 1 })
-    .lean<StoredCollection>();
-}
-
 async function ensureDefaultCollection(organizationId: string): Promise<void> {
   const empty = createDefaultCollection({
     collectionId: createId(),
     organizationId,
     modeIds: [createId(), createId()],
   });
-  await VariableCollectionModel.updateOne(
-    {
-      organizationId: new Types.ObjectId(organizationId),
-      name: DEFAULT_COLLECTION_NAME,
-    },
-    {
-      $setOnInsert: {
-        collectionId: empty.id,
-        ...toStoredFields(empty),
-      },
-    },
-    { upsert: true },
-  );
+  const db = await getDatabase();
+  await db.variables.insertIfNameFree(toCollectionRecord(empty));
 }
 
 async function attemptChange(
@@ -119,7 +88,8 @@ async function attemptChange(
 ): Promise<VariableChangeOutcome> {
   if (attemptsLeft === 0) return { kind: "conflict" };
   const now = new Date().toISOString();
-  const stored = await findTargetCollection(organizationId, collectionId);
+  const db = await getDatabase();
+  const stored = await db.variables.findFirst(organizationId, collectionId);
   if (stored === null) {
     if (collectionId !== null) return { kind: "not-found" };
     await ensureDefaultCollection(organizationId);
@@ -133,15 +103,13 @@ async function attemptChange(
     return { kind: "applied", collection: current };
   }
 
-  const written = await VariableCollectionModel.updateOne(
-    {
-      organizationId: new Types.ObjectId(organizationId),
-      collectionId: current.id,
-      rev: current.rev,
-    },
-    { $set: toStoredFields(applied.collection) },
+  const written = await db.variables.replaceAtRev(
+    organizationId,
+    current.id,
+    current.rev,
+    toCollectionRecord(applied.collection),
   );
-  return written.matchedCount === 1
+  return written
     ? { kind: "applied", collection: applied.collection }
     : attemptChange(organizationId, collectionId, ops, attemptsLeft - 1);
 }
@@ -152,14 +120,4 @@ export async function applyVariableChanges(
   ops: readonly VariableOp[],
 ): Promise<VariableChangeOutcome> {
   return attemptChange(organizationId, collectionId, ops, CHANGE_ATTEMPTS);
-}
-
-export async function deleteOrganizationVariables(
-  organizationId: string,
-  session: ClientSession,
-): Promise<void> {
-  await VariableCollectionModel.deleteMany(
-    { organizationId: new Types.ObjectId(organizationId) },
-    { session },
-  );
 }

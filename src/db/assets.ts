@@ -1,9 +1,3 @@
-import {
-  isValidObjectId,
-  Types,
-  type ClientSession,
-  type FilterQuery,
-} from "mongoose";
 import type { ImageRef } from "@/editor/agent";
 import {
   getActiveStorageProvider,
@@ -39,17 +33,20 @@ import {
   type AssetReferenceCount,
   type LayerRow,
 } from "@/utils/assetUsage";
-import { escapeRegExp } from "@/utils/regex";
+import { isEntityId, newEntityId } from "@/utils/ids";
 import type { AssetProject } from "./assetAccess";
-import { Asset, type AssetDocument } from "./schemas/assets";
-import { Node } from "./schemas/nodes";
-import { Project } from "./schemas/projects";
-import { UserSchema } from "./schemas/users";
+import { getDatabase } from "./ports/database";
+import type {
+  AssetCountRecord,
+  AssetIdFilter,
+  AssetRecord,
+  NewAssetRecord,
+} from "./ports/records";
+import type { Repositories } from "./ports/repositories";
 import { toOwnPhotoUrl } from "./userAccount";
 
 const THUMBNAIL_NAME = "preview";
 const MISSING_PROJECT_NAME = "Deleted project";
-const IMAGE_LAYER_KIND = "IMAGE";
 
 export interface IncomingAssetFile {
   readonly filePath: string;
@@ -94,81 +91,37 @@ export interface AssetOwner {
   readonly organizationId: string;
 }
 
-interface StoredUser {
-  readonly _id: Types.ObjectId;
-  readonly fullName: string;
-  readonly photoUrl?: string | null;
-}
-
-interface NamedProject {
-  readonly _id: Types.ObjectId;
-  readonly name: string;
-}
-
-interface StoredImageNode {
-  readonly projectId: Types.ObjectId;
-  readonly kind: string;
-  readonly props?: { readonly image?: { readonly src?: unknown } };
-}
-
 interface OrganizationLayers {
   readonly rows: readonly LayerRow[];
   readonly projectNames: Readonly<Record<string, string>>;
-}
-
-interface CountGroup {
-  readonly _id: Types.ObjectId | string;
-  readonly count: number;
-}
-
-const SORT_ORDERS: Readonly<
-  Record<AssetSort, Readonly<Record<string, 1 | -1>>>
-> = {
-  newest: { _id: -1 },
-  oldest: { _id: 1 },
-  name: { name: 1, _id: 1 },
-  largest: { sizeBytes: -1, _id: -1 },
-};
-
-function toObjectId(id: string): Types.ObjectId {
-  return new Types.ObjectId(id);
 }
 
 function uniqueIds(ids: readonly string[]): readonly string[] {
   return [...new Set(ids)];
 }
 
-function toUploader(user: StoredUser): AssetUploader {
-  return {
-    _id: user._id.toString(),
-    fullName: user.fullName,
-    photoUrl: toOwnPhotoUrl(user.photoUrl),
-  };
-}
-
 async function findProjectNames(
   projectIds: readonly string[],
 ): Promise<Readonly<Record<string, string>>> {
-  const projects = await Project.find({
-    _id: { $in: uniqueIds(projectIds).map(toObjectId) },
-  })
-    .select("name")
-    .lean<NamedProject[]>();
-  return Object.fromEntries(
-    projects.map((project) => [project._id.toString(), project.name]),
-  );
+  const db = await getDatabase();
+  const names = await db.projects.findNames(uniqueIds(projectIds));
+  return Object.fromEntries(names);
 }
 
 async function findUploaders(
   userIds: readonly string[],
 ): Promise<Readonly<Record<string, AssetUploader>>> {
-  const users = await UserSchema.find({
-    _id: { $in: uniqueIds(userIds).map(toObjectId) },
-  })
-    .select("fullName photoUrl")
-    .lean<StoredUser[]>();
+  const db = await getDatabase();
+  const users = await db.users.findPublicNames(uniqueIds(userIds));
   return Object.fromEntries(
-    users.map((user) => [user._id.toString(), toUploader(user)]),
+    [...users].map(([userId, user]) => [
+      userId,
+      {
+        _id: userId,
+        fullName: user.fullName,
+        photoUrl: toOwnPhotoUrl(user.photoUrl),
+      },
+    ]),
   );
 }
 
@@ -182,12 +135,12 @@ function readName(
 }
 
 export function toAssetSummary(
-  asset: AssetDocument,
+  asset: AssetRecord,
   projectName: string,
   uploader: AssetUploader | null,
 ): AssetSummary {
   return {
-    _id: asset._id.toString(),
+    _id: asset.id,
     name: asset.name,
     url: asset.url,
     thumbnailUrl: getStorageProvider(asset.provider).publicUrl(
@@ -199,28 +152,29 @@ export function toAssetSummary(
     sizeBytes: asset.sizeBytes,
     mimeType: asset.mimeType,
     fileType: toAssetFileType(asset.mimeType),
-    project: { _id: asset.projectId.toString(), name: projectName },
+    project: { _id: asset.projectId, name: projectName },
     uploadedBy: uploader,
-    createdAt: new Date(asset.createdAt).toISOString(),
-    updatedAt: new Date(asset.updatedAt).toISOString(),
+    createdAt: asset.createdAt.toISOString(),
+    updatedAt: asset.updatedAt.toISOString(),
   };
 }
 
 async function toAssetSummaries(
-  assets: readonly AssetDocument[],
+  assets: readonly AssetRecord[],
 ): Promise<readonly AssetSummary[]> {
   const [projectNames, uploaders] = await Promise.all([
-    findProjectNames(assets.map((asset) => asset.projectId.toString())),
-    findUploaders(assets.map((asset) => asset.uploadedBy.toString())),
+    findProjectNames(assets.map((asset) => asset.projectId)),
+    findUploaders(assets.map((asset) => asset.uploadedById)),
   ]);
-  return assets.map((asset) => {
-    const uploaderId = asset.uploadedBy.toString();
-    return toAssetSummary(
+  return assets.map((asset) =>
+    toAssetSummary(
       asset,
-      readName(projectNames, asset.projectId.toString()),
-      Object.hasOwn(uploaders, uploaderId) ? uploaders[uploaderId] : null,
-    );
-  });
+      readName(projectNames, asset.projectId),
+      Object.hasOwn(uploaders, asset.uploadedById)
+        ? uploaders[asset.uploadedById]
+        : null,
+    ),
+  );
 }
 
 async function removeOrLog(
@@ -242,8 +196,8 @@ export async function uploadProjectAsset(input: {
   readonly file: IncomingAssetFile;
 }): Promise<AssetUploadOutcome> {
   const provider = getActiveStorageProvider();
-  const assetId = new Types.ObjectId();
-  const key = buildAssetKey(input.project.projectId, assetId.toString());
+  const assetId = newEntityId();
+  const key = buildAssetKey(input.project.projectId, assetId);
   const stored = await provider.upload({
     filePath: input.file.filePath,
     key,
@@ -260,26 +214,28 @@ export async function uploadProjectAsset(input: {
     return { kind: "unsupported-type" };
   }
 
-  const created = await Asset.create({
-    _id: assetId,
-    organizationId: toObjectId(input.project.organizationId),
-    projectId: toObjectId(input.project.projectId),
-    uploadedBy: toObjectId(input.userId),
-    purpose: "upload",
-    provider: provider.id,
-    storageKey: stored.value.key,
-    url: withCacheBust(stored.value.url, Date.now()),
-    name: input.file.name,
-    mimeType: storedMimeType,
-    sizeBytes: stored.value.sizeBytes,
-    width: stored.value.width,
-    height: stored.value.height,
-  }).catch(async (error: unknown) => {
-    await removeOrLog(provider, stored.value.key);
-    throw error;
-  });
+  const db = await getDatabase();
+  const created = await db.assets
+    .insert(assetId, {
+      organizationId: input.project.organizationId,
+      projectId: input.project.projectId,
+      uploadedById: input.userId,
+      purpose: "upload",
+      provider: provider.id,
+      storageKey: stored.value.key,
+      url: withCacheBust(stored.value.url, Date.now()),
+      name: input.file.name,
+      mimeType: storedMimeType,
+      sizeBytes: stored.value.sizeBytes,
+      width: stored.value.width,
+      height: stored.value.height,
+    })
+    .catch(async (error: unknown) => {
+      await removeOrLog(provider, stored.value.key);
+      throw error;
+    });
 
-  const [asset] = await toAssetSummaries([created.toObject()]);
+  const [asset] = await toAssetSummaries([created]);
   return { kind: "uploaded", asset };
 }
 
@@ -306,27 +262,20 @@ export async function saveProjectThumbnail(input: {
   }
 
   const url = withCacheBust(stored.value.url, Date.now());
-  await Asset.findOneAndUpdate(
-    {
-      projectId: toObjectId(input.project.projectId),
-      purpose: "thumbnail",
-    },
-    {
-      $set: {
-        organizationId: toObjectId(input.project.organizationId),
-        uploadedBy: toObjectId(input.userId),
-        provider: provider.id,
-        storageKey: stored.value.key,
-        url,
-        name: THUMBNAIL_NAME,
-        mimeType: storedMimeType,
-        sizeBytes: stored.value.sizeBytes,
-        width: stored.value.width,
-        height: stored.value.height,
-      },
-    },
-    { upsert: true, new: true },
-  );
+  const db = await getDatabase();
+  await db.assets.upsertThumbnail({
+    organizationId: input.project.organizationId,
+    projectId: input.project.projectId,
+    uploadedById: input.userId,
+    provider: provider.id,
+    storageKey: stored.value.key,
+    url,
+    name: THUMBNAIL_NAME,
+    mimeType: storedMimeType,
+    sizeBytes: stored.value.sizeBytes,
+    width: stored.value.width,
+    height: stored.value.height,
+  });
 
   return {
     kind: "saved",
@@ -339,87 +288,38 @@ export async function saveProjectThumbnail(input: {
   };
 }
 
-function readImageSrc(node: StoredImageNode): string | null {
-  const src = node.props?.image?.src;
-  return typeof src === "string" ? src : null;
-}
-
-async function findNodesLayerRows(
-  projectIds: readonly Types.ObjectId[],
-): Promise<readonly LayerRow[]> {
-  if (projectIds.length === 0) return [];
-  const nodes = await Node.find({
-    projectId: { $in: projectIds },
-    kind: IMAGE_LAYER_KIND,
-  })
-    .select({ projectId: 1, kind: 1, "props.image.src": 1 })
-    .lean<StoredImageNode[]>();
-  return nodes.map((node) => ({
-    projectId: node.projectId.toString(),
-    kind: node.kind,
-    src: readImageSrc(node),
-  }));
-}
-
 async function findOrganizationLayers(
   organizationId: string,
 ): Promise<OrganizationLayers> {
-  const projects = await Project.find({
-    organization: toObjectId(organizationId),
-  })
-    .select("name")
-    .lean<NamedProject[]>();
-  const rows = await findNodesLayerRows(projects.map((project) => project._id));
-  return {
-    rows,
-    projectNames: Object.fromEntries(
-      projects.map((project) => [project._id.toString(), project.name]),
-    ),
-  };
-}
-
-function buildScopeMatch(scope: AssetFacetScope): FilterQuery<AssetDocument> {
-  return {
-    organizationId: toObjectId(scope.organizationId),
-    purpose: "upload",
-    ...(scope.projectId === null
-      ? {}
-      : { projectId: toObjectId(scope.projectId) }),
-  };
+  const db = await getDatabase();
+  const projectNames =
+    await db.projects.listNamesByOrganization(organizationId);
+  const rows = await db.documents.listImageLayers([...projectNames.keys()]);
+  return { rows, projectNames: Object.fromEntries(projectNames) };
 }
 
 async function findScopeReferences(
   scope: AssetFacetScope,
 ): Promise<readonly AssetReferenceCount[]> {
+  const db = await getDatabase();
   const [assets, layers] = await Promise.all([
-    Asset.find(buildScopeMatch(scope))
-      .select("url")
-      .lean<Pick<AssetDocument, "_id" | "url">[]>(),
+    db.assets.listInScope(scope),
     findOrganizationLayers(scope.organizationId),
   ]);
   return countAssetReferences(
-    assets.map((asset) => ({ assetId: asset._id.toString(), url: asset.url })),
+    assets.map((asset) => ({ assetId: asset.id, url: asset.url })),
     layers.rows,
   );
 }
 
-function buildListMatch(
-  filter: AssetListFilter,
+function toIdFilter(
+  usage: AssetUsageFilter,
   usedIds: ReadonlySet<string> | null,
-): FilterQuery<AssetDocument> {
-  const usedObjectIds =
-    usedIds === null ? [] : [...usedIds].map((id) => toObjectId(id));
-  return {
-    ...buildScopeMatch(filter),
-    ...(filter.types.length === 0
-      ? {}
-      : { mimeType: { $in: filter.types.map(toAssetMimeType) } }),
-    ...(filter.uploadedBy === null
-      ? {}
-      : { uploadedBy: toObjectId(filter.uploadedBy) }),
-    ...(filter.usage === "used" ? { _id: { $in: usedObjectIds } } : {}),
-    ...(filter.usage === "unused" ? { _id: { $nin: usedObjectIds } } : {}),
-  };
+): AssetIdFilter {
+  const ids = usedIds === null ? [] : [...usedIds];
+  if (usage === "used") return { kind: "in", ids };
+  if (usage === "unused") return { kind: "not-in", ids };
+  return { kind: "all" };
 }
 
 export async function listAssets(
@@ -429,40 +329,34 @@ export async function listAssets(
     filter.usage === "all"
       ? null
       : selectUsedAssetIds(await findScopeReferences(filter));
-  const match = buildListMatch(filter, usedIds);
-  const [total, totals, assets] = await Promise.all([
-    Asset.countDocuments(match),
-    Asset.aggregate<{ totalBytes: number }>([
-      { $match: match },
-      { $group: { _id: null, totalBytes: { $sum: "$sizeBytes" } } },
-    ]),
-    Asset.find(match)
-      .sort(SORT_ORDERS[filter.sort])
-      .skip(filter.offset)
-      .limit(filter.limit)
-      .lean<AssetDocument[]>(),
-  ]);
-  const nextOffset = filter.offset + assets.length;
+  const db = await getDatabase();
+  const page = await db.assets.listPage({
+    organizationId: filter.organizationId,
+    projectId: filter.projectId,
+    mimeTypes: filter.types.map(toAssetMimeType),
+    uploadedById: filter.uploadedBy,
+    ids: toIdFilter(filter.usage, usedIds),
+    sort: filter.sort,
+    offset: filter.offset,
+    limit: filter.limit,
+  });
+  const nextOffset = filter.offset + page.items.length;
   return {
-    items: await toAssetSummaries(assets),
-    total,
-    totalBytes: totals.length === 0 ? 0 : totals[0].totalBytes,
-    nextOffset: assets.length > 0 && nextOffset < total ? nextOffset : null,
+    items: await toAssetSummaries(page.items),
+    total: page.total,
+    totalBytes: page.totalBytes,
+    nextOffset:
+      page.items.length > 0 && nextOffset < page.total ? nextOffset : null,
   };
 }
 
-function countBy(field: string, match: FilterQuery<AssetDocument>) {
-  return Asset.aggregate<CountGroup>([
-    { $match: match },
-    { $group: { _id: `$${field}`, count: { $sum: 1 } } },
-  ]);
-}
-
-function mergeTypeCounts(groups: readonly CountGroup[]): AssetFacets["types"] {
+function mergeTypeCounts(
+  groups: readonly AssetCountRecord[],
+): AssetFacets["types"] {
   return ASSET_FACET_FILE_TYPES.map((fileType) => ({
     fileType,
     count: groups
-      .filter((group) => toAssetFileType(String(group._id)) === fileType)
+      .filter((group) => toAssetFileType(group.key) === fileType)
       .reduce((total, group) => total + group.count, 0),
   })).filter((entry) => entry.count > 0);
 }
@@ -470,49 +364,40 @@ function mergeTypeCounts(groups: readonly CountGroup[]): AssetFacets["types"] {
 export async function listAssetFacets(
   scope: AssetFacetScope,
 ): Promise<AssetFacets> {
-  const match = buildScopeMatch(scope);
-  const [byProject, byUploader, byMimeType, total, references] =
-    await Promise.all([
-      countBy("projectId", match),
-      countBy("uploadedBy", match),
-      countBy("mimeType", match),
-      Asset.countDocuments(match),
-      findScopeReferences(scope),
-    ]);
+  const db = await getDatabase();
+  const [counts, references] = await Promise.all([
+    db.assets.facets(scope),
+    findScopeReferences(scope),
+  ]);
   const [projectNames, uploaders] = await Promise.all([
-    findProjectNames(byProject.map((group) => String(group._id))),
-    findUploaders(byUploader.map((group) => String(group._id))),
+    findProjectNames(counts.byProject.map((group) => group.key)),
+    findUploaders(counts.byUploader.map((group) => group.key)),
   ]);
   const used = selectUsedAssetIds(references).size;
   return {
-    projects: byProject.map((group) => ({
-      _id: String(group._id),
-      name: readName(projectNames, String(group._id)),
+    projects: counts.byProject.map((group) => ({
+      _id: group.key,
+      name: readName(projectNames, group.key),
       count: group.count,
     })),
-    uploaders: byUploader.flatMap((group) => {
-      const userId = String(group._id);
-      return Object.hasOwn(uploaders, userId)
-        ? [{ ...uploaders[userId], count: group.count }]
-        : [];
-    }),
-    types: mergeTypeCounts(byMimeType),
-    usage: { used, unused: total - used },
+    uploaders: counts.byUploader.flatMap((group) =>
+      Object.hasOwn(uploaders, group.key)
+        ? [{ ...uploaders[group.key], count: group.count }]
+        : [],
+    ),
+    types: mergeTypeCounts(counts.byMimeType),
+    usage: { used, unused: counts.total - used },
   };
 }
 
 export async function findAssetOwners(
   assetIds: readonly string[],
 ): Promise<readonly AssetOwner[]> {
-  const assets = await Asset.find({
-    _id: { $in: assetIds.map(toObjectId) },
-    purpose: "upload",
-  })
-    .select("organizationId")
-    .lean<Pick<AssetDocument, "_id" | "organizationId">[]>();
+  const db = await getDatabase();
+  const assets = await db.assets.findUploads(assetIds);
   return assets.map((asset) => ({
-    assetId: asset._id.toString(),
-    organizationId: asset.organizationId.toString(),
+    assetId: asset.id,
+    organizationId: asset.organizationId,
   }));
 }
 
@@ -520,40 +405,34 @@ export async function findAssetById(assetId: string): Promise<{
   readonly organizationId: string;
   readonly asset: AssetSummary;
 } | null> {
-  const asset = await Asset.findOne({
-    _id: toObjectId(assetId),
-    purpose: "upload",
-  }).lean<AssetDocument>();
-  if (asset === null) return null;
+  const db = await getDatabase();
+  const [asset] = await db.assets.findUploads([assetId]);
+  if (asset === undefined) return null;
   const [summary] = await toAssetSummaries([asset]);
-  return { organizationId: asset.organizationId.toString(), asset: summary };
+  return { organizationId: asset.organizationId, asset: summary };
 }
 
 export async function findAssetUsage(
   assetIds: readonly string[],
 ): Promise<readonly AssetUsage[]> {
-  const assets = await Asset.find({
-    _id: { $in: assetIds.map(toObjectId) },
-    purpose: "upload",
-  })
-    .select("url organizationId")
-    .lean<Pick<AssetDocument, "_id" | "url" | "organizationId">[]>();
+  const db = await getDatabase();
+  const assets = await db.assets.findUploads(assetIds);
   const organizationIds = uniqueIds(
-    assets.map((asset) => asset.organizationId.toString()),
+    assets.map((asset) => asset.organizationId),
   );
   const perOrganization = await Promise.all(
     organizationIds.map(async (organizationId) => {
       const layers = await findOrganizationLayers(organizationId);
       const references = countAssetReferences(
         assets
-          .filter((asset) => asset.organizationId.toString() === organizationId)
-          .map((asset) => ({ assetId: asset._id.toString(), url: asset.url })),
+          .filter((asset) => asset.organizationId === organizationId)
+          .map((asset) => ({ assetId: asset.id, url: asset.url })),
         layers.rows,
       );
       return { references, projectNames: layers.projectNames };
     }),
   );
-  const foundIds = new Set(assets.map((asset) => asset._id.toString()));
+  const foundIds = new Set(assets.map((asset) => asset.id));
   return summarizeAssetUsage(
     assetIds.filter((assetId) => foundIds.has(assetId)),
     perOrganization.flatMap((entry) => entry.references),
@@ -563,18 +442,16 @@ export async function findAssetUsage(
   );
 }
 
+function toStorageObject(asset: AssetRecord): StorageObjectRef {
+  return { provider: asset.provider, storageKey: asset.storageKey };
+}
+
 async function removeUnsharedKeys(
   removed: readonly StorageObjectRef[],
 ): Promise<void> {
   if (removed.length === 0) return;
-  const stillUsed = await Asset.find({
-    $or: removed.map((ref) => ({
-      provider: ref.provider,
-      storageKey: ref.storageKey,
-    })),
-  })
-    .select("provider storageKey")
-    .lean<StorageObjectRef[]>();
+  const db = await getDatabase();
+  const stillUsed = await db.assets.findStorageObjectsInUse(removed);
   await Promise.all(
     selectKeysToRemove(removed, stillUsed).map(async (group) => {
       const result = await getStorageProvider(group.provider).remove(
@@ -593,97 +470,94 @@ async function removeUnsharedKeys(
 export async function deleteAssets(
   assetIds: readonly string[],
 ): Promise<readonly string[]> {
-  const assets = await Asset.find({
-    _id: { $in: assetIds.map(toObjectId) },
-    purpose: "upload",
-  })
-    .select("provider storageKey")
-    .lean<(StorageObjectRef & { _id: Types.ObjectId })[]>();
+  const db = await getDatabase();
+  const assets = await db.assets.findUploads(assetIds);
   if (assets.length === 0) return [];
-  await Asset.deleteMany({ _id: { $in: assets.map((asset) => asset._id) } });
-  await removeUnsharedKeys(assets);
-  return assets.map((asset) => asset._id.toString());
+  const deletedIds = assets.map((asset) => asset.id);
+  await db.assets.deleteMany(deletedIds);
+  await removeUnsharedKeys(assets.map(toStorageObject));
+  return deletedIds;
 }
 
 export async function deleteProjectAssets(projectId: string): Promise<void> {
-  const assets = await Asset.find({ projectId: toObjectId(projectId) })
-    .select("provider storageKey")
-    .lean<StorageObjectRef[]>();
+  const db = await getDatabase();
+  const assets = await db.assets.listByProject(projectId);
   if (assets.length === 0) return;
-  await Asset.deleteMany({ projectId: toObjectId(projectId) });
-  await removeUnsharedKeys(assets);
+  await db.assets.deleteByProject(projectId);
+  await removeUnsharedKeys(assets.map(toStorageObject));
 }
 
-export async function copyProjectAssets(input: {
-  readonly sourceProjectId: string;
-  readonly targetProjectId: string;
-  readonly organizationId: string;
-  readonly session: ClientSession;
-}): Promise<void> {
-  const assets = await Asset.find({
-    projectId: toObjectId(input.sourceProjectId),
-  })
-    .session(input.session)
-    .lean<AssetDocument[]>();
+function toCopy(
+  asset: AssetRecord,
+  target: {
+    readonly organizationId: string;
+    readonly projectId: string;
+    readonly uploadedById: string;
+  },
+): NewAssetRecord {
+  return {
+    organizationId: target.organizationId,
+    projectId: target.projectId,
+    uploadedById: target.uploadedById,
+    purpose: asset.purpose,
+    provider: asset.provider,
+    storageKey: asset.storageKey,
+    url: asset.url,
+    name: asset.name,
+    mimeType: asset.mimeType,
+    sizeBytes: asset.sizeBytes,
+    width: asset.width,
+    height: asset.height,
+  };
+}
+
+export async function copyProjectAssets(
+  tx: Repositories,
+  input: {
+    readonly sourceProjectId: string;
+    readonly targetProjectId: string;
+    readonly organizationId: string;
+  },
+): Promise<void> {
+  const assets = await tx.assets.listByProject(input.sourceProjectId);
   if (assets.length === 0) return;
-  await Asset.insertMany(
-    assets.map((asset) => ({
-      organizationId: toObjectId(input.organizationId),
-      projectId: toObjectId(input.targetProjectId),
-      uploadedBy: asset.uploadedBy,
-      purpose: asset.purpose,
-      provider: asset.provider,
-      storageKey: asset.storageKey,
-      url: asset.url,
-      name: asset.name,
-      mimeType: asset.mimeType,
-      sizeBytes: asset.sizeBytes,
-      width: asset.width,
-      height: asset.height,
-    })),
-    { session: input.session },
+  await tx.assets.insertMany(
+    assets.map((asset) =>
+      toCopy(asset, {
+        organizationId: input.organizationId,
+        projectId: input.targetProjectId,
+        uploadedById: asset.uploadedById,
+      }),
+    ),
   );
 }
 
-export async function copyRemixAssets(input: {
-  readonly sourceProjectId: string;
-  readonly sourceOrganizationId: string;
-  readonly imageUrls: readonly string[];
-  readonly targetProjectId: string;
-  readonly organizationId: string;
-  readonly userId: string;
-  readonly session: ClientSession;
-}): Promise<void> {
-  const assets = await Asset.find({
-    $or: [
-      { projectId: toObjectId(input.sourceProjectId), purpose: "thumbnail" },
-      {
-        organizationId: toObjectId(input.sourceOrganizationId),
-        purpose: "upload",
-        url: { $in: input.imageUrls },
-      },
-    ],
-  })
-    .session(input.session)
-    .lean<AssetDocument[]>();
+export async function copyRemixAssets(
+  tx: Repositories,
+  input: {
+    readonly sourceProjectId: string;
+    readonly sourceOrganizationId: string;
+    readonly imageUrls: readonly string[];
+    readonly targetProjectId: string;
+    readonly organizationId: string;
+    readonly userId: string;
+  },
+): Promise<void> {
+  const assets = await tx.assets.findRemixSources({
+    projectId: input.sourceProjectId,
+    organizationId: input.sourceOrganizationId,
+    urls: input.imageUrls,
+  });
   const unique = uniqueStorageObjects(assets);
   if (unique.length === 0) return;
-  await Asset.insertMany(
-    unique.map((asset) => ({
-      organizationId: toObjectId(input.organizationId),
-      projectId: toObjectId(input.targetProjectId),
-      uploadedBy: toObjectId(input.userId),
-      purpose: asset.purpose,
-      provider: asset.provider,
-      storageKey: asset.storageKey,
-      url: asset.url,
-      name: asset.name,
-      mimeType: asset.mimeType,
-      sizeBytes: asset.sizeBytes,
-      width: asset.width,
-      height: asset.height,
-    })),
-    { session: input.session },
+  await tx.assets.insertMany(
+    unique.map((asset) =>
+      toCopy(asset, {
+        organizationId: input.organizationId,
+        projectId: input.targetProjectId,
+        uploadedById: input.userId,
+      }),
+    ),
   );
 }
 
@@ -692,18 +566,14 @@ export async function searchOrganizationAssets(
   query: string | null,
   limit: number,
 ): Promise<readonly AgentAsset[]> {
-  const assets = await Asset.find({
-    ...buildScopeMatch({ organizationId, projectId: null }),
-    ...(query === null
-      ? {}
-      : { name: { $regex: escapeRegExp(query), $options: "i" } }),
-  })
-    .select("name width height")
-    .sort(SORT_ORDERS.newest)
-    .limit(limit)
-    .lean<Pick<AssetDocument, "_id" | "name" | "width" | "height">[]>();
+  const db = await getDatabase();
+  const assets = await db.assets.search({
+    organizationId,
+    nameContains: query,
+    limit,
+  });
   return assets.map((asset) => ({
-    assetId: asset._id.toString(),
+    assetId: asset.id,
     name: asset.name,
     width: asset.width,
     height: asset.height,
@@ -714,23 +584,21 @@ export async function findOrganizationAssetImages(
   organizationId: string,
   assetIds: readonly string[],
 ): Promise<Readonly<Record<string, ImageRef>>> {
-  const validIds = assetIds.filter((id) => isValidObjectId(id));
+  const validIds = assetIds.filter((id) => isEntityId(id));
   if (validIds.length === 0) return {};
-  const assets = await Asset.find({
-    ...buildScopeMatch({ organizationId, projectId: null }),
-    _id: { $in: validIds.map(toObjectId) },
-  })
-    .select("name url width height")
-    .lean<Pick<AssetDocument, "_id" | "name" | "url" | "width" | "height">[]>();
+  const db = await getDatabase();
+  const assets = await db.assets.findUploads(validIds);
   return Object.fromEntries(
-    assets.map((asset) => [
-      asset._id.toString(),
-      {
-        src: asset.url,
-        width: asset.width,
-        height: asset.height,
-        name: asset.name,
-      },
-    ]),
+    assets
+      .filter((asset) => asset.organizationId === organizationId)
+      .map((asset) => [
+        asset.id,
+        {
+          src: asset.url,
+          width: asset.width,
+          height: asset.height,
+          name: asset.name,
+        },
+      ]),
   );
 }

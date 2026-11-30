@@ -1,10 +1,8 @@
-import { mongoSession } from "./adapters/mongo/database";
 import {
   toOrganizationResponse,
   type OrganizationResponse,
 } from "./organizations";
 import { getDatabase } from "./ports/database";
-import { deleteOrganizationVariables } from "./variables";
 
 export async function deleteOrganizationWithProjects(
   organizationId: string,
@@ -17,7 +15,7 @@ export async function deleteOrganizationWithProjects(
   const deleted = await db.transaction(async (tx) => {
     await tx.documents.deleteForProjects(projectIds);
     await tx.projects.deleteByOrganization(organization.id);
-    await deleteOrganizationVariables(organization.id, mongoSession(tx));
+    await tx.variables.deleteForOrganization(organization.id);
     return tx.organizations.delete(organization.id);
   });
   return deleted === null ? null : toOrganizationResponse(deleted);
