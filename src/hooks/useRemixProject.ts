@@ -1,6 +1,6 @@
 import type { IProject } from "@/db/schemas/types";
 import { PROJECTS_ORGS_QUERY_KEY } from "@/editor/projects";
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import { remixProject } from "@/services/projects";
 import { buildProjectHref } from "@/utils/projectList";
 import { pickRemixOrganization } from "@/utils/remix";

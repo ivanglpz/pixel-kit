@@ -1,4 +1,4 @@
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useCore } from "../bridge/CoreContext";

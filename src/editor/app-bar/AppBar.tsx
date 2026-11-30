@@ -2,7 +2,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useIdentifyAnalyticsUser } from "@/hooks/useIdentifyAnalyticsUser";
 import { useLastOrganization } from "@/hooks/useLastOrganization";
 import { useTabs } from "@/hooks/useTabs";
-import { resetUser } from "@/services/analytics";
+import { resetUser } from "@/analytics/client";
 import {
   buildHomeHref,
   buildNewProjectHref,

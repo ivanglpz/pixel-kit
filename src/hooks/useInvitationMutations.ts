@@ -1,4 +1,4 @@
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import { acceptInvitation, rejectInvitation } from "@/services/invitations";
 import type { PendingInvitation } from "@/utils/invitations";
 import { removeInvitation } from "@/utils/invitations";

@@ -1,4 +1,4 @@
-import { identifyUser } from "@/services/analytics";
+import { identifyUser } from "@/analytics/client";
 import { useEffect } from "react";
 import { useUser } from "./useUser";
 

@@ -114,7 +114,7 @@ const IMPORT_BOUNDARIES = [
     forbid: [
       {
         source:
-          "^src/services/(?!guestProjects(\\.tsx?)?$|publicProjects(\\.tsx?)?$|analytics(\\.tsx?)?$)|^src/hooks/useAsset|^src/editor/hooks/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
+          "^src/services/(?!guestProjects(\\.tsx?)?$|publicProjects(\\.tsx?)?$)|^src/hooks/useAsset|^src/editor/hooks/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
         allowTypeImports: false,
         message:
           "Servicio con red importado en el modo invitado. El invitado no tiene sesión: autosave, subida y MCP devuelven 401 y el proyecto solo vive en IndexedDB. Arreglo: guarda con useGuestLocalSave o pide cuenta con useAccountGate().runOrGate; la red del invitado vive en src/services/guestProjects.ts. Ver: planning/guest-mode/spec.md.",
@@ -172,6 +172,17 @@ const IMPORT_BOUNDARIES = [
         source: "^src/editor/[^/]+/",
         allowTypeImports: false,
         message: EDITOR_PUBLIC_API_HINT,
+      },
+    ],
+  },
+  {
+    files: "^(?!src/analytics/adapters/)",
+    forbid: [
+      {
+        source: "^posthog-js(/|$)",
+        allowTypeImports: false,
+        message:
+          "posthog-js imported outside its analytics adapter. Analytics is off by default and every provider goes through the port, so a direct SDK import ships PostHog in the bundle and sends events even when another adapter (or none) is active. Fix: call `track`, `identifyUser`, `resetUser` or `trackPageview` from `@/analytics/client` (or `captureServerEvent` from `@/analytics/server`), and put SDK code in `src/analytics/adapters/posthog.ts` (planning/self-host-ports/spec.md, Analítica).",
       },
     ],
   },

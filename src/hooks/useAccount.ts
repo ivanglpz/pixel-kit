@@ -1,5 +1,5 @@
 import { editorSessions } from "@/editor/projects";
-import { resetUser } from "@/services/analytics";
+import { resetUser } from "@/analytics/client";
 import {
   disconnectOAuthAccount,
   removeUserPhoto,

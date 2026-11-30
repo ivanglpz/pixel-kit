@@ -1,4 +1,4 @@
-import { track } from "@/services/analytics";
+import { track } from "@/analytics/client";
 import {
   createAccessToken,
   revokeAccessToken,
