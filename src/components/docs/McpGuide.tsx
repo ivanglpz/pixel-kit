@@ -2,6 +2,7 @@ import { ConnectInstructions } from "@/components/settings/ConnectInstructions";
 import { CopyField } from "@/components/settings/CopyField";
 import { Button } from "@/components/ui/button";
 import { MCP_PATH, TOKEN_PLACEHOLDER } from "@/utils/accessTokens";
+import { DOCS_PATH } from "@/utils/docs";
 import { SITE_URL } from "@/utils/seo";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -129,16 +130,17 @@ function TableOfContents() {
 
 export function McpGuide() {
   const t = useTranslations("docs.mcp");
+  const tTutorial = useTranslations("docs.tutorial");
 
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-14 sm:px-6 sm:py-20">
       <header>
         <Link
-          href="/"
+          href={DOCS_PATH}
           className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
-          {t("backHome")}
+          {tTutorial("backToDocs")}
         </Link>
         <p className="mt-8 text-sm font-medium text-brand">{t("eyebrow")}</p>
         <h1 className="mt-2 text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl">

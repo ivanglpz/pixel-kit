@@ -3,6 +3,7 @@ import { HomeFeatures } from "@/components/home/HomeFeatures";
 import { HomeFooter } from "@/components/home/HomeFooter";
 import { HomeHeader } from "@/components/home/HomeHeader";
 import { HomeHero } from "@/components/home/HomeHero";
+import { HomeLearn } from "@/components/home/HomeLearn";
 import { HomeMcp } from "@/components/home/HomeMcp";
 import { HomeShare } from "@/components/home/HomeShare";
 import { HomeShowcase } from "@/components/home/HomeShowcase";
@@ -45,6 +46,7 @@ const HomePage: NextPageWithLayout = () => {
           <HomeShowcase />
           <HomeMcp />
           <HomeFeatures />
+          <HomeLearn />
           <HomeShare />
           <HomeWorkflow />
           <HomeTeams />
