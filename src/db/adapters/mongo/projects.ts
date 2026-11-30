@@ -1,0 +1,301 @@
+import { Types } from "mongoose";
+import {
+  type AuthorRecord,
+  type CommitRevResult,
+  type NewProjectRecord,
+  type NodesStoragePatch,
+  type OrganizationLinkRecord,
+  type ProjectListQuery,
+  type ProjectRecord,
+  type ProjectRevisionRecord,
+  type ProjectStorage,
+  type PublicProjectRecord,
+} from "@/db/ports/records";
+import type { ProjectsRepository } from "@/db/ports/repositories";
+import { Organization } from "@/db/schemas/organizations";
+import { Project } from "@/db/schemas/projects";
+import { UserSchema } from "@/db/schemas/users";
+import { escapeRegExp } from "@/utils/regex";
+import { sessionOptions, type MongoSession } from "./session";
+
+const PROJECT_FIELDS =
+  "name organization createdBy previewUrl version rev lastChangeId storage schemaVersion currentPageId mode isPublic guestImportId createdAt updatedAt";
+
+const REVISION_FIELDS = "rev storage isPublic";
+
+const DEFAULT_VERSION = 1;
+
+const DEFAULT_MODE = "DESIGN_MODE";
+
+interface StoredProject {
+  readonly _id: Types.ObjectId;
+  readonly name: string;
+  readonly organization: Types.ObjectId;
+  readonly createdBy: Types.ObjectId;
+  readonly previewUrl?: string;
+  readonly version?: number;
+  readonly rev?: number;
+  readonly lastChangeId?: string | null;
+  readonly storage?: string;
+  readonly schemaVersion?: number;
+  readonly currentPageId?: string | null;
+  readonly mode?: string;
+  readonly isPublic?: boolean;
+  readonly guestImportId?: string | null;
+  readonly createdAt?: Date;
+  readonly updatedAt?: Date;
+}
+
+interface CommittedRevision {
+  readonly rev?: number;
+  readonly updatedAt: Date;
+}
+
+type StoredRevision = Pick<StoredProject, "rev" | "storage" | "isPublic">;
+
+interface StoredAuthor {
+  readonly fullName?: unknown;
+  readonly photoUrl?: unknown;
+}
+
+interface StoredOrganizationLink {
+  readonly name?: unknown;
+  readonly slug?: unknown;
+}
+
+function readStoredRev(rev: number | undefined): number {
+  return typeof rev === "number" ? rev : 0;
+}
+
+function readStorage(storage: string | undefined): ProjectStorage {
+  return storage === "nodes" ? "nodes" : "legacy";
+}
+
+function toProjectRecord(row: StoredProject): ProjectRecord {
+  return {
+    id: row._id.toString(),
+    name: row.name,
+    organizationId: String(row.organization),
+    createdById: String(row.createdBy),
+    previewUrl: typeof row.previewUrl === "string" ? row.previewUrl : null,
+    version: typeof row.version === "number" ? row.version : DEFAULT_VERSION,
+    rev: readStoredRev(row.rev),
+    lastChangeId: row.lastChangeId ?? null,
+    storage: readStorage(row.storage),
+    schemaVersion:
+      typeof row.schemaVersion === "number" ? row.schemaVersion : null,
+    currentPageId: row.currentPageId ?? null,
+    mode: typeof row.mode === "string" ? row.mode : DEFAULT_MODE,
+    isPublic: row.isPublic === true,
+    guestImportId: row.guestImportId ?? null,
+    createdAt: row.createdAt instanceof Date ? row.createdAt : null,
+    updatedAt: row.updatedAt instanceof Date ? row.updatedAt : null,
+  };
+}
+
+function toNullableRecord(row: StoredProject | null): ProjectRecord | null {
+  return row === null ? null : toProjectRecord(row);
+}
+
+function toStoredInput(input: NewProjectRecord) {
+  return {
+    name: input.name,
+    organization: input.organizationId,
+    createdBy: input.createdById,
+    previewUrl: input.previewUrl,
+    version: input.version,
+    mode: input.mode,
+    storage: input.storage,
+    currentPageId: input.currentPageId,
+    isPublic: input.isPublic,
+    guestImportId: input.guestImportId,
+  };
+}
+
+function toAuthor(row: StoredAuthor | null): AuthorRecord | null {
+  if (row === null || typeof row.fullName !== "string") return null;
+  return {
+    fullName: row.fullName,
+    photoUrl: typeof row.photoUrl === "string" ? row.photoUrl : null,
+  };
+}
+
+function toOrganizationLink(
+  row: StoredOrganizationLink | null,
+): OrganizationLinkRecord | null {
+  if (row === null || typeof row.slug !== "string") return null;
+  return {
+    name: typeof row.name === "string" ? row.name : "",
+    slug: row.slug,
+  };
+}
+
+function revFilter(id: string, baseRev: number) {
+  return baseRev === 0
+    ? { _id: id, $or: [{ rev: 0 }, { rev: { $exists: false } }] }
+    : { _id: id, rev: baseRev };
+}
+
+function nameFilter(nameContains: string | null) {
+  return nameContains === null
+    ? {}
+    : { name: { $regex: escapeRegExp(nameContains), $options: "i" } };
+}
+
+export function createMongoProjects(session: MongoSession): ProjectsRepository {
+  async function setFields(
+    id: string,
+    fields: Readonly<Record<string, unknown>>,
+  ): Promise<ProjectRecord | null> {
+    const row = await Project.findOneAndUpdate(
+      { _id: id },
+      { $set: fields },
+      { new: true, ...sessionOptions(session) },
+    )
+      .select(PROJECT_FIELDS)
+      .lean<StoredProject>();
+    return toNullableRecord(row);
+  }
+
+  return {
+    async create(input: NewProjectRecord): Promise<ProjectRecord> {
+      const [created] = await Project.create(
+        [toStoredInput(input)],
+        sessionOptions(session),
+      );
+      return toProjectRecord(created.toObject());
+    },
+
+    async findById(id: string): Promise<ProjectRecord | null> {
+      const row = await Project.findById(id)
+        .session(session)
+        .select(PROJECT_FIELDS)
+        .lean<StoredProject>();
+      return toNullableRecord(row);
+    },
+
+    async findPublicById(id: string): Promise<PublicProjectRecord | null> {
+      const row = await Project.findOne({ _id: id, isPublic: true })
+        .session(session)
+        .select(PROJECT_FIELDS)
+        .lean<StoredProject>();
+      if (row === null) return null;
+      const [author, organization] = await Promise.all([
+        UserSchema.findById(row.createdBy)
+          .session(session)
+          .select("fullName photoUrl -_id")
+          .lean<StoredAuthor>(),
+        Organization.findOne({
+          _id: row.organization,
+          isPublic: true,
+          slug: { $type: "string" },
+        })
+          .session(session)
+          .select("name slug -_id")
+          .lean<StoredOrganizationLink>(),
+      ]);
+      return {
+        project: toProjectRecord(row),
+        author: toAuthor(author),
+        publicOrganization: toOrganizationLink(organization),
+      };
+    },
+
+    async findRevision(id: string): Promise<ProjectRevisionRecord | null> {
+      const row = await Project.findById(id)
+        .session(session)
+        .select(REVISION_FIELDS)
+        .lean<StoredRevision>();
+      if (row === null) return null;
+      return {
+        rev: readStoredRev(row.rev),
+        storage: readStorage(row.storage),
+        isPublic: row.isPublic === true,
+      };
+    },
+
+    async listByOrganization(
+      organizationId: string,
+      query: ProjectListQuery,
+    ): Promise<readonly ProjectRecord[]> {
+      const rows = await Project.find({
+        organization: new Types.ObjectId(organizationId),
+        ...nameFilter(query.nameContains),
+      })
+        .session(session)
+        .select(PROJECT_FIELDS)
+        .sort({ updatedAt: -1, _id: -1 })
+        .skip(query.offset)
+        .limit(query.limit)
+        .lean<StoredProject[]>();
+      return rows.map(toProjectRecord);
+    },
+
+    async findByGuestImport(
+      userId: string,
+      guestImportId: string,
+    ): Promise<ProjectRecord | null> {
+      const row = await Project.findOne({ createdBy: userId, guestImportId })
+        .session(session)
+        .select(PROJECT_FIELDS)
+        .lean<StoredProject>();
+      return toNullableRecord(row);
+    },
+
+    async rename(id: string, name: string): Promise<ProjectRecord | null> {
+      return setFields(id, { name });
+    },
+
+    async markNodesStorage(
+      id: string,
+      patch: NodesStoragePatch,
+    ): Promise<ProjectRecord | null> {
+      return setFields(id, {
+        storage: "nodes",
+        currentPageId: patch.currentPageId,
+        schemaVersion: patch.schemaVersion,
+      });
+    },
+
+    async commitRev(
+      id: string,
+      baseRev: number,
+      changeId: string,
+      currentPageId: string | null,
+    ): Promise<CommitRevResult> {
+      const saved = await Project.findOneAndUpdate(
+        revFilter(id, baseRev),
+        { $inc: { rev: 1 }, $set: { currentPageId, lastChangeId: changeId } },
+        {
+          new: true,
+          ...sessionOptions(session),
+          projection: { updatedAt: 1, rev: 1 },
+        },
+      ).lean<CommittedRevision>();
+      if (saved !== null) {
+        return {
+          kind: "applied",
+          rev: readStoredRev(saved.rev),
+          updatedAt: saved.updatedAt,
+        };
+      }
+
+      const current = await Project.findById(id)
+        .session(session)
+        .select("rev")
+        .lean<Pick<StoredProject, "rev">>();
+      return {
+        kind: "conflict",
+        rev: current === null ? 0 : readStoredRev(current.rev),
+      };
+    },
+
+    async deleteMany(ids: readonly string[]): Promise<number> {
+      const deleted = await Project.deleteMany(
+        { _id: { $in: ids } },
+        sessionOptions(session),
+      );
+      return deleted.deletedCount;
+    },
+  };
+}

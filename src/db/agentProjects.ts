@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { Types } from "mongoose";
 import {
   planAgentEditFrom,
   type Command,
@@ -8,15 +7,11 @@ import {
   type RejectReason,
 } from "@/editor/agent";
 import { syncDocumentVariables } from "@/editor/variables";
-import { escapeRegExp } from "@/utils/regex";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
+import { getDatabase } from "./ports/database";
+import type { ProjectRecord } from "./ports/records";
 import type { AllowedProjectAccess } from "./projectAccess";
-import {
-  applyProjectChanges,
-  readProjectDocumentState,
-  resolveStoredRev,
-} from "./projectDocument";
-import { Project, type ProjectStorage } from "./schemas/projects";
+import { applyProjectChanges, readDocumentState } from "./projectDocument";
 import { loadVariableIndex } from "./variables";
 
 export interface AgentProjectSummary {
@@ -49,33 +44,21 @@ export type AgentDocument =
   | { readonly kind: "not-found" }
   | { readonly kind: "unreadable"; readonly reason: string };
 
-interface StoredProjectSummary {
-  readonly _id: Types.ObjectId;
-  readonly name: string;
-  readonly updatedAt: Date;
-  readonly rev?: number;
-}
-
-interface StoredProjectSource {
-  readonly _id: Types.ObjectId;
-  readonly name: string;
-  readonly storage?: ProjectStorage;
-  readonly currentPageId?: string | null;
-  readonly rev?: number;
-}
-
 const CURSOR_PATTERN = /^\d+$/;
 
 function readOffset(cursor: string | null): number {
   return cursor !== null && CURSOR_PATTERN.test(cursor) ? Number(cursor) : 0;
 }
 
-function toProjectSummary(project: StoredProjectSummary): AgentProjectSummary {
+function toProjectSummary(project: ProjectRecord): AgentProjectSummary {
+  if (project.updatedAt === null) {
+    throw new Error(`Project ${project.id} has no updatedAt`);
+  }
   return {
-    id: project._id.toString(),
+    id: project.id,
     name: project.name,
     updatedAt: project.updatedAt.toISOString(),
-    rev: typeof project.rev === "number" ? project.rev : 0,
+    rev: project.rev,
   };
 }
 
@@ -83,17 +66,12 @@ export async function listOrganizationProjects(
   input: AgentProjectQuery,
 ): Promise<AgentProjectPage> {
   const offset = readOffset(input.cursor);
-  const projects = await Project.find({
-    organization: new Types.ObjectId(input.organizationId),
-    ...(input.query === null
-      ? {}
-      : { name: { $regex: escapeRegExp(input.query), $options: "i" } }),
-  })
-    .select("name updatedAt rev")
-    .sort({ updatedAt: -1, _id: -1 })
-    .skip(offset)
-    .limit(input.limit + 1)
-    .lean<StoredProjectSummary[]>();
+  const db = await getDatabase();
+  const projects = await db.projects.listByOrganization(input.organizationId, {
+    nameContains: input.query,
+    limit: input.limit + 1,
+    offset,
+  });
   const hasMore = projects.length > input.limit;
   return {
     projects: projects.slice(0, input.limit).map(toProjectSummary),
@@ -104,12 +82,11 @@ export async function listOrganizationProjects(
 export async function loadAgentDocument(
   access: AllowedProjectAccess,
 ): Promise<AgentDocument> {
-  const project = await Project.findById(access.projectId)
-    .select("name storage currentPageId rev")
-    .lean<StoredProjectSource>();
+  const db = await getDatabase();
+  const project = await db.projects.findById(access.projectId);
   if (project === null) return { kind: "not-found" };
   const [loaded, variables] = await Promise.all([
-    readProjectDocumentState(project, NO_SERVER_TIMING),
+    readDocumentState(project, NO_SERVER_TIMING),
     loadVariableIndex(access.organizationId),
   ]);
   if (loaded.kind === "unreadable") return loaded;
@@ -118,7 +95,7 @@ export async function loadAgentDocument(
     kind: "loaded",
     doc: syncDocumentVariables(saved).doc,
     saved,
-    rev: resolveStoredRev(project),
+    rev: project.rev,
     name: project.name,
   };
 }
@@ -227,10 +204,7 @@ export async function renameAgentProject(
   name: string,
 ): Promise<AgentRename> {
   if (!access.canEdit) return "forbidden";
-  const updated = await Project.findOneAndUpdate(
-    { _id: new Types.ObjectId(access.projectId) },
-    { name },
-    { new: true, projection: { _id: 1 } },
-  ).lean();
+  const db = await getDatabase();
+  const updated = await db.projects.rename(access.projectId, name);
   return updated === null ? "not-found" : "renamed";
 }
