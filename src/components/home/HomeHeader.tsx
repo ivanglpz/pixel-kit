@@ -1,6 +1,6 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
-import { MCP_GUIDE_PATH } from "@/utils/accessTokens";
+import { DOCS_PATH } from "@/utils/docs";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { href: "/#features", labelKey: "features" },
   { href: "/#mcp", labelKey: "mcp" },
   { href: "/#teams", labelKey: "teams" },
-  { href: MCP_GUIDE_PATH, labelKey: "docs" },
+  { href: DOCS_PATH, labelKey: "docs" },
 ] as const;
 
 export function HomeHeader() {
