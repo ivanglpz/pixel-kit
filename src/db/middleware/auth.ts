@@ -1,6 +1,7 @@
 import jwt, { JsonWebTokenError } from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { DB_CONNECT } from "../mongodb";
+import { SESSION_COOKIE } from "@/utils/oauth";
 
 type NextHandler<T> = (
   req: NextApiRequest & { userId: string },
@@ -14,6 +15,21 @@ type Response = {
   fullName: string;
   userId: string;
 };
+export function readSessionUserId(req: NextApiRequest): string | null {
+  const token = req.cookies[SESSION_COOKIE];
+  if (typeof token !== "string" || token === "") return null;
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET!);
+    if (typeof decoded !== "object" || typeof decoded.userId !== "string") {
+      return null;
+    }
+    return decoded.userId;
+  } catch (error) {
+    if (error instanceof JsonWebTokenError) return null;
+    throw error;
+  }
+}
+
 export function withAuth<T>(handler: NextHandler<T>) {
   return async (
     req: NextApiRequest,

@@ -183,34 +183,36 @@ describe("toGithubIdentity", () => {
 describe("decideOAuthAccount", () => {
   const match = (
     userId: string,
-    hasPassword: boolean,
-    linkedAccountCount: number,
-  ) => ({ userId, hasPassword, linkedAccountCount });
+    connectedProviders: readonly ("google" | "github")[],
+  ) => ({ userId, connectedProviders });
 
-  it("logs in the user already linked to the provider account", () => {
+  it("links an existing account without identities and touches nothing else", () => {
+    expect(decideOAuthAccount("google", null, match("by-email", []))).toEqual({
+      kind: "link",
+      userId: "by-email",
+    });
+  });
+
+  it("does not link when that account already has another identity of the same provider", () => {
     expect(
-      decideOAuthAccount(match("linked", false, 1), match("other", true, 0)),
+      decideOAuthAccount("github", null, match("by-email", ["github"])),
+    ).toEqual({ kind: "conflict" });
+    expect(
+      decideOAuthAccount("github", null, match("by-email", ["google"])),
+    ).toEqual({ kind: "link", userId: "by-email" });
+  });
+
+  it("prefers the linked identity over the email and creates when nobody matches", () => {
+    expect(
+      decideOAuthAccount(
+        "google",
+        match("linked", ["google"]),
+        match("other", []),
+      ),
     ).toEqual({ kind: "login", userId: "linked" });
-  });
-
-  it("links the user with the same verified email and drops an unverified password", () => {
-    expect(decideOAuthAccount(null, match("by-email", true, 0))).toEqual({
-      kind: "link",
-      userId: "by-email",
-      clearPassword: true,
+    expect(decideOAuthAccount("google", null, null)).toEqual({
+      kind: "create",
     });
-  });
-
-  it("keeps the password of an account already proven by another provider", () => {
-    expect(decideOAuthAccount(null, match("by-email", true, 1))).toEqual({
-      kind: "link",
-      userId: "by-email",
-      clearPassword: false,
-    });
-  });
-
-  it("creates a new account when nobody matches", () => {
-    expect(decideOAuthAccount(null, null)).toEqual({ kind: "create" });
   });
 });
 
@@ -223,6 +225,7 @@ describe("auth event cookie", () => {
   it("ignores unknown values", () => {
     expect(parseAuthEvent("deleted.google")).toBeNull();
     expect(parseAuthEvent("logged_in.facebook")).toBeNull();
+    expect(parseAuthEvent("logged_in.password")).toBeNull();
     expect(parseAuthEvent(undefined)).toBeNull();
   });
 });

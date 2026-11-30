@@ -206,7 +206,7 @@ export function HomeMcp() {
           <div className="mt-8 flex flex-col items-start gap-3">
             <div className="flex flex-wrap gap-3 max-sm:w-full">
               <Button asChild size="lg" className="max-sm:w-full">
-                <Link href="/signup">
+                <Link href="/login">
                   {t("cta")}
                   <ArrowRight />
                 </Link>

@@ -42,7 +42,7 @@ export function HomeFooter() {
           <Link href="/login" className={LINK_CLASS}>
             {tCommon("login")}
           </Link>
-          <Link href="/signup" className={LINK_CLASS}>
+          <Link href="/login" className={LINK_CLASS}>
             {tCommon("signup")}
           </Link>
           <Link href="/privacy" className={LINK_CLASS}>

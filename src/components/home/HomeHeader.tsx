@@ -53,7 +53,7 @@ export function HomeHeader() {
             <Link href="/login">{tCommon("login")}</Link>
           </Button>
           <Button asChild size="sm">
-            <Link href="/signup">{tCommon("signup")}</Link>
+            <Link href="/login">{tCommon("signup")}</Link>
           </Button>
         </div>
       </div>

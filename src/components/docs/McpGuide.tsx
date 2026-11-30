@@ -179,9 +179,6 @@ export function McpGuide() {
         <p className="text-sm">{t("token.note")}</p>
         <div className="flex flex-wrap gap-3">
           <Button asChild>
-            <Link href="/signup">{t("token.signup")}</Link>
-          </Button>
-          <Button asChild variant="outline">
             <Link href="/login">{t("token.login")}</Link>
           </Button>
         </div>

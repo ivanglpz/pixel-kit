@@ -36,7 +36,7 @@ function PublicGalleryHeader() {
             <Link href="/login">{tCommon("login")}</Link>
           </Button>
           <Button asChild size="sm">
-            <Link href="/signup">{tCommon("signup")}</Link>
+            <Link href="/login">{tCommon("signup")}</Link>
           </Button>
         </div>
       </div>
@@ -151,7 +151,7 @@ export function PublicGalleryView({ gallery, now }: PublicGalleryViewProps) {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-6">
           <p className="text-xs text-subtle">{t("madeWith")}</p>
           <Button asChild variant="outline" size="sm">
-            <Link href="/signup">{t("tryIt")}</Link>
+            <Link href="/login">{t("tryIt")}</Link>
           </Button>
         </div>
       </footer>

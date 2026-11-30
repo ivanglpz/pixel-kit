@@ -3,10 +3,9 @@ import { MotionConfig, motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AuthCanvasHero, type AuthVariant } from "./AuthCanvasHero";
+import { AuthCanvasHero } from "./AuthCanvasHero";
 
 interface AuthLayoutProps {
-  readonly variant: AuthVariant;
   readonly title: string;
   readonly description: string;
   readonly footer: ReactNode;
@@ -14,7 +13,6 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({
-  variant,
   title,
   description,
   footer,
@@ -46,13 +44,13 @@ export function AuthLayout({
               <p className="text-sm text-muted-foreground">{description}</p>
             </div>
             {children}
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-xs text-muted-foreground">
               {footer}
             </p>
           </motion.section>
         </div>
         <div className="order-1 flex lg:order-2 lg:min-h-0 [&>*]:flex-1">
-          <AuthCanvasHero variant={variant} />
+          <AuthCanvasHero />
         </div>
       </main>
     </MotionConfig>

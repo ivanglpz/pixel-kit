@@ -33,11 +33,6 @@ export const es: Messages = {
       description:
         "Inicia sesión en Pixel Kit y sigue diseñando en tu navegador, a mano o con IA por MCP.",
     },
-    signup: {
-      title: "Crea tu cuenta · Pixel Kit",
-      description:
-        "Crea una cuenta gratis en Pixel Kit y diseña interfaces en tu navegador, a mano o con IA por MCP.",
-    },
     privacy: {
       title: "Política de privacidad · Pixel Kit",
       description:
@@ -342,7 +337,6 @@ export const es: Messages = {
           copy: "Copia el token en ese momento (empieza con pk_). Solo se muestra una vez.",
         },
         note: "El token actúa como tú: el agente ve las mismas organizaciones y proyectos que tú, con tu rol. Puedes revocarlo cuando quieras desde la misma pantalla.",
-        signup: "Crear una cuenta",
         login: "Iniciar sesión",
       },
       clients: {
@@ -453,36 +447,11 @@ export const es: Messages = {
   },
   auth: {
     login: {
-      title: "Hola de nuevo",
-      description: "Inicia sesión para seguir diseñando en Pixel kit.",
-      noAccount: "¿No tienes cuenta?",
-      createOne: "Crea una",
-      submit: "Iniciar sesión",
-      pending: "Iniciando sesión…",
-    },
-    signup: {
-      title: "Crea tu cuenta",
-      description: "Empieza a diseñar en minutos. Es gratis.",
-      hasAccount: "¿Ya tienes cuenta?",
-      loginInstead: "Inicia sesión",
-      submit: "Crear cuenta",
-      pending: "Creando cuenta…",
-    },
-    fields: {
-      fullName: "Nombre completo",
-      fullNamePlaceholder: "Ada Lovelace",
-      email: "Correo",
-      emailPlaceholder: "Tu correo",
-      password: "Contraseña",
-      showPassword: "Mostrar contraseña",
-      hidePassword: "Ocultar contraseña",
-    },
-    redirecting: "Redirigiendo…",
-    strength: {
-      weak: "Débil",
-      fair: "Regular",
-      good: "Buena",
-      strong: "Fuerte",
+      title: "Entra o crea tu cuenta",
+      description:
+        "Usa tu cuenta de Google o GitHub. ¿Eres nuevo? Creamos tu cuenta al entrar.",
+      footer:
+        "Al continuar aceptas los <terms>Términos</terms> y la <privacy>Política de privacidad</privacy>.",
     },
     hero: {
       badge: "Dentro del editor",
@@ -490,35 +459,19 @@ export const es: Messages = {
         title: "Sigue donde lo dejaste.",
         body: "Tus páginas, capas, fuentes y variables están justo donde las dejaste.",
       },
-      signup: {
-        title: "Todo lo que necesitas para diseñar.",
-        body: "{fonts} fuentes, {sets} sets de íconos y logos, variables con modos y un servidor MCP para tu IA.",
-      },
-    },
-
-    errors: {
-      emailRequired: "Escribe tu correo",
-      emailInvalid: "Escribe un correo válido",
-      passwordRequired: "Escribe tu contraseña",
-      invalidCredentials:
-        "Ese correo y esa contraseña no coinciden. Inténtalo de nuevo o crea una cuenta.",
-      emailTaken: "Ya existe una cuenta con este correo.",
-      network:
-        "No pudimos conectar con Pixel kit. Revisa tu conexión e inténtalo de nuevo.",
-      generic: "Algo salió mal. Inténtalo de nuevo en un momento.",
-      fullName: "Escribe un nombre de entre 1 y {max} caracteres",
-      passwordRules: "Al menos {min} caracteres, una letra y un número.",
     },
     oauth: {
       google: "Continuar con Google",
       github: "Continuar con GitHub",
-      divider: "o con tu email",
+      unavailable: "El acceso no está disponible ahora. Inténtalo más tarde.",
       errors: {
         state:
           "El inicio de sesión tardó demasiado o se abrió en otra pestaña. Inténtalo de nuevo.",
         denied: "Cancelaste el inicio de sesión.",
         email:
-          "Tu cuenta necesita un email verificado para entrar a Pixel kit.",
+          "Tu cuenta de Google o GitHub necesita un correo verificado. Verifícalo allí y vuelve a intentarlo.",
+        "provider-linked":
+          "Este correo ya está vinculado a otra cuenta de ese proveedor. Entra con esa cuenta o usa el otro proveedor.",
         failed:
           "No pudimos iniciar tu sesión. Inténtalo de nuevo en un momento.",
       },
@@ -563,7 +516,7 @@ export const es: Messages = {
     },
     sections: {
       profile: "Perfil",
-      security: "Seguridad",
+      connections: "Cuentas conectadas",
       appearance: "Apariencia",
       shortcuts: "Atajos",
       tokens: "Tokens de acceso",
@@ -602,7 +555,10 @@ export const es: Messages = {
       tryAgain: "Reintentar",
       fullName: "Nombre completo",
       email: "Correo",
-      emailLocked: "Escribe a soporte para cambiar tu correo.",
+      emailLocked:
+        "Tu correo viene de Google o GitHub y no se puede cambiar aquí.",
+      manageAccounts: "Gestionar cuentas de acceso",
+      fullNameError: "Escribe un nombre de entre 1 y {max} caracteres",
       saveError: "No pudimos guardar tu perfil. Inténtalo de nuevo.",
       discard: "Descartar",
       saving: "Guardando…",
@@ -615,26 +571,52 @@ export const es: Messages = {
       photoHint: "PNG, JPEG, WebP o GIF. Hasta 5 MB.",
       photoPending: "Aún sin guardar. Guarda los cambios para usar esta foto.",
     },
-    security: {
-      title: "Seguridad",
-      description: "Mantén tu cuenta protegida.",
-      password: "Contraseña",
-      lastChanged: "Último cambio {when}",
-      changePassword: "Cambiar contraseña",
-      setPassword: "Definir contraseña",
-      noPassword:
-        "Entras con Google o GitHub. Define una contraseña para entrar también con tu email.",
-      passwordUpdated: "Contraseña actualizada",
-      wrongPassword: "La contraseña actual no es correcta",
-      currentPassword: "Contraseña actual",
-      currentPasswordRequired: "Escribe tu contraseña actual",
-      newPassword: "Nueva contraseña",
-      confirmPassword: "Confirma la nueva contraseña",
-      passwordsMismatch: "Las contraseñas no coinciden",
-      updateError: "No pudimos actualizar tu contraseña. Inténtalo de nuevo.",
-      updating: "Actualizando…",
-      update: "Actualizar contraseña",
-      cancel: "Cancelar",
+    connections: {
+      title: "Cuentas conectadas",
+      description: "Las cuentas con las que entras a Pixel kit.",
+      connectedAs: "Conectada como {email}",
+      connected: "Conectada",
+      notConnected: "No conectada",
+      connect: "Conectar",
+      connecting: "Conectando…",
+      connectLabel: "Conectar {provider}",
+      disconnect: "Desconectar",
+      disconnecting: "Desconectando…",
+      disconnectLabel: "Desconectar {provider}",
+      lastMethod: "Es tu única forma de entrar. Conecta otra cuenta primero.",
+      footnote:
+        "Entras a Pixel kit con estas cuentas. Mantén al menos una conectada.",
+      loading: "Cargando cuentas conectadas",
+      loadError: "No pudimos cargar tus cuentas conectadas.",
+      tryAgain: "Reintentar",
+      empty: "No hay proveedores de acceso disponibles ahora.",
+      dialog: {
+        title: "¿Desconectar {provider}?",
+        description:
+          "Ya no podrás entrar con esta cuenta de {provider}. Puedes volver a conectarla después.",
+        cancel: "Cancelar",
+        confirm: "Desconectar",
+      },
+      toast: {
+        connected: "{provider} conectada.",
+        disconnected: "{provider} desconectada.",
+        connectStartFailed:
+          "No pudimos iniciar la conexión. Inténtalo de nuevo.",
+        disconnectFailed:
+          "No pudimos desconectar la cuenta. Inténtalo de nuevo.",
+      },
+      errors: {
+        state: "La conexión tardó demasiado. Vuelve a intentarlo.",
+        denied: "Se canceló la conexión.",
+        email: "Esa cuenta de {provider} no tiene un correo verificado.",
+        "identity-taken":
+          "Esa cuenta de {provider} ya está conectada a otro usuario de Pixel kit.",
+        "provider-connected":
+          "Ya tienes una cuenta de {provider} conectada. Desconéctala primero.",
+        "session-mismatch":
+          "Tu sesión cambió mientras conectabas. Vuelve a intentarlo.",
+        failed: "No pudimos conectar {provider}. Inténtalo en un momento.",
+      },
     },
     tokens: {
       loading: "Cargando tokens",
