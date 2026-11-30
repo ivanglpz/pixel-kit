@@ -2,6 +2,7 @@ import { McpGuide } from "@/components/docs/McpGuide";
 import { HomeFooter } from "@/components/home/HomeFooter";
 import { HomeHeader } from "@/components/home/HomeHeader";
 import { Seo } from "@/components/seo";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { MCP_GUIDE_PATH } from "@/utils/accessTokens";
 import { useTranslations } from "next-intl";
@@ -25,7 +26,9 @@ const McpGuidePage: NextPageWithLayout = () => {
       <div className="min-h-dvh shrink-0 bg-background text-foreground select-text">
         <HomeHeader />
         <main id="main">
-          <McpGuide />
+          <TooltipProvider>
+            <McpGuide />
+          </TooltipProvider>
         </main>
         <HomeFooter />
       </div>
