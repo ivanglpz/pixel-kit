@@ -2,6 +2,11 @@
 
 A web design editor, like a small Figma. Built with Next.js, React and TypeScript, with a pure-TypeScript editor core and its own canvas renderer running in a Web Worker.
 
+|                                                  |                                                    |                                        |
+| ------------------------------------------------ | -------------------------------------------------- | -------------------------------------- |
+| ![Cafe Aurora](public/showcase/cafe-aurora.webp) | ![Metricly](public/showcase/metricly.webp)         | ![Stride](public/showcase/stride.webp) |
+| ![Field Guide](public/showcase/field-guide.webp) | ![Violet Bloom](public/showcase/violet-bloom.webp) | ![Wander](public/showcase/wander.webp) |
+
 ## Features
 
 - Canvas with zoom, pan, selection, auto layout and PNG export
@@ -59,7 +64,24 @@ src/
   i18n/        English and Spanish messages
 ```
 
-More detail in [ARCHITECTURE.md](ARCHITECTURE.md).
+## How it works
+
+PixelKit is one Next.js app. The browser keeps the document in a pure-TypeScript core and draws it in a Web Worker, so editing never waits for the network; changes are saved in the background through the API routes, which are the only part that talks to MongoDB and Cloudinary. AI agents use the same API through the MCP server.
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["React UI"] --> Core["Editor core<br/>pure TypeScript"]
+    Core -->|scene diffs| Worker["Renderer Worker<br/>OffscreenCanvas"]
+  end
+  Agent["AI agent"] -->|"/api/mcp"| API
+  UI -->|"autosave PATCH /changes"| API["Next.js API routes"]
+  API --> DB["src/db"] --> Mongo[("MongoDB")]
+  DB --> Storage["src/storage"] --> Cloudinary[("Cloudinary")]
+  API --> OAuth["Google / GitHub sign-in"]
+```
+
+[ARCHITECTURE.md](ARCHITECTURE.md) goes deeper, with diagrams for the modules, the data flow, the data model, the life of a project (autosave, thumbnails, export, share, remix, guest mode), sign-in and the MCP server.
 
 ## License
 
