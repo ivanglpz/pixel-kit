@@ -25,6 +25,7 @@ Put them in `.env.local` for local runs, or in your host's environment in produc
 | `CLOUDINARY_API_KEY`                | For uploads | From the Cloudinary dashboard                                                                                    |
 | `CLOUDINARY_API_SECRET`             | For uploads | From the Cloudinary dashboard                                                                                    |
 | `STORAGE_PROVIDER`                  | No          | Where uploads go. Only `cloudinary` exists, and it is the default                                                |
+| `DEFAULT_AVATAR_URL`                | No          | Image URL saved as the photo of new accounts whose provider sends none. Without it they start with no photo      |
 | `PROJECT_TEMPLATE`                  | No          | Id of a project copied into every new account. Leave the line out if you don't have one: new users start empty   |
 | `NEXT_PUBLIC_SITE_URL`              | Recommended | Public address of your instance, e.g. `https://pixel-kit.example.com`. Used for canonical links and social cards |
 | `GOOGLE_CLIENT_ID`                  | No          | Google sign-in. Without it and `GOOGLE_CLIENT_SECRET` the "Continue with Google" button is hidden                |
