@@ -4,29 +4,12 @@ import {
   MockInspectorHeader,
   MockTypographySection,
 } from "@/components/editor-mock/MockInspector";
-import {
-  MockFontPanel,
-  MockIconPanel,
-  MockVariablesPanel,
-} from "@/components/editor-mock/MockPanels";
+import { MockFontPanel } from "@/components/editor-mock/MockPanels";
 import { MockPanel } from "@/components/editor-mock/MockPrimitives";
-import { FONT_CATALOG, ICON_CATALOGS } from "@/editor/ui";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Layers, Type } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
-
-export type AuthVariant = "login" | "signup";
-
-interface AuthCanvasHeroProps {
-  readonly variant: AuthVariant;
-}
-
-const CAPTION_VALUES = {
-  fonts: FONT_CATALOG.length,
-  sets: ICON_CATALOGS.length,
-} as const;
 
 const LOGIN_FONTS = [
   "Plus Jakarta Sans",
@@ -64,33 +47,15 @@ function LoginInspector() {
   );
 }
 
-function SignupIcons() {
-  return <MockIconPanel catalogName="Lucide" />;
-}
+const PANELS = [
+  { id: "fonts", Panel: LoginFonts },
+  { id: "inspector", Panel: LoginInspector },
+] as const;
 
-function SignupVariables() {
-  return <MockVariablesPanel activeMode="light" />;
-}
-
-const PANELS = {
-  login: [
-    { id: "fonts", Panel: LoginFonts },
-    { id: "inspector", Panel: LoginInspector },
-  ],
-  signup: [
-    { id: "icons", Panel: SignupIcons },
-    { id: "variables", Panel: SignupVariables },
-  ],
-} as const satisfies Record<
-  AuthVariant,
-  readonly { readonly id: string; readonly Panel: () => ReactNode }[]
->;
-
-export function AuthCanvasHero({ variant }: AuthCanvasHeroProps) {
+export function AuthCanvasHero() {
   const t = useTranslations("auth.hero");
 
-  const panels = PANELS[variant];
-  const [{ Panel: MobilePanel }] = panels;
+  const [{ Panel: MobilePanel }] = PANELS;
 
   return (
     <div
@@ -103,7 +68,7 @@ export function AuthCanvasHero({ variant }: AuthCanvasHeroProps) {
         <MobilePanel />
       </MockPanel>
       <div className="absolute inset-0 max-lg:hidden">
-        {panels.map(({ id, Panel }, index) => (
+        {PANELS.map(({ id, Panel }, index) => (
           <motion.div
             key={id}
             initial={{ opacity: 0, y: 24 }}
@@ -126,11 +91,9 @@ export function AuthCanvasHero({ variant }: AuthCanvasHeroProps) {
           {t("badge")}
         </span>
         <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-          {t(`${variant}.title`)}
+          {t("login.title")}
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t(`${variant}.body`, CAPTION_VALUES)}
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("login.body")}</p>
       </div>
     </div>
   );

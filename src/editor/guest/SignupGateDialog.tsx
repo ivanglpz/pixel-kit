@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { usePressedProvider } from "@/hooks/usePressedProvider";
 import { OAuthProviderButton } from "@/components/auth/OAuthProviderButton";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +27,8 @@ export function SignupGateDialog({
 }: SignupGateDialogProps) {
   const t = useTranslations("editor.guest.gate");
 
+  const [pressed, setPressed] = usePressedProvider();
+
   const shownReason = reason ?? "save";
 
   const handleOpenChange = (isOpen: boolean) => {
@@ -50,6 +53,8 @@ export function SignupGateDialog({
               provider={provider}
               next={buildGuestImportHref()}
               size="sm"
+              pressed={pressed}
+              onPress={setPressed}
             />
           ))}
         </DialogFooter>

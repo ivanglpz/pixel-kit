@@ -15,6 +15,7 @@ import {
   SettingsDialog,
   type SettingsSectionId,
 } from "@/components/settings/SettingsDialog";
+import { useAccountLinkResult } from "@/hooks/useAccountLinkResult";
 import { useUser } from "@/hooks/useUser";
 import {
   ExternalLink,
@@ -68,6 +69,10 @@ export function ProfileMenu({ onLogout }: ProfileMenuProps) {
     event.preventDefault();
     triggerRef.current?.focus();
   };
+  const handleAccountLinkResult = () =>
+    setSettings({ isOpen: true, section: "connections" });
+
+  useAccountLinkResult(handleAccountLinkResult);
 
   return (
     <>

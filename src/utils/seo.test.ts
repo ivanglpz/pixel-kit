@@ -290,7 +290,6 @@ describe("organization gallery", () => {
     expect(sitemapPaths(["acme", "beta"])).toEqual([
       "/",
       "/login",
-      "/signup",
       "/privacy",
       "/terms",
       "/docs/mcp",

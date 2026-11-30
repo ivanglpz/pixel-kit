@@ -2,7 +2,12 @@ export const OAUTH_PROVIDERS = ["google", "github"] as const;
 
 export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
 
-export type AuthMethod = "password" | OAuthProvider;
+export const OAUTH_PROVIDER_LABELS: Readonly<Record<OAuthProvider, string>> = {
+  google: "Google",
+  github: "GitHub",
+};
+
+export type AuthMethod = OAuthProvider;
 
 export type AuthEventName = "signed_up" | "logged_in";
 
@@ -15,6 +20,7 @@ export const OAUTH_ERROR_CODES = [
   "state",
   "denied",
   "email",
+  "provider-linked",
   "failed",
 ] as const;
 
@@ -43,17 +49,13 @@ export interface OAuthIdentity {
 
 export interface OAuthAccountMatch {
   readonly userId: string;
-  readonly hasPassword: boolean;
-  readonly linkedAccountCount: number;
+  readonly connectedProviders: readonly OAuthProvider[];
 }
 
 export type OAuthAccountDecision =
   | { readonly kind: "login"; readonly userId: string }
-  | {
-      readonly kind: "link";
-      readonly userId: string;
-      readonly clearPassword: boolean;
-    }
+  | { readonly kind: "link"; readonly userId: string }
+  | { readonly kind: "conflict" }
   | { readonly kind: "create" };
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -230,19 +232,16 @@ export function toGithubIdentity(
 }
 
 export function decideOAuthAccount(
+  provider: OAuthProvider,
   linkedUser: OAuthAccountMatch | null,
   emailUser: OAuthAccountMatch | null,
 ): OAuthAccountDecision {
   if (linkedUser !== null) return { kind: "login", userId: linkedUser.userId };
-  if (emailUser !== null) {
-    return {
-      kind: "link",
-      userId: emailUser.userId,
-      clearPassword:
-        emailUser.hasPassword && emailUser.linkedAccountCount === 0,
-    };
+  if (emailUser === null) return { kind: "create" };
+  if (emailUser.connectedProviders.includes(provider)) {
+    return { kind: "conflict" };
   }
-  return { kind: "create" };
+  return { kind: "link", userId: emailUser.userId };
 }
 
 export function encodeAuthEvent(event: AuthEvent): string {
@@ -253,7 +252,7 @@ export function parseAuthEvent(value: unknown): AuthEvent | null {
   if (typeof value !== "string") return null;
   const [event, method] = value.split(".");
   if (event !== "signed_up" && event !== "logged_in") return null;
-  if (method !== "password" && !isOAuthProvider(method)) return null;
+  if (!isOAuthProvider(method)) return null;
   return { event, method };
 }
 

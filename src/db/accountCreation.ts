@@ -1,33 +1,31 @@
 import { copyTemplateProject } from "@/db/projectCopy";
 import { Organization } from "@/db/schemas/organizations";
 import { UserSchema } from "@/db/schemas/users";
-import {
-  DEFAULT_AVATAR_URL,
-  hashPassword,
-  type TokenUser,
-} from "@/db/userAccount";
+import type { StoredOAuthAccount } from "@/db/oauthAccounts";
+import { DEFAULT_AVATAR_URL, type TokenUser } from "@/db/userAccount";
 import { Types } from "mongoose";
 
 export interface NewAccount {
   readonly email: string;
   readonly fullName: string;
-  readonly password: string | null;
   readonly photoUrl: string | null;
-  readonly oauthAccount: {
-    readonly provider: string;
-    readonly providerUserId: string;
-  } | null;
+  readonly oauthAccount: StoredOAuthAccount;
 }
 
 export async function createAccount(account: NewAccount): Promise<TokenUser> {
   const user = await UserSchema.create({
     email: account.email,
-    password:
-      account.password === null ? null : await hashPassword(account.password),
-    passwordUpdatedAt: account.password === null ? null : new Date(),
+    password: null,
+    passwordUpdatedAt: null,
     fullName: account.fullName,
     photoUrl: account.photoUrl ?? DEFAULT_AVATAR_URL,
-    oauthAccounts: account.oauthAccount === null ? [] : [account.oauthAccount],
+    oauthAccounts: [
+      {
+        provider: account.oauthAccount.provider,
+        providerUserId: account.oauthAccount.providerUserId,
+        email: account.oauthAccount.email,
+      },
+    ],
   });
 
   const organization = await Organization.create({

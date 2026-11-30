@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { Loader2 } from "lucide-react";
 import { oauthStartPath } from "@/utils/remix";
 import type { OAuthProvider } from "@/utils/oauth";
 import { useTranslations } from "next-intl";
@@ -35,7 +37,9 @@ function GithubMark() {
   );
 }
 
-const PROVIDER_MARKS: Readonly<Record<OAuthProvider, () => JSX.Element>> = {
+export const PROVIDER_MARKS: Readonly<
+  Record<OAuthProvider, () => JSX.Element>
+> = {
   google: GoogleMark,
   github: GithubMark,
 };
@@ -44,26 +48,52 @@ interface OAuthProviderButtonProps {
   readonly provider: OAuthProvider;
   readonly next: string | null;
   readonly size: "default" | "sm";
+  readonly pressed: OAuthProvider | null;
+  readonly onPress: (provider: OAuthProvider) => void;
 }
 
 export function OAuthProviderButton({
   provider,
   next,
   size,
+  pressed,
+  onPress,
 }: OAuthProviderButtonProps) {
   const t = useTranslations("auth.oauth");
 
   const Mark = PROVIDER_MARKS[provider];
+  const isPending = pressed === provider;
+  const isInactive = pressed !== null && !isPending;
 
   return (
     <Button
       asChild
       variant="outline"
       size={size}
-      className={size === "default" ? "h-10 w-full" : undefined}
+      className={cn(
+        size === "default" && "h-10 w-full",
+        isInactive && "pointer-events-none opacity-50",
+      )}
     >
-      <a href={oauthStartPath(provider, next)}>
-        <Mark />
+      <a
+        href={oauthStartPath(provider, next)}
+        aria-disabled={pressed !== null}
+        onClick={(event) => {
+          if (pressed !== null) {
+            event.preventDefault();
+            return;
+          }
+          onPress(provider);
+        }}
+      >
+        {isPending ? (
+          <Loader2
+            aria-hidden="true"
+            className="animate-spin motion-reduce:animate-none"
+          />
+        ) : (
+          <Mark />
+        )}
         {t(provider)}
       </a>
     </Button>

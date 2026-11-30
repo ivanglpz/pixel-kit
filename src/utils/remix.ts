@@ -26,10 +26,7 @@ function withQuery(
   return `${path}?${new URLSearchParams(entries).toString()}`;
 }
 
-export function withAuthNext(
-  authPath: "/login" | "/signup",
-  next: string | null,
-): Route {
+export function withAuthNext(authPath: "/login", next: string | null): Route {
   return withQuery(authPath, { [AUTH_NEXT_PARAM]: next }) as Route;
 }
 

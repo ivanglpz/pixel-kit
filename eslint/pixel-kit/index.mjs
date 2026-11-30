@@ -12,6 +12,7 @@ import { noDefaultExport } from "./rules/no-default-export.mjs";
 import { noLiteralUiText } from "./rules/no-literal-ui-text.mjs";
 import { noManualMemoization } from "./rules/no-manual-memoization.mjs";
 import { noMutatingArrayMethods } from "./rules/no-mutating-array-methods.mjs";
+import { oauthAccountsSingleWriter } from "./rules/oauth-accounts-single-writer.mjs";
 import { queryKeyConstant } from "./rules/query-key-constant.mjs";
 import { requireDisableReason } from "./rules/require-disable-reason.mjs";
 import { restrictTimers } from "./rules/restrict-timers.mjs";
@@ -34,6 +35,7 @@ export const pixelKitPlugin = {
     "no-literal-ui-text": noLiteralUiText,
     "no-manual-memoization": noManualMemoization,
     "no-mutating-array-methods": noMutatingArrayMethods,
+    "oauth-accounts-single-writer": oauthAccountsSingleWriter,
     "query-key-constant": queryKeyConstant,
     "require-disable-reason": requireDisableReason,
     "restrict-timers": restrictTimers,

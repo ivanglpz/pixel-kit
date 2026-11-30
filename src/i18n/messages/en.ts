@@ -31,11 +31,6 @@ export const en = {
       description:
         "Log in to Pixel Kit and keep designing in your browser, by hand or with AI through MCP.",
     },
-    signup: {
-      title: "Create your account · Pixel Kit",
-      description:
-        "Create a free Pixel Kit account and design interfaces in your browser, by hand or with AI through MCP.",
-    },
     privacy: {
       title: "Privacy Policy · Pixel Kit",
       description:
@@ -339,7 +334,6 @@ export const en = {
           copy: "Copy the token right away (it starts with pk_). It's shown only once.",
         },
         note: "Tokens act as you: the agent sees the same organizations and projects you do, with your role. Revoke a token anytime from the same screen.",
-        signup: "Create an account",
         login: "Log in",
       },
       clients: {
@@ -449,36 +443,11 @@ export const en = {
   },
   auth: {
     login: {
-      title: "Welcome back",
-      description: "Log in to keep designing in Pixel kit.",
-      noAccount: "Don't have an account?",
-      createOne: "Create one",
-      submit: "Log in",
-      pending: "Logging in…",
-    },
-    signup: {
-      title: "Create your account",
-      description: "Start designing in minutes. It's free.",
-      hasAccount: "Already have an account?",
-      loginInstead: "Log in instead",
-      submit: "Create account",
-      pending: "Creating account…",
-    },
-    fields: {
-      fullName: "Full name",
-      fullNamePlaceholder: "Ada Lovelace",
-      email: "Email",
-      emailPlaceholder: "Your email",
-      password: "Password",
-      showPassword: "Show password",
-      hidePassword: "Hide password",
-    },
-    redirecting: "Redirecting…",
-    strength: {
-      weak: "Weak",
-      fair: "Fair",
-      good: "Good",
-      strong: "Strong",
+      title: "Log in or sign up",
+      description:
+        "Use your Google or GitHub account. New here? We'll create your account.",
+      footer:
+        "By continuing you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
     },
     hero: {
       badge: "Inside the editor",
@@ -486,34 +455,19 @@ export const en = {
         title: "Pick up where you left off.",
         body: "Your pages, layers, fonts and variables are right where you left them.",
       },
-      signup: {
-        title: "Everything you need to design.",
-        body: "{fonts} fonts, {sets} icon and logo sets, variables with modes, and an MCP server for your AI.",
-      },
-    },
-
-    errors: {
-      emailRequired: "Enter your email",
-      emailInvalid: "Enter a valid email",
-      passwordRequired: "Enter your password",
-      invalidCredentials:
-        "That email and password don't match. Try again or create an account.",
-      emailTaken: "An account with this email already exists.",
-      network:
-        "We couldn't reach Pixel kit. Check your connection and try again.",
-      generic: "Something went wrong. Try again in a moment.",
-      fullName: "Enter a name between 1 and {max} characters",
-      passwordRules: "At least {min} characters, a letter and a number.",
     },
     oauth: {
       google: "Continue with Google",
       github: "Continue with GitHub",
-      divider: "or with email",
+      unavailable: "Sign-in isn't available right now. Try again later.",
       errors: {
         state:
           "Your sign-in took too long or was opened in another tab. Try again.",
         denied: "Sign-in was cancelled.",
-        email: "Your account needs a verified email to sign in to Pixel kit.",
+        email:
+          "Your Google or GitHub account needs a verified email. Verify it there and try again.",
+        "provider-linked":
+          "This email is already linked to a different account from that provider. Continue with that account or use the other provider.",
         failed: "We couldn't sign you in. Try again in a moment.",
       },
     },
@@ -556,7 +510,7 @@ export const en = {
     },
     sections: {
       profile: "Profile",
-      security: "Security",
+      connections: "Connected accounts",
       appearance: "Appearance",
       shortcuts: "Shortcuts",
       tokens: "Access tokens",
@@ -595,7 +549,10 @@ export const en = {
       tryAgain: "Try again",
       fullName: "Full name",
       email: "Email",
-      emailLocked: "Contact support to change your email.",
+      emailLocked:
+        "Your email comes from Google or GitHub and can't be changed here.",
+      manageAccounts: "Manage sign-in accounts",
+      fullNameError: "Enter a name between 1 and {max} characters",
       saveError: "We couldn't save your profile. Try again.",
       discard: "Discard",
       saving: "Saving…",
@@ -608,26 +565,50 @@ export const en = {
       photoHint: "PNG, JPEG, WebP or GIF. Up to 5 MB.",
       photoPending: "Not saved yet. Save changes to use this photo.",
     },
-    security: {
-      title: "Security",
-      description: "Keep your account protected.",
-      password: "Password",
-      lastChanged: "Last changed {when}",
-      changePassword: "Change password",
-      setPassword: "Set password",
-      noPassword:
-        "You sign in with Google or GitHub. Set a password to also log in with your email.",
-      passwordUpdated: "Password updated",
-      wrongPassword: "Current password is incorrect",
-      currentPassword: "Current password",
-      currentPasswordRequired: "Enter your current password",
-      newPassword: "New password",
-      confirmPassword: "Confirm new password",
-      passwordsMismatch: "Passwords don't match",
-      updateError: "We couldn't update your password. Try again.",
-      updating: "Updating…",
-      update: "Update password",
-      cancel: "Cancel",
+    connections: {
+      title: "Connected accounts",
+      description: "Accounts you use to sign in to Pixel kit.",
+      connectedAs: "Connected as {email}",
+      connected: "Connected",
+      notConnected: "Not connected",
+      connect: "Connect",
+      connecting: "Connecting…",
+      connectLabel: "Connect {provider}",
+      disconnect: "Disconnect",
+      disconnecting: "Disconnecting…",
+      disconnectLabel: "Disconnect {provider}",
+      lastMethod:
+        "It's your only way to sign in. Connect another account first.",
+      footnote:
+        "You sign in to Pixel kit with these accounts. Keep at least one connected.",
+      loading: "Loading connected accounts",
+      loadError: "We couldn't load your connected accounts.",
+      tryAgain: "Try again",
+      empty: "No sign-in providers are available right now.",
+      dialog: {
+        title: "Disconnect {provider}?",
+        description:
+          "You won't be able to sign in with this {provider} account anymore. You can connect it again later.",
+        cancel: "Cancel",
+        confirm: "Disconnect",
+      },
+      toast: {
+        connected: "{provider} connected.",
+        disconnected: "{provider} disconnected.",
+        connectStartFailed: "We couldn't start the connection. Try again.",
+        disconnectFailed: "We couldn't disconnect the account. Try again.",
+      },
+      errors: {
+        state: "The connection took too long. Try again.",
+        denied: "Connection was cancelled.",
+        email: "That {provider} account has no verified email.",
+        "identity-taken":
+          "This {provider} account is already connected to another Pixel kit user.",
+        "provider-connected":
+          "You already have a {provider} account connected. Disconnect it first.",
+        "session-mismatch": "Your session changed while connecting. Try again.",
+        failed: "We couldn't connect {provider}. Try again in a moment.",
+      },
     },
     tokens: {
       loading: "Loading tokens",

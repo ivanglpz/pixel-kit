@@ -1,11 +1,7 @@
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { Seo } from "@/components/seo";
-import { LoginForm } from "@/components/auth/LoginForm";
-import { useAuthNext } from "@/hooks/useAuth";
-import { withAuthNext } from "@/utils/remix";
-import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
+import { Seo } from "@/components/seo";
+import { useAuthNext } from "@/hooks/useAuthNext";
 import {
   enabledOAuthProviders,
   toOAuthErrorCode,
@@ -13,11 +9,17 @@ import {
   type OAuthProvider,
 } from "@/utils/oauth";
 import type { GetServerSideProps } from "next";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import type { ReactNode } from "react";
 
 interface AuthPageProps {
   readonly oauthProviders: OAuthProvider[];
   readonly oauthError: OAuthErrorCode | null;
 }
+
+const LEGAL_LINK_CLASS =
+  "font-medium text-foreground underline-offset-4 hover:underline";
 
 export const getServerSideProps: GetServerSideProps<AuthPageProps> = async ({
   query,
@@ -28,10 +30,25 @@ export const getServerSideProps: GetServerSideProps<AuthPageProps> = async ({
   },
 });
 
+function TermsLink(chunks: ReactNode) {
+  return (
+    <Link href="/terms" className={LEGAL_LINK_CLASS}>
+      {chunks}
+    </Link>
+  );
+}
+
+function PrivacyLink(chunks: ReactNode) {
+  return (
+    <Link href="/privacy" className={LEGAL_LINK_CLASS}>
+      {chunks}
+    </Link>
+  );
+}
+
 const LoginPage = ({ oauthProviders, oauthError }: AuthPageProps) => {
   const next = useAuthNext();
   const t = useTranslations("auth.login");
-
   const tSeo = useTranslations("seo.login");
 
   return (
@@ -48,27 +65,15 @@ const LoginPage = ({ oauthProviders, oauthError }: AuthPageProps) => {
         structuredData={null}
       />
       <AuthLayout
-        variant="login"
         title={t("title")}
         description={t("description")}
-        footer={
-          <>
-            {t("noAccount")}{" "}
-            <Link
-              href={withAuthNext("/signup", next)}
-              className="font-medium text-foreground underline-offset-4 hover:underline"
-            >
-              {t("createOne")}
-            </Link>
-          </>
-        }
+        footer={t.rich("footer", { terms: TermsLink, privacy: PrivacyLink })}
       >
         <OAuthButtons
           providers={oauthProviders}
           error={oauthError}
           next={next}
         />
-        <LoginForm />
       </AuthLayout>
     </>
   );

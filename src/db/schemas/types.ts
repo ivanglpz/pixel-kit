@@ -7,20 +7,15 @@ export type Role = StoredOrganizationRole;
 export type RoleProject = "developer" | "designer" | "viewer" | "commenter";
 
 export type IMembers<role> = {
-  user: Omit<
-    IUser,
-    "password" | "passwordUpdatedAt" | "createdAt" | "updatedAt"
-  >;
+  user: Omit<IUser, "createdAt">;
   role: role;
 };
 
 export type IUser = {
   userId: string;
   email: string;
-  password: string;
   fullName: string;
   photoUrl: string | null;
-  passwordUpdatedAt: string;
   createdAt: string;
 };
 
@@ -36,10 +31,7 @@ export type IProject = {
   isPublic: boolean;
   organization: string;
   previewUrl: string;
-  createdBy: Omit<
-    IUser,
-    "password" | "passwordUpdatedAt" | "createdAt" | "updatedAt"
-  >;
+  createdBy: Omit<IUser, "createdAt">;
   rev: number;
   version: number;
   mode: MODE;

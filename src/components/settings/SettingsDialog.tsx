@@ -20,8 +20,8 @@ import { cn } from "@/lib/utils";
 import {
   KeyRound,
   Keyboard,
+  Link2,
   Palette,
-  Shield,
   User,
   X,
   type LucideIcon,
@@ -29,14 +29,14 @@ import {
 import { useRef, useState } from "react";
 import { AccessTokensSettings } from "./AccessTokensSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
+import { ConnectedAccountsSettings } from "./ConnectedAccountsSettings";
 import { ProfileSettings } from "./ProfileSettings";
-import { SecuritySettings } from "./SecuritySettings";
 import { ShortcutsSettings } from "./ShortcutsSettings";
 import { useTranslations } from "next-intl";
 
 export type SettingsSectionId =
   | "profile"
-  | "security"
+  | "connections"
   | "appearance"
   | "shortcuts"
   | "tokens";
@@ -66,7 +66,7 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
     id: "account",
     items: [
       { id: "profile", icon: User },
-      { id: "security", icon: Shield },
+      { id: "connections", icon: Link2 },
     ],
   },
   {
@@ -104,15 +104,22 @@ function SettingsSectionView({
   section,
   onProfileDirtyChange,
   onTokenRevealChange,
+  onNavigate,
 }: {
   readonly section: SettingsSectionId;
   readonly onProfileDirtyChange: (isDirty: boolean) => void;
   readonly onTokenRevealChange: (isRevealed: boolean) => void;
+  readonly onNavigate: (section: SettingsSectionId) => void;
 }) {
   if (section === "profile") {
-    return <ProfileSettings onDirtyChange={onProfileDirtyChange} />;
+    return (
+      <ProfileSettings
+        onDirtyChange={onProfileDirtyChange}
+        onManageAccounts={() => onNavigate("connections")}
+      />
+    );
   }
-  if (section === "security") return <SecuritySettings />;
+  if (section === "connections") return <ConnectedAccountsSettings />;
   if (section === "appearance") return <AppearanceSettings />;
   if (section === "tokens") {
     return <AccessTokensSettings onRevealChange={onTokenRevealChange} />;
@@ -244,6 +251,7 @@ function SettingsContent({
             section={section}
             onProfileDirtyChange={setIsProfileDirty}
             onTokenRevealChange={setIsTokenRevealed}
+            onNavigate={handleSelectSection}
           />
           <IconButton
             aria-label={t("close")}

@@ -322,7 +322,6 @@ export function organizationGalleryJsonLd(input: {
 const SITEMAP_PATHS = [
   "/",
   "/login",
-  "/signup",
   "/privacy",
   "/terms",
   "/docs/mcp",

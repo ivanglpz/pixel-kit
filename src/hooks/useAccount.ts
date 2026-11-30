@@ -1,8 +1,9 @@
 import { editorSessions } from "@/editor/projects";
 import { resetUser } from "@/services/analytics";
 import {
-  changePassword,
+  disconnectOAuthAccount,
   removeUserPhoto,
+  startOAuthConnect,
   updateUserProfile,
   uploadUserPhoto,
   type UserProfile,
@@ -12,6 +13,7 @@ import { isAxiosError } from "axios";
 import Cookies from "js-cookie";
 import { useRouter } from "next/router";
 import { toast } from "sonner";
+import { OAUTH_PROVIDER_LABELS } from "@/utils/oauth";
 import { USER_QUERY_KEY } from "./useUser";
 import { useTranslations } from "next-intl";
 
@@ -116,14 +118,48 @@ export function useRemoveAvatar() {
   });
 }
 
-export function useChangePassword() {
+export function useConnectOAuthAccount() {
+  const t = useTranslations("settings.connections");
+  const expireSession = useExpireSession();
+
+  return useMutation({
+    mutationFn: startOAuthConnect,
+    onSuccess: (url) => {
+      window.location.assign(url);
+    },
+    onError: (error) => {
+      if (isUnauthorized(error)) {
+        expireSession();
+        return;
+      }
+      toast.error(t("toast.connectStartFailed"));
+    },
+  });
+}
+
+export function useDisconnectOAuthAccount() {
+  const t = useTranslations("settings.connections");
   const queryClient = useQueryClient();
   const expireSession = useExpireSession();
 
   return useMutation({
-    mutationFn: changePassword,
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: [USER_QUERY_KEY] }),
+    mutationFn: disconnectOAuthAccount,
+    onSuccess: (result, provider) => {
+      const label = OAUTH_PROVIDER_LABELS[provider];
+      switch (result.kind) {
+        case "removed":
+          queryClient.setQueryData<UserProfile>([USER_QUERY_KEY], result.user);
+          toast.success(t("toast.disconnected", { provider: label }));
+          break;
+        case "not-connected":
+          toast.success(t("toast.disconnected", { provider: label }));
+          break;
+        case "last-provider":
+          toast.error(t("lastMethod"));
+          break;
+      }
+      void queryClient.invalidateQueries({ queryKey: [USER_QUERY_KEY] });
+    },
     onError: (error) => {
       if (isUnauthorized(error)) expireSession();
     },

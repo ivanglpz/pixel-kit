@@ -8,8 +8,11 @@ import {
   useUploadAvatar,
 } from "@/hooks/useAccount";
 import { useUser, type UserProfile } from "@/hooks/useUser";
-import { validateAvatarFile, validateFullName } from "@/utils/account";
-import { AUTH_ERROR_VALUES } from "@/utils/authForms";
+import {
+  ACCOUNT_LIMITS,
+  validateAvatarFile,
+  validateFullName,
+} from "@/utils/account";
 import { Loader2, Lock } from "lucide-react";
 import { useRevokeObjectUrl } from "@/hooks/useRevokeObjectUrl";
 import { useState } from "react";
@@ -24,6 +27,7 @@ interface PickedPhoto {
 
 interface ProfileSettingsProps {
   readonly onDirtyChange: (isDirty: boolean) => void;
+  readonly onManageAccounts: () => void;
 }
 
 function isProfileDirty(
@@ -51,9 +55,11 @@ function ProfileSkeleton() {
   );
 }
 
-export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
+export function ProfileSettings({
+  onDirtyChange,
+  onManageAccounts,
+}: ProfileSettingsProps) {
   const t = useTranslations("settings.profile");
-  const tErrors = useTranslations("auth.errors");
   const [draftName, setDraftName] = useState<string | null>(null);
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
   const [hasAvatarError, setHasAvatarError] = useState(false);
@@ -135,9 +141,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
         <div className="flex flex-col gap-1">
           <h2 className="text-sm font-semibold">{t("title")}</h2>
-          <p className="text-xs text-subtle">
-            {t("description")}
-          </p>
+          <p className="text-xs text-subtle">{t("description")}</p>
         </div>
         {user.isPending && <ProfileSkeleton />}
         {user.isError && (
@@ -186,7 +190,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
                   id="profile-full-name-error"
                   className="text-2xs text-destructive"
                 >
-                  {tErrors("fullName", AUTH_ERROR_VALUES)}
+                  {t("fullNameError", { max: ACCOUNT_LIMITS.fullNameMax })}
                 </p>
               )}
             </div>
@@ -200,6 +204,7 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
                   value={profile.email}
                   disabled
                   readOnly
+                  aria-describedby="profile-email-help"
                   className="pr-9"
                 />
                 <Lock
@@ -207,9 +212,18 @@ export function ProfileSettings({ onDirtyChange }: ProfileSettingsProps) {
                   className="absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-faint"
                 />
               </div>
-              <p className="text-2xs text-subtle">
+              <p id="profile-email-help" className="text-2xs text-subtle">
                 {t("emailLocked")}
               </p>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto self-start p-0 text-2xs"
+                onClick={onManageAccounts}
+              >
+                {t("manageAccounts")}
+              </Button>
             </div>
           </>
         )}

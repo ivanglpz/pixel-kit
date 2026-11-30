@@ -363,6 +363,17 @@ const PROJECT_DATA_SYNTAX = [
 const IMMUTABLE_CACHE_FILE =
   "src/pages/api/projects/[[]id]/public/[[]pageId].ts";
 
+const BCRYPT_RESTRICTION = {
+  name: "bcrypt",
+  message:
+    "bcrypt no se usa: pixel-kit entra solo con Google o GitHub. Arreglo: usa el flujo de src/db/oauth.ts. Ver: planning/account-linking/spec.md.",
+};
+
+const IDENTITY_OWNER_FILES = [
+  "src/db/oauthAccounts.ts",
+  "src/db/accountCreation.ts",
+];
+
 export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
@@ -536,12 +547,22 @@ export default defineConfig([
     },
   },
   {
+    files: SOURCE_FILES,
+    rules: {
+      "no-restricted-imports": ["error", { paths: [BCRYPT_RESTRICTION] }],
+      "pixel-kit/oauth-accounts-single-writer": [
+        "error",
+        { identityOwners: IDENTITY_OWNER_FILES },
+      ],
+    },
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     ignores: [IMMUTABLE_CACHE_FILE],
     rules: {
       "no-restricted-imports": [
         "error",
-        { paths: [IMMUTABLE_CACHE_RESTRICTION] },
+        { paths: [IMMUTABLE_CACHE_RESTRICTION, BCRYPT_RESTRICTION] },
       ],
     },
   },
@@ -551,7 +572,13 @@ export default defineConfig([
     rules: {
       "no-restricted-imports": [
         "error",
-        { paths: [IMMUTABLE_CACHE_RESTRICTION, ORGANIZATION_LIST_RESTRICTION] },
+        {
+          paths: [
+            IMMUTABLE_CACHE_RESTRICTION,
+            ORGANIZATION_LIST_RESTRICTION,
+            BCRYPT_RESTRICTION,
+          ],
+        },
       ],
     },
   },

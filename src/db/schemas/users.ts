@@ -5,7 +5,7 @@ type UserSchema = {
   email: string;
   password: string | null;
   fullName: string;
-  oauthAccounts: { provider: string; providerUserId: string }[];
+  oauthAccounts: { provider: string; providerUserId: string; email?: string }[];
   photoUrl?: string | null;
   passwordUpdatedAt: string | null;
   createdAt: string;
@@ -40,6 +40,7 @@ const NewUserSchema: Schema = new Schema(
           _id: false,
           provider: { type: String, required: true },
           providerUserId: { type: String, required: true },
+          email: { type: String, required: false },
         },
       ],
       default: [],
