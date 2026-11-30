@@ -26,20 +26,26 @@ export function HomeFooter() {
           aria-label={t("nav")}
           className="flex flex-wrap items-center gap-x-6 gap-y-3"
         >
-          <a href="#showcase" className={LINK_CLASS}>
+          <Link href="/#showcase" className={LINK_CLASS}>
             {tHeader("showcase")}
-          </a>
-          <a href="#features" className={LINK_CLASS}>
+          </Link>
+          <Link href="/#features" className={LINK_CLASS}>
             {tHeader("features")}
-          </a>
-          <a href="#mcp" className={LINK_CLASS}>
+          </Link>
+          <Link href="/#mcp" className={LINK_CLASS}>
             {tHeader("mcp")}
-          </a>
+          </Link>
           <Link href="/login" className={LINK_CLASS}>
             {tCommon("login")}
           </Link>
           <Link href="/signup" className={LINK_CLASS}>
             {tCommon("signup")}
+          </Link>
+          <Link href="/privacy" className={LINK_CLASS}>
+            {t("privacy")}
+          </Link>
+          <Link href="/terms" className={LINK_CLASS}>
+            {t("terms")}
           </Link>
           <div className="flex gap-2">
             <a
