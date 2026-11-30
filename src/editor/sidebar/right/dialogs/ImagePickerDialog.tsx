@@ -7,15 +7,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAssetUploads } from "@/hooks/useAssetUploads";
-import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
-import { useProjectAssets } from "@/hooks/useProjectAssets";
-import { useRecentUploadHighlight } from "@/hooks/useRecentUploadHighlight";
 import {
   filterAssets,
   mergeAssetPages,
   resolveAssetListStatus,
-} from "@/utils/assetList";
+  useAssetUploads,
+  useProjectAssets,
+  useRecentUploadHighlight,
+} from "@/features/assets";
+import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
 import type { AssetSummary } from "@/utils/assets";
 import { Upload } from "lucide-react";
 import { useRef, useState } from "react";

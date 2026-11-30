@@ -117,7 +117,7 @@ const IMPORT_BOUNDARIES = [
     forbid: [
       {
         source:
-          "^src/services/|^src/editor/services/(?!public-projects(\\.tsx?)?$)|^src/hooks/useAsset|^src/editor/hooks/project/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
+          "^src/(features/[^/]+/)?services/|^src/editor/services/(?!public-projects(\\.tsx?)?$)|^src/features/(assets|asset-library)(/|$)|^src/editor/hooks/project/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
         allowTypeImports: false,
         message:
           "Servicio con red importado en el modo invitado. El invitado no tiene sesión: autosave, subida y MCP devuelven 401 y el proyecto solo vive en IndexedDB. Arreglo: guarda con useGuestLocalSave o pide cuenta con useAccountGate().runOrGate; la red del invitado vive en src/editor/guest/services/guest-projects.ts. Ver: planning/guest-mode/spec.md.",
@@ -227,7 +227,7 @@ const IMPORT_BOUNDARIES = [
     forbid: [
       {
         source:
-          "^src/db/adapters/mongo/schemas/|^mongoose(/|$)|^src/services/|^(react|react-dom)(/|$)|^@tanstack/",
+          "^src/db/adapters/mongo/schemas/|^mongoose(/|$)|^src/(features/[^/]+/)?services/|^(react|react-dom)(/|$)|^@tanstack/",
         allowTypeImports: false,
         message:
           "The MCP server reads and writes data only through the services in `src/db/*` (authorizeProject, loadAgentDocument, accessTokens…) and the editor only through `@/editor/agent` or `@/editor/server-raster`. Models, mongoose, client services, React and TanStack stay out of `src/mcp`. Fix: add the function you need to a service in `src/db/` and call it (planning/mcp-server/spec.md, Guardrails).",
@@ -275,7 +275,7 @@ const IMPORT_BOUNDARIES = [
         source: "^src/storage/",
         allowTypeImports: false,
         message:
-          "Server storage imported from client code. It drags the provider SDK and its credentials into the bundle. Fix: call `src/services/assets.ts` from a hook; the shared types live in `src/utils/assets.ts` (skill feature-architecture).",
+          "Server storage imported from client code. It drags the provider SDK and its credentials into the bundle. Fix: call the assets service from a hook in `src/features/assets`; the shared types live in `src/utils/assets.ts` (skill feature-architecture).",
       },
     ],
   },
@@ -292,16 +292,17 @@ const IMPORT_BOUNDARIES = [
   },
   {
     files:
-      "^src/(?!hooks/|services/|stores/assetUploads\\.ts$|editor/hooks/project/useSaveThumbnail\\.ts$)",
+      "^src/(?!(.+/)?(hooks|services|stores)/)(?!(.+/)?use[A-Z][^/]*\\.tsx?$)",
     forbid: [
       {
-        source: "^src/services/assets",
+        source: "^src/(.+/)?services/",
         allowTypeImports: true,
         message:
-          "Servicio de assets importado fuera de un hook. Subir o borrar desde un componente o desde el input del editor salta la cola, el progreso y las invalidaciones. Arreglo: usa useAssetUploads, useDeleteAssets, useProjectAssets o useOrganizationAssets de src/hooks. Ver: planning/asset-library/spec.md.",
+          "Servicio HTTP importado fuera de un hook. Llamarlo desde un componente o util salta la caché, las invalidaciones y el estado de carga. Arreglo: usa el hook use<Recurso> de la feature dueña; los tipos compartidos van en su types.ts o en src/domain. Ver: .claude/rules/architecture.md.",
       },
     ],
   },
+
   {
     files: "^src/editor/renderer/",
     forbid: [
@@ -313,17 +314,7 @@ const IMPORT_BOUNDARIES = [
       },
     ],
   },
-  {
-    files: "^src/(?!hooks/|services/)",
-    forbid: [
-      {
-        source: "^src/services/variables",
-        allowTypeImports: true,
-        message:
-          "Servicio de variables importado fuera de un hook. Leer o cambiar variables desde un componente o el editor salta el caché optimista, el refetch y el estado de guardado. Arreglo: usa useOrganizationVariables o useVariableChanges de src/hooks; los tipos compartidos viven en src/utils/variables.ts. Ver: planning/design-system/spec.md.",
-      },
-    ],
-  },
+
   {
     files: "^(?!src/db/|scripts/)",
     forbid: [

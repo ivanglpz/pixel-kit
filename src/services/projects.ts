@@ -6,11 +6,14 @@ import {
   type PageRow,
   type ProjectChanges,
 } from "@/editor/document";
+import type { ProjectThumbnail } from "@/utils/assets";
+import { asFields, asNumber, asString } from "@/utils/response-shape";
 import { api } from "./axios";
 
 const SAVE_CHANGES_TIMEOUT_MS = 30_000;
 const REVISION_TIMEOUT_MS = 10_000;
 const PROJECT_TIMEOUT_MS = 30_000;
+const THUMBNAIL_UPLOAD_TIMEOUT_MS = 60_000;
 
 export interface SavedChanges {
   readonly rev: number;
@@ -244,3 +247,28 @@ export const fetchProjectRevision = async (
   });
   return readRevision(response.data);
 };
+
+function toThumbnail(value: unknown): ProjectThumbnail {
+  const what = "thumbnail";
+  const data = asFields(asFields(value, what).data, what);
+  return {
+    url: asString(data.url, what),
+    width: asNumber(data.width, what),
+    height: asNumber(data.height, what),
+    name: asString(data.name, what),
+  };
+}
+
+export async function uploadProjectThumbnail(params: {
+  readonly projectId: string;
+  readonly file: File;
+}): Promise<ProjectThumbnail> {
+  const formData = new FormData();
+  formData.append("image", params.file);
+  formData.append("projectId", params.projectId);
+  const response = await api.post<unknown>("/projects/preview", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: THUMBNAIL_UPLOAD_TIMEOUT_MS,
+  });
+  return toThumbnail(response.data);
+}

@@ -1,11 +1,11 @@
 /* eslint-disable @next/next/no-img-element -- previews are local object URLs, which next/image can't optimize */
 import { IconButton } from "@/components/ui/icon-button";
-import type { AssetUploadsSnapshot } from "@/stores/assetUploads";
-import {
-  summarizeUploadQueue,
-  type UploadQueueItem,
-  type UploadQueueSummary,
-} from "@/utils/assetUploads";
+import { summarizeUploadQueue } from "@/features/assets";
+import type {
+  AssetUploadsSnapshot,
+  UploadQueueItem,
+  UploadQueueSummary,
+} from "@/features/assets";
 import { AlertCircle, RotateCw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 

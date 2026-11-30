@@ -1,3 +1,4 @@
+import { buildOrganizationAssetsHref } from "@/features/assets";
 import { InvitationsDialog, usePendingInvitations } from "@/features/members";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +13,6 @@ import { useOrganizations } from "@/hooks/useOrganizations";
 import {
   buildMembersHref,
   buildOrganizationSettingsHref,
-  buildOrganizationAssetsHref,
   buildOrganizationHref,
 } from "@/utils/organizationRoutes";
 import { findOrganization } from "@/utils/projectList";
