@@ -14,6 +14,7 @@ export async function captureServerEvent(
   const config = readAnalyticsConfig({
     token: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
     host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+    nodeEnv: process.env.NODE_ENV,
   });
   if (config === null) return;
   const capture = buildServerCapture(config, event, distinctId, new Date());

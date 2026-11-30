@@ -9,9 +9,43 @@ import {
 describe("readAnalyticsConfig", () => {
   it("disables analytics when the token is missing or blank", () => {
     expect(
-      readAnalyticsConfig({ token: undefined, host: undefined }),
+      readAnalyticsConfig({
+        token: undefined,
+        host: undefined,
+        nodeEnv: "production",
+      }),
     ).toBeNull();
-    expect(readAnalyticsConfig({ token: "   ", host: undefined })).toBeNull();
+    expect(
+      readAnalyticsConfig({
+        token: "   ",
+        host: undefined,
+        nodeEnv: "production",
+      }),
+    ).toBeNull();
+  });
+
+  it("disables analytics outside production even with a token", () => {
+    expect(
+      readAnalyticsConfig({
+        token: "phc_abc",
+        host: undefined,
+        nodeEnv: "development",
+      }),
+    ).toBeNull();
+    expect(
+      readAnalyticsConfig({
+        token: "phc_abc",
+        host: undefined,
+        nodeEnv: "test",
+      }),
+    ).toBeNull();
+    expect(
+      readAnalyticsConfig({
+        token: "phc_abc",
+        host: undefined,
+        nodeEnv: undefined,
+      }),
+    ).toBeNull();
   });
 
   it("enables analytics with the trimmed token and the host region", () => {
@@ -19,6 +53,7 @@ describe("readAnalyticsConfig", () => {
       readAnalyticsConfig({
         token: " phc_abc ",
         host: "https://eu.i.posthog.com",
+        nodeEnv: "production",
       }),
     ).toEqual({ token: "phc_abc", region: "eu" });
   });

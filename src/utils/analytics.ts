@@ -40,7 +40,9 @@ export function posthogHosts(region: PosthogRegion) {
 export function readAnalyticsConfig(env: {
   readonly token: string | undefined;
   readonly host: string | undefined;
+  readonly nodeEnv: string | undefined;
 }): AnalyticsConfig | null {
+  if (env.nodeEnv !== "production") return null;
   if (env.token === undefined) return null;
   const token = env.token.trim();
   if (token.length === 0) return null;
