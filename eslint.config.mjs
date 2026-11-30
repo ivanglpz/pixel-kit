@@ -583,6 +583,17 @@ export default defineConfig([
     rules: { "pixel-kit/store-through-factory": "off" },
   },
   {
+    files: [
+      "src/pages/index.tsx",
+      "src/components/home/**/*.{ts,tsx}",
+      "src/components/canvas-art/**/*.{ts,tsx}",
+      "src/components/editor-mock/**/*.{ts,tsx}",
+      "src/components/auth/AuthCanvasHero.tsx",
+      "src/components/ui/button.tsx",
+    ],
+    rules: { "pixel-kit/no-decorative-gradients": "error" },
+  },
+  {
     files: ["src/editor/renderer/**/*.hot.ts"],
     rules: { "pixel-kit/no-alloc-in-hot": "error" },
   },

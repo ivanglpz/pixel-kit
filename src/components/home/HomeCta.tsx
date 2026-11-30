@@ -65,7 +65,6 @@ export function HomeCta() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="relative isolate overflow-hidden rounded-3xl border border-border bg-muted/40 px-6 py-16 text-center sm:py-20">
           <DotGrid className="-z-10" />
-          <div className="absolute top-1/2 left-1/2 -z-10 size-96 -translate-1/2 rounded-full bg-brand-soft blur-3xl" />
           <CornerShapes />
           <h2
             id="cta-title"

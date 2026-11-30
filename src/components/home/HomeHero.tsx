@@ -1,4 +1,3 @@
-import { DotGrid } from "@/components/canvas-art/DotGrid";
 import { Button } from "@/components/ui/button";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
@@ -46,9 +45,6 @@ export function HomeHero() {
       aria-labelledby="hero-title"
       className="relative isolate overflow-hidden"
     >
-      <DotGrid className="-z-10 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
-      <div className="absolute -top-32 -left-24 -z-10 size-96 rounded-full bg-brand-soft blur-3xl" />
-      <div className="absolute top-1/2 -right-24 -z-10 size-[28rem] rounded-full bg-brand-soft blur-3xl" />
       <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-16 pb-20 text-center sm:px-6 sm:pt-24 sm:pb-28">
         <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
           <span className="size-1.5 rounded-full bg-brand" />
