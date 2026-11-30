@@ -29,13 +29,12 @@ export function OAuthButtons({ providers, error, next }: OAuthButtonsProps) {
           <span>{t("unavailable")}</span>
         </Alert>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           {providers.map((provider) => (
             <OAuthProviderButton
               key={provider}
               provider={provider}
               next={next}
-              size="default"
               pressed={pressed}
               onPress={setPressed}
             />

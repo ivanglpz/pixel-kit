@@ -1,14 +1,13 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
-import { guestProjectStorage } from "@/stores/guestProject";
+import { guestProjectsStore } from "@/stores/guestProjects";
 import { useCore } from "../bridge/CoreContext";
 import {
   GUEST_LOCAL_SAVE_DELAY_MS,
   GUEST_STORAGE_TOAST_ID,
 } from "../constants/guest";
 import { createIdleDebounce } from "../hooks/idle-debounce";
-import { updateGuestRecord, type GuestRecord } from "../utils/guestRecord";
 import type { GuestStorageStatus } from "./useGuestProject";
 
 interface LocalSaveState {
@@ -17,7 +16,7 @@ interface LocalSaveState {
 }
 
 export function useGuestLocalSave(
-  record: GuestRecord,
+  projectId: string,
   initialStatus: GuestStorageStatus,
 ): GuestStorageStatus {
   const core = useCore();
@@ -38,37 +37,37 @@ export function useGuestLocalSave(
     }
   });
 
-  const saveNow = useEffectEvent(() => {
-    if (!core.hasUnsavedChanges()) return;
-    const doc = core.getSnapshot().doc;
-    void guestProjectStorage
-      .save(updateGuestRecord(record, doc, Date.now()))
-      .then((written) => {
-        if (written.kind !== "ok") {
-          reportStatus("unavailable");
-          return;
-        }
-        if (core.getSnapshot().doc.version === doc.version) core.markSaved();
-        reportStatus("saved");
-      });
-  });
-
   useEffect(() => {
-    const debounce = createIdleDebounce(saveNow, GUEST_LOCAL_SAVE_DELAY_MS);
+    const save = () => {
+      if (!core.hasUnsavedChanges()) return;
+      const version = core.getSnapshot().doc.version;
+      reportStatus("saving");
+      void guestProjectsStore
+        .saveDocument(projectId, core.serialize(), Date.now())
+        .then((written) => {
+          if (written.kind !== "ok") {
+            reportStatus("unavailable");
+            return;
+          }
+          if (core.getSnapshot().doc.version === version) core.markSaved();
+          reportStatus("saved");
+        });
+    };
+    const debounce = createIdleDebounce(save, GUEST_LOCAL_SAVE_DELAY_MS);
     const unsubscribe = core.subscribe("doc", debounce.schedule);
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "hidden") return;
       debounce.cancel();
-      saveNow();
+      save();
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       unsubscribe();
       debounce.cancel();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      saveNow();
+      save();
     };
-  }, [core]);
+  }, [core, projectId]);
 
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {

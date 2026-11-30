@@ -4,8 +4,11 @@ import {
   GUEST_IMPORT_MAX_NODES,
   orderImportOrganizations,
   parseGuestImportBody,
+  planGuestImport,
   resolveCreateRace,
   resolveImportOutcome,
+  summarizeGuestImport,
+  type GuestImportResult,
 } from "@/utils/guestImport";
 
 const IMPORT_ID = "3f6c1a52-8d4b-4c1e-9a7f-2b5d6e8f0a13";
@@ -134,5 +137,84 @@ describe("orderImportOrganizations", () => {
 
     expect(orderImportOrganizations(organizations, "c")).toEqual(["c", "a"]);
     expect(orderImportOrganizations(organizations, "b")).toEqual(["a", "c"]);
+  });
+});
+
+describe("planGuestImport", () => {
+  const items = [
+    { importId: "a", name: "A" },
+    { importId: "b", name: "B" },
+    { importId: "c", name: "C" },
+  ];
+
+  it("returns every project in order for all", () => {
+    expect(planGuestImport(items, { kind: "all" })).toEqual(items);
+  });
+
+  it("keeps the stored order for a partial selection", () => {
+    expect(
+      planGuestImport(items, { kind: "some", importIds: ["c", "a"] }),
+    ).toEqual([items[0], items[2]]);
+  });
+
+  it("ignores unknown ids", () => {
+    expect(
+      planGuestImport(items, { kind: "some", importIds: ["zzz", "b"] }),
+    ).toEqual([items[1]]);
+  });
+
+  it("imports nothing for an empty selection", () => {
+    expect(planGuestImport(items, { kind: "some", importIds: [] })).toEqual([]);
+  });
+});
+
+describe("summarizeGuestImport", () => {
+  const imported = (
+    importId: string,
+    projectId: string,
+  ): GuestImportResult => ({
+    kind: "ok",
+    importId,
+    projectId,
+    organizationId: ORGANIZATION_ID,
+    droppedCount: 1,
+  });
+
+  it("removes the only project and opens it", () => {
+    expect(summarizeGuestImport([imported("a", "p1")])).toEqual({
+      kind: "done",
+      removeIds: ["a"],
+      destination: { kind: "project", projectId: "p1" },
+      importedCount: 1,
+      droppedCount: 1,
+      organizationIds: [ORGANIZATION_ID],
+    });
+  });
+
+  it("removes every project and opens the organization list for several", () => {
+    expect(
+      summarizeGuestImport([imported("a", "p1"), imported("b", "p2")]),
+    ).toEqual({
+      kind: "done",
+      removeIds: ["a", "b"],
+      destination: { kind: "organization", organizationId: ORGANIZATION_ID },
+      importedCount: 2,
+      droppedCount: 2,
+      organizationIds: [ORGANIZATION_ID],
+    });
+  });
+
+  it("removes only the imported ones and keeps the failed ones to retry", () => {
+    const failed: GuestImportResult = {
+      kind: "failed",
+      importId: "b",
+      reason: "failed",
+    };
+    expect(summarizeGuestImport([imported("a", "p1"), failed])).toEqual({
+      kind: "partial",
+      removeIds: ["a"],
+      failures: [failed],
+      organizationIds: [ORGANIZATION_ID],
+    });
   });
 });

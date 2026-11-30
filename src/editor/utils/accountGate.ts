@@ -1,10 +1,4 @@
-export const GATE_ACTIONS = [
-  "export",
-  "share",
-  "upload",
-  "newProject",
-  "save",
-] as const;
+export const GATE_ACTIONS = ["export", "share", "upload", "save"] as const;
 
 export type GateAction = (typeof GATE_ACTIONS)[number];
 

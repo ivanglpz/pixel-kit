@@ -3,7 +3,6 @@ import {
   createEmptyGuestDocument,
   createGuestRecord,
   readGuestRecord,
-  updateGuestRecord,
 } from "@/editor/utils/guestRecord";
 
 const TEMPLATE = { kind: "template" } as const;
@@ -42,22 +41,8 @@ describe("readGuestRecord", () => {
   });
 });
 
-describe("updateGuestRecord", () => {
-  it("keeps importId and source when saving changes", () => {
-    const record = savedRecord();
-    const updated = updateGuestRecord(
-      record,
-      createEmptyGuestDocument("next"),
-      2,
-    );
-
-    expect(updated.importId).toBe(record.importId);
-    expect(updated.source).toEqual(record.source);
-    expect(updated.updatedAt).toBe(2);
-    expect(updated.document.DESIGN_MODE.ID).toBe("next");
-  });
-
-  it("only createGuestRecord generates a new importId", () => {
+describe("createGuestRecord", () => {
+  it("generates a new importId for every record", () => {
     expect(savedRecord().importId).not.toBe(savedRecord().importId);
   });
 });

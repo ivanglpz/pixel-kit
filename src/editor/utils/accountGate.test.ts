@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { GATE_ACTIONS, gateReasonFor } from "@/editor/utils/accountGate";
 
 describe("gateReasonFor", () => {
-  it("asks for an account for export, share, upload and newProject in guest mode", () => {
+  it("asks for an account for export, share, upload and save in guest mode", () => {
     expect(gateReasonFor("guest", "export")).toBe("export");
     expect(gateReasonFor("guest", "share")).toBe("share");
     expect(gateReasonFor("guest", "upload")).toBe("upload");
-    expect(gateReasonFor("guest", "newProject")).toBe("newProject");
+    expect(gateReasonFor("guest", "save")).toBe("save");
   });
 
   it("never asks for an account in cloud mode", () => {

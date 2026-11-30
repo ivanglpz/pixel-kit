@@ -80,6 +80,12 @@ export function buildGuestHref(): Route {
   return GUEST_PATH;
 }
 
+const GUEST_PROJECT_PARAM = "project";
+
+export function buildGuestProjectHref(projectId: string): Route {
+  return `${GUEST_PATH}?${GUEST_PROJECT_PARAM}=${encodeURIComponent(projectId)}` as Route;
+}
+
 const GUEST_KEEP_PARAM = "keep";
 
 const GUEST_KEEP_VALUE = "1";

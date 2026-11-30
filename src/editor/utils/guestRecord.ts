@@ -46,12 +46,16 @@ export function createGuestRecord(input: GuestRecordInput): GuestRecord {
   };
 }
 
-export function updateGuestRecord(
-  record: GuestRecord,
-  doc: DocumentState,
-  now: number,
-): GuestRecord {
-  return { ...record, document: serializeProject(doc), updatedAt: now };
+export function isGuestRecordEnvelope(raw: unknown): raw is GuestRecord {
+  return (
+    isRecord(raw) &&
+    raw.recordVersion === GUEST_RECORD_VERSION &&
+    typeof raw.importId === "string" &&
+    typeof raw.name === "string" &&
+    typeof raw.updatedAt === "number" &&
+    isGuestSource(raw.source) &&
+    isRecord(raw.document)
+  );
 }
 
 function isUsableDocument(doc: DocumentState): boolean {

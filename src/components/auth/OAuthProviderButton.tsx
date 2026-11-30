@@ -47,7 +47,6 @@ export const PROVIDER_MARKS: Readonly<
 interface OAuthProviderButtonProps {
   readonly provider: OAuthProvider;
   readonly next: string | null;
-  readonly size: "default" | "sm";
   readonly pressed: OAuthProvider | null;
   readonly onPress: (provider: OAuthProvider) => void;
 }
@@ -55,7 +54,6 @@ interface OAuthProviderButtonProps {
 export function OAuthProviderButton({
   provider,
   next,
-  size,
   pressed,
   onPress,
 }: OAuthProviderButtonProps) {
@@ -69,9 +67,8 @@ export function OAuthProviderButton({
     <Button
       asChild
       variant="outline"
-      size={size}
       className={cn(
-        size === "default" && "h-10 w-full",
+        "h-10 w-full min-w-0",
         isInactive && "pointer-events-none opacity-50",
       )}
     >
@@ -94,7 +91,7 @@ export function OAuthProviderButton({
         ) : (
           <Mark />
         )}
-        {t(provider)}
+        <span className="min-w-0 truncate">{t(provider)}</span>
       </a>
     </Button>
   );

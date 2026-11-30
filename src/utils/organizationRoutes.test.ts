@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { OrganizationSummary } from "@/utils/organizations";
 import { DEFAULT_ASSET_LIST_FILTERS } from "@/utils/assetList";
 import {
+  buildGuestHref,
   buildGuestKeepHref,
+  buildGuestProjectHref,
   buildHomeHref,
   buildMembersHref,
   buildNewProjectHref,
@@ -111,5 +113,14 @@ describe("guest keep request", () => {
     expect(isGuestKeepRequest(new URLSearchParams("keep=1"))).toBe(true);
     expect(isGuestKeepRequest(new URLSearchParams(""))).toBe(false);
     expect(isGuestKeepRequest(new URLSearchParams("keep=true"))).toBe(false);
+  });
+});
+
+describe("guest project routes", () => {
+  it("opens a local project by id and the list without one", () => {
+    const id = "3f6c1a52-8d4b-4c1e-9a7f-2b5d6e8f0a13";
+
+    expect(buildGuestProjectHref(id)).toBe(`/guest?project=${id}`);
+    expect(buildGuestHref()).toBe("/guest");
   });
 });

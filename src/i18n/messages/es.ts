@@ -1608,7 +1608,7 @@ export const es: Messages = {
       loadError: "No se pudo abrir el proyecto",
       retry: "Reintentar",
       appBar: {
-        home: "Inicio de pixel-kit",
+        home: "Proyectos en este navegador",
         share: "Compartir",
         newProject: "Nuevo proyecto",
         settings: "Ajustes",
@@ -1617,6 +1617,7 @@ export const es: Messages = {
       },
       storage: {
         saved: "Guardado en este navegador",
+        saving: "Guardando…",
         unavailable: "No se pudo guardar localmente",
         signUp: "Crea una cuenta para guardar",
       },
@@ -1628,15 +1629,16 @@ export const es: Messages = {
           share:
             "Compartir un enlace a este diseño requiere una cuenta gratis.",
           upload: "Las imágenes que subes se guardan en tu cuenta.",
-          newProject: "Guarda este proyecto en tu cuenta para empezar otro.",
           save: "Guarda este proyecto en tu cuenta para abrirlo desde cualquier lugar.",
         },
-        meta: "No se pierde nada: movemos este proyecto a tu cuenta.",
+        meta: "No se pierde nada: tus proyectos del navegador pasan a tu cuenta.",
         keepGoing: "Seguir sin cuenta",
       },
       import: {
-        moving: "Moviendo tu proyecto a tu cuenta…",
+        moving:
+          "{count, plural, one {Moviendo tu proyecto a tu cuenta…} other {Moviendo # proyectos a tu cuenta…}}",
         saved: "Tu proyecto se guardó en tu cuenta",
+        savedMany: "{count} proyectos se guardaron en tu cuenta",
         failed:
           "No se pudo mover tu proyecto. Sigue guardado en este navegador.",
         rejected:
@@ -1646,6 +1648,43 @@ export const es: Messages = {
         retry: "Reintentar",
         goToProjects: "Ir a mis proyectos",
         keepInBrowser: "Mantenerlo en este navegador",
+        pickTitle: "Pasa tus proyectos a tu cuenta",
+        pickDescription:
+          "Elige cuáles traer. El resto queda en este navegador.",
+        selectAll: "Seleccionar todos ({count})",
+        notNow: "Ahora no",
+        move: "{count, plural, one {Pasar # proyecto} other {Pasar # proyectos}}",
+        partial:
+          "Algunos proyectos no se pudieron mover. Siguen guardados en este navegador.",
+        retryFailed: "Reintentar los fallidos",
+        rowFailure: {
+          failed: "No se pudo mover",
+          rejected: "Muy grande o dañado",
+          forbidden: "Sin permiso para crear proyectos",
+        },
+      },
+      projects: {
+        title: "Proyectos en este navegador",
+        notice:
+          "Solo se guardan en este navegador. Crea una cuenta para tenerlos en cualquier lugar.",
+        createAccount: "Crear cuenta",
+        newProject: "Nuevo proyecto",
+        emptyTitle: "Aún no hay proyectos",
+        emptyDescription: "Crea uno y se guarda aquí automáticamente.",
+        unavailable:
+          "Este navegador no puede guardar proyectos. Crea una cuenta para no perder tu trabajo.",
+        menu: "Acciones del proyecto",
+        rename: "Renombrar",
+        delete: "Eliminar proyecto",
+        nameLabel: "Nombre del proyecto",
+      },
+      deleteProject: {
+        title: "¿Eliminar {name}?",
+        description:
+          "Solo está guardado en este navegador, así que no se puede recuperar.",
+        error: "No pudimos eliminar este proyecto. Inténtalo de nuevo.",
+        cancel: "Cancelar",
+        submit: "Eliminar proyecto",
       },
       empty: {
         title: "Las imágenes y las variables viven en una cuenta",

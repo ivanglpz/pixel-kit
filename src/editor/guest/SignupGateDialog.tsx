@@ -6,7 +6,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -37,27 +36,27 @@ export function SignupGateDialog({
 
   return (
     <Dialog open={reason !== null} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t(`reasons.${shownReason}`)}</DialogDescription>
         </DialogHeader>
-        <p className="text-xs text-subtle">{t("meta")}</p>
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            {t("keepGoing")}
-          </Button>
+        <div className="flex min-w-0 flex-col gap-2">
           {providers.map((provider) => (
             <OAuthProviderButton
               key={provider}
               provider={provider}
               next={buildGuestImportHref()}
-              size="sm"
               pressed={pressed}
               onPress={setPressed}
             />
           ))}
-        </DialogFooter>
+          <p className="text-center text-xs text-subtle">{t("meta")}</p>
+          <div role="separator" className="my-1 h-px bg-edge" />
+          <Button variant="ghost" className="w-full min-w-0" onClick={onClose}>
+            <span className="min-w-0 truncate">{t("keepGoing")}</span>
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
