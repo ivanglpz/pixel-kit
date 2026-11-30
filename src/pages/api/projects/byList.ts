@@ -1,12 +1,13 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
-import { Project } from "@/db/schemas/projects";
-import type { IProject } from "@/db/schemas/types";
+import { getDatabase } from "@/db/ports/database";
+import { toProjectResponse } from "@/db/projectResponse";
 import { sanitizeInput } from "@/utils/sanitize";
-import { Types } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-type ResponseData = { message: string; data: IProject[] } | { error: string };
+type ResponseData =
+  | { message: string; data: readonly Record<string, unknown>[] }
+  | { error: string };
 
 async function handler(
   req: NextApiRequest & { userId: string },
@@ -29,20 +30,19 @@ async function handler(
       });
     }
 
-    const projects = await Project.find(
+    const db = await getDatabase();
+    const projects = await db.projects.listByOrganization(
+      membership.organizationId,
       {
-        organization: new Types.ObjectId(organizationId),
+        nameContains: null,
+        limit: null,
+        offset: 0,
       },
-      {
-        data: 0,
-      },
-    )
-      .sort({ updatedAt: -1 })
-      .lean<IProject[]>();
+    );
 
     return res.status(200).json({
       message: "Projects retrieved successfully",
-      data: projects,
+      data: projects.map(toProjectResponse),
     });
   } catch (error) {
     console.error("Error while fetching projects:", error);

@@ -1,5 +1,5 @@
 import { withAuth } from "@/db/middleware/auth";
-import { Organization } from "@/db/schemas/organizations";
+import { renameOwnedOrganization } from "@/db/organizations";
 import type { IOrganization } from "@/db/schemas/types";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -9,7 +9,7 @@ type ResponseData =
 
 async function handler(
   req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ResponseData>,
 ) {
   if (req.method !== "PUT") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -24,10 +24,10 @@ async function handler(
   }
 
   try {
-    const updatedOrganization = await Organization.findOneAndUpdate(
-      { _id: id, owner: req.userId },
-      { name },
-      { new: true }
+    const updatedOrganization = await renameOwnedOrganization(
+      id,
+      req.userId,
+      name,
     );
 
     if (!updatedOrganization) {

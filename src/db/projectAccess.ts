@@ -1,10 +1,11 @@
-import { isValidObjectId, type Types } from "mongoose";
+import { isEntityId } from "@/utils/ids";
 import {
   canManageProjects,
   type OrganizationRole,
 } from "@/utils/organizationPermissions";
 import { findMembership } from "./organizationMembers";
-import { Project } from "./schemas/projects";
+import { getDatabase } from "./ports/database";
+import type { ProjectRecord } from "./ports/records";
 
 export type ProjectPermission = "view" | "edit";
 
@@ -44,10 +45,17 @@ export type ProjectAccess =
   | { readonly kind: "not-found" }
   | { readonly kind: "forbidden"; readonly role: OrganizationRole };
 
-interface StoredProjectOwner {
-  readonly _id: Types.ObjectId;
-  readonly name: string;
-  readonly organization: Types.ObjectId;
+async function findProject(projectId: string): Promise<ProjectRecord | null> {
+  if (!isEntityId(projectId)) return null;
+  const db = await getDatabase();
+  return db.projects.findById(projectId);
+}
+
+export async function findProjectOrganizationId(
+  projectId: string,
+): Promise<string | null> {
+  const project = await findProject(projectId);
+  return project === null ? null : project.organizationId;
 }
 
 export async function authorizeProject(
@@ -55,15 +63,9 @@ export async function authorizeProject(
   projectId: string,
   permission: ProjectPermission,
 ): Promise<ProjectAccess> {
-  if (!isValidObjectId(projectId)) return { kind: "not-found" };
-  const project = await Project.findById(projectId)
-    .select("name organization")
-    .lean<StoredProjectOwner>();
+  const project = await findProject(projectId);
   if (project === null) return { kind: "not-found" };
-  const membership = await findMembership(
-    userId,
-    project.organization.toString(),
-  );
+  const membership = await findMembership(userId, project.organizationId);
   if (membership === null) return { kind: "not-found" };
   const canEdit = canManageProjects(membership.role);
   if (permission === "edit" && !canEdit) {
@@ -71,7 +73,7 @@ export async function authorizeProject(
   }
   return new AllowedProjectAccess({
     userId,
-    projectId: project._id.toString(),
+    projectId: project.id,
     projectName: project.name,
     organizationId: membership.organizationId,
     role: membership.role,

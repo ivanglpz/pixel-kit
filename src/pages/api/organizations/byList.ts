@@ -1,7 +1,5 @@
 import { withAuth } from "@/db/middleware/auth";
-import type { IOrganizationMember } from "@/db/schemas/organizations";
-import { Organization } from "@/db/schemas/organizations";
-import { normalizeRole } from "@/utils/organizationPermissions";
+import { listUserOrganizations } from "@/db/organizations";
 import type { OrganizationSummary } from "@/utils/organizations";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -18,24 +16,7 @@ async function handler(
   }
 
   try {
-    const organizations = await Organization.find({
-      "members.user": req.userId,
-    }).lean();
-    const summaries = organizations.flatMap((organization) => {
-      const member = organization.members.find(
-        (candidate: IOrganizationMember) =>
-          candidate.user.toString() === req.userId,
-      );
-      return member
-        ? [
-            {
-              _id: String(organization._id),
-              name: organization.name,
-              role: normalizeRole(member.role),
-            },
-          ]
-        : [];
-    });
+    const summaries = await listUserOrganizations(req.userId);
     return res.status(200).json({
       message: "Organizations fetched successfully",
       data: summaries,

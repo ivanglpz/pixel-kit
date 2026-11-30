@@ -3,6 +3,7 @@ import type {
   CommitRevResult,
   NewProjectRecord,
   NodesStoragePatch,
+  ProjectDetailsPatch,
   ProjectListQuery,
   ProjectRecord,
   ProjectRevisionRecord,
@@ -24,6 +25,10 @@ export interface ProjectsRepository {
     guestImportId: string,
   ): Promise<ProjectRecord | null>;
   rename(id: string, name: string): Promise<ProjectRecord | null>;
+  updateDetails(
+    id: string,
+    patch: ProjectDetailsPatch,
+  ): Promise<ProjectRecord | null>;
   markNodesStorage(
     id: string,
     patch: NodesStoragePatch,

@@ -1,10 +1,10 @@
-import type { Types } from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
+import { findProjectOrganizationId } from "@/db/projectAccess";
 import { deleteProjectWithDocuments } from "@/db/projectDeletion";
-import { Project } from "@/db/schemas/projects";
 import { canManageProjects } from "@/utils/organizationPermissions";
+import { isEntityId } from "@/utils/ids";
 import { sanitizeInput } from "@/utils/sanitize";
 
 type ResponseData =
@@ -20,33 +20,28 @@ async function handler(
   }
 
   const { id } = sanitizeInput(req.query);
-  if (!id || typeof id !== "string") {
+  if (!isEntityId(id)) {
     return res.status(400).json({ error: "Invalid or missing project id" });
   }
 
   try {
-    const project = await Project.findById(id)
-      .select("organization")
-      .lean<{ _id: Types.ObjectId; organization: Types.ObjectId }>();
-    if (!project) {
+    const organizationId = await findProjectOrganizationId(id);
+    if (organizationId === null) {
       return res.status(404).json({ error: "Project not found" });
     }
 
-    const membership = await findMembership(
-      req.userId,
-      project.organization.toString(),
-    );
+    const membership = await findMembership(req.userId, organizationId);
     if (membership === null || !canManageProjects(membership.role)) {
       return res
         .status(403)
         .json({ error: "Not authorized to delete this project" });
     }
 
-    await deleteProjectWithDocuments(project._id.toString());
+    await deleteProjectWithDocuments(id);
 
     return res.status(200).json({
       message: "Project deleted successfully",
-      data: { id: project._id.toString() },
+      data: { id },
     });
   } catch (error) {
     console.error("Error while deleting project:", error);

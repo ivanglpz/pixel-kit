@@ -4,6 +4,7 @@ import {
   type CommitRevResult,
   type NewProjectRecord,
   type NodesStoragePatch,
+  type ProjectDetailsPatch,
   type OrganizationLinkRecord,
   type ProjectListQuery,
   type ProjectRecord,
@@ -136,6 +137,22 @@ function revFilter(id: string, baseRev: number) {
     : { _id: id, rev: baseRev };
 }
 
+function detailFields(
+  patch: ProjectDetailsPatch,
+): Readonly<Record<string, unknown>> {
+  return Object.fromEntries(
+    [
+      ["name", patch.name],
+      ["previewUrl", patch.previewUrl],
+      ["isPublic", patch.isPublic],
+    ].filter(([, value]) => value !== null),
+  );
+}
+
+function touchesTimestamps(patch: ProjectDetailsPatch): boolean {
+  return patch.name !== null || patch.isPublic !== null;
+}
+
 function nameFilter(nameContains: string | null) {
   return nameContains === null
     ? {}
@@ -146,12 +163,21 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
   async function setFields(
     id: string,
     fields: Readonly<Record<string, unknown>>,
+    timestamps: boolean,
   ): Promise<ProjectRecord | null> {
     const row = await Project.findOneAndUpdate(
       { _id: id },
       { $set: fields },
-      { new: true, ...sessionOptions(session) },
+      { new: true, timestamps, ...sessionOptions(session) },
     )
+      .select(PROJECT_FIELDS)
+      .lean<StoredProject>();
+    return toNullableRecord(row);
+  }
+
+  async function findById(id: string): Promise<ProjectRecord | null> {
+    const row = await Project.findById(id)
+      .session(session)
       .select(PROJECT_FIELDS)
       .lean<StoredProject>();
     return toNullableRecord(row);
@@ -166,13 +192,7 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
       return toProjectRecord(created.toObject());
     },
 
-    async findById(id: string): Promise<ProjectRecord | null> {
-      const row = await Project.findById(id)
-        .session(session)
-        .select(PROJECT_FIELDS)
-        .lean<StoredProject>();
-      return toNullableRecord(row);
-    },
+    findById,
 
     async findPublicById(id: string): Promise<PublicProjectRecord | null> {
       const row = await Project.findOne({ _id: id, isPublic: true })
@@ -218,16 +238,16 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
       organizationId: string,
       query: ProjectListQuery,
     ): Promise<readonly ProjectRecord[]> {
-      const rows = await Project.find({
+      const sorted = Project.find({
         organization: new Types.ObjectId(organizationId),
         ...nameFilter(query.nameContains),
       })
         .session(session)
         .select(PROJECT_FIELDS)
         .sort({ updatedAt: -1, _id: -1 })
-        .skip(query.offset)
-        .limit(query.limit)
-        .lean<StoredProject[]>();
+        .skip(query.offset);
+      const limited = query.limit === null ? sorted : sorted.limit(query.limit);
+      const rows = await limited.lean<StoredProject[]>();
       return rows.map(toProjectRecord);
     },
 
@@ -243,18 +263,31 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
     },
 
     async rename(id: string, name: string): Promise<ProjectRecord | null> {
-      return setFields(id, { name });
+      return setFields(id, { name }, true);
+    },
+
+    async updateDetails(
+      id: string,
+      patch: ProjectDetailsPatch,
+    ): Promise<ProjectRecord | null> {
+      const fields = detailFields(patch);
+      if (Object.keys(fields).length === 0) return findById(id);
+      return setFields(id, fields, touchesTimestamps(patch));
     },
 
     async markNodesStorage(
       id: string,
       patch: NodesStoragePatch,
     ): Promise<ProjectRecord | null> {
-      return setFields(id, {
-        storage: "nodes",
-        currentPageId: patch.currentPageId,
-        schemaVersion: patch.schemaVersion,
-      });
+      return setFields(
+        id,
+        {
+          storage: "nodes",
+          currentPageId: patch.currentPageId,
+          schemaVersion: patch.schemaVersion,
+        },
+        true,
+      );
     },
 
     async commitRev(
