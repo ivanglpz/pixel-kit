@@ -1,6 +1,4 @@
-import { DocsHub } from "@/components/docs/DocsHub";
-import { HomeFooter } from "@/components/home/HomeFooter";
-import { HomeHeader } from "@/components/home/HomeHeader";
+import { DocsHub, HomeFooter, HomeHeader } from "@/features/marketing";
 import { Seo } from "@/components/seo";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { DOCS_PATH } from "@/utils/docs";

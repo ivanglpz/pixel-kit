@@ -5,9 +5,11 @@ import {
 import { useIsMutating } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
-import { useLastOrganization } from "@/hooks/useLastOrganization";
-import { useOrganizations } from "@/hooks/useOrganizations";
-import { CREATE_ORGANIZATION_MUTATION_KEY } from "@/hooks/useOrganizationMutations";
+import {
+  CREATE_ORGANIZATION_MUTATION_KEY,
+  useLastOrganization,
+  useOrganizations,
+} from "@/features/organizations";
 
 export type HomeRedirect =
   | { readonly kind: "pending" }

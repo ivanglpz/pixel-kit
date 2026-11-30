@@ -55,7 +55,7 @@ const SKIPPED_PATHS: readonly RegExp[] = [
 ];
 
 const APPROVED_EXCEPTIONS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
-  ["src/utils/legal.ts", new Set(["email"])],
+  ["src/features/marketing/utils/legal.ts", new Set(["email"])],
 ]);
 
 function listFiles(args: readonly string[]): readonly string[] {

@@ -12,8 +12,10 @@ import {
 import { isAxiosError } from "axios";
 import { useRouter } from "next/router";
 import { useEffect, useEffectEvent } from "react";
-import { useLastOrganization } from "@/hooks/useLastOrganization";
-import { useOrganizations } from "@/hooks/useOrganizations";
+import {
+  useLastOrganization,
+  useOrganizations,
+} from "@/features/organizations";
 import { useTabs } from "@/editor/projects";
 import { PROJECTS_ORGS_QUERY_KEY } from "@/hooks/useProjects";
 

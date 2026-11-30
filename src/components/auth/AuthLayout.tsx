@@ -3,12 +3,12 @@ import { MotionConfig, motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AuthCanvasHero } from "./AuthCanvasHero";
 
 interface AuthLayoutProps {
   readonly title: string;
   readonly description: string;
   readonly footer: ReactNode;
+  readonly hero: ReactNode;
   readonly children: ReactNode;
 }
 
@@ -16,6 +16,7 @@ export function AuthLayout({
   title,
   description,
   footer,
+  hero,
   children,
 }: AuthLayoutProps) {
   const t = useTranslations("common");
@@ -50,7 +51,7 @@ export function AuthLayout({
           </motion.section>
         </div>
         <div className="order-1 flex lg:order-2 lg:min-h-0 [&>*]:flex-1">
-          <AuthCanvasHero />
+          {hero}
         </div>
       </main>
     </MotionConfig>

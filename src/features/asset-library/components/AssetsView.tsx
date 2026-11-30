@@ -1,5 +1,5 @@
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useOrganizations } from "@/hooks/useOrganizations";
+import { useOrganizations } from "@/features/organizations";
 import {
   DEFAULT_ASSET_LIST_FILTERS,
   resolveOrganizationGate,

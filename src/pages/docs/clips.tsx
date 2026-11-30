@@ -1,6 +1,4 @@
-import { ClipsGuide } from "@/components/docs/ClipsGuide";
-import { HomeFooter } from "@/components/home/HomeFooter";
-import { HomeHeader } from "@/components/home/HomeHeader";
+import { ClipsGuide, HomeFooter, HomeHeader } from "@/features/marketing";
 import { Seo } from "@/components/seo";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { NextPageWithLayout } from "@/pages/_app";

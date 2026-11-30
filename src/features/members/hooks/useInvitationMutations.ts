@@ -11,7 +11,7 @@ import { addOrganization } from "@/utils/organizations";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { toast } from "sonner";
-import { ORGANIZATIONS_QUERY_KEY } from "@/hooks/useOrganizations";
+import { ORGANIZATIONS_QUERY_KEY } from "@/features/organizations";
 import { PENDING_INVITATIONS_QUERY_KEY } from "./usePendingInvitations";
 import { useTranslations } from "next-intl";
 

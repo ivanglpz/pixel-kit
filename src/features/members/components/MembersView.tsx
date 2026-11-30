@@ -1,4 +1,7 @@
-import { OrganizationNotFoundState } from "@/components/dashboard/OrganizationNotFoundState";
+import {
+  OrganizationNotFoundState,
+  useOrganizations,
+} from "@/features/organizations";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -6,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useOrganizationInvitations } from "@/features/members/hooks/useOrganizationInvitations";
 import { useOrganizationMembers } from "@/features/members/hooks/useOrganizationMembers";
-import { useOrganizations } from "@/hooks/useOrganizations";
 import { useUser } from "@/hooks/useUser";
 import type { OrganizationMember } from "@/utils/members";
 import { filterInvitations, filterMembers } from "@/utils/members";

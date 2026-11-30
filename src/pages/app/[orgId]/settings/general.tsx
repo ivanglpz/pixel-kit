@@ -1,4 +1,4 @@
-import { OrganizationSettingsView } from "@/components/organization-settings/OrganizationSettingsView";
+import { OrganizationSettingsView } from "@/features/organizations";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { readOrganizationIdParam } from "@/utils/organizationRoutes";
 import { useRouter } from "next/router";

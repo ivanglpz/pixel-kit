@@ -15,7 +15,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
-import { ORGANIZATIONS_QUERY_KEY } from "@/hooks/useOrganizations";
+import { ORGANIZATIONS_QUERY_KEY } from "@/features/organizations";
 import { ASSET_USAGE_QUERY_KEY } from "./useAssetUsage";
 import { ASSET_FACETS_QUERY_KEY } from "./useOrganizationAssetFacets";
 import { ASSET_QUERY_KEY } from "./useOrganizationAsset";

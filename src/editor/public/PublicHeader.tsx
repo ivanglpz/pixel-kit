@@ -1,5 +1,5 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
-import { RemixButton } from "@/features/dashboard";
+import { RemixButton } from "@/features/projects";
 import { Button } from "@/components/ui/button";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { buildProjectHref, buildProjectShareUrl } from "@/utils/projectList";
@@ -8,7 +8,7 @@ import type { PublicProjectIndex } from "@/utils/public-project";
 import { Building2, ExternalLink, Link as LinkIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useIsOrganizationMember } from "../hooks/useIsOrganizationMember";
+import { useIsOrganizationMember } from "@/features/organizations";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { usePublicOrganization } from "./PublicOrganizationContext";
 import { useTranslations } from "next-intl";

@@ -1,4 +1,4 @@
-import { useOrganizationRole } from "@/hooks/useOrganizationRole";
+import { useOrganizationRole } from "@/features/organizations";
 import { canWriteAssets } from "@/utils/assets";
 import { useProject } from "./useProject";
 

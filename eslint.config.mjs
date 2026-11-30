@@ -35,7 +35,7 @@ const TRANSLATED_FILES = [
   "src/**/*.tsx",
   "src/hooks/**/*.ts",
   "src/features/*/hooks/**/*.ts",
-  "src/stores/dashboardPrefs.ts",
+  "src/features/*/stores/**/*.ts",
 ];
 
 const UNTRANSLATED_TEXT = ["Pixel kit", "Pixel Kit", "GitHub", "Aa"];
@@ -64,10 +64,19 @@ const ORGANIZATION_LIST_EDITOR_FILES =
   "src/editor/guest/hooks/useImportGuestProjects.ts";
 
 const ORGANIZATION_LIST_RESTRICTION = {
-  name: "@/hooks/useOrganizations",
+  name: "@/features/organizations",
   importNames: ["useOrganizations"],
   message:
-    "useOrganizations() pide /api/organizations/byList siempre, y el editor también se monta sin sesión (/guest), donde da 401. Arreglo: useOrganization(organizationId) de @/hooks/useOrganization, que usa skipToken cuando el id es null. Ver: planning/guest-mode/spec.md.",
+    "useOrganizations() pide /api/organizations/byList siempre, y el editor también se monta sin sesión (/guest), donde da 401. Arreglo: useOrganization(organizationId) de @/features/organizations, que usa skipToken cuando el id es null. Ver: planning/guest-mode/spec.md.",
+};
+
+const PUBLIC_VIEW_MESSAGE =
+  "The public share view mounts canvas, input and public without a session, so a hook here that fetches the editor document or the user's organizations fires 401s (retried) for anonymous visitors and downloads the whole project again for members. Compute it in EditorView and pass it down as a prop (`NativeStage canEdit`).";
+
+const PUBLIC_VIEW_ORGANIZATION_RESTRICTION = {
+  name: "@/features/organizations",
+  importNames: ["useOrganizations", "useOrganizationRole"],
+  message: PUBLIC_VIEW_MESSAGE,
 };
 
 const IMPORT_BOUNDARIES = [
@@ -105,10 +114,9 @@ const IMPORT_BOUNDARIES = [
     forbid: [
       {
         source:
-          "^src/editor/hooks/project/(useProject|useProjectSession|useCanEditProject)(\\.tsx?)?$|^src/hooks/(useOrganizations|useOrganizationRole|useProjects)(\\.tsx?)?$",
+          "^src/editor/hooks/project/(useProject|useProjectSession|useCanEditProject)(\\.tsx?)?$|^src/hooks/useProjects(\\.tsx?)?$",
         allowTypeImports: true,
-        message:
-          "The public share view mounts canvas, input and public without a session, so a hook here that fetches the editor document or the user's organizations fires 401s (retried) for anonymous visitors and downloads the whole project again for members. Compute it in EditorView and pass it down as a prop (`NativeStage canEdit`).",
+        message: PUBLIC_VIEW_MESSAGE,
       },
     ],
   },
@@ -121,6 +129,41 @@ const IMPORT_BOUNDARIES = [
         allowTypeImports: false,
         message:
           "Servicio con red importado en el modo invitado. El invitado no tiene sesión: autosave, subida y MCP devuelven 401 y el proyecto solo vive en IndexedDB. Arreglo: guarda con useGuestLocalSave o pide cuenta con useAccountGate().runOrGate; la red del invitado vive en src/editor/guest/services/guest-projects.ts. Ver: planning/guest-mode/spec.md.",
+      },
+    ],
+  },
+  {
+    files: "^src/components/(?!settings/)",
+    forbid: [
+      {
+        source: "^src/(features|editor|services)(/|$)",
+        allowTypeImports: false,
+        message:
+          "Código compartido importó una feature. Shared no conoce dominios: si importa uno, cada feature que lo usa arrastra a la otra. Arreglo: mueve el archivo a la feature dueña o recibe el dato por props o argumentos. Ver: skill feature-architecture §1.",
+      },
+    ],
+  },
+  {
+    files: "^src/features/(account|organizations|projects|assets|variables)/",
+    forbid: [
+      {
+        source:
+          "^src/features/(dashboard|asset-library|members|public-gallery|marketing)(/|$)|^src/pages/",
+        allowTypeImports: false,
+        message:
+          "Una feature base importó una de arriba. Las bases las usan el editor y las pantallas; si importan hacia arriba se forma un ciclo. Arreglo: mueve la pieza a la capa de arriba o recibe el dato por argumento o callback. Ver: ARCHITECTURE.md §2.",
+      },
+    ],
+  },
+  {
+    files: "^src/editor/",
+    forbid: [
+      {
+        source:
+          "^src/features/(dashboard|asset-library|members|public-gallery|marketing)(/|$)|^src/pages/",
+        allowTypeImports: false,
+        message:
+          "El editor importó una feature de pantalla. Las pantallas montan el editor; si el editor las importa se forma un ciclo. Arreglo: mueve la pieza a una feature base o recibe el dato por props. Ver: ARCHITECTURE.md §2.",
       },
     ],
   },
@@ -580,10 +623,7 @@ export default defineConfig([
   {
     files: [
       "src/pages/index.tsx",
-      "src/components/home/**/*.{ts,tsx}",
-      "src/components/canvas-art/**/*.{ts,tsx}",
-      "src/components/editor-mock/**/*.{ts,tsx}",
-      "src/components/auth/AuthCanvasHero.tsx",
+      "src/features/marketing/**/*.{ts,tsx}",
       "src/components/ui/button.tsx",
     ],
     rules: { "pixel-kit/no-decorative-gradients": "error" },
@@ -659,6 +699,22 @@ export default defineConfig([
           paths: [
             IMMUTABLE_CACHE_RESTRICTION,
             ORGANIZATION_LIST_RESTRICTION,
+            BCRYPT_RESTRICTION,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/editor/{canvas,input,public}/**/*.{ts,tsx}"],
+    ignores: [IMMUTABLE_CACHE_FILE],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            IMMUTABLE_CACHE_RESTRICTION,
+            PUBLIC_VIEW_ORGANIZATION_RESTRICTION,
             BCRYPT_RESTRICTION,
           ],
         },

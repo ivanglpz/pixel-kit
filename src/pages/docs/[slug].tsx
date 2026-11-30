@@ -1,6 +1,4 @@
-import { TutorialArticle } from "@/components/docs/TutorialArticle";
-import { HomeFooter } from "@/components/home/HomeFooter";
-import { HomeHeader } from "@/components/home/HomeHeader";
+import { HomeFooter, HomeHeader, TutorialArticle } from "@/features/marketing";
 import { Seo } from "@/components/seo";
 import { LOCALES } from "@/i18n/config";
 import type { NextPageWithLayout } from "@/pages/_app";
