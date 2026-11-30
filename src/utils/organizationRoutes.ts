@@ -33,6 +33,12 @@ export function buildOrganizationHref(organizationId: string): Route {
   return `/app/${organizationId}` as Route;
 }
 
+export function buildProjectsHref(lastOrganizationId: string | null): Route {
+  return lastOrganizationId === null
+    ? buildHomeHref()
+    : buildOrganizationHref(lastOrganizationId);
+}
+
 export function buildNewProjectHref(organizationId: string): Route {
   return `/app/${organizationId}/projects/new` as Route;
 }

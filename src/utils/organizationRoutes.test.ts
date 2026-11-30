@@ -8,6 +8,7 @@ import {
   buildOrganizationAssetsHref,
   buildOrganizationHref,
   buildOrganizationSettingsHref,
+  buildProjectsHref,
   buildPublicGalleryHref,
   readOrganizationIdParam,
   resolveHomeOrganization,
@@ -87,5 +88,15 @@ describe("buildOrganizationAssetsHref", () => {
         SECOND_ID,
       ),
     ).toBe(`/app/${FIRST_ID}/assets?q=logo&usage=unused&asset=${SECOND_ID}`);
+  });
+});
+
+describe("buildProjectsHref", () => {
+  it("links straight to the last organization so the click never bounces through /app", () => {
+    expect(buildProjectsHref(FIRST_ID)).toBe(`/app/${FIRST_ID}`);
+  });
+
+  it("falls back to /app when no organization was visited yet", () => {
+    expect(buildProjectsHref(null)).toBe("/app");
   });
 });

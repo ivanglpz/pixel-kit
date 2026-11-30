@@ -2,6 +2,10 @@ export const ANALYTICS_PROXY_PATH = "/ingest";
 
 export const ANALYTICS_NO_CAPTURE_CLASS = "ph-no-capture";
 
+export const ANALYTICS_NO_RAGECLICK_CLASS = "ph-no-rageclick";
+
+export const ANALYTICS_APP_NAME = "pixel-kit";
+
 const POSTHOG_HOSTS = {
   us: {
     api: "https://us.i.posthog.com",
@@ -59,4 +63,35 @@ export function buildAnalyticsRewrites(region: PosthogRegion) {
       destination: `${hosts.api}/:path*`,
     },
   ];
+}
+
+export type ServerAnalyticsEvent = "mcp_connected";
+
+export interface ServerCapture {
+  readonly url: string;
+  readonly body: {
+    readonly api_key: string;
+    readonly event: ServerAnalyticsEvent;
+    readonly distinct_id: string;
+    readonly timestamp: string;
+    readonly properties: { readonly app: string };
+  };
+}
+
+export function buildServerCapture(
+  config: AnalyticsConfig,
+  event: ServerAnalyticsEvent,
+  distinctId: string,
+  now: Date,
+): ServerCapture {
+  return {
+    url: `${posthogHosts(config.region).api}/i/v0/e/`,
+    body: {
+      api_key: config.token,
+      event,
+      distinct_id: distinctId,
+      timestamp: now.toISOString(),
+      properties: { app: ANALYTICS_APP_NAME },
+    },
+  };
 }

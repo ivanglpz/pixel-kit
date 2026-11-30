@@ -1,5 +1,7 @@
 import {
+  ANALYTICS_APP_NAME,
   ANALYTICS_NO_CAPTURE_CLASS,
+  ANALYTICS_NO_RAGECLICK_CLASS,
   ANALYTICS_PROXY_PATH,
   posthogHosts,
   readAnalyticsConfig,
@@ -30,8 +32,6 @@ type EventArgs<E extends AnalyticsEvent> =
     ? []
     : [properties: AnalyticsEvents[E]];
 
-const ANALYTICS_APP_NAME = "pixel-kit";
-
 const CONFIG = readAnalyticsConfig({
   token: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
   host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -51,6 +51,12 @@ export function initAnalytics(): void {
     capture_pageview: "history_change",
     capture_pageleave: true,
     person_profiles: "identified_only",
+    rageclick: {
+      css_selector_ignorelist: [
+        `.${ANALYTICS_NO_RAGECLICK_CLASS}`,
+        `.${ANALYTICS_NO_CAPTURE_CLASS}`,
+      ],
+    },
     session_recording: {
       maskAllInputs: true,
       blockClass: ANALYTICS_NO_CAPTURE_CLASS,

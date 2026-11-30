@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAnalyticsRewrites,
+  buildServerCapture,
   readAnalyticsConfig,
   resolvePosthogRegion,
 } from "./analytics";
@@ -51,5 +52,36 @@ describe("buildAnalyticsRewrites", () => {
   it("keeps the locale handling so /ingest matches without a locale prefix", () => {
     const rewrites = buildAnalyticsRewrites("us");
     expect(rewrites.every((rewrite) => !("locale" in rewrite))).toBe(true);
+  });
+});
+
+describe("buildServerCapture", () => {
+  it("posts the event to the capture endpoint of the region as the user", () => {
+    const capture = buildServerCapture(
+      { token: "phc_abc", region: "eu" },
+      "mcp_connected",
+      "user-1",
+      new Date("2026-11-29T12:00:00.000Z"),
+    );
+    expect(capture).toEqual({
+      url: "https://eu.i.posthog.com/i/v0/e/",
+      body: {
+        api_key: "phc_abc",
+        event: "mcp_connected",
+        distinct_id: "user-1",
+        timestamp: "2026-11-29T12:00:00.000Z",
+        properties: { app: "pixel-kit" },
+      },
+    });
+  });
+
+  it("builds the us capture url", () => {
+    const capture = buildServerCapture(
+      { token: "phc_abc", region: "us" },
+      "mcp_connected",
+      "user-1",
+      new Date(0),
+    );
+    expect(capture.url).toBe("https://us.i.posthog.com/i/v0/e/");
   });
 });
