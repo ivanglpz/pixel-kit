@@ -1,4 +1,4 @@
-import { DeleteAssetsDialog } from "@/components/assets/DeleteAssetsDialog";
+import { DeleteAssetsDialog } from "@/features/asset-library";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,20 +7,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import { useAssetUploads } from "@/hooks/useAssetUploads";
-import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
-import { useProjectAssets } from "@/hooks/useProjectAssets";
-import { ASSET_SORTS } from "@/utils/assets";
-import { useRecentUploadHighlight } from "@/hooks/useRecentUploadHighlight";
 import {
   filterAssets,
   isAssetSort,
   mergeAssetPages,
   resolveAssetListStatus,
   sortAssets,
-} from "@/utils/assetList";
+  useAssetUploads,
+  useProjectAssets,
+  useRecentUploadHighlight,
+  buildOrganizationAssetsHref,
+} from "@/features/assets";
+import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
+import { ASSET_SORTS } from "@/utils/assets";
 import type { AssetSummary } from "@/utils/assets";
-import { buildOrganizationAssetsHref } from "@/utils/organizationRoutes";
 import { ArrowDownUp, Upload } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { writeAssetDrag } from "../../../bridge/asset-drag-source";

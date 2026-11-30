@@ -11,8 +11,7 @@ import { useRouter } from "next/router";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { PROJECTS_ORGS_QUERY_KEY } from "./useProjects";
-import { ASSET_FACETS_QUERY_KEY } from "./useOrganizationAssetFacets";
-import { ASSETS_QUERY_KEY } from "./asset-pages-query";
+import { ASSETS_QUERY_KEY, ASSET_FACETS_QUERY_KEY } from "@/features/assets";
 
 export function useCreateProject() {
   const t = useTranslations("toasts");
