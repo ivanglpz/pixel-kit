@@ -3,7 +3,7 @@ import {
   createAccessToken,
   revokeAccessToken,
   TokenLimitError,
-} from "@/services/accessTokens";
+} from "@/features/account/services/access-tokens";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ACCESS_TOKENS_QUERY_KEY } from "./useAccessTokens";

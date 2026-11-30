@@ -1,4 +1,3 @@
-export { ProfileAvatar } from "./app-bar/ProfileAvatar";
 export {
   EDITOR_SHORTCUTS,
   MOD_KEY,

@@ -1,7 +1,7 @@
 import type { IProject } from "@/db/ports/records";
 import { useStore } from "@/hooks/useStore";
 import { tabsStore } from "./tabs";
-import { useUser } from "@/hooks/useUser";
+import { useUser } from "@/features/account";
 
 export function useTabs() {
   const user = useUser();

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useOrganizationInvitations } from "@/features/members/hooks/useOrganizationInvitations";
 import { useOrganizationMembers } from "@/features/members/hooks/useOrganizationMembers";
-import { useUser } from "@/hooks/useUser";
+import { useUser } from "@/features/account";
 import type { OrganizationMember } from "@/utils/members";
 import { filterInvitations, filterMembers } from "@/utils/members";
 import type { MemberRef } from "@/utils/organizationPermissions";

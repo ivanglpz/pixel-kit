@@ -1,4 +1,4 @@
-import { meUser, type UserProfile } from "@/services/users";
+import { meUser, type UserProfile } from "@/features/account/services/users";
 import { useQuery } from "@tanstack/react-query";
 
 export type { UserProfile };

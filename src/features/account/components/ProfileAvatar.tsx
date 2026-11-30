@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { useUser } from "@/hooks/useUser";
+import { useUser } from "../hooks/useUser";
 import { getInitials } from "@/utils/initials";
 import { useState } from "react";
 

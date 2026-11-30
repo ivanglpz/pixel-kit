@@ -1,6 +1,6 @@
 import type { OAuthProvider } from "@/utils/oauth";
 import { useState } from "react";
-import { useBfcacheRestore } from "./useBfcacheRestore";
+import { useBfcacheRestore } from "@/hooks/useBfcacheRestore";
 
 export function usePressedProvider() {
   const [pressed, setPressed] = useState<OAuthProvider | null>(null);

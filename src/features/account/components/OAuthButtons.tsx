@@ -1,11 +1,11 @@
-import { OAuthProviderButton } from "@/components/auth/OAuthProviderButton";
+import { OAuthProviderButton } from "./OAuthProviderButton";
 import { Alert } from "@/components/ui/alert";
 import type { OAuthErrorCode, OAuthProvider } from "@/utils/oauth";
 import { cn } from "@/lib/utils";
 import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/router";
-import { usePressedProvider } from "@/hooks/usePressedProvider";
+import { usePressedProvider } from "@/features/account/hooks/usePressedProvider";
 
 interface OAuthButtonsProps {
   readonly providers: readonly OAuthProvider[];

@@ -12,11 +12,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  ProfileAvatar,
   SettingsDialog,
+  useAccountLinkResult,
+  useUser,
   type SettingsSectionId,
-} from "@/components/settings/SettingsDialog";
-import { useAccountLinkResult } from "@/hooks/useAccountLinkResult";
-import { useUser } from "@/hooks/useUser";
+} from "@/features/account";
 import {
   ExternalLink,
   Keyboard,
@@ -26,7 +27,6 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useRef, useState } from "react";
-import { ProfileAvatar } from "./ProfileAvatar";
 import { useTranslations } from "next-intl";
 
 const FOLLOW_URL = "https://twitter.com/ivanglpz";

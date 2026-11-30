@@ -48,7 +48,7 @@ const ROUTE_BUILDER_FILES = [
 const FORBIDDEN_LIBRARIES =
   "^(jotai|jotai-tanstack-query|konva|react-konva)(/|$)";
 const EDITOR_PUBLIC_API_HINT =
-  "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/document`, `@/editor/shell`, `@/editor/agent`, `@/editor/server-raster`, `@/editor/guestRecords`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
+  "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/sessions`, `@/editor/document`, `@/editor/shell`, `@/editor/agent`, `@/editor/server-raster`, `@/editor/guestRecords`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
 
 const ICON_REGISTRY_HINT =
   "Icon set imported outside the icon registry. Every catalog goes through catalogs.ts and a provider so it loads lazily, is searchable from the index, shows its license and is sanitized before insertion. Fix: add the set to src/editor/icon-catalogs/catalogs.ts (or a provider in providers/) and use useIconSets/useInsertIcon. See: planning/icon-catalogs/spec.md";
@@ -133,13 +133,24 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
-    files: "^src/components/(?!settings/)",
+    files: "^src/(components/|hooks/(?!useProjects\\.ts$))",
     forbid: [
       {
         source: "^src/(features|editor|services)(/|$)",
         allowTypeImports: false,
         message:
           "Código compartido importó una feature. Shared no conoce dominios: si importa uno, cada feature que lo usa arrastra a la otra. Arreglo: mueve el archivo a la feature dueña o recibe el dato por props o argumentos. Ver: skill feature-architecture §1.",
+      },
+    ],
+  },
+  {
+    files: "^src/features/account/",
+    forbid: [
+      {
+        source: "^src/editor/projects(\\.tsx?)?$",
+        allowTypeImports: false,
+        message:
+          "account importó @/editor/projects. Esa entrada exporta useTabs, que lee useUser de account: el import forma un ciclo editor↔account por los barrels. Arreglo: para cerrar editores abiertos usa la entrada hoja @/editor/sessions; otro helper puro va a domain. Ver: ARCHITECTURE.md §2.",
       },
     ],
   },

@@ -2,7 +2,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { CreateTokenError } from "@/hooks/useAccessTokenMutations";
+import type { CreateTokenError } from "@/features/account/hooks/useAccessTokenMutations";
 import {
   ACCESS_TOKEN_NAME_MAX_LENGTH,
   checkTokenName,

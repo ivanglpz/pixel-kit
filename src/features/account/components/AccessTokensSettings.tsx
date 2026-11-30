@@ -1,8 +1,8 @@
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useCreateAccessToken } from "@/hooks/useAccessTokenMutations";
-import { useAccessTokens } from "@/hooks/useAccessTokens";
+import { useCreateAccessToken } from "@/features/account/hooks/useAccessTokenMutations";
+import { useAccessTokens } from "@/features/account/hooks/useAccessTokens";
 import {
   MCP_GUIDE_PATH,
   resolveTokenListStatus,

@@ -1,5 +1,5 @@
-import { AgentLogo } from "@/features/marketing/components/docs/AgentLogo";
-import { CopyField } from "@/components/settings/CopyField";
+import { CopyField } from "@/features/account";
+import { AgentLogo } from "./AgentLogo";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useScenePlayback } from "@/hooks/useScenePlayback";
 import { cn } from "@/lib/utils";

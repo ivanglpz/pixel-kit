@@ -6,7 +6,7 @@ import {
 } from "@/utils/accountLinking";
 import { isOAuthProvider, type OAuthProvider } from "@/utils/oauth";
 import { isAxiosError } from "axios";
-import { api } from "./axios";
+import { api } from "@/services/axios";
 
 const UPLOAD_PHOTO_TIMEOUT_MS = 30_000;
 const AUTH_REQUEST_TIMEOUT_MS = 15_000;

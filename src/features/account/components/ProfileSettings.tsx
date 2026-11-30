@@ -6,8 +6,8 @@ import {
   useRemoveAvatar,
   useUpdateProfile,
   useUploadAvatar,
-} from "@/hooks/useAccount";
-import { useUser, type UserProfile } from "@/hooks/useUser";
+} from "@/features/account/hooks/useAccount";
+import { useUser, type UserProfile } from "@/features/account/hooks/useUser";
 import {
   ACCOUNT_LIMITS,
   validateAvatarFile,

@@ -9,7 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useRevokeAccessToken } from "@/hooks/useAccessTokenMutations";
+import { useRevokeAccessToken } from "@/features/account/hooks/useAccessTokenMutations";
 import type { AccessTokenSummary } from "@/utils/accessTokens";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";

@@ -1,4 +1,4 @@
-import { editorSessions } from "@/editor/projects";
+import { editorSessions } from "@/editor/sessions";
 import { resetUser } from "@/analytics/client";
 import {
   disconnectOAuthAccount,
@@ -7,7 +7,7 @@ import {
   updateUserProfile,
   uploadUserPhoto,
   type UserProfile,
-} from "@/services/users";
+} from "@/features/account/services/users";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import Cookies from "js-cookie";

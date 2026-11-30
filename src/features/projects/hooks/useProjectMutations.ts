@@ -1,4 +1,5 @@
-import { editorSessions, PROJECT_QUERY_KEY, useTabs } from "@/editor/projects";
+import { PROJECT_QUERY_KEY, useTabs } from "@/editor/projects";
+import { editorSessions } from "@/editor/sessions";
 import { track } from "@/analytics/client";
 import {
   createProject,

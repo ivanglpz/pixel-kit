@@ -9,7 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useDisconnectOAuthAccount } from "@/hooks/useAccount";
+import { useDisconnectOAuthAccount } from "@/features/account/hooks/useAccount";
 import { OAUTH_PROVIDER_LABELS, type OAuthProvider } from "@/utils/oauth";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
