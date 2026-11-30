@@ -1,5 +1,4 @@
 import { HomeFooter } from "@/components/home/HomeFooter";
-import { ThemeToggle } from "@/components/home/ThemeToggle";
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Seo } from "@/components/seo";
 import { useTranslations } from "next-intl";
@@ -48,9 +47,6 @@ export function LegalLayout({
           >
             <PixelKitLogo />
           </Link>
-          <div className="ml-auto">
-            <ThemeToggle />
-          </div>
         </div>
       </header>
       <main
