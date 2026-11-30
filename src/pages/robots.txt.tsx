@@ -1,4 +1,4 @@
-import { buildRobotsTxt, SITE_URL } from "@/utils/seo";
+import { buildRobotsTxt, SITE_URL } from "@/config/seo";
 import { CRAWLER_FILE_CACHE_CONTROL } from "@/utils/cache-control";
 import type { GetServerSideProps } from "next";
 

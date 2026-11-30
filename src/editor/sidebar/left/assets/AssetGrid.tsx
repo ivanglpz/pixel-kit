@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { AssetSummary } from "@/utils/assets";
+import type { AssetSummary } from "@/domain/assets";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 

@@ -10,15 +10,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useOrganizationInvitations } from "@/features/members/hooks/useOrganizationInvitations";
 import { useOrganizationMembers } from "@/features/members/hooks/useOrganizationMembers";
 import { useUser } from "@/features/account";
-import type { OrganizationMember } from "@/utils/members";
-import { filterInvitations, filterMembers } from "@/utils/members";
-import type { MemberRef } from "@/utils/organizationPermissions";
+import type { OrganizationMember } from "@/domain/members";
+import { filterInvitations, filterMembers } from "@/domain/members";
+import type { MemberRef } from "@/domain/organization-permissions";
 import {
   canManageMembers,
   decideMemberRemoval,
-} from "@/utils/organizationPermissions";
-import { buildOrganizationHref } from "@/utils/organizationRoutes";
-import { findOrganization } from "@/utils/projectList";
+} from "@/domain/organization-permissions";
+import { buildOrganizationHref } from "@/config/routes";
+import { findOrganization } from "@/domain/project-list";
 import { ChevronLeft, Search, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";

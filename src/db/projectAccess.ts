@@ -1,8 +1,8 @@
-import { isEntityId } from "@/utils/ids";
+import { isEntityId } from "@/domain/ids";
 import {
   canManageProjects,
   type OrganizationRole,
-} from "@/utils/organizationPermissions";
+} from "@/domain/organization-permissions";
 import { findMembership } from "./organizationMembers";
 import { getDatabase } from "./ports/database";
 import type { ProjectRecord } from "./ports/records";

@@ -9,7 +9,8 @@ import {
 } from "@/editor/document";
 import type { ServerTiming } from "@/utils/server-timing";
 import { getDatabase } from "./ports/database";
-import type { IProjectSaved, ProjectRecord } from "./ports/records";
+import type { ProjectRecord } from "./ports/records";
+import type { IProjectSaved } from "@/domain/types";
 import type { Repositories } from "./ports/repositories";
 import { toProjectSaved } from "./projectResponse";
 

@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { fetchPublicPage } from "@/editor/services/public-projects";
-import type { PublicPageEntry } from "@/utils/public-project";
+import type { PublicPageEntry } from "@/domain/public-project";
 import type { DocumentState } from "@/editor/core/document";
 import { wireToDocument } from "@/editor/bridge/pure-core";
 import { NEVER_STALE_TIME } from "@/editor/constants/cache";

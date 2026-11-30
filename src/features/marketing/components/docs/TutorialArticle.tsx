@@ -7,8 +7,8 @@ import {
   tutorialPath,
   tutorialPosition,
   type ArticleTutorialSlug,
-} from "@/utils/docs";
-import { buildGuestHref } from "@/utils/organizationRoutes";
+} from "@/config/docs";
+import { buildGuestHref } from "@/config/routes";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";

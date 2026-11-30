@@ -41,15 +41,15 @@ When the server starts, `register()` (`src/instrumentation.ts:10`) resolves ever
 
 Google Analytics has no adapter object: `src/components/seo.tsx` renders its script tag when `ga4` is active.
 
-Detection lives in one pure function, `resolveServices` (`src/server/services.ts:377`). It is built on `resolveSingle` (`:168`) for the database and storage, and on `resolveAnalytics` (`:326`), which allows several providers at once. Each provider is a group of variables: `DATABASE_GROUPS` (`:70`), `STORAGE_GROUPS` (`:75`) and `ANALYTICS_GROUPS` (`:83`). A provider is used when its whole group is set. `DATABASE_PROVIDER`, `STORAGE_PROVIDER` and `NEXT_PUBLIC_ANALYTICS_PROVIDER` always win over detection and are needed when more than one group is set; the analytics one also takes `none` or a comma-separated subset.
+Detection lives in one pure function, `resolveServices` (`src/config/services.ts:377`). It is built on `resolveSingle` (`:168`) for the database and storage, and on `resolveAnalytics` (`:326`), which allows several providers at once. Each provider is a group of variables: `DATABASE_GROUPS` (`:70`), `STORAGE_GROUPS` (`:75`) and `ANALYTICS_GROUPS` (`:83`). A provider is used when its whole group is set. `DATABASE_PROVIDER`, `STORAGE_PROVIDER` and `NEXT_PUBLIC_ANALYTICS_PROVIDER` always win over detection and are needed when more than one group is set; the analytics one also takes `none` or a comma-separated subset.
 
 ## Add an adapter
 
 1. **Id.** Add it to the port's id list:
-   - database: `DATABASE_ADAPTER_IDS` (`src/server/services.ts:31`);
-   - storage: `STORAGE_PROVIDER_IDS` (`src/utils/assets.ts:2`). The Mongo asset schema uses it as an enum, so stored assets record their provider;
+   - database: `DATABASE_ADAPTER_IDS` (`src/config/services.ts:31`);
+   - storage: `STORAGE_PROVIDER_IDS` (`src/domain/assets.ts:2`). The Mongo asset schema uses it as an enum, so stored assets record their provider;
    - analytics: `ANALYTICS_PROVIDER_IDS` (`src/analytics/types.ts:7`).
-2. **Variables.** Add the provider's variable group to the matching `*_GROUPS` table in `src/server/services.ts`. Browser analytics variables also go in `PUBLIC_ANALYTICS_ENV` (`:101`).
+2. **Variables.** Add the provider's variable group to the matching `*_GROUPS` table in `src/config/services.ts`. Browser analytics variables also go in `PUBLIC_ANALYTICS_ENV` (`:101`).
 3. **Config.** Read the variables in a pure `read<Id>Config(env: ServiceEnv)` inside a `*.config.ts` next to the adapter. Then add the variable names to `SERVICE_VARIABLE` in `eslint/pixel-kit/rules/env-only-in-config.mjs:2`. The `pixel-kit/env-only-in-config` lint rule fails any other read of those variables.
 4. **Adapter.** Implement the interface from the table. A database adapter implements every repository plus `transaction`, which must be atomic. Writes that check and then write need a conditional update or a unique index.
 5. **Register.** Branch on `resolution.adapters[0]` in `getDatabase`, add an entry to `STORAGE_PROVIDERS`, or load the analytics adapter in `client.ts` and `server.ts`. `pixel-kit/import-boundaries` in `eslint.config.mjs` keeps driver imports inside the adapter folder. Follow how the zones for `mongoose` and `src/db/adapters/mongo/` are written.

@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
 import { guestProjectsStore } from "@/editor/guest/stores/guest-projects";
-import { buildGuestHref } from "@/utils/organizationRoutes";
+import { buildGuestHref } from "@/config/routes";
 import { editorSessions } from "@/editor/bridge/registry";
 import { GUEST_STORAGE_TOAST_ID } from "@/editor/constants/guest";
 import type { DocumentState } from "@/editor/core/document";

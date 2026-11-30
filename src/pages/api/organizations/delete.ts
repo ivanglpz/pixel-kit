@@ -2,7 +2,7 @@ import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { deleteOrganizationWithProjects } from "@/db/organizationDeletion";
 import type { OrganizationResponse } from "@/db/organizations";
-import { canDeleteOrganization } from "@/utils/organizationPermissions";
+import { canDeleteOrganization } from "@/domain/organization-permissions";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =

@@ -19,8 +19,8 @@ import {
   buildOrganizationAssetsHref,
 } from "@/features/assets";
 import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
-import { ASSET_SORTS } from "@/utils/assets";
-import type { AssetSummary } from "@/utils/assets";
+import { ASSET_SORTS } from "@/domain/assets";
+import type { AssetSummary } from "@/domain/assets";
 import { ArrowDownUp, Upload } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { writeAssetDrag } from "../../../bridge/asset-drag-source";

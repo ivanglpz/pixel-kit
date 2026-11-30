@@ -13,12 +13,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import type { IProject } from "@/db/ports/records";
+import type { IProject } from "@/domain/types";
 import { useDuplicateProject } from "@/features/projects";
 import { useSetProjectVisibility, useTabs } from "@/editor/projects";
 import { cn } from "@/lib/utils";
-import type { OrganizationRole } from "@/utils/organizationPermissions";
-import { buildProjectHref, buildProjectShareUrl } from "@/utils/projectList";
+import type { OrganizationRole } from "@/domain/organization-permissions";
+import { buildProjectHref, buildProjectShareUrl } from "@/config/routes";
 import {
   buildProjectActions,
   type ProjectActionId,

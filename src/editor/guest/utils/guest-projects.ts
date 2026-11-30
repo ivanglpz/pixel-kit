@@ -1,4 +1,4 @@
-import { isGuestImportId, normalizeImportName } from "@/utils/guestImport";
+import { isGuestImportId, normalizeImportName } from "@/domain/guest-import";
 import type { SerializedProject } from "@/editor/core/serializer";
 import { readGuestRecord, type GuestRecord } from "./guest-record";
 

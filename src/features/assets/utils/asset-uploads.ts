@@ -2,7 +2,7 @@ import {
   ASSET_MAX_FILES_PER_BATCH,
   ASSET_MIME_TYPES,
   type AssetUploadErrorReason,
-} from "@/utils/assets";
+} from "@/domain/assets";
 
 export const MAX_PARALLEL_UPLOADS = 3;
 

@@ -12,7 +12,7 @@ import {
   PROJECT_ASSET_KEY_PREFIX,
   parseLegacyPhoto,
   type LegacyPhotoDraft,
-} from "../src/utils/assets";
+} from "../src/domain/assets";
 
 interface StoredProject {
   readonly _id: Types.ObjectId;

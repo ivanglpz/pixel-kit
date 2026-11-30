@@ -1,4 +1,4 @@
-import type { TutorialSlug } from "@/utils/docs";
+import type { TutorialSlug } from "@/config/docs";
 import type { LucideIcon } from "lucide-react";
 import {
   Bot,

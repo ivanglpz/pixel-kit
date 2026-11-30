@@ -5,7 +5,7 @@ import {
   type PublicAuthor,
   type PublicPageEntry,
   type PublicProjectIndex,
-} from "@/utils/public-project";
+} from "@/domain/public-project";
 
 const PUBLIC_PROJECT_TIMEOUT_MS = 30_000;
 

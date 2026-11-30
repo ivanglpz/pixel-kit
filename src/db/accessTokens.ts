@@ -2,8 +2,8 @@ import {
   ACCESS_TOKEN_LIMIT,
   type AccessTokenSummary,
   type CreatedAccessToken,
-} from "@/utils/accessTokens";
-import { isEntityId } from "@/utils/ids";
+} from "@/domain/access-tokens";
+import { isEntityId } from "@/domain/ids";
 import {
   decideRateLimit,
   MCP_RATE_LIMIT,

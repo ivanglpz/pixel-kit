@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { buildGuestHref } from "@/utils/organizationRoutes";
+import { buildGuestHref } from "@/config/routes";
 
 function CornerShapes() {
   return (

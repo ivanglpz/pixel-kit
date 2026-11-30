@@ -4,7 +4,7 @@ import {
   keyLabel,
   type ClipShortcut,
   type Platform,
-} from "@/utils/docsClips";
+} from "@/features/marketing/utils/docs-clips";
 import { useTranslations } from "next-intl";
 
 type Combo = readonly string[];

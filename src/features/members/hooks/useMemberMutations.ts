@@ -9,11 +9,11 @@ import {
   removeOrganizationMember,
   updateMemberRole,
 } from "@/features/members/services/organization-members";
-import type { OrganizationInvitation } from "@/utils/invitations";
-import { removeInvitation } from "@/utils/invitations";
-import type { OrganizationMember } from "@/utils/members";
-import { removeMember, replaceMemberRole } from "@/utils/members";
-import type { AssignableRole } from "@/utils/organizationPermissions";
+import type { OrganizationInvitation } from "@/domain/invitations";
+import { removeInvitation } from "@/domain/invitations";
+import type { OrganizationMember } from "@/domain/members";
+import { removeMember, replaceMemberRole } from "@/domain/members";
+import type { AssignableRole } from "@/domain/organization-permissions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ORGANIZATION_INVITATIONS_QUERY_KEY } from "./useOrganizationInvitations";

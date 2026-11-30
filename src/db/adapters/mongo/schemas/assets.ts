@@ -3,7 +3,7 @@ import {
   STORAGE_PROVIDER_IDS,
   type AssetPurpose,
   type StorageProviderId,
-} from "@/utils/assets";
+} from "@/domain/assets";
 
 export interface AssetDocument {
   _id: Types.ObjectId;

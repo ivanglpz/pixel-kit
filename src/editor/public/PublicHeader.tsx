@@ -2,9 +2,12 @@ import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { RemixButton } from "@/features/projects";
 import { Button } from "@/components/ui/button";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
-import { buildProjectHref, buildProjectShareUrl } from "@/utils/projectList";
-import { buildPublicGalleryHref } from "@/utils/organizationRoutes";
-import type { PublicProjectIndex } from "@/utils/public-project";
+import {
+  buildProjectHref,
+  buildProjectShareUrl,
+  buildPublicGalleryHref,
+} from "@/config/routes";
+import type { PublicProjectIndex } from "@/domain/public-project";
 import { Building2, ExternalLink, Link as LinkIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";

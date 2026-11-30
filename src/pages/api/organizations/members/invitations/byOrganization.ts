@@ -1,7 +1,7 @@
 import { listOrganizationInvitations } from "@/db/invitations";
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
-import type { OrganizationInvitation } from "@/utils/invitations";
+import type { OrganizationInvitation } from "@/domain/invitations";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

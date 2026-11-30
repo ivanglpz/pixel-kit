@@ -7,7 +7,7 @@ import { deleteProjectWithDocuments } from "@/db/projectDeletion";
 import {
   canDeleteProjectsByAgent,
   canManageProjects,
-} from "@/utils/organizationPermissions";
+} from "@/domain/organization-permissions";
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { sanitizeInput } from "@/utils/sanitize";
 import { AgentToolError, defineTool } from "../define-tool";

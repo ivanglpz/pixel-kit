@@ -21,7 +21,7 @@ import {
   type VariableOpRejectReason,
   type VariableValue,
 } from "@/editor/agent";
-import { canManageProjects } from "@/utils/organizationPermissions";
+import { canManageProjects } from "@/domain/organization-permissions";
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { AgentToolError, defineTool } from "../define-tool";
 import { toToon } from "../encode";

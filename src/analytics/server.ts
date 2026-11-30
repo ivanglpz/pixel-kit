@@ -6,7 +6,7 @@ import {
   activeAnalytics,
   readServiceEnv,
   resolveAnalytics,
-} from "@/server/services";
+} from "@/config/services";
 import { reportError } from "@/utils/report-error";
 
 export async function captureWithAdapters(

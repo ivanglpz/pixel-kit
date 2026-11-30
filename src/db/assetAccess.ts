@@ -2,8 +2,8 @@ import {
   canWriteAssets,
   type AssetAccess,
   type AssetScope,
-} from "@/utils/assets";
-import { isEntityId } from "@/utils/ids";
+} from "@/domain/assets";
+import { isEntityId } from "@/domain/ids";
 import { getDatabase } from "./ports/database";
 import type { OrganizationRecord } from "./ports/records";
 

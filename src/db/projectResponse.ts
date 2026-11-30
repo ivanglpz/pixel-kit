@@ -1,4 +1,5 @@
-import type { IProjectSaved, ProjectRecord } from "./ports/records";
+import type { ProjectRecord } from "./ports/records";
+import type { IProjectSaved } from "@/domain/types";
 
 export function toProjectResponse(
   project: ProjectRecord,

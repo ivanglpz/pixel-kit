@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AssetUsage } from "@/utils/assets";
+import type { AssetUsage } from "@/domain/assets";
 import {
   hasDeletionFailure,
   mergeAssetUsage,

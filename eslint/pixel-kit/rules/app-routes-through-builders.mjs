@@ -58,7 +58,7 @@ export const appRoutesThroughBuilders = {
     schema: [],
     messages: {
       handWritten:
-        "Ruta de la app escrita a mano. Las rutas dependen de la organización y una escrita a mano vuelve a ?org= o a /app/project/create. Arreglo: usa buildHomeHref, buildOrganizationHref o buildNewProjectHref de src/utils/organizationRoutes.ts, o buildProjectHref de src/utils/projectList.ts. Ver: planning/user-organizations/spec.md.",
+        "Ruta de la app escrita a mano. Las rutas dependen de la organización y una escrita a mano vuelve a ?org= o a /app/project/create. Arreglo: usa buildHomeHref, buildOrganizationHref o buildNewProjectHref de src/config/routes.ts, o buildProjectHref (también en src/config/routes.ts). Ver: planning/user-organizations/spec.md.",
     },
   },
   create(context) {

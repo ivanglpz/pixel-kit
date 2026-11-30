@@ -1,9 +1,13 @@
 import { ClipCard } from "@/features/marketing/components/docs/ClipCard";
 import { LazyMcpScene } from "@/features/marketing/components/docs/LazyClips";
 import { Button } from "@/components/ui/button";
-import { MCP_GUIDE_PATH } from "@/utils/accessTokens";
-import { DOCS_PATH } from "@/utils/docs";
-import { CLIP_GROUPS, clipsInGroup, type Clip } from "@/utils/docsClips";
+import { MCP_GUIDE_PATH } from "@/domain/access-tokens";
+import { DOCS_PATH } from "@/config/docs";
+import {
+  CLIP_GROUPS,
+  clipsInGroup,
+  type Clip,
+} from "@/features/marketing/utils/docs-clips";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";

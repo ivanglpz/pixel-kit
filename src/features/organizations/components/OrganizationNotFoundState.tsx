@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { buildHomeHref } from "@/utils/organizationRoutes";
+import { buildHomeHref } from "@/config/routes";
 import { Building2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";

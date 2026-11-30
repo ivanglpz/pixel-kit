@@ -1,6 +1,6 @@
 import { useRouteRedirect } from "@/hooks/useRouteRedirect";
 import type { NextPageWithLayout } from "@/pages/_app";
-import { buildHomeHref } from "@/utils/organizationRoutes";
+import { buildHomeHref } from "@/config/routes";
 
 const ProjectCreate: NextPageWithLayout = () => {
   useRouteRedirect(buildHomeHref());

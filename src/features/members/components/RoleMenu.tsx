@@ -7,11 +7,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import type { AssignableRole } from "@/utils/organizationPermissions";
+import type { AssignableRole } from "@/domain/organization-permissions";
 import {
   ASSIGNABLE_ROLES,
   readAssignableRole,
-} from "@/utils/organizationPermissions";
+} from "@/domain/organization-permissions";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 

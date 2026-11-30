@@ -6,7 +6,7 @@ import {
   type VariableCollection,
   type VariableOpRejectReason,
 } from "@/editor/variables";
-import { canManageProjects } from "@/utils/organizationPermissions";
+import { canManageProjects } from "@/domain/organization-permissions";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ErrorReason =

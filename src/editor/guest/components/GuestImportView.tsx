@@ -3,10 +3,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useLastOrganization } from "@/features/organizations";
-import {
-  buildGuestKeepHref,
-  buildProjectsHref,
-} from "@/utils/organizationRoutes";
+import { buildGuestKeepHref, buildProjectsHref } from "@/config/routes";
 import { GuestImportPicker } from "./GuestImportPicker";
 import { useImportGuestProjects } from "@/editor/guest/hooks/useImportGuestProjects";
 

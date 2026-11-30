@@ -1,6 +1,6 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { fetchPublicProjectIndex } from "@/editor/services/public-projects";
-import type { PublicProjectIndex } from "@/utils/public-project";
+import type { PublicProjectIndex } from "@/domain/public-project";
 import { NEVER_STALE_TIME } from "@/editor/constants/cache";
 
 export const PUBLIC_PROJECT_QUERY_KEY = "public_project";

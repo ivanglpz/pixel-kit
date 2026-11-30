@@ -1,6 +1,6 @@
 import type { ProjectTab as ProjectTabData } from "./tabs";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
-import { buildProjectHref } from "@/utils/projectList";
+import { buildProjectHref } from "@/config/routes";
 import { useTranslations } from "next-intl";
 import { useHasUnsavedChanges } from "../bridge/useHasUnsavedChanges";
 import { useAccountGate } from "../hooks/useAccountGate";

@@ -7,7 +7,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { PublicPageEntry } from "@/utils/public-project";
+import type { PublicPageEntry } from "@/domain/public-project";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 

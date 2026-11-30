@@ -1,13 +1,13 @@
 import { CopyField } from "@/features/account";
 import { AgentLogo } from "./AgentLogo";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useScenePlayback } from "@/hooks/useScenePlayback";
+import { useScenePlayback } from "@/features/marketing/hooks/useScenePlayback";
 import { cn } from "@/lib/utils";
 import {
   buildConnectSnippets,
   type ConnectClient,
   type ConnectSnippet,
-} from "@/utils/accessTokens";
+} from "@/domain/access-tokens";
 import {
   buildScene,
   SCENE_CLIENTS,
@@ -18,8 +18,8 @@ import {
   type SceneLineKind,
   type SceneStep,
   type VisibleLine,
-} from "@/utils/mcpScene";
-import { SITE_URL } from "@/utils/seo";
+} from "@/features/marketing/utils/mcp-scene";
+import { SITE_URL } from "@/config/seo";
 import { useTranslations } from "next-intl";
 
 const TERMINAL_CARET =

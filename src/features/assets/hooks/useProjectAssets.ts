@@ -1,4 +1,4 @@
-import type { AssetSort } from "@/utils/assets";
+import type { AssetSort } from "@/domain/assets";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { assetPagesQueryOptions } from "./asset-pages-query";
 

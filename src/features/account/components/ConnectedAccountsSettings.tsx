@@ -10,8 +10,8 @@ import {
   toConnectionRows,
   type ConnectedAccount,
   type ConnectionRow,
-} from "@/utils/accountLinking";
-import { OAUTH_PROVIDER_LABELS, type OAuthProvider } from "@/utils/oauth";
+} from "@/domain/account-linking";
+import { OAUTH_PROVIDER_LABELS, type OAuthProvider } from "@/domain/oauth";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";

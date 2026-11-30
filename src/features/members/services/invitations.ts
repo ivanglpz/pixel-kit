@@ -3,10 +3,10 @@ import type {
   InvitationConflictReason,
   OrganizationInvitation,
   PendingInvitation,
-} from "@/utils/invitations";
-import type { AssignableRole } from "@/utils/organizationPermissions";
-import { readAssignableRole } from "@/utils/organizationPermissions";
-import type { OrganizationSummary } from "@/utils/organizations";
+} from "@/domain/invitations";
+import type { AssignableRole } from "@/domain/organization-permissions";
+import { readAssignableRole } from "@/domain/organization-permissions";
+import type { OrganizationSummary } from "@/domain/organizations";
 import { isAxiosError } from "axios";
 import { api } from "@/services/axios";
 import { toOrganizationSummary } from "@/features/organizations";

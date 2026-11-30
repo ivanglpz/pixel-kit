@@ -4,7 +4,7 @@ import {
   DEFAULT_ASSET_LIST_FILTERS,
   resolveOrganizationGate,
 } from "@/features/assets";
-import { findOrganization } from "@/utils/projectList";
+import { findOrganization } from "@/domain/project-list";
 import { useRouter } from "next/router";
 import { AssetsStates } from "./AssetsStates";
 import { OrganizationAssets } from "./OrganizationAssets";

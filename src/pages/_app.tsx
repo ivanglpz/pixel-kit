@@ -12,7 +12,7 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import { useInitAnalytics } from "@/hooks/useInitAnalytics";
 import { Toaster } from "sonner";
-import { SITE_NAME } from "@/utils/seo";
+import { SITE_NAME } from "@/config/seo";
 
 export type LayoutKey = keyof typeof Layout;
 

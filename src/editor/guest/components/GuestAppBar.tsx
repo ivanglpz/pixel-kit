@@ -2,7 +2,7 @@ import { Home, Loader2, Plus, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { buildGuestHref } from "@/utils/organizationRoutes";
+import { buildGuestHref } from "@/config/routes";
 import { AppBarLink } from "@/editor/app-bar/AppBarLink";
 import { useAccountGate } from "@/editor/hooks/useAccountGate";
 import type { GuestProjectSummary } from "@/editor/guest/utils/guest-projects";

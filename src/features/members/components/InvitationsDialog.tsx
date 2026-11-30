@@ -12,7 +12,7 @@ import {
   useDeclineInvitation,
 } from "@/features/members/hooks/useInvitationMutations";
 import { usePendingInvitations } from "@/features/members/hooks/usePendingInvitations";
-import type { PendingInvitation } from "@/utils/invitations";
+import type { PendingInvitation } from "@/domain/invitations";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 

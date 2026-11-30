@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import type { AccessTokenSummary } from "@/utils/accessTokens";
+import type { AccessTokenSummary } from "@/domain/access-tokens";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import { useTranslations } from "next-intl";
 

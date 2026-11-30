@@ -1,6 +1,6 @@
 import { acceptInvitation } from "@/db/invitations";
 import { withAuth } from "@/db/middleware/auth";
-import type { OrganizationSummary } from "@/utils/organizations";
+import type { OrganizationSummary } from "@/domain/organizations";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

@@ -1,4 +1,4 @@
-import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "./seo";
+import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "@/config/seo";
 
 export interface CardRect {
   readonly x: number;

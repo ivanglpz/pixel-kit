@@ -1,6 +1,6 @@
 import { OAuthProviderButton } from "./OAuthProviderButton";
 import { Alert } from "@/components/ui/alert";
-import type { OAuthErrorCode, OAuthProvider } from "@/utils/oauth";
+import type { OAuthErrorCode, OAuthProvider } from "@/domain/oauth";
 import { cn } from "@/lib/utils";
 import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";

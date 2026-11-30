@@ -13,7 +13,7 @@ import { isAxiosError } from "axios";
 import Cookies from "js-cookie";
 import { useRouter } from "next/router";
 import { toast } from "sonner";
-import { OAUTH_PROVIDER_LABELS } from "@/utils/oauth";
+import { OAUTH_PROVIDER_LABELS } from "@/domain/oauth";
 import { USER_QUERY_KEY } from "./useUser";
 import { useTranslations } from "next-intl";
 

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useSessionState } from "@/hooks/useSessionState";
 import { track } from "@/analytics/client";
-import { remixEntryHref } from "@/utils/remix";
+import { remixEntryHref } from "@/config/routes";
 import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";

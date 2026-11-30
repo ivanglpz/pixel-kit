@@ -1,6 +1,6 @@
 import { listPublicOrganizationSlugs } from "@/db/publicOrganizations";
 import { reportError } from "@/utils/report-error";
-import { buildSitemapXml, SITE_URL, sitemapPaths } from "@/utils/seo";
+import { buildSitemapXml, SITE_URL, sitemapPaths } from "@/config/seo";
 import { CRAWLER_FILE_CACHE_CONTROL } from "@/utils/cache-control";
 import type { GetServerSideProps } from "next";
 

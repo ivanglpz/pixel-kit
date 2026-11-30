@@ -1,8 +1,8 @@
-import type { IProject } from "@/db/ports/records";
+import type { IProject } from "@/domain/types";
 import { track } from "@/analytics/client";
 import { remixProject } from "@/features/projects/services/projects";
-import { buildProjectHref } from "@/utils/projectList";
-import { pickRemixOrganization } from "@/utils/remix";
+import { buildProjectHref } from "@/config/routes";
+import { pickRemixOrganization } from "@/domain/remix";
 import {
   queryOptions,
   skipToken,

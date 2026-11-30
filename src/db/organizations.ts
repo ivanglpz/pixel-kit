@@ -1,6 +1,6 @@
-import { normalizeRole } from "@/utils/organizationPermissions";
-import type { OrganizationSummary } from "@/utils/organizations";
-import { isEntityId } from "@/utils/ids";
+import { normalizeRole } from "@/domain/organization-permissions";
+import type { OrganizationSummary } from "@/domain/organizations";
+import { isEntityId } from "@/domain/ids";
 import { getDatabase } from "./ports/database";
 import type { OrganizationRecord } from "./ports/records";
 

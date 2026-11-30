@@ -2,7 +2,7 @@ import type {
   AssetDeletionResult,
   AssetProjectUsage,
   AssetUsage,
-} from "@/utils/assets";
+} from "@/domain/assets";
 
 export interface LiveAssetUsage {
   readonly projectId: string;

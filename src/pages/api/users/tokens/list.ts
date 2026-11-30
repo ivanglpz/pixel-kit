@@ -1,6 +1,6 @@
 import { listTokens } from "@/db/accessTokens";
 import { withAuth } from "@/db/middleware/auth";
-import type { AccessTokenSummary } from "@/utils/accessTokens";
+import type { AccessTokenSummary } from "@/domain/access-tokens";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData = { data: readonly AccessTokenSummary[] } | { error: string };

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { ProfileAvatar } from "./ProfileAvatar";
-import { AVATAR_MIME_TYPES } from "@/utils/account";
+import { AVATAR_MIME_TYPES } from "@/domain/account";
 import { Camera } from "lucide-react";
 import { useRef } from "react";
 import { useTranslations } from "next-intl";

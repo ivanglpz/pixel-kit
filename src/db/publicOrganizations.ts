@@ -3,10 +3,10 @@ import type {
   PublicGalleryProject,
   PublicOrganizationGallery,
   PublicOrganizationProfile,
-} from "@/utils/organizationVisibility";
-import { readPublicOrganizationProfile } from "@/utils/organizationVisibility";
-import type { PublicGalleryCursor } from "@/utils/publicGalleryCursor";
-import { encodePublicGalleryCursor } from "@/utils/publicGalleryCursor";
+} from "@/domain/organization-visibility";
+import { readPublicOrganizationProfile } from "@/domain/organization-visibility";
+import type { PublicGalleryCursor } from "@/domain/public-gallery-cursor";
+import { encodePublicGalleryCursor } from "@/domain/public-gallery-cursor";
 import { getDatabase } from "./ports/database";
 import type { ProjectRecord } from "./ports/records";
 import type { Database } from "./ports/repositories";

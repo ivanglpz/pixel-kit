@@ -1,11 +1,11 @@
 import type { Document, Types } from "mongoose";
 import mongoose, { Schema } from "mongoose";
-import type { StoredOrganizationRole } from "@/utils/organizationPermissions";
-import { ORGANIZATION_ROLES } from "@/utils/organizationPermissions";
+import type { StoredOrganizationRole } from "@/domain/organization-permissions";
+import { ORGANIZATION_ROLES } from "@/domain/organization-permissions";
 import {
   ORGANIZATION_DESCRIPTION_MAX_LENGTH,
   ORGANIZATION_WEBSITE_MAX_LENGTH,
-} from "@/utils/organizationVisibility";
+} from "@/domain/organization-visibility";
 
 export type Role = StoredOrganizationRole;
 

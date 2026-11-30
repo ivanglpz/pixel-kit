@@ -6,8 +6,8 @@ import {
   PUBLIC_MISSING_PAGE_CACHE_CONTROL,
   PUBLIC_PAGE_CACHE_CONTROL,
 } from "@/utils/cache-control";
-import { readOrganizationSlugParam } from "@/utils/organizationSlug";
-import type { PublicOrganizationGallery } from "@/utils/organizationVisibility";
+import { readOrganizationSlugParam } from "@/domain/organization-slug";
+import type { PublicOrganizationGallery } from "@/domain/organization-visibility";
 import { reportError } from "@/utils/report-error";
 import {
   OG_IMAGE_HEIGHT,
@@ -16,7 +16,7 @@ import {
   organizationGalleryJsonLd,
   organizationGalleryPath,
   SITE_URL,
-} from "@/utils/seo";
+} from "@/config/seo";
 import type { GetServerSideProps } from "next";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/router";

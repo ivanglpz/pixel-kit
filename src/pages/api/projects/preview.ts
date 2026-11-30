@@ -1,7 +1,7 @@
 import { findProjectAssetAccess } from "@/db/assetAccess";
 import { saveProjectThumbnail } from "@/db/assets";
 import { withAuth } from "@/db/middleware/auth";
-import { readAssetMimeType } from "@/utils/assets";
+import { readAssetMimeType } from "@/domain/assets";
 import { parseMultipartForm, readFormField } from "@/utils/parse-form";
 import type { NextApiRequest, NextApiResponse } from "next";
 

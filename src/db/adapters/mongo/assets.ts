@@ -14,7 +14,7 @@ import type {
 } from "@/db/ports/records";
 import type { AssetsRepository } from "@/db/ports/repositories";
 import { Asset, type AssetDocument } from "./schemas/assets";
-import type { AssetSort, StorageObjectRef } from "@/utils/assets";
+import type { AssetSort, StorageObjectRef } from "@/domain/assets";
 import { escapeRegExp } from "@/utils/regex";
 import { sessionOptions, type MongoSession } from "./session";
 

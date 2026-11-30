@@ -6,9 +6,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
 import { useUpdateMemberRole } from "@/features/members/hooks/useMemberMutations";
-import type { OrganizationMember } from "@/utils/members";
-import type { AssignableRole } from "@/utils/organizationPermissions";
-import { readAssignableRole } from "@/utils/organizationPermissions";
+import type { OrganizationMember } from "@/domain/members";
+import type { AssignableRole } from "@/domain/organization-permissions";
+import { readAssignableRole } from "@/domain/organization-permissions";
 import { MoreHorizontal } from "lucide-react";
 import { MemberAvatar } from "./MemberAvatar";
 import { RoleMenu } from "./RoleMenu";

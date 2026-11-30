@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { oauthStartPath } from "@/utils/remix";
-import type { OAuthProvider } from "@/utils/oauth";
+import { oauthStartPath } from "@/domain/auth-next";
+import type { OAuthProvider } from "@/domain/oauth";
 import { useTranslations } from "next-intl";
 import type { JSX } from "react";
 

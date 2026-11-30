@@ -9,18 +9,18 @@ import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import type { VisibilityUpdateErrorKind } from "@/features/organizations/hooks/useOrganizationVisibility";
 import { useUpdateOrganizationVisibility } from "@/features/organizations/hooks/useOrganizationVisibility";
 import { cn } from "@/lib/utils";
-import { buildPublicGalleryHref } from "@/utils/organizationRoutes";
+import { buildPublicGalleryHref } from "@/config/routes";
 import {
   ORGANIZATION_SLUG_MAX_LENGTH,
   normalizeOrganizationSlug,
-} from "@/utils/organizationSlug";
-import type { OrganizationVisibility } from "@/utils/organizationVisibility";
+} from "@/domain/organization-slug";
+import type { OrganizationVisibility } from "@/domain/organization-visibility";
 import {
   decideVisibilityUpdate,
   ORGANIZATION_DESCRIPTION_MAX_LENGTH,
   visibilityErrorField,
-} from "@/utils/organizationVisibility";
-import { absoluteUrl, SITE_URL } from "@/utils/seo";
+} from "@/domain/organization-visibility";
+import { absoluteUrl, SITE_URL } from "@/config/seo";
 import {
   Check,
   ExternalLink,

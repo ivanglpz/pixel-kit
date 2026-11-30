@@ -3,9 +3,9 @@ import {
   PUBLIC_MISSING_CACHE_CONTROL,
   PUBLIC_PAGE_CACHE_CONTROL,
 } from "@/utils/cache-control";
-import { readOrganizationSlugParam } from "@/utils/organizationSlug";
-import type { PublicGalleryPage } from "@/utils/organizationVisibility";
-import { decodePublicGalleryCursor } from "@/utils/publicGalleryCursor";
+import { readOrganizationSlugParam } from "@/domain/organization-slug";
+import type { PublicGalleryPage } from "@/domain/organization-visibility";
+import { decodePublicGalleryCursor } from "@/domain/public-gallery-cursor";
 import { reportError } from "@/utils/report-error";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";

@@ -1,10 +1,10 @@
 import { isRecord } from "@/editor/document";
-import type { OrganizationMember } from "@/utils/members";
-import type { AssignableRole } from "@/utils/organizationPermissions";
+import type { OrganizationMember } from "@/domain/members";
+import type { AssignableRole } from "@/domain/organization-permissions";
 import {
   readAssignableRole,
   readOrganizationRole,
-} from "@/utils/organizationPermissions";
+} from "@/domain/organization-permissions";
 import { api } from "@/services/axios";
 
 const READ_TIMEOUT_MS = 30_000;

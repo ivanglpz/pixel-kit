@@ -14,7 +14,7 @@ import { useCreateOrganization } from "@/features/organizations/hooks/useOrganiz
 import {
   ORGANIZATION_NAME_MAX_LENGTH,
   validateOrganizationName,
-} from "@/utils/organizations";
+} from "@/domain/organizations";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";

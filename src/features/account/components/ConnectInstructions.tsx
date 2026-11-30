@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { buildConnectSnippets, CONNECT_CLIENTS } from "@/utils/accessTokens";
+import { buildConnectSnippets, CONNECT_CLIENTS } from "@/domain/access-tokens";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { CopyField } from "./CopyField";

@@ -1,4 +1,4 @@
-import type { ServiceEnv } from "@/server/services";
+import type { ServiceEnv } from "@/config/services";
 
 export interface MongoConfig {
   readonly uri: string;

@@ -4,12 +4,12 @@ import {
   findOrganizationVisibility,
   updateOrganizationVisibility,
 } from "@/db/organizationVisibility";
-import { canManageOrganizationSettings } from "@/utils/organizationPermissions";
+import { canManageOrganizationSettings } from "@/domain/organization-permissions";
 import type {
   OrganizationVisibility,
   VisibilityRejection,
-} from "@/utils/organizationVisibility";
-import { decideVisibilityUpdate } from "@/utils/organizationVisibility";
+} from "@/domain/organization-visibility";
+import { decideVisibilityUpdate } from "@/domain/organization-visibility";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

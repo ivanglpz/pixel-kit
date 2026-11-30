@@ -3,8 +3,8 @@ import { findMembership, updateMemberRole } from "@/db/organizationMembers";
 import type {
   AssignableRole,
   RoleDeniedReason,
-} from "@/utils/organizationPermissions";
-import { decideRoleChange } from "@/utils/organizationPermissions";
+} from "@/domain/organization-permissions";
+import { decideRoleChange } from "@/domain/organization-permissions";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

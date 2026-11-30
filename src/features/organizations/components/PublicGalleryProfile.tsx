@@ -1,5 +1,5 @@
-import type { PublicOrganizationProfile } from "@/utils/organizationVisibility";
-import { websiteLabel } from "@/utils/organizationVisibility";
+import type { PublicOrganizationProfile } from "@/domain/organization-visibility";
+import { websiteLabel } from "@/domain/organization-visibility";
 import { getInitials } from "@/utils/initials";
 import { cn } from "@/lib/utils";
 import { Globe } from "lucide-react";

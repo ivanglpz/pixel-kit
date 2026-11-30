@@ -6,7 +6,7 @@ import {
   PRIVATE_NO_STORE_CACHE_CONTROL,
   PUBLIC_SHORT_CACHE_CONTROL,
 } from "@/utils/cache-control";
-import { parseRevParam, publicPagePath } from "@/utils/public-project";
+import { parseRevParam, publicPagePath } from "@/domain/public-project";
 import { reportError } from "@/utils/report-error";
 import { sanitizeInput } from "@/utils/sanitize";
 import { createServerTiming } from "@/utils/server-timing";

@@ -4,7 +4,7 @@ import { useLoadMoreWhenVisible } from "@/hooks/useLoadMoreWhenVisible";
 import { useOrganizationAssetList } from "@/features/asset-library/hooks/useOrganizationAssetList";
 import { useUser } from "@/features/account";
 import { useWindowKeyDown } from "@/hooks/useWindowKeyDown";
-import type { OrganizationSummary } from "@/utils/organizations";
+import type { OrganizationSummary } from "@/domain/organizations";
 import { clearAssetFilters } from "@/features/assets";
 import type { AssetDeletionSummary } from "@/features/assets";
 import { formatBytes } from "@/utils/format-bytes";
@@ -12,8 +12,8 @@ import {
   canWriteAssets,
   type AssetSort,
   type AssetSummary,
-} from "@/utils/assets";
-import { buildOrganizationHref } from "@/utils/organizationRoutes";
+} from "@/domain/assets";
+import { buildOrganizationHref } from "@/config/routes";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";

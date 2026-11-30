@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCreateProject } from "@/features/projects";
 import { useOrganizations } from "@/features/organizations";
-import { canManageProjects } from "@/utils/organizationPermissions";
+import { canManageProjects } from "@/domain/organization-permissions";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";

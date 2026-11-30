@@ -1,9 +1,9 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { remixPublicProject } from "@/db/projectCopy";
-import { canManageProjects } from "@/utils/organizationPermissions";
+import { canManageProjects } from "@/domain/organization-permissions";
 import { reportError } from "@/utils/report-error";
-import { isEntityId } from "@/utils/ids";
+import { isEntityId } from "@/domain/ids";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
 

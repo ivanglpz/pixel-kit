@@ -5,7 +5,7 @@ import { MESSAGES } from "@/i18n/messages";
 import { siteHost } from "@/utils/ogCard";
 import { reportError } from "@/utils/report-error";
 import { sanitizeInput } from "@/utils/sanitize";
-import { projectCardPath, projectCardVersion, SITE_URL } from "@/utils/seo";
+import { projectCardPath, projectCardVersion, SITE_URL } from "@/config/seo";
 import {
   OG_CARD_CACHE_CONTROL,
   OG_REDIRECT_CACHE_CONTROL,
