@@ -1,5 +1,5 @@
 import { MIXED, type MaybeMixed } from "../../bridge/selectors";
-import { useDraftValue } from "../../components/useDraftValue";
+import { useDraftValue } from "./useDraftValue";
 import { useTranslations } from "next-intl";
 
 interface TextAreaInputProps {

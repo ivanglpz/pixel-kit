@@ -1,6 +1,6 @@
 import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { useDraftValue } from "../../components/useDraftValue";
+import { useDraftValue } from "./useDraftValue";
 import { useInvalidFlash } from "../../hooks/useInvalidFlash";
 import { useScrub } from "../../hooks/useScrub";
 import { MIXED, type MaybeMixed } from "../../bridge/selectors";
