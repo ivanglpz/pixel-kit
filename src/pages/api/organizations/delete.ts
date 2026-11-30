@@ -1,12 +1,12 @@
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { deleteOrganizationWithProjects } from "@/db/organizationDeletion";
-import type { IOrganization } from "@/db/schemas/types";
+import type { OrganizationResponse } from "@/db/organizations";
 import { canDeleteOrganization } from "@/utils/organizationPermissions";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
-  | { message: string; data: IOrganization | null }
+  | { message: string; data: OrganizationResponse | null }
   | { error: string };
 
 async function handler(

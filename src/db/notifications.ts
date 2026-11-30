@@ -1,27 +1,19 @@
-import type { Types } from "mongoose";
-import type { NotificationType } from "./schemas/notifications";
-import { UserNotification } from "./schemas/notifications";
+import { getDatabase } from "./ports/database";
+import type { NewNotificationRecord } from "./ports/records";
 
-interface NotificationInput {
-  readonly user: Types.ObjectId;
-  readonly type: NotificationType;
-  readonly message: string;
-  readonly referenceId: Types.ObjectId;
-}
-
-export async function notifyUser(input: NotificationInput): Promise<void> {
+export async function notifyUser(input: NewNotificationRecord): Promise<void> {
   try {
-    await UserNotification.create({ ...input, read: false });
+    const db = await getDatabase();
+    await db.notifications.create(input);
   } catch (error) {
     console.error("Could not create the notification", error);
   }
 }
 
-export async function forgetNotifications(
-  referenceId: Types.ObjectId,
-): Promise<void> {
+export async function forgetNotifications(referenceId: string): Promise<void> {
   try {
-    await UserNotification.deleteMany({ referenceId });
+    const db = await getDatabase();
+    await db.notifications.deleteForReference(referenceId);
   } catch (error) {
     console.error("Could not delete the notifications", error);
   }

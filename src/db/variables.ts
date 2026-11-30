@@ -155,8 +155,11 @@ export async function applyVariableChanges(
 }
 
 export async function deleteOrganizationVariables(
-  organizationId: Types.ObjectId,
+  organizationId: string,
   session: ClientSession,
 ): Promise<void> {
-  await VariableCollectionModel.deleteMany({ organizationId }, { session });
+  await VariableCollectionModel.deleteMany(
+    { organizationId: new Types.ObjectId(organizationId) },
+    { session },
+  );
 }

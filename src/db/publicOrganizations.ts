@@ -1,4 +1,3 @@
-import type { Types } from "mongoose";
 import type {
   PublicGalleryPage,
   PublicGalleryProject,
@@ -8,92 +7,48 @@ import type {
 import { readPublicOrganizationProfile } from "@/utils/organizationVisibility";
 import type { PublicGalleryCursor } from "@/utils/publicGalleryCursor";
 import { encodePublicGalleryCursor } from "@/utils/publicGalleryCursor";
-import { DB_CONNECT } from "./mongodb";
-import { Organization } from "./schemas/organizations";
-import { Project } from "./schemas/projects";
+import { getDatabase } from "./ports/database";
+import type { ProjectRecord } from "./ports/records";
+import type { Database } from "./ports/repositories";
 
 export const PUBLIC_GALLERY_PAGE_SIZE = 24;
 
 const SITEMAP_ORGANIZATION_LIMIT = 1000;
 
-const PUBLIC_PROFILE_FIELDS = {
-  name: 1,
-  slug: 1,
-  description: 1,
-  websiteUrl: 1,
-};
-
-const PUBLIC_PROJECT_FIELDS = { name: 1, previewUrl: 1, updatedAt: 1 };
-
-interface PublicOrganizationRow {
-  readonly _id: Types.ObjectId;
-  readonly name?: unknown;
-  readonly slug?: unknown;
-  readonly description?: unknown;
-  readonly websiteUrl?: unknown;
-}
-
-interface PublicGalleryProjectRow {
-  readonly _id: unknown;
-  readonly name?: unknown;
-  readonly previewUrl?: unknown;
-  readonly updatedAt?: unknown;
-}
-
-interface PublicOrganizationRecord {
-  readonly id: Types.ObjectId;
+interface PublicOrganizationEntry {
+  readonly id: string;
   readonly profile: PublicOrganizationProfile;
 }
 
-function readUpdatedAt(value: unknown): string | null {
-  if (value instanceof Date) return value.toISOString();
-  return typeof value === "string" ? value : null;
-}
-
-function toGalleryProject(row: PublicGalleryProjectRow): PublicGalleryProject {
+function toGalleryProject(project: ProjectRecord): PublicGalleryProject {
   return {
-    id: String(row._id),
-    name: typeof row.name === "string" ? row.name : "",
-    previewUrl: typeof row.previewUrl === "string" ? row.previewUrl : "",
-    updatedAt: readUpdatedAt(row.updatedAt),
-  };
-}
-
-function afterCursor(cursor: PublicGalleryCursor | null) {
-  if (cursor === null) return {};
-  return {
-    $or: [
-      { updatedAt: { $lt: cursor.updatedAt } },
-      { updatedAt: cursor.updatedAt, _id: { $lt: cursor.id } },
-    ],
+    id: project.id,
+    name: project.name,
+    previewUrl: project.previewUrl === null ? "" : project.previewUrl,
+    updatedAt:
+      project.updatedAt === null ? null : project.updatedAt.toISOString(),
   };
 }
 
 async function findPublicOrganization(
+  db: Database,
   slug: string,
-): Promise<PublicOrganizationRecord | null> {
-  await DB_CONNECT();
-  const organization = await Organization.findOne({ slug, isPublic: true })
-    .select(PUBLIC_PROFILE_FIELDS)
-    .lean<PublicOrganizationRow>();
+): Promise<PublicOrganizationEntry | null> {
+  const organization = await db.organizations.findPublicBySlug(slug);
   if (organization === null) return null;
   const profile = readPublicOrganizationProfile(organization);
-  return profile === null ? null : { id: organization._id, profile };
+  return profile === null ? null : { id: organization.id, profile };
 }
 
 async function findPublicProjectsPage(
-  organizationId: Types.ObjectId,
+  db: Database,
+  organizationId: string,
   cursor: PublicGalleryCursor | null,
 ): Promise<PublicGalleryPage> {
-  const rows = await Project.find({
-    organization: organizationId,
-    isPublic: true,
-    ...afterCursor(cursor),
-  })
-    .select(PUBLIC_PROJECT_FIELDS)
-    .sort({ updatedAt: -1, _id: -1 })
-    .limit(PUBLIC_GALLERY_PAGE_SIZE + 1)
-    .lean<PublicGalleryProjectRow[]>();
+  const rows = await db.projects.listPublicByOrganization(organizationId, {
+    limit: PUBLIC_GALLERY_PAGE_SIZE + 1,
+    after: cursor,
+  });
   const projects = rows
     .slice(0, PUBLIC_GALLERY_PAGE_SIZE)
     .map(toGalleryProject);
@@ -109,11 +64,12 @@ async function findPublicProjectsPage(
 export async function findPublicOrganizationGallery(
   slug: string,
 ): Promise<PublicOrganizationGallery | null> {
-  const organization = await findPublicOrganization(slug);
+  const db = await getDatabase();
+  const organization = await findPublicOrganization(db, slug);
   if (organization === null) return null;
   const [page, projectCount] = await Promise.all([
-    findPublicProjectsPage(organization.id, null),
-    Project.countDocuments({ organization: organization.id, isPublic: true }),
+    findPublicProjectsPage(db, organization.id, null),
+    db.projects.countPublicByOrganization(organization.id),
   ]);
   return { ...organization.profile, ...page, projectCount };
 }
@@ -122,24 +78,15 @@ export async function findPublicOrganizationProjects(
   slug: string,
   cursor: PublicGalleryCursor | null,
 ): Promise<PublicGalleryPage | null> {
-  const organization = await findPublicOrganization(slug);
+  const db = await getDatabase();
+  const organization = await findPublicOrganization(db, slug);
   if (organization === null) return null;
-  return findPublicProjectsPage(organization.id, cursor);
+  return findPublicProjectsPage(db, organization.id, cursor);
 }
 
 export async function listPublicOrganizationSlugs(): Promise<
   readonly string[]
 > {
-  await DB_CONNECT();
-  const organizations = await Organization.find({
-    isPublic: true,
-    slug: { $type: "string" },
-  })
-    .select({ slug: 1, _id: 0 })
-    .sort({ slug: 1 })
-    .limit(SITEMAP_ORGANIZATION_LIMIT)
-    .lean<{ readonly slug?: unknown }[]>();
-  return organizations.flatMap((organization) =>
-    typeof organization.slug === "string" ? [organization.slug] : [],
-  );
+  const db = await getDatabase();
+  return db.organizations.listPublicSlugs(SITEMAP_ORGANIZATION_LIMIT);
 }

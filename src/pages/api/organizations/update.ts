@@ -1,10 +1,12 @@
 import { withAuth } from "@/db/middleware/auth";
-import { renameOwnedOrganization } from "@/db/organizations";
-import type { IOrganization } from "@/db/schemas/types";
+import {
+  renameOwnedOrganization,
+  type OrganizationResponse,
+} from "@/db/organizations";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 type ResponseData =
-  | { message: string; data: IOrganization | null }
+  | { message: string; data: OrganizationResponse | null }
   | { error: string };
 
 async function handler(

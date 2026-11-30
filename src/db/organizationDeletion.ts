@@ -1,20 +1,24 @@
-import mongoose from "mongoose";
-import { deleteProjectDocuments } from "./projectDocument";
-import { Organization } from "./schemas/organizations";
-import { Project } from "./schemas/projects";
+import { mongoSession } from "./adapters/mongo/database";
+import {
+  toOrganizationResponse,
+  type OrganizationResponse,
+} from "./organizations";
+import { getDatabase } from "./ports/database";
 import { deleteOrganizationVariables } from "./variables";
 
-export async function deleteOrganizationWithProjects(organizationId: string) {
-  const organization = await Organization.findById(organizationId);
-  if (!organization) return null;
+export async function deleteOrganizationWithProjects(
+  organizationId: string,
+): Promise<OrganizationResponse | null> {
+  const db = await getDatabase();
+  const organization = await db.organizations.findById(organizationId);
+  if (organization === null) return null;
 
-  const projectIds = await Project.find({
-    organization: organization._id,
-  }).distinct("_id");
-  return mongoose.connection.transaction(async (session) => {
-    await deleteProjectDocuments(projectIds, session);
-    await Project.deleteMany({ organization: organization._id }, { session });
-    await deleteOrganizationVariables(organization._id, session);
-    return Organization.findByIdAndDelete(organizationId, { session });
+  const projectIds = await db.projects.listIdsByOrganization(organization.id);
+  const deleted = await db.transaction(async (tx) => {
+    await tx.documents.deleteForProjects(projectIds);
+    await tx.projects.deleteByOrganization(organization.id);
+    await deleteOrganizationVariables(organization.id, mongoSession(tx));
+    return tx.organizations.delete(organization.id);
   });
+  return deleted === null ? null : toOrganizationResponse(deleted);
 }
