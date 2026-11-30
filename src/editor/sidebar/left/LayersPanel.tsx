@@ -7,7 +7,7 @@ import type { PageState } from "../../core/document";
 import { useDispatch } from "../../bridge/useDispatch";
 import { useLayerDrag } from "../../hooks/useLayerDrag";
 import { useRevealAddedSelection } from "../../hooks/useRevealAddedSelection";
-import { useVirtualRows } from "../../hooks/useVirtualRows";
+import { useVirtualRows } from "@/editor/hooks/list/useVirtualRows";
 import {
   flattenLayers,
   LAYER_INDENT_PX,

@@ -4,7 +4,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { iconsWithTools } from "@/editor/icons/tool-icons";
+import { iconsWithTools } from "@/editor/toolbar/tool-icons";
 import { cn } from "@/lib/utils";
 import * as Lucide from "lucide-react";
 import type { ReactNode } from "react";
@@ -17,7 +17,7 @@ import { useNode } from "../../bridge/useNode";
 import { useUpdateNode } from "../../bridge/useUpdateNodes";
 import { displayLabel } from "../../bridge/pure-core";
 import { LAYER_INDENT_PX } from "../../utils/layer-tree";
-import { InlineRenameInput } from "../../components/InlineRenameInput";
+import { InlineRenameInput } from "@/components/InlineRenameInput";
 import { useTranslations } from "next-intl";
 
 interface LayerRowProps {

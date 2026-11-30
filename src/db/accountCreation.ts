@@ -1,42 +1,32 @@
+import { getDatabase } from "@/db/ports/database";
+import type { OAuthAccountRecord, UserRecord } from "@/db/ports/records";
 import { copyTemplateProject } from "@/db/projectCopy";
-import { Organization } from "@/db/schemas/organizations";
-import { UserSchema } from "@/db/schemas/users";
-import type { StoredOAuthAccount } from "@/db/oauthAccounts";
-import { DEFAULT_AVATAR_URL, type TokenUser } from "@/db/userAccount";
-import { Types } from "mongoose";
 
 export interface NewAccount {
   readonly email: string;
   readonly fullName: string;
   readonly photoUrl: string | null;
-  readonly oauthAccount: StoredOAuthAccount;
+  readonly oauthAccount: OAuthAccountRecord;
 }
 
-export async function createAccount(account: NewAccount): Promise<TokenUser> {
-  const user = await UserSchema.create({
+export async function createAccount(account: NewAccount): Promise<UserRecord> {
+  const db = await getDatabase();
+  const user = await db.users.create({
     email: account.email,
-    password: null,
-    passwordUpdatedAt: null,
     fullName: account.fullName,
-    photoUrl: account.photoUrl ?? DEFAULT_AVATAR_URL,
-    oauthAccounts: [
-      {
-        provider: account.oauthAccount.provider,
-        providerUserId: account.oauthAccount.providerUserId,
-        email: account.oauthAccount.email,
-      },
-    ],
+    photoUrl: account.photoUrl,
+    oauthAccount: account.oauthAccount,
   });
 
-  const organization = await Organization.create({
+  const organization = await db.organizations.create({
     name: "My Organization",
-    members: [{ user: new Types.ObjectId(user._id), role: "owner" }],
+    ownerId: user.id,
   });
 
   const templateCopy = await copyTemplateProject({
     templateId: process.env.PROJECT_TEMPLATE!,
-    organizationId: organization._id,
-    userId: user._id,
+    organizationId: organization.id,
+    userId: user.id,
   });
   if (templateCopy.kind === "not-found") {
     console.error("Template project not found; new user starts empty");

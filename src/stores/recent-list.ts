@@ -1,4 +1,5 @@
-import { reportError } from "@/utils/report-error";
+import { createLocalStorageCell } from "@/lib/local-storage-cell";
+import type { ExternalStore } from "@/lib/store";
 
 export interface RecentListConfig<Item> {
   readonly storageKey: string;
@@ -8,21 +9,13 @@ export interface RecentListConfig<Item> {
   readonly isSame: (left: Item, right: Item) => boolean;
 }
 
-export interface RecentListStore<Item> {
-  readonly subscribe: (listener: Listener) => () => void;
-  readonly getSnapshot: () => readonly Item[];
-  readonly getServerSnapshot: () => readonly Item[];
+export interface RecentListStore<Item> extends ExternalStore<readonly Item[]> {
   readonly push: (item: Item) => void;
   readonly clear: () => void;
 }
 
-type Listener = () => void;
-
-interface RecentListCell<Item> {
-  raw: string | null;
-  items: readonly Item[];
-  listeners: readonly Listener[];
-  isMemoryOnly: boolean;
+interface MemoryFallback<Item> {
+  items: readonly Item[] | null;
 }
 
 const NO_ITEMS: readonly never[] = [];
@@ -57,78 +50,31 @@ export function pushRecentItem<Item>(
   );
 }
 
-function readStorage(storageKey: string): string | null {
-  try {
-    return window.localStorage.getItem(storageKey);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage<Item>(
-  config: RecentListConfig<Item>,
-  raw: string | null,
-): boolean {
-  try {
-    if (raw === null) {
-      window.localStorage.removeItem(config.storageKey);
-    } else {
-      window.localStorage.setItem(config.storageKey, raw);
-    }
-    return true;
-  } catch (error) {
-    reportError(config.saveErrorMessage, error);
-    return false;
-  }
-}
-
-function getServerSnapshot(): readonly never[] {
-  return NO_ITEMS;
-}
-
 export function createRecentListStore<Item>(
   config: RecentListConfig<Item>,
 ): RecentListStore<Item> {
-  const cell: RecentListCell<Item> = {
-    raw: null,
-    items: NO_ITEMS,
-    listeners: [],
-    isMemoryOnly: false,
-  };
+  const storage = createLocalStorageCell<readonly Item[]>({
+    key: config.storageKey,
+    parse: (raw) => readRecentList(config, raw),
+    serverSnapshot: NO_ITEMS,
+    saveError: { kind: "report", message: config.saveErrorMessage },
+  });
+  const memory: MemoryFallback<Item> = { items: null };
 
-  const getSnapshot = (): readonly Item[] => {
-    if (cell.isMemoryOnly) return cell.items;
-    const raw = readStorage(config.storageKey);
-    if (raw === cell.raw) return cell.items;
-    cell.raw = raw;
-    cell.items = readRecentList(config, raw);
-    return cell.items;
-  };
+  const getSnapshot = (): readonly Item[] =>
+    memory.items ?? storage.getSnapshot();
 
   const write = (items: readonly Item[]) => {
     const raw = items.length === 0 ? null : JSON.stringify(items);
-    const isSaved = !cell.isMemoryOnly && writeStorage(config, raw);
-    cell.isMemoryOnly = !isSaved;
-    cell.raw = raw;
-    cell.items = items;
-    cell.listeners.forEach((listener) => listener());
-  };
-
-  const subscribe = (listener: Listener): (() => void) => {
-    cell.listeners = [...cell.listeners, listener];
-    window.addEventListener("storage", listener);
-    return () => {
-      cell.listeners = cell.listeners.filter(
-        (candidate) => candidate !== listener,
-      );
-      window.removeEventListener("storage", listener);
-    };
+    if (memory.items === null && storage.write(raw)) return;
+    memory.items = items;
+    storage.notify();
   };
 
   return {
-    subscribe,
+    subscribe: storage.subscribe,
     getSnapshot,
-    getServerSnapshot,
+    getServerSnapshot: storage.getServerSnapshot,
     push: (item) => write(pushRecentItem(config, getSnapshot(), item)),
     clear: () => write(NO_ITEMS),
   };

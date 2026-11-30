@@ -1,6 +1,5 @@
 import { withAuth } from "@/db/middleware/auth";
-import { unlinkOAuthAccount } from "@/db/oauthAccounts";
-import type { AccountProfile } from "@/db/userAccount";
+import { unlinkOAuthAccount, type AccountProfile } from "@/db/userAccount";
 import { isOAuthProvider } from "@/utils/oauth";
 import type { NextApiRequest, NextApiResponse } from "next";
 

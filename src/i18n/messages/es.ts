@@ -56,7 +56,6 @@ export const es: Messages = {
     homeLink: "Inicio de Pixel kit",
     login: "Iniciar sesión",
     signup: "Registrarse",
-    toggleTheme: "Cambiar tema",
     language: "Idioma",
     dates: {
       recently: "recientemente",
@@ -145,18 +144,19 @@ export const es: Messages = {
       showcase: "Galería",
       features: "Funciones",
       mcp: "MCP",
-      docs: "Guía MCP",
+      docs: "Docs",
       teams: "Equipos",
+      tryEditor: "Prueba el editor",
     },
     hero: {
       pill: "Nuevo: deja que la IA diseñe en tu canvas con MCP",
-      titleStart: "Diseña interfaces, píxel a",
-      titleEnd: "píxel.",
+      titleStart: "El editor de diseño",
+      titleEnd: "que tu IA usa.",
       description:
-        "Pixel Kit es un editor de diseño que corre en tu navegador sobre su propio canvas rápido. Diseña a mano, o conecta Claude Code, Codex, Cursor o VS Code y deja que la IA construya las pantallas por ti.",
-      primaryCta: "Empieza a diseñar",
+        "Diseña pantallas en tu navegador, o conecta Claude Code, Cursor o Codex y deja que la IA las construya en el mismo canvas.",
+      primaryCta: "Prueba el editor gratis",
       secondaryCta: "Mira lo que hizo la IA",
-      note: "Gratis. Exporta a PNG cuando quieras.",
+      note: "Sin cuenta. Ábrelo y empieza a diseñar.",
     },
     mock: {
       projectCoffee: "Cafetería",
@@ -288,11 +288,20 @@ export const es: Messages = {
       projectMobile: "App móvil",
       projectBrand: "Kit de marca",
     },
+    learn: {
+      eyebrow: "Tutoriales",
+      title: "Aprende Pixel Kit en pocos minutos.",
+      description:
+        "Guías cortas paso a paso, desde tu primer frame hasta dejar que tu IA diseñe. Abre el editor y síguelas: no necesitas cuenta.",
+      primaryCta: "Abrir el editor",
+      allTutorials: "Ver todos los tutoriales",
+      allClips: "Ver todos los clips",
+    },
     cta: {
       title: "Empieza a diseñar, o deja que tu IA empiece por ti.",
       description:
-        "Crea una cuenta gratis, abre tu primer canvas y conecta tu agente de código en un minuto.",
-      primaryCta: "Crear cuenta gratis",
+        "Abre un canvas ya, sin cuenta. Entra con Google o GitHub cuando quieras tus proyectos en la nube y tu IA conectada.",
+      primaryCta: "Prueba el editor gratis",
     },
     footer: {
       nav: "Pie de página",
@@ -303,6 +312,382 @@ export const es: Messages = {
     },
   },
   docs: {
+    hub: {
+      seo: {
+        title: "Documentación y tutoriales de Pixel Kit · Pixel Kit",
+        description:
+          "Tutoriales cortos paso a paso para usar Pixel Kit: empieza como invitado o inicia sesión, crea organizaciones y proyectos, usa el editor, comparte diseños, conecta tu IA con MCP y autoalójalo.",
+        keywords:
+          "Pixel Kit documentación, tutorial Pixel Kit, tutorial editor de diseño, configurar MCP, organizaciones, compartir diseños, self-host",
+      },
+      eyebrow: "Documentación",
+      title: "Aprende Pixel Kit",
+      intro:
+        "Tutoriales cortos, paso a paso. Cada uno toma un par de minutos y puedes seguirlo en el editor al momento: no necesitas cuenta para empezar.",
+      tryCta: "Abrir el editor",
+      loginCta: "Iniciar sesión",
+      tryNote:
+        "Gratis. Tu primer diseño queda en este navegador hasta que te registres.",
+      clipsTitle: "Clips cortos",
+      clipsDescription:
+        "Animaciones de segundos para cada acción, con las teclas en Mac y Windows.",
+      clipsCta: "Ver los clips",
+      tutorialsTitle: "Tutoriales",
+      helpTitle: "¿Sigues con dudas?",
+      helpDescription:
+        "Abre un issue en GitHub y cuéntanos qué intentabas hacer.",
+      helpCta: "Preguntar en GitHub",
+    },
+    clips: {
+      seo: {
+        title: "Pixel Kit en clips cortos · Docs de Pixel Kit",
+        description:
+          "Clips de segundos para cada acción en Pixel Kit: frames, texto, imágenes, atajos, variables, exportar, compartir y conectar tu IA por MCP.",
+        keywords:
+          "atajos Pixel Kit, clips Pixel Kit, atajos editor de diseño, variables de diseño, MCP Claude Code, MCP Codex, MCP Cursor",
+      },
+      eyebrow: "Clips",
+      title: "Pixel Kit en clips cortos",
+      intro:
+        "Una acción por clip, unos segundos cada uno, con las teclas a pulsar.",
+      or: "o",
+      animationLabel: "Animación: {title}",
+      stage: {
+        sampleText: "Hola",
+        project: "Landing",
+        layers: "Capas",
+        variables: "Variables",
+        layerNames: {
+          frame: "Frame",
+          text: "Texto",
+          image: "Imagen",
+          icon: "Ícono",
+          path: "Dibujo",
+        },
+        autoLayout: "Auto layout",
+        fill: "Relleno",
+        radius: "Radio de esquina",
+        export: "Exportar",
+        share: "Compartir",
+        public: "Público",
+        publicHint: "Cualquiera con el enlace puede verlo",
+        copyLink: "Copiar enlace",
+        copied: "Copiado",
+        light: "Claro",
+        dark: "Oscuro",
+        searchIcons: "Buscar íconos",
+        downloaded: "{file} descargado",
+        remix: "Duplicar y editar",
+        remixed: "Copiado a tus proyectos",
+        pageName: "Página 1",
+        publicDesign: "Diseño público",
+      },
+      platforms: { mac: "Mac", windows: "Windows" },
+      inputs: {
+        click: "Clic",
+        drag: "Arrastrar",
+        scroll: "Rueda",
+        middleDrag: "Arrastrar con la rueda",
+        dropFile: "Soltar un archivo",
+      },
+      gestures: {
+        createFrame: "Dibújalo",
+        placeText: "Coloca el texto",
+        pasteImage: "Pegar una imagen",
+        dropImage: "Soltar una imagen",
+        drawPath: "Dibujar",
+        select: "Seleccionar",
+        addToSelection: "Sumar a la selección",
+        boxSelect: "Seleccionar con un recuadro",
+        move: "Mover",
+        keepRatio: "Redimensionar con proporción",
+        fromCenter: "Redimensionar desde el centro",
+        snapRotation: "Rotar por pasos",
+        duplicateDrag: "Duplicar al arrastrar",
+        copy: "Copiar",
+        paste: "Pegar",
+        zoom: "Zoom",
+        pan: "Desplazar",
+        panMiddle: "Desplazar con el botón central",
+      },
+      groups: {
+        create: "Crear",
+        edit: "Editar",
+        view: "Herramientas y vista",
+        variables: "Variables",
+        share: "Exportar y compartir",
+        mcp: "Conecta tu IA por MCP",
+      },
+      items: {
+        frame: {
+          title: "Dibuja un frame",
+          body: "Pulsa W y arrastra en el lienzo.",
+        },
+        text: { title: "Agrega texto", body: "Pulsa R, haz clic y escribe." },
+        image: {
+          title: "Agrega una imagen",
+          body: "Pulsa E, pega una o suelta un archivo en el lienzo.",
+        },
+        icon: {
+          title: "Agrega un ícono",
+          body: "Pulsa A, busca y haz clic en un ícono.",
+        },
+        draw: { title: "Dibuja a mano alzada", body: "Pulsa S y arrastra." },
+        select: {
+          title: "Selecciona capas",
+          body: "Haz clic en una capa, suma más con Shift o arrastra un recuadro.",
+        },
+        transform: {
+          title: "Mueve, redimensiona y rota",
+          body: "Arrastra la capa, sus tiradores o el tirador de arriba para rotar.",
+        },
+        group: {
+          title: "Agrupa con auto layout",
+          body: "Selecciona capas y pulsa Shift+A.",
+        },
+        duplicate: {
+          title: "Duplica y borra",
+          body: "Mantén Alt al arrastrar para dejar una copia.",
+        },
+        undo: {
+          title: "Deshacer y rehacer",
+          body: "Ve atrás y adelante por cada cambio.",
+        },
+        tools: {
+          title: "Cambia de herramienta",
+          body: "Una tecla por herramienta, sin ir a la barra.",
+        },
+        "zoom-pan": {
+          title: "Zoom y desplazamiento",
+          body: "Haz zoom hacia el cursor y encaja todo con Shift+1.",
+        },
+        "variables-create": {
+          title: "Crea variables",
+          body: "Panel Variables → Nueva: un color, un número o un estilo de texto.",
+        },
+        "variables-use": {
+          title: "Aplica una variable",
+          body: "Haz clic en el botón de variable junto a un relleno, radio, gap o fuente.",
+        },
+        "variables-combine": {
+          title: "Combina variables y modos",
+          body: "Mezcla colores, radio y estilos de texto en una capa y previsualiza Claro y Oscuro.",
+        },
+        export: {
+          title: "Exporta a PNG",
+          body: "Selecciona un frame, elige un tamaño en Exportar y descarga.",
+        },
+        share: {
+          title: "Comparte un diseño",
+          body: "Haz público el proyecto y copia su enlace.",
+        },
+        remix: {
+          title: "Remixa un diseño",
+          body: "Abre un diseño público y haz clic en Duplicar y editar.",
+        },
+        "mcp-token": {
+          title: "Crea tu token",
+          body: "Ajustes → Tokens de acceso → Crear token, y cópialo.",
+        },
+      },
+      mcp: {
+        intro:
+          "Dos tomas: crea el token en Pixel Kit y pégalo en tu herramienta de IA.",
+        takeOne: "1 · En Pixel Kit",
+        takeTwo: "2 · En tu herramienta de IA",
+        fullGuide: "Guía completa de MCP",
+      },
+      scene: {
+        label: "Animación: conectar {client} a Pixel Kit",
+        connected: "✓ pixel-kit conectado",
+        prompt: "Crea un proyecto con un botón de login",
+        reply: "Listo: proyecto “Login” con un botón. Captura revisada.",
+      },
+    },
+    tutorial: {
+      seoTitle: "{title} · Documentación de Pixel Kit",
+      backToDocs: "Todos los tutoriales",
+      position: "Tutorial {index} de {total}",
+      stepsTitle: "Pasos",
+      tryTitle: "Pruébalo ahora",
+      tryDescription:
+        "Abre el editor en otra pestaña y sigue los pasos. No necesitas cuenta para empezar.",
+      tryCta: "Abrir el editor",
+      next: "Siguiente: {title}",
+      allTutorials: "Volver a todos los tutoriales",
+      navigation: "Navegación de tutoriales",
+      newTab: "(se abre en una pestaña nueva)",
+      selfHostingGuide: "Leer la guía completa de self-hosting",
+    },
+    tutorials: {
+      "getting-started": {
+        title: "Primeros pasos",
+        summary:
+          "Diseña al momento como invitado y luego inicia sesión con Google o GitHub para guardar tu trabajo.",
+        steps: {
+          one: {
+            title: "Abre el editor",
+            body: "Haz clic en Empieza a diseñar en la página de inicio. El editor se abre con un proyecto de ejemplo, sin cuenta.",
+          },
+          two: {
+            title: "Diseña como invitado",
+            body: "Los proyectos de invitado se guardan en este navegador. Puedes crear varios y cambiar entre ellos con las pestañas de arriba.",
+          },
+          three: {
+            title: "Qué necesita cuenta",
+            body: "Exportar imágenes, compartir un enlace y subir imágenes te piden registrarte. Todo lo demás funciona como invitado.",
+          },
+          four: {
+            title: "Inicia sesión con Google o GitHub",
+            body: "Haz clic en Iniciar sesión y elige un proveedor. Si eres nuevo, creamos tu cuenta y tu primera organización.",
+          },
+          five: {
+            title: "Conserva lo que hiciste",
+            body: "Al iniciar sesión, elige qué proyectos de este navegador pasar a tu cuenta. Se abren desde tu lista de proyectos.",
+          },
+        },
+      },
+      organizations: {
+        title: "Crea una organización",
+        summary:
+          "Agrupa proyectos y personas, invita a tu equipo con roles y mantén los recursos juntos.",
+        steps: {
+          one: {
+            title: "Qué es una organización",
+            body: "Cada proyecto vive en una organización. Recibes una al registrarte y puedes crear más para equipos o clientes.",
+          },
+          two: {
+            title: "Crea una",
+            body: "En tu lista de proyectos, abre el menú de organizaciones y elige Crear organización. Ponle un nombre y listo.",
+          },
+          three: {
+            title: "Invita miembros",
+            body: "Desde el mismo menú, abre Miembros y haz clic en Invitar miembros. Escribe su correo y elige un rol: Admin, Editor o Lector.",
+          },
+          four: {
+            title: "Cambia de organización",
+            body: "El menú de organizaciones muestra todas a las que perteneces. Al elegir una ves solo sus proyectos.",
+          },
+          five: {
+            title: "Comparte recursos",
+            body: "Las imágenes que subes quedan en los Recursos de ese proyecto. La página de Recursos de la organización (menú de organizaciones → Recursos) lista todas las imágenes de sus proyectos.",
+          },
+        },
+      },
+      projects: {
+        title: "Crea proyectos y páginas",
+        summary:
+          "Empieza un proyecto, divídelo en páginas y deja que el autoguardado conserve cada cambio.",
+        steps: {
+          one: {
+            title: "Crea un proyecto",
+            body: "En tu lista de proyectos, haz clic en Nuevo proyecto o pulsa N. Ponle nombre, elige la organización y se abre en el editor.",
+          },
+          two: {
+            title: "Agrega páginas",
+            body: "El panel izquierdo lista las páginas del proyecto. Haz clic en Nueva página para agregar una, como Inicio, Pago o Móvil.",
+          },
+          three: {
+            title: "Organiza las páginas",
+            body: "Renombra o borra páginas desde la misma lista. Cada página tiene su propio lienzo y sus capas.",
+          },
+          four: {
+            title: "Deja que se guarde",
+            body: "Cada cambio se guarda solo unos segundos después de que paras. El punto en la barra superior indica cambios sin guardar.",
+          },
+          five: {
+            title: "Administra tus proyectos",
+            body: "De vuelta en la lista de proyectos, el menú de cada proyecto te deja renombrarlo, duplicarlo, copiar su enlace o borrarlo.",
+          },
+        },
+      },
+      editor: {
+        title: "Usa el editor",
+        summary:
+          "Frames, texto, imágenes, capas y exportar a PNG: lo básico del lienzo.",
+        steps: {
+          one: {
+            title: "Elige una herramienta",
+            body: "Usa la barra de herramientas o una tecla: Q mover, W frame, E imagen, R texto, A icono, S dibujo. Arrastra en el lienzo para crear la capa.",
+          },
+          two: {
+            title: "Construye con frames",
+            body: "Los frames contienen otras capas. Pulsa Añadir diseño automático en la sección Diseño del panel derecho, o selecciona capas y pulsa Shift+A, para apilarlas con separación, margen interno y alineación.",
+          },
+          three: {
+            title: "Agrega texto e imágenes",
+            body: "Con la herramienta de texto, haz clic y escribe; luego cambia fuente, tamaño y peso en Tipografía. Suelta o pega una imagen en el lienzo, o usa Relleno → Elegir imagen.",
+          },
+          four: {
+            title: "Trabaja con capas",
+            body: "El panel izquierdo lista todas las capas: arrastra para reordenar o anidar, renombra, oculta o bloquea. Ctrl/Cmd+Z deshace y Ctrl/Cmd+Shift+Z rehace.",
+          },
+          five: {
+            title: "Exporta a PNG",
+            body: "Selecciona un frame o una capa y usa Exportar en el panel derecho. Elige la calidad y el PNG se descarga.",
+          },
+        },
+      },
+      sharing: {
+        title: "Comparte y remezcla",
+        summary:
+          "Haz público un diseño, comparte su enlace, publica una galería y deja que otros lo dupliquen.",
+        steps: {
+          one: {
+            title: "Haz público un proyecto",
+            body: "En tu lista de proyectos, abre el menú del proyecto y elige Hacer público. Puedes volverlo privado cuando quieras.",
+          },
+          two: {
+            title: "Comparte el enlace",
+            body: "Elige Copiar enlace. Cualquiera puede abrirlo en el navegador, solo lectura, sin cuenta.",
+          },
+          three: {
+            title: "Publica una galería",
+            body: "En los Ajustes de la organización, activa Organización pública y elige una dirección pública. Sus proyectos públicos aparecen en /o/tu-direccion.",
+          },
+          four: {
+            title: "Remezcla un diseño",
+            body: "Quien visita un diseño público puede hacer clic en Duplicar y editar para copiarlo a su espacio y seguir editando.",
+          },
+          five: {
+            title: "Mantén el control",
+            body: "Los miembros, los correos y los proyectos privados nunca aparecen en la galería, y nadie puede cambiar tu diseño original.",
+          },
+        },
+      },
+      mcp: {
+        title: "Conecta tu IA con MCP",
+        summary:
+          "Conecta Claude Code, Codex, Cursor o VS Code a Pixel Kit y deja que diseñe en el lienzo.",
+      },
+      "self-hosting": {
+        title: "Autoaloja Pixel Kit",
+        summary:
+          "Corre Pixel Kit en tu propio servidor: qué necesitas, las variables y los comandos.",
+        steps: {
+          one: {
+            title: "Consigue lo necesario",
+            body: "Node.js 24, pnpm 11, un replica set de MongoDB (sirve el plan gratis de Atlas) y una cuenta de Cloudinary para subir imágenes.",
+          },
+          two: {
+            title: "Define las variables",
+            body: "Pon MONGO_URI, JWT_SECRET, tus claves de Cloudinary y NEXT_PUBLIC_SITE_URL en .env.local o en el entorno de tu hosting.",
+          },
+          three: {
+            title: "Activa el inicio de sesión",
+            body: "Crea una app OAuth de Google o GitHub con el callback /api/auth/google/callback o /api/auth/github/callback y define su client id y secret.",
+          },
+          four: {
+            title: "Compila y corre",
+            body: "Corre pnpm install, pnpm build y pnpm start, y luego scripts/create-indexes.ts una vez contra la base de datos. La app, la API y el servidor MCP corren en el mismo proceso en el puerto 3000.",
+          },
+          five: {
+            title: "Lee la guía completa",
+            body: "SELF_HOSTING.md tiene todas las variables, la configuración de la base de datos y los despliegues en Vercel, un VPS o Docker.",
+          },
+        },
+      },
+    },
     mcp: {
       seo: {
         title: "Conecta tu IA a Pixel Kit con MCP · Pixel Kit",
@@ -316,7 +701,6 @@ export const es: Messages = {
       intro:
         "Pixel Kit tiene un servidor MCP. Apunta tu cliente de IA a él con un token de acceso personal y el agente puede leer tus proyectos, diseñar en el canvas y revisar su propio trabajo.",
       contents: "En esta página",
-      backHome: "Volver al inicio",
       url: {
         title: "URL del servidor",
         description:
@@ -966,7 +1350,7 @@ export const es: Messages = {
       title: "Invitar miembros",
       description: "Verán la invitación la próxima vez que abran pixel-kit.",
       email: "Correo",
-      emailPlaceholder: "nombre@empresa.com",
+      emailPlaceholder: "nombre@example.com",
       emailErrors: {
         "invalid-email": "Escribe un correo válido.",
         "already-member": "{email} ya es miembro.",
@@ -1664,6 +2048,7 @@ export const es: Messages = {
         },
       },
       projects: {
+        loading: "Cargando proyectos",
         title: "Proyectos en este navegador",
         notice:
           "Solo se guardan en este navegador. Crea una cuenta para tenerlos en cualquier lugar.",

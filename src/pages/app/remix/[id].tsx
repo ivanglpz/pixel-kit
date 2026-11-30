@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { useRemixProject, type RemixStatus } from "@/hooks/useRemixProject";
+import { useRemixProject } from "@/features/projects";
+import type { RemixStatus } from "@/features/projects";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { buildHomeHref } from "@/utils/organizationRoutes";
 import { projectSharePath } from "@/utils/seo";

@@ -1,6 +1,6 @@
+import { useStore } from "@/hooks/useStore";
 import type { SessionState } from "@/utils/remix";
 import Cookies from "js-cookie";
-import { useSyncExternalStore } from "react";
 
 const SESSION_COOKIE = "accessToken";
 
@@ -21,5 +21,5 @@ function getServerSnapshot(): SessionState {
 }
 
 export function useSessionState(): SessionState {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useStore({ subscribe, getSnapshot, getServerSnapshot });
 }

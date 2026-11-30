@@ -3,7 +3,7 @@ import { useId, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { useEditorVariables } from "../../../hooks/useEditorVariables";
+import { useEditorVariables } from "@/editor/hooks/variables/useEditorVariables";
 import { useLeftSidebarTab } from "../../../hooks/useLeftSidebarTab";
 import {
   formatVariableValue,

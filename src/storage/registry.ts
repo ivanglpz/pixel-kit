@@ -1,12 +1,14 @@
+import { readServiceEnv, resolveStorage } from "@/server/services";
 import type { StorageProviderId } from "@/utils/assets";
-import { describeUnknownProvider, readStorageProviderId } from "./config";
 import { createCloudinaryProvider } from "./providers/cloudinary";
+import { requireCloudinaryConfig } from "./providers/cloudinary.config";
 import type { StorageProvider } from "./types";
 
 export const STORAGE_PROVIDERS: Readonly<
   Record<StorageProviderId, () => StorageProvider>
 > = {
-  cloudinary: createCloudinaryProvider,
+  cloudinary: () =>
+    createCloudinaryProvider(requireCloudinaryConfig(readServiceEnv())),
 };
 
 export function getStorageProvider(id: StorageProviderId): StorageProvider {
@@ -14,9 +16,7 @@ export function getStorageProvider(id: StorageProviderId): StorageProvider {
 }
 
 export function getActiveStorageProvider(): StorageProvider {
-  const setting = readStorageProviderId(process.env.STORAGE_PROVIDER);
-  if (setting.kind === "unknown") {
-    throw new Error(describeUnknownProvider(setting.value));
-  }
-  return getStorageProvider(setting.id);
+  const resolution = resolveStorage(readServiceEnv());
+  if (resolution.kind === "invalid") throw new Error(resolution.message);
+  return getStorageProvider(resolution.adapters[0]);
 }

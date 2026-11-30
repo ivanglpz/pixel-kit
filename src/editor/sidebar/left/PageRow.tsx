@@ -11,7 +11,7 @@ import { File, GripVertical, Pencil, Trash } from "lucide-react";
 import { selectCurrentPageId, selectPageById } from "../../bridge/selectors";
 import { useCoreSelector } from "../../bridge/useCoreSelector";
 import { useDispatch } from "../../bridge/useDispatch";
-import { InlineRenameInput } from "../../components/InlineRenameInput";
+import { InlineRenameInput } from "@/components/InlineRenameInput";
 import { useTranslations } from "next-intl";
 
 interface PageRowProps {

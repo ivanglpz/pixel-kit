@@ -1,9 +1,9 @@
-import { useOrganizationVariables } from "@/hooks/useOrganizationVariables";
-import { useOrganization } from "@/hooks/useOrganization";
+import { useOrganizationVariables } from "@/features/variables";
+import { useOrganization } from "@/features/organizations";
 import { useSyncVariables } from "../bridge/useSyncVariables";
-import { useCanEditProject } from "../hooks/useCanEditProject";
-import { useProjectOrganizationId } from "../hooks/useProjectOrganizationId";
-import { useRouteProjectId } from "../hooks/useRouteProjectId";
+import { useCanEditProject } from "@/editor/hooks/project/useCanEditProject";
+import { useProjectOrganizationId } from "@/editor/hooks/project/useProjectOrganizationId";
+import { useRouteProjectId } from "@/editor/hooks/project/useRouteProjectId";
 
 export function VariablesSync() {
   const projectId = useRouteProjectId();

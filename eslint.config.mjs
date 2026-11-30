@@ -27,13 +27,15 @@ const ROLE_CHECK_FILES = [
   "src/db/**",
   "src/components/**",
   "src/hooks/**",
+  "src/features/**",
   "src/mcp/**",
 ];
-const ROLE_SCHEMA_FILES = ["src/db/schemas/**"];
+const ROLE_SCHEMA_FILES = ["src/db/adapters/mongo/schemas/**"];
 const TRANSLATED_FILES = [
   "src/**/*.tsx",
   "src/hooks/**/*.ts",
-  "src/stores/dashboardPrefs.ts",
+  "src/features/*/hooks/**/*.ts",
+  "src/features/*/stores/**/*.ts",
 ];
 
 const UNTRANSLATED_TEXT = ["Pixel kit", "Pixel Kit", "GitHub", "Aa"];
@@ -46,7 +48,7 @@ const ROUTE_BUILDER_FILES = [
 const FORBIDDEN_LIBRARIES =
   "^(jotai|jotai-tanstack-query|konva|react-konva)(/|$)";
 const EDITOR_PUBLIC_API_HINT =
-  "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/document`, `@/editor/shell`, `@/editor/agent`, `@/editor/server-raster`, `@/editor/guestRecords`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
+  "Import from the editor's public entry points (`@/editor`, `@/editor/ui`, `@/editor/projects`, `@/editor/sessions`, `@/editor/document`, `@/editor/shell`, `@/editor/agent`, `@/editor/server-raster`, `@/editor/guestRecords`) and, if what you need is not exported there, add it to the entry point that matches its concern. Never reach into `@/editor/<folder>/...` (rule .claude/rules/architecture.md, skill feature-architecture).";
 
 const ICON_REGISTRY_HINT =
   "Icon set imported outside the icon registry. Every catalog goes through catalogs.ts and a provider so it loads lazily, is searchable from the index, shows its license and is sanitized before insertion. Fix: add the set to src/editor/icon-catalogs/catalogs.ts (or a provider in providers/) and use useIconSets/useInsertIcon. See: planning/icon-catalogs/spec.md";
@@ -59,13 +61,22 @@ const IMMUTABLE_CACHE_RESTRICTION = {
 };
 
 const ORGANIZATION_LIST_EDITOR_FILES =
-  "src/editor/guest/useImportGuestProjects.ts";
+  "src/editor/guest/hooks/useImportGuestProjects.ts";
 
 const ORGANIZATION_LIST_RESTRICTION = {
-  name: "@/hooks/useOrganizations",
+  name: "@/features/organizations",
   importNames: ["useOrganizations"],
   message:
-    "useOrganizations() pide /api/organizations/byList siempre, y el editor también se monta sin sesión (/guest), donde da 401. Arreglo: useOrganization(organizationId) de @/hooks/useOrganization, que usa skipToken cuando el id es null. Ver: planning/guest-mode/spec.md.",
+    "useOrganizations() pide /api/organizations/byList siempre, y el editor también se monta sin sesión (/guest), donde da 401. Arreglo: useOrganization(organizationId) de @/features/organizations, que usa skipToken cuando el id es null. Ver: planning/guest-mode/spec.md.",
+};
+
+const PUBLIC_VIEW_MESSAGE =
+  "The public share view mounts canvas, input and public without a session, so a hook here that fetches the editor document or the user's organizations fires 401s (retried) for anonymous visitors and downloads the whole project again for members. Compute it in EditorView and pass it down as a prop (`NativeStage canEdit`).";
+
+const PUBLIC_VIEW_ORGANIZATION_RESTRICTION = {
+  name: "@/features/organizations",
+  importNames: ["useOrganizations", "useOrganizationRole"],
+  message: PUBLIC_VIEW_MESSAGE,
 };
 
 const IMPORT_BOUNDARIES = [
@@ -87,7 +98,8 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
-    files: "^src/editor/(components|sidebar|canvas|hooks)/",
+    files:
+      "^src/editor/(?!core/|bridge/|renderer/|input/|icon-catalogs/|public/|utils/|constants/|guest/(utils|hooks)/|[^/]+\\.tsx?$)",
     forbid: [
       {
         source: "^src/editor/core/",
@@ -102,22 +114,67 @@ const IMPORT_BOUNDARIES = [
     forbid: [
       {
         source:
-          "^src/editor/hooks/(useProject|useProjectSession|useCanEditProject)(\\.tsx?)?$|^src/hooks/(useOrganizations|useOrganizationRole|useProjects)(\\.tsx?)?$",
+          "^src/editor/hooks/project/(useProject|useProjectSession|useCanEditProject)(\\.tsx?)?$|^src/hooks/useProjects(\\.tsx?)?$",
         allowTypeImports: true,
-        message:
-          "The public share view mounts canvas, input and public without a session, so a hook here that fetches the editor document or the user's organizations fires 401s (retried) for anonymous visitors and downloads the whole project again for members. Compute it in EditorView and pass it down as a prop (`NativeStage canEdit`).",
+        message: PUBLIC_VIEW_MESSAGE,
       },
     ],
   },
   {
-    files: "^src/editor/guest/",
+    files: "^src/editor/guest/(?!services/)",
     forbid: [
       {
         source:
-          "^src/services/(?!guestProjects(\\.tsx?)?$|publicProjects(\\.tsx?)?$|analytics(\\.tsx?)?$)|^src/hooks/useAsset|^src/editor/hooks/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
+          "^src/(features/[^/]+/)?services/|^src/editor/services/(?!public-projects(\\.tsx?)?$)|^src/features/(assets|asset-library)(/|$)|^src/editor/hooks/project/(useAutosave|useSaveChanges|useSaveThumbnail|useThumbnailSync|useExternalChanges|useProjectRevision|useProject)(\\.tsx?)?$|^src/editor/components/(Autosave|ThumbnailSync|VariablesSync|ProjectPageLoader)(\\.tsx?)?$",
         allowTypeImports: false,
         message:
-          "Servicio con red importado en el modo invitado. El invitado no tiene sesión: autosave, subida y MCP devuelven 401 y el proyecto solo vive en IndexedDB. Arreglo: guarda con useGuestLocalSave o pide cuenta con useAccountGate().runOrGate; la red del invitado vive en src/services/guestProjects.ts. Ver: planning/guest-mode/spec.md.",
+          "Servicio con red importado en el modo invitado. El invitado no tiene sesión: autosave, subida y MCP devuelven 401 y el proyecto solo vive en IndexedDB. Arreglo: guarda con useGuestLocalSave o pide cuenta con useAccountGate().runOrGate; la red del invitado vive en src/editor/guest/services/guest-projects.ts. Ver: planning/guest-mode/spec.md.",
+      },
+    ],
+  },
+  {
+    files: "^src/(components/|hooks/(?!useProjects\\.ts$))",
+    forbid: [
+      {
+        source: "^src/(features|editor|services)(/|$)",
+        allowTypeImports: false,
+        message:
+          "Código compartido importó una feature. Shared no conoce dominios: si importa uno, cada feature que lo usa arrastra a la otra. Arreglo: mueve el archivo a la feature dueña o recibe el dato por props o argumentos. Ver: skill feature-architecture §1.",
+      },
+    ],
+  },
+  {
+    files: "^src/features/account/",
+    forbid: [
+      {
+        source: "^src/editor/projects(\\.tsx?)?$",
+        allowTypeImports: false,
+        message:
+          "account importó @/editor/projects. Esa entrada exporta useTabs, que lee useUser de account: el import forma un ciclo editor↔account por los barrels. Arreglo: para cerrar editores abiertos usa la entrada hoja @/editor/sessions; otro helper puro va a domain. Ver: ARCHITECTURE.md §2.",
+      },
+    ],
+  },
+  {
+    files: "^src/features/(account|organizations|projects|assets|variables)/",
+    forbid: [
+      {
+        source:
+          "^src/features/(dashboard|asset-library|members|public-gallery|marketing)(/|$)|^src/pages/",
+        allowTypeImports: false,
+        message:
+          "Una feature base importó una de arriba. Las bases las usan el editor y las pantallas; si importan hacia arriba se forma un ciclo. Arreglo: mueve la pieza a la capa de arriba o recibe el dato por argumento o callback. Ver: ARCHITECTURE.md §2.",
+      },
+    ],
+  },
+  {
+    files: "^src/editor/",
+    forbid: [
+      {
+        source:
+          "^src/features/(dashboard|asset-library|members|public-gallery|marketing)(/|$)|^src/pages/",
+        allowTypeImports: false,
+        message:
+          "El editor importó una feature de pantalla. Las pantallas montan el editor; si el editor las importa se forma un ciclo. Arreglo: mueve la pieza a una feature base o recibe el dato por props. Ver: ARCHITECTURE.md §2.",
       },
     ],
   },
@@ -128,7 +185,7 @@ const IMPORT_BOUNDARIES = [
         source: FORBIDDEN_LIBRARIES,
         allowTypeImports: false,
         message:
-          "Jotai and Konva were removed from the app. Client state outside the editor is a small `useSyncExternalStore` store in `src/stores`; the canvas is drawn by `src/editor/renderer`; server data goes through TanStack Query (`.claude/project.md`, Settled decisions).",
+          "Jotai and Konva were removed from the app. Client state outside the editor is a small store in `src/stores` built with `createListeners` or `createLocalStorageCell` (`src/lib`) and read with `useStore`; the canvas is drawn by `src/editor/renderer`; server data goes through TanStack Query (`.claude/project.md`, Settled decisions).",
       },
     ],
   },
@@ -150,12 +207,12 @@ const IMPORT_BOUNDARIES = [
         source: "^(react|react-dom|next)(/|$)|^@tanstack/",
         allowTypeImports: false,
         message:
-          "The icon registry and its providers are pure TypeScript: no React, Next or TanStack. React reaches them through the hooks in `src/editor/hooks` (useIconSets, useIconSearch, useInsertIcon). See: planning/icon-catalogs/spec.md",
+          "The icon registry and its providers are pure TypeScript: no React, Next or TanStack. React reaches them through the hooks in `src/editor/pickers/icon` (useIconSets, useIconSearch, useInsertIcon). See: planning/icon-catalogs/spec.md",
       },
     ],
   },
   {
-    files: "^src/editor/(components|sidebar)/",
+    files: "^src/editor/(components|sidebar|pickers)/",
     forbid: [
       {
         source: "^src/editor/icon-catalogs/providers/",
@@ -176,11 +233,21 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
+    files: "^(?!src/analytics/adapters/)",
+    forbid: [
+      {
+        source: "^posthog-js(/|$)",
+        allowTypeImports: false,
+        message:
+          "posthog-js imported outside its analytics adapter. Analytics is off by default and every provider goes through the port, so a direct SDK import ships PostHog in the bundle and sends events even when another adapter (or none) is active. Fix: call `track`, `identifyUser`, `resetUser` or `trackPageview` from `@/analytics/client` (or `captureServerEvent` from `@/analytics/server`), and put SDK code in `src/analytics/adapters/posthog.ts` (planning/self-host-ports/spec.md, Analítica).",
+      },
+    ],
+  },
+  {
     files: "^src/(pages|mcp)/",
     forbid: [
       {
-        source:
-          "^mongoose(/|$)|^src/db/schemas/(?!types$)|^src/db/adapters/|^src/db/mongodb$",
+        source: "^mongoose(/|$)|^src/db/adapters/",
         allowTypeImports: false,
         message:
           "Pages, API routes and the MCP server reach the database only through the repositories (`getDatabase()` in `@/db/ports/database`) or a module in `src/db/*`, never through mongoose, a model or an adapter, so every database adapter serves them the same way. Validate ids with `isEntityId` from `@/utils/ids`. Fix: add the method to the port in `src/db/ports/repositories.ts` and its adapters (planning/self-host-ports/spec.md, Guardrails).",
@@ -199,11 +266,22 @@ const IMPORT_BOUNDARIES = [
     ],
   },
   {
+    files: "^(?!src/db/adapters/|scripts/)",
+    forbid: [
+      {
+        source: "^mongoose(/|$)|^src/db/adapters/mongo/schemas/",
+        allowTypeImports: false,
+        message:
+          "mongoose or a Mongoose model is imported outside the Mongo adapter. Domain code, routes and the client have to run on any database adapter, and a model import ties them to MongoDB (and ships mongoose to the bundle when the file reaches the client). Fix: call `getDatabase()` or the `tx` of `db.transaction` and add the method you need to the port in `src/db/ports/repositories.ts` and to `src/db/adapters/mongo/*`; shared types (`IProject`, `IUser`, records) live in `src/db/ports/records.ts`. Only `src/db/adapters/**` and the Mongo migration scripts in `scripts/` import mongoose (planning/self-host-ports/spec.md, Guardrails).",
+      },
+    ],
+  },
+  {
     files: "^src/mcp/",
     forbid: [
       {
         source:
-          "^src/db/schemas/|^mongoose(/|$)|^src/services/|^(react|react-dom)(/|$)|^@tanstack/",
+          "^src/db/adapters/mongo/schemas/|^mongoose(/|$)|^src/(features/[^/]+/)?services/|^(react|react-dom)(/|$)|^@tanstack/",
         allowTypeImports: false,
         message:
           "The MCP server reads and writes data only through the services in `src/db/*` (authorizeProject, loadAgentDocument, accessTokens…) and the editor only through `@/editor/agent` or `@/editor/server-raster`. Models, mongoose, client services, React and TanStack stay out of `src/mcp`. Fix: add the function you need to a service in `src/db/` and call it (planning/mcp-server/spec.md, Guardrails).",
@@ -251,7 +329,7 @@ const IMPORT_BOUNDARIES = [
         source: "^src/storage/",
         allowTypeImports: false,
         message:
-          "Server storage imported from client code. It drags the provider SDK and its credentials into the bundle. Fix: call `src/services/assets.ts` from a hook; the shared types live in `src/utils/assets.ts` (skill feature-architecture).",
+          "Server storage imported from client code. It drags the provider SDK and its credentials into the bundle. Fix: call the assets service from a hook in `src/features/assets`; the shared types live in `src/utils/assets.ts` (skill feature-architecture).",
       },
     ],
   },
@@ -259,7 +337,7 @@ const IMPORT_BOUNDARIES = [
     files: "^(?!src/db/|scripts/)",
     forbid: [
       {
-        source: "^src/db/schemas/assets",
+        source: "^src/db/adapters/mongo/schemas/assets",
         allowTypeImports: false,
         message:
           "The Asset model is used outside its service. Routes are thin, and a loose query skips the provider deletion and the usage count. Fix: use the functions in `src/db/assets.ts` and add the missing one there (`.claude/project.md`, Settled decisions).",
@@ -268,16 +346,17 @@ const IMPORT_BOUNDARIES = [
   },
   {
     files:
-      "^src/(?!hooks/|services/|stores/assetUploads\\.ts$|editor/hooks/useSaveThumbnail\\.ts$)",
+      "^src/(?!(.+/)?(hooks|services|stores)/)(?!(.+/)?use[A-Z][^/]*\\.tsx?$)",
     forbid: [
       {
-        source: "^src/services/assets",
+        source: "^src/(.+/)?services/",
         allowTypeImports: true,
         message:
-          "Servicio de assets importado fuera de un hook. Subir o borrar desde un componente o desde el input del editor salta la cola, el progreso y las invalidaciones. Arreglo: usa useAssetUploads, useDeleteAssets, useProjectAssets o useOrganizationAssets de src/hooks. Ver: planning/asset-library/spec.md.",
+          "Servicio HTTP importado fuera de un hook. Llamarlo desde un componente o util salta la caché, las invalidaciones y el estado de carga. Arreglo: usa el hook use<Recurso> de la feature dueña; los tipos compartidos van en su types.ts o en src/domain. Ver: .claude/rules/architecture.md.",
       },
     ],
   },
+
   {
     files: "^src/editor/renderer/",
     forbid: [
@@ -289,22 +368,12 @@ const IMPORT_BOUNDARIES = [
       },
     ],
   },
-  {
-    files: "^src/(?!hooks/|services/)",
-    forbid: [
-      {
-        source: "^src/services/variables",
-        allowTypeImports: true,
-        message:
-          "Servicio de variables importado fuera de un hook. Leer o cambiar variables desde un componente o el editor salta el caché optimista, el refetch y el estado de guardado. Arreglo: usa useOrganizationVariables o useVariableChanges de src/hooks; los tipos compartidos viven en src/utils/variables.ts. Ver: planning/design-system/spec.md.",
-      },
-    ],
-  },
+
   {
     files: "^(?!src/db/|scripts/)",
     forbid: [
       {
-        source: "^src/db/schemas/variableCollections",
+        source: "^src/db/adapters/mongo/schemas/variableCollections",
         allowTypeImports: false,
         message:
           "El modelo de variables se usa fuera de su servicio. Una query suelta salta el CAS por rev y el parseo de la colección. Arreglo: usa las funciones de src/db/variables.ts y agrega ahí la que falte. Ver: planning/design-system/spec.md.",
@@ -392,10 +461,7 @@ const BCRYPT_RESTRICTION = {
     "bcrypt no se usa: pixel-kit entra solo con Google o GitHub. Arreglo: usa el flujo de src/db/oauth.ts. Ver: planning/account-linking/spec.md.",
 };
 
-const IDENTITY_OWNER_FILES = [
-  "src/db/oauthAccounts.ts",
-  "src/db/accountCreation.ts",
-];
+const IDENTITY_OWNER_FILES = ["src/db/adapters/mongo/users.ts"];
 
 export default defineConfig([
   ...nextVitals,
@@ -485,12 +551,16 @@ export default defineConfig([
       "pixel-kit/hook-body-order": "error",
       "pixel-kit/restrict-timers": "error",
       "pixel-kit/query-key-constant": "error",
+      "pixel-kit/query-through-owner": "error",
       "pixel-kit/cache-policy-constant": "error",
       "pixel-kit/no-default-export": "error",
       "pixel-kit/lazy-icon-sets": "error",
       "pixel-kit/fonts-through-catalog": "error",
       "react/no-danger": "error",
       "pixel-kit/app-routes-through-builders": "error",
+      "pixel-kit/store-through-factory": "error",
+      "pixel-kit/feature-public-api": "error",
+      "pixel-kit/feature-folders": "error",
     },
   },
   {
@@ -523,6 +593,20 @@ export default defineConfig([
     rules: { "no-console": ["error", { allow: ["error"] }] },
   },
   {
+    files: ["src/instrumentation.ts"],
+    rules: { "no-console": ["error", { allow: ["info"] }] },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/server/services.ts",
+      "src/db/adapters/*/config.ts",
+      "src/storage/providers/*.config.ts",
+      "src/analytics/adapters/*.config.ts",
+    ],
+    rules: { "pixel-kit/env-only-in-config": "error" },
+  },
+  {
     files: HOOK_FILES,
     rules: { "pixel-kit/effects-in-hooks": "off" },
   },
@@ -544,19 +628,31 @@ export default defineConfig([
     rules: { "pixel-kit/gate-account-actions": "error" },
   },
   {
+    files: ["src/hooks/useStore.ts", "src/editor/bridge/**/*.{ts,tsx}"],
+    rules: { "pixel-kit/store-through-factory": "off" },
+  },
+  {
+    files: [
+      "src/pages/index.tsx",
+      "src/features/marketing/**/*.{ts,tsx}",
+      "src/components/ui/button.tsx",
+    ],
+    rules: { "pixel-kit/no-decorative-gradients": "error" },
+  },
+  {
     files: ["src/editor/renderer/**/*.hot.ts"],
     rules: { "pixel-kit/no-alloc-in-hot": "error" },
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/stores/guestProjects.ts"],
+    ignores: ["src/editor/guest/stores/guest-projects.ts"],
     rules: {
       "no-restricted-globals": [
         "error",
         {
           name: "indexedDB",
           message:
-            "indexedDB fuera del store invitado. Dos dueños del mismo esquema rompen la migración de versión. Arreglo: usa guestProjectsStore de @/stores/guestProjects. Ver: planning/guest-polish/spec.md.",
+            "indexedDB fuera del store invitado. Dos dueños del mismo esquema rompen la migración de versión. Arreglo: usa guestProjectsStore de @/editor/guest/stores/guest-projects. Ver: planning/guest-polish/spec.md.",
         },
       ],
     },
@@ -614,6 +710,22 @@ export default defineConfig([
           paths: [
             IMMUTABLE_CACHE_RESTRICTION,
             ORGANIZATION_LIST_RESTRICTION,
+            BCRYPT_RESTRICTION,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/editor/{canvas,input,public}/**/*.{ts,tsx}"],
+    ignores: [IMMUTABLE_CACHE_FILE],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            IMMUTABLE_CACHE_RESTRICTION,
+            PUBLIC_VIEW_ORGANIZATION_RESTRICTION,
             BCRYPT_RESTRICTION,
           ],
         },

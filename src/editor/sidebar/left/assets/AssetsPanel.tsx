@@ -1,4 +1,3 @@
-import { DeleteAssetsDialog } from "@/components/assets/DeleteAssetsDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,20 +6,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import { useAssetUploads } from "@/hooks/useAssetUploads";
-import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
-import { useProjectAssets } from "@/hooks/useProjectAssets";
-import { ASSET_SORTS } from "@/utils/assets";
-import { useRecentUploadHighlight } from "@/hooks/useRecentUploadHighlight";
 import {
+  DeleteAssetsDialog,
   filterAssets,
   isAssetSort,
   mergeAssetPages,
   resolveAssetListStatus,
   sortAssets,
-} from "@/utils/assetList";
+  useAssetUploads,
+  useProjectAssets,
+  useRecentUploadHighlight,
+  buildOrganizationAssetsHref,
+} from "@/features/assets";
+import { useLoadRemainingPages } from "@/hooks/useLoadRemainingPages";
+import { ASSET_SORTS } from "@/utils/assets";
 import type { AssetSummary } from "@/utils/assets";
-import { buildOrganizationAssetsHref } from "@/utils/organizationRoutes";
 import { ArrowDownUp, Upload } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { writeAssetDrag } from "../../../bridge/asset-drag-source";
@@ -30,10 +30,10 @@ import { useImageUsages } from "../../../bridge/useImageUsages";
 import { useInsertImage } from "../../../bridge/useInsertImage";
 import { useSelectedKinds } from "../../../bridge/useSelectedProps";
 import { useAccountGate } from "../../../hooks/useAccountGate";
-import { useCanEditProject } from "../../../hooks/useCanEditProject";
+import { useCanEditProject } from "@/editor/hooks/project/useCanEditProject";
 import { useLeftSidebarTab } from "../../../hooks/useLeftSidebarTab";
-import { useProject } from "../../../hooks/useProject";
-import { useRouteProjectId } from "../../../hooks/useRouteProjectId";
+import { useProject } from "@/editor/hooks/project/useProject";
+import { useRouteProjectId } from "@/editor/hooks/project/useRouteProjectId";
 import { inspectorSectionsFor } from "../../../utils/inspector";
 import { SidebarSectionHeader } from "../../primitives/SidebarSectionHeader";
 import { AssetFileInput } from "./AssetFileInput";

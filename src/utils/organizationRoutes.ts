@@ -1,6 +1,5 @@
 import type { OrganizationSummary } from "./organizations";
 import type { Route } from "next";
-import { buildAssetListUrl, type AssetListFilters } from "./assetList";
 import { organizationGalleryPath, projectSharePath } from "./seo";
 
 const ORGANIZATION_ID_PATTERN = /^[0-9a-f]{24}$/i;
@@ -57,19 +56,6 @@ export function buildPublicGalleryHref(slug: string): Route {
 
 export function buildPublicProjectHref(projectId: string): Route {
   return projectSharePath(projectId) as Route;
-}
-
-export function buildOrganizationAssetsHref(
-  organizationId: string,
-  filters: AssetListFilters | null,
-  assetId: string | null,
-): Route {
-  const search = new URLSearchParams({
-    ...(filters === null ? {} : buildAssetListUrl(filters)),
-    ...(assetId === null ? {} : { asset: assetId }),
-  }).toString();
-  const path = `/app/${organizationId}/assets`;
-  return (search === "" ? path : `${path}?${search}`) as Route;
 }
 
 export const GUEST_PATH = "/guest";

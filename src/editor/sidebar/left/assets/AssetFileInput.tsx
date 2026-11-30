@@ -1,4 +1,4 @@
-import { ASSET_UPLOAD_ACCEPT } from "@/utils/assetUploads";
+import { ASSET_UPLOAD_ACCEPT } from "@/features/assets";
 import type { ChangeEvent, RefObject } from "react";
 
 interface AssetFileInputProps {

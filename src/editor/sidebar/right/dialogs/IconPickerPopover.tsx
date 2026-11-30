@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/popover";
 import { MIXED } from "../../../bridge/selectors";
 import { useSelectedImageField } from "../../../bridge/useSelectedProps";
-import type { IconPickHandler } from "../../../hooks/useInsertIcon";
+import type { IconPickHandler } from "@/editor/pickers/icon/useInsertIcon";
 import { parseIconName } from "../../../icon-catalogs/icon-name";
 import { findCatalog } from "../../../icon-catalogs/catalog-lookup";
 import { SVG } from "../../../utils/svg";
@@ -17,7 +17,7 @@ import { useTranslations } from "next-intl";
 
 const IconBrowser = dynamic(
   () =>
-    import("../../../components/icon-picker/IconBrowser").then(
+    import("@/editor/pickers/icon/IconBrowser").then(
       (module) => module.IconBrowser,
     ),
   { ssr: false },

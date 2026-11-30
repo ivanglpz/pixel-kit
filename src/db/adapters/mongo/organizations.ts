@@ -7,8 +7,8 @@ import type {
   VisibilityWriteResult,
 } from "@/db/ports/records";
 import type { OrganizationsRepository } from "@/db/ports/repositories";
-import { Organization } from "@/db/schemas/organizations";
-import { UserSchema } from "@/db/schemas/users";
+import { Organization } from "./schemas/organizations";
+import { UserSchema } from "./schemas/users";
 import { sessionOptions, type MongoSession } from "./session";
 
 const DUPLICATE_KEY_ERROR_CODE = 11000;

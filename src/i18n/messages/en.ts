@@ -54,7 +54,6 @@ export const en = {
     homeLink: "Pixel kit home",
     login: "Log in",
     signup: "Sign up",
-    toggleTheme: "Toggle theme",
     language: "Language",
     dates: {
       recently: "recently",
@@ -143,18 +142,19 @@ export const en = {
       showcase: "Showcase",
       features: "Features",
       mcp: "MCP",
-      docs: "MCP guide",
+      docs: "Docs",
       teams: "Teams",
+      tryEditor: "Try the editor",
     },
     hero: {
       pill: "New: let AI design on your canvas with MCP",
-      titleStart: "Design interfaces, pixel by",
-      titleEnd: "pixel.",
+      titleStart: "The design editor",
+      titleEnd: "your AI can use.",
       description:
-        "Pixel Kit is a design editor that runs in your browser on its own fast canvas. Design by hand, or connect Claude Code, Codex, Cursor or VS Code and let AI build the screens for you.",
-      primaryCta: "Start designing",
+        "Design screens in your browser, or connect Claude Code, Cursor or Codex and let AI build them on the same canvas.",
+      primaryCta: "Try the editor free",
       secondaryCta: "See what AI made",
-      note: "Free to use. Export to PNG anytime.",
+      note: "No account needed. Open it and start designing.",
     },
     mock: {
       projectCoffee: "Coffee shop",
@@ -285,11 +285,20 @@ export const en = {
       projectMobile: "Mobile app",
       projectBrand: "Brand kit",
     },
+    learn: {
+      eyebrow: "Tutorials",
+      title: "Learn Pixel Kit in a few minutes.",
+      description:
+        "Short step-by-step guides, from your first frame to letting your AI design. Open the editor and follow along: no account needed.",
+      primaryCta: "Open the editor",
+      allTutorials: "See all tutorials",
+      allClips: "Watch all clips",
+    },
     cta: {
       title: "Start designing, or let your AI start for you.",
       description:
-        "Create a free account, open your first canvas and connect your coding agent in a minute.",
-      primaryCta: "Create free account",
+        "Open a canvas now, no account needed. Sign in with Google or GitHub when you want your projects in the cloud and your AI connected.",
+      primaryCta: "Try the editor free",
     },
     footer: {
       nav: "Footer",
@@ -300,6 +309,381 @@ export const en = {
     },
   },
   docs: {
+    hub: {
+      seo: {
+        title: "Pixel Kit docs and tutorials · Pixel Kit",
+        description:
+          "Short step-by-step tutorials to use Pixel Kit: start as a guest or log in, create organizations and projects, use the editor, share designs, connect your AI with MCP and self-host.",
+        keywords:
+          "Pixel Kit docs, Pixel Kit tutorial, design editor tutorial, MCP setup, organizations, share designs, self-host",
+      },
+      eyebrow: "Docs",
+      title: "Learn Pixel Kit",
+      intro:
+        "Short, step-by-step tutorials. Each one takes a couple of minutes, and you can follow along in the editor right away: no account needed to start.",
+      tryCta: "Open the editor",
+      loginCta: "Log in",
+      tryNote:
+        "Free. Your first design stays in this browser until you sign up.",
+      clipsTitle: "Short clips",
+      clipsDescription:
+        "Seconds-long animations for each action, with the keys to press on Mac and Windows.",
+      clipsCta: "Watch the clips",
+      tutorialsTitle: "Tutorials",
+      helpTitle: "Still stuck?",
+      helpDescription:
+        "Open an issue on GitHub and tell us what you were trying to do.",
+      helpCta: "Ask on GitHub",
+    },
+    clips: {
+      seo: {
+        title: "Pixel Kit in short clips · Pixel Kit docs",
+        description:
+          "Seconds-long clips for every action in Pixel Kit: frames, text, images, shortcuts, variables, export, sharing and connecting your AI with MCP.",
+        keywords:
+          "Pixel Kit shortcuts, Pixel Kit clips, design editor shortcuts, design variables, MCP Claude Code, MCP Codex, MCP Cursor",
+      },
+      eyebrow: "Clips",
+      title: "Pixel Kit in short clips",
+      intro: "One action per clip, a few seconds each, with the keys to press.",
+      or: "or",
+      animationLabel: "Animation: {title}",
+      stage: {
+        sampleText: "Hello",
+        project: "Landing",
+        layers: "Layers",
+        variables: "Variables",
+        layerNames: {
+          frame: "Frame",
+          text: "Text",
+          image: "Image",
+          icon: "Icon",
+          path: "Drawing",
+        },
+        autoLayout: "Auto layout",
+        fill: "Fill",
+        radius: "Corner radius",
+        export: "Export",
+        share: "Share",
+        public: "Public",
+        publicHint: "Anyone with the link can view it",
+        copyLink: "Copy link",
+        copied: "Copied",
+        light: "Light",
+        dark: "Dark",
+        searchIcons: "Search icons",
+        downloaded: "{file} downloaded",
+        remix: "Duplicate and edit",
+        remixed: "Copied to your projects",
+        pageName: "Page 1",
+        publicDesign: "Public design",
+      },
+      platforms: { mac: "Mac", windows: "Windows" },
+      inputs: {
+        click: "Click",
+        drag: "Drag",
+        scroll: "Scroll",
+        middleDrag: "Wheel drag",
+        dropFile: "Drop a file",
+      },
+      gestures: {
+        createFrame: "Draw it",
+        placeText: "Place the text",
+        pasteImage: "Paste an image",
+        dropImage: "Drop an image",
+        drawPath: "Draw",
+        select: "Select",
+        addToSelection: "Add to selection",
+        boxSelect: "Box select",
+        move: "Move",
+        keepRatio: "Resize keeping proportions",
+        fromCenter: "Resize from the center",
+        snapRotation: "Rotate in steps",
+        duplicateDrag: "Duplicate while dragging",
+        copy: "Copy",
+        paste: "Paste",
+        zoom: "Zoom",
+        pan: "Pan",
+        panMiddle: "Pan with the middle button",
+      },
+      groups: {
+        create: "Create",
+        edit: "Edit",
+        view: "Tools and view",
+        variables: "Variables",
+        share: "Export and share",
+        mcp: "Connect your AI with MCP",
+      },
+      items: {
+        frame: {
+          title: "Draw a frame",
+          body: "Press W and drag on the canvas.",
+        },
+        text: { title: "Add text", body: "Press R, click and type." },
+        image: {
+          title: "Add an image",
+          body: "Press E, paste one or drop a file on the canvas.",
+        },
+        icon: {
+          title: "Add an icon",
+          body: "Press A, search and click an icon.",
+        },
+        draw: { title: "Draw freehand", body: "Press S and drag." },
+        select: {
+          title: "Select layers",
+          body: "Click a layer, add more with Shift, or drag a box.",
+        },
+        transform: {
+          title: "Move, resize and rotate",
+          body: "Drag the layer, its handles, or the handle above it to rotate.",
+        },
+        group: {
+          title: "Group with auto layout",
+          body: "Select layers and press Shift+A.",
+        },
+        duplicate: {
+          title: "Duplicate and delete",
+          body: "Hold Alt while dragging to leave a copy behind.",
+        },
+        undo: {
+          title: "Undo and redo",
+          body: "Step back and forward through every change.",
+        },
+        tools: {
+          title: "Switch tools",
+          body: "One key per tool, no need to reach the toolbar.",
+        },
+        "zoom-pan": {
+          title: "Zoom and pan",
+          body: "Zoom to the cursor and fit everything with Shift+1.",
+        },
+        "variables-create": {
+          title: "Create variables",
+          body: "Variables panel → New: a color, a number or a text style.",
+        },
+        "variables-use": {
+          title: "Apply a variable",
+          body: "Click the variable button next to a fill, radius, gap or font.",
+        },
+        "variables-combine": {
+          title: "Combine variables and modes",
+          body: "Mix colors, radius and text styles on one layer, then preview Light and Dark.",
+        },
+        export: {
+          title: "Export to PNG",
+          body: "Select a frame, pick a size in Export and download.",
+        },
+        share: {
+          title: "Share a design",
+          body: "Make the project public and copy its link.",
+        },
+        remix: {
+          title: "Remix a design",
+          body: "Open a public design and click Duplicate & edit.",
+        },
+        "mcp-token": {
+          title: "Create your token",
+          body: "Settings → Access tokens → Create token, then copy it.",
+        },
+      },
+      mcp: {
+        intro:
+          "Two takes: create the token in Pixel Kit, then paste it in your AI tool.",
+        takeOne: "1 · In Pixel Kit",
+        takeTwo: "2 · In your AI tool",
+        fullGuide: "Full MCP guide",
+      },
+      scene: {
+        label: "Animation: connecting {client} to Pixel Kit",
+        connected: "✓ pixel-kit connected",
+        prompt: "Create a project with a login button",
+        reply: "Done: project “Login” with a button. Screenshot checked.",
+      },
+    },
+    tutorial: {
+      seoTitle: "{title} · Pixel Kit docs",
+      backToDocs: "All tutorials",
+      position: "Tutorial {index} of {total}",
+      stepsTitle: "Steps",
+      tryTitle: "Try it now",
+      tryDescription:
+        "Open the editor in another tab and follow the steps. No account needed to start.",
+      tryCta: "Open the editor",
+      next: "Next: {title}",
+      allTutorials: "Back to all tutorials",
+      navigation: "Tutorial navigation",
+      newTab: "(opens in a new tab)",
+      selfHostingGuide: "Read the full self-hosting guide",
+    },
+    tutorials: {
+      "getting-started": {
+        title: "Get started",
+        summary:
+          "Design right away as a guest, then log in with Google or GitHub to keep your work.",
+        steps: {
+          one: {
+            title: "Open the editor",
+            body: "Click Start designing on the home page. The editor opens with a sample project, no account needed.",
+          },
+          two: {
+            title: "Design as a guest",
+            body: "Guest projects are saved in this browser. You can create several and switch between them with the tabs at the top.",
+          },
+          three: {
+            title: "Know what needs an account",
+            body: "Exporting images, sharing a link and uploading images ask you to sign up. Everything else works as a guest.",
+          },
+          four: {
+            title: "Log in with Google or GitHub",
+            body: "Click Log in and pick a provider. If you are new, we create your account and your first organization.",
+          },
+          five: {
+            title: "Keep what you made",
+            body: "After you log in, pick which projects from this browser to move to your account. They open from your projects list.",
+          },
+        },
+      },
+      organizations: {
+        title: "Create an organization",
+        summary:
+          "Group projects and people, invite your team with roles and keep assets together.",
+        steps: {
+          one: {
+            title: "Know what an organization is",
+            body: "Every project lives in an organization. You get one when you sign up, and you can create more for teams or clients.",
+          },
+          two: {
+            title: "Create one",
+            body: "In your projects list, open the organization menu and choose Create organization. Give it a name and you're in.",
+          },
+          three: {
+            title: "Invite members",
+            body: "From the same menu, open Members and click Invite members. Enter their email and pick a role: Admin, Editor or Viewer.",
+          },
+          four: {
+            title: "Switch between organizations",
+            body: "The organization menu lists every organization you belong to. Picking one shows only its projects.",
+          },
+          five: {
+            title: "Share assets",
+            body: "Images you upload stay in that project's Assets. The organization's Assets page (organization menu → Assets) lists every image across its projects.",
+          },
+        },
+      },
+      projects: {
+        title: "Create projects and pages",
+        summary:
+          "Start a project, split it into pages and let autosave keep every change.",
+        steps: {
+          one: {
+            title: "Create a project",
+            body: "In your projects list, click New project or press N. Name it, pick the organization and it opens in the editor.",
+          },
+          two: {
+            title: "Add pages",
+            body: "The left sidebar lists the project's pages. Click New page to add one, like Home, Checkout or Mobile.",
+          },
+          three: {
+            title: "Organize pages",
+            body: "Rename or delete pages from the same list. Each page has its own canvas and layers.",
+          },
+          four: {
+            title: "Let it save",
+            body: "Every change saves by itself a few seconds after you stop. The dot in the top bar shows unsaved changes.",
+          },
+          five: {
+            title: "Manage projects",
+            body: "Back in the projects list, a project's menu lets you rename, duplicate, copy its link or delete it.",
+          },
+        },
+      },
+      editor: {
+        title: "Use the editor",
+        summary:
+          "Frames, text, images, layers and PNG export: the basics of the canvas.",
+        steps: {
+          one: {
+            title: "Pick a tool",
+            body: "Use the toolbar or a key: Q move, W frame, E image, R text, A icon, S draw. Drag on the canvas to create the layer.",
+          },
+          two: {
+            title: "Build with frames",
+            body: "Frames hold other layers. Click Add auto layout in the Layout section of the right sidebar, or select layers and press Shift+A, to stack them with gap, padding and alignment.",
+          },
+          three: {
+            title: "Add text and images",
+            body: "With the text tool, click and type, then change font, size and weight in Typography. Drop or paste an image onto the canvas, or use Fill → Choose image.",
+          },
+          four: {
+            title: "Work with layers",
+            body: "The left sidebar lists every layer: drag to reorder or nest, rename, hide or lock. Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes.",
+          },
+          five: {
+            title: "Export to PNG",
+            body: "Select a frame or layer and use Export in the right sidebar. Pick a quality and the PNG downloads.",
+          },
+        },
+      },
+      sharing: {
+        title: "Share and remix",
+        summary:
+          "Make a design public, share its link, publish a gallery and let others duplicate it.",
+        steps: {
+          one: {
+            title: "Make a project public",
+            body: "In your projects list, open the project's menu and choose Make public. You can make it private again anytime.",
+          },
+          two: {
+            title: "Share the link",
+            body: "Choose Copy link. Anyone can open it in the browser, view only, without an account.",
+          },
+          three: {
+            title: "Publish a gallery",
+            body: "In the organization's Settings, turn on Public organization and pick a public address. Its public projects show up at /o/your-address.",
+          },
+          four: {
+            title: "Remix a design",
+            body: "Visitors can click Duplicate & edit on a public design to copy it into their own workspace and keep editing.",
+          },
+          five: {
+            title: "Keep control",
+            body: "Members, emails and private projects never show in the gallery, and nobody can change your original design.",
+          },
+        },
+      },
+      mcp: {
+        title: "Connect your AI with MCP",
+        summary:
+          "Plug Claude Code, Codex, Cursor or VS Code into Pixel Kit and let it design on the canvas.",
+      },
+      "self-hosting": {
+        title: "Self-host Pixel Kit",
+        summary:
+          "Run Pixel Kit on your own server: what you need, the variables and the commands.",
+        steps: {
+          one: {
+            title: "Get what you need",
+            body: "Node.js 24, pnpm 11, a MongoDB replica set (Atlas free tier works) and a Cloudinary account for image uploads.",
+          },
+          two: {
+            title: "Set the variables",
+            body: "Put MONGO_URI, JWT_SECRET, your Cloudinary keys and NEXT_PUBLIC_SITE_URL in .env.local, or in your host's environment.",
+          },
+          three: {
+            title: "Turn on sign-in",
+            body: "Create a Google or GitHub OAuth app with the callback /api/auth/google/callback or /api/auth/github/callback and set its client id and secret.",
+          },
+          four: {
+            title: "Build and run",
+            body: "Run pnpm install, pnpm build and pnpm start, then run scripts/create-indexes.ts once against the database. The app, the API and the MCP server run in the same process on port 3000.",
+          },
+          five: {
+            title: "Read the full guide",
+            body: "SELF_HOSTING.md has every variable, the database setup and deploys on Vercel, a VPS or Docker.",
+          },
+        },
+      },
+    },
     mcp: {
       seo: {
         title: "Connect your AI to Pixel Kit with MCP · Pixel Kit",
@@ -313,7 +697,6 @@ export const en = {
       intro:
         "Pixel Kit has an MCP server. Point your AI client at it with a personal access token and the agent can read your projects, design on the canvas and check its own work.",
       contents: "On this page",
-      backHome: "Back to home",
       url: {
         title: "Server URL",
         description:
@@ -952,7 +1335,7 @@ export const en = {
       description:
         "They'll see the invitation the next time they open pixel-kit.",
       email: "Email",
-      emailPlaceholder: "name@company.com",
+      emailPlaceholder: "name@example.com",
       emailErrors: {
         "invalid-email": "Enter a valid email address.",
         "already-member": "{email} is already a member.",
@@ -1637,6 +2020,7 @@ export const en = {
         },
       },
       projects: {
+        loading: "Loading projects",
         title: "Projects in this browser",
         notice:
           "They're saved only in this browser. Create an account to keep them anywhere.",

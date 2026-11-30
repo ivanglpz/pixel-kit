@@ -1,6 +1,7 @@
-import { PROJECTS_ORGS_QUERY_KEY } from "@/editor/projects";
 import { fetchListProjects } from "@/services/projects";
 import { skipToken, useQuery } from "@tanstack/react-query";
+
+export const PROJECTS_ORGS_QUERY_KEY = "projects_orgs";
 
 const PROJECTS_STALE_TIME_MS = 30 * 1000;
 

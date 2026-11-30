@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useBindVariable } from "../../../bridge/useBindVariable";
-import { useEditorVariables } from "../../../hooks/useEditorVariables";
+import { useEditorVariables } from "@/editor/hooks/variables/useEditorVariables";
 import { BINDABLE_PROP_TYPES, type BindableProp } from "../../../variables";
 import { VariablePickerList } from "../dialogs/VariablePickerList";
 import { useTranslations } from "next-intl";

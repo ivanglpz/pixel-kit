@@ -1,9 +1,13 @@
 import mongoose, { Types, type AnyBulkWriteOperation } from "mongoose";
-import { Asset, type AssetDocument } from "../src/db/schemas/assets";
-import { Node } from "../src/db/schemas/nodes";
-import { Project } from "../src/db/schemas/projects";
+import {
+  Asset,
+  type AssetDocument,
+} from "../src/db/adapters/mongo/schemas/assets";
+import { Node } from "../src/db/adapters/mongo/schemas/nodes";
+import { Project } from "../src/db/adapters/mongo/schemas/projects";
 import { documentToRows, loadProjectJson } from "../src/editor/document";
 import { listCloudinaryKeys } from "../src/storage/providers/cloudinary";
+import { requireCloudinaryConfig } from "../src/storage/providers/cloudinary.config";
 import {
   PROJECT_ASSET_KEY_PREFIX,
   parseLegacyPhoto,
@@ -307,7 +311,10 @@ function printPhotoInventory(
 
 async function printOrphans(): Promise<void> {
   const [listed, assetKeys] = await Promise.all([
-    listCloudinaryKeys(PROJECT_ASSET_KEY_PREFIX),
+    listCloudinaryKeys(
+      requireCloudinaryConfig(process.env),
+      PROJECT_ASSET_KEY_PREFIX,
+    ),
     Asset.find({ provider: "cloudinary" }).distinct("storageKey"),
   ]);
   if (listed.kind === "failed") {

@@ -14,12 +14,12 @@ import {
   isCatalogFontFamily,
   previewFontFace,
 } from "../../../constants/fonts";
-import { useDocumentFont } from "../../../hooks/useDocumentFont";
+import { useDocumentFont } from "@/editor/pickers/font/useDocumentFont";
 import { useTranslations } from "next-intl";
 
 const FontBrowser = dynamic(
   () =>
-    import("../../../components/font-picker/FontBrowser").then(
+    import("@/editor/pickers/font/FontBrowser").then(
       (module) => module.FontBrowser,
     ),
   { ssr: false },

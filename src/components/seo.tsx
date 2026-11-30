@@ -1,4 +1,10 @@
+import { readGa4Config } from "@/analytics/adapters/ga4.config";
 import { LOCALES, toLocale } from "@/i18n/config";
+import {
+  activeAnalytics,
+  PUBLIC_ANALYTICS_ENV,
+  resolveAnalytics,
+} from "@/server/services";
 import {
   absoluteUrl,
   alternateUrls,
@@ -32,9 +38,11 @@ type SeoProps = {
   readonly structuredData: JsonLd | null;
 };
 
-const GOOGLE_ANALYTICS_ID = readOptionalEnv(
-  process.env.NEXT_PUBLIC_GOOGLE_ANALYTIS,
-);
+const GA4_CONFIG = activeAnalytics(
+  resolveAnalytics(PUBLIC_ANALYTICS_ENV),
+).includes("ga4")
+  ? readGa4Config(PUBLIC_ANALYTICS_ENV)
+  : null;
 
 const GOOGLE_VERIFICATION = readOptionalEnv(
   process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION,
@@ -87,9 +95,7 @@ export function Seo({
 
   return (
     <>
-      {GOOGLE_ANALYTICS_ID !== null && (
-        <GoogleAnalytics id={GOOGLE_ANALYTICS_ID} />
-      )}
+      {GA4_CONFIG !== null && <GoogleAnalytics id={GA4_CONFIG.measurementId} />}
       <Head>
         <title key="title">{title}</title>
         <meta key="description" name="description" content={summary} />

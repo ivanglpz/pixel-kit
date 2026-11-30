@@ -1,4 +1,4 @@
-import { PublicGalleryView } from "@/components/public-gallery/PublicGalleryView";
+import { PublicGalleryView } from "@/features/public-gallery";
 import { Seo } from "@/components/seo";
 import { findPublicOrganizationGallery } from "@/db/publicOrganizations";
 import { toLocale } from "@/i18n/config";

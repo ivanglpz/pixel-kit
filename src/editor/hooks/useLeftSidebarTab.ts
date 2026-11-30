@@ -1,12 +1,8 @@
-import { leftSidebarStore } from "@/stores/leftSidebar";
-import { useSyncExternalStore } from "react";
+import { useStore } from "@/hooks/useStore";
+import { leftSidebarStore } from "@/editor/sidebar/left/left-sidebar-store";
 
 export function useLeftSidebarTab() {
-  const state = useSyncExternalStore(
-    leftSidebarStore.subscribe,
-    leftSidebarStore.getSnapshot,
-    leftSidebarStore.getServerSnapshot,
-  );
+  const state = useStore(leftSidebarStore);
 
   return {
     tab: state.tab,

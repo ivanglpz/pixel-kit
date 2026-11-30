@@ -3,6 +3,7 @@ import type {
   AssetSort,
   StorageProviderId,
 } from "@/utils/assets";
+import type { OAuthProvider } from "@/utils/oauth";
 
 export type ProjectStorage = "legacy" | "nodes";
 
@@ -98,6 +99,39 @@ export interface UserRecord {
   readonly fullName: string;
   readonly photoUrl: string | null;
 }
+
+export interface OAuthAccountRecord {
+  readonly provider: OAuthProvider;
+  readonly providerUserId: string;
+  readonly email: string;
+}
+
+export interface LinkedOAuthAccountRecord {
+  readonly provider: OAuthProvider;
+  readonly email: string | null;
+}
+
+export interface AccountRecord extends UserRecord {
+  readonly oauthAccounts: readonly LinkedOAuthAccountRecord[];
+  readonly createdAt: Date;
+}
+
+export interface NewUserRecord {
+  readonly email: string;
+  readonly fullName: string;
+  readonly photoUrl: string | null;
+  readonly oauthAccount: OAuthAccountRecord;
+}
+
+export interface ProfilePatch {
+  readonly fullName: string;
+}
+
+export type OAuthLinkResult =
+  | { readonly kind: "linked"; readonly user: UserRecord }
+  | { readonly kind: "provider-connected" }
+  | { readonly kind: "identity-taken" }
+  | { readonly kind: "not-found" };
 
 export interface MemberRecord {
   readonly userId: string;
@@ -305,3 +339,29 @@ export interface AssetSearchQuery {
   readonly nameContains: string | null;
   readonly limit: number;
 }
+
+export type MODE = "DESIGN_MODE";
+
+export type IUser = {
+  userId: string;
+  email: string;
+  fullName: string;
+  photoUrl: string | null;
+  createdAt: string;
+};
+
+export type IProject = {
+  _id: string;
+  name: string;
+  isPublic: boolean;
+  organization: string;
+  previewUrl: string;
+  createdBy: Omit<IUser, "createdAt">;
+  rev: number;
+  version: number;
+  mode: MODE;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type IProjectSaved = Pick<IProject, "_id" | "updatedAt" | "rev">;

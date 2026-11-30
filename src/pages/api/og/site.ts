@@ -1,8 +1,5 @@
 import { join } from "node:path";
-import {
-  findShowcaseDesign,
-  showcaseImageSrc,
-} from "@/components/home/showcase";
+import { findShowcaseDesign, showcaseImageSrc } from "@/utils/showcase";
 import { renderSiteCard } from "@/editor/server-raster";
 import { toLocale } from "@/i18n/config";
 import { MESSAGES } from "@/i18n/messages";

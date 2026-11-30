@@ -9,7 +9,7 @@ import {
   withAuthNext,
 } from "./remix";
 
-const PROJECT_ID = "697f70da6ea6d9255d26f1e0";
+const PROJECT_ID = "65b1c2d3e4f5a6b7c8d9e0f1";
 
 describe("remixEntryHref", () => {
   it("opens the remix route directly with a session", () => {

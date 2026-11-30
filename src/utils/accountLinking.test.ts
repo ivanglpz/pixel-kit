@@ -167,12 +167,12 @@ describe("toConnectedAccounts", () => {
       toConnectedAccounts([
         { provider: "github", providerUserId: "1" },
         { provider: "google", providerUserId: "2", email: "" },
-        { provider: "github", providerUserId: "3", email: "ada@x.dev" },
-        { provider: "facebook", providerUserId: "4", email: "a@x.dev" },
+        { provider: "github", providerUserId: "3", email: "ada@example.com" },
+        { provider: "facebook", providerUserId: "4", email: "a@example.com" },
       ]),
     ).toEqual([
       { provider: "google", email: null },
-      { provider: "github", email: "ada@x.dev" },
+      { provider: "github", email: "ada@example.com" },
     ]);
     expect(toConnectedAccounts(undefined)).toEqual([]);
   });

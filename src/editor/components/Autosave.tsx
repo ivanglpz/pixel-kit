@@ -1,6 +1,6 @@
-import { useAutosave } from "../hooks/useAutosave";
-import { useExternalChanges } from "../hooks/useExternalChanges";
-import { useSaveChanges } from "../hooks/useSaveChanges";
+import { useAutosave } from "@/editor/hooks/project/useAutosave";
+import { useExternalChanges } from "@/editor/hooks/project/useExternalChanges";
+import { useSaveChanges } from "@/editor/hooks/project/useSaveChanges";
 import { ExternalChangeDialog } from "./ExternalChangeDialog";
 
 export function Autosave() {
