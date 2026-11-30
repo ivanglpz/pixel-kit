@@ -28,6 +28,7 @@ interface PasswordFieldProps {
 }
 
 interface ChangePasswordFormProps {
+  readonly requiresCurrentPassword: boolean;
   readonly onDone: () => void;
 }
 
@@ -85,7 +86,10 @@ function PasswordField({
   );
 }
 
-export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
+export function ChangePasswordForm({
+  requiresCurrentPassword,
+  onDone,
+}: ChangePasswordFormProps) {
   const t = useTranslations("settings.security");
   const tAuth = useTranslations("auth");
   const changePassword = useChangePassword();
@@ -115,6 +119,10 @@ export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
     changePassword.isError &&
     !(changePassword.error instanceof WrongPasswordError);
 
+  const idleSubmitLabel = requiresCurrentPassword
+    ? t("update")
+    : t("setPassword");
+
   const handleValidSubmit = (values: PasswordFormValues) => {
     changePassword.mutate(
       { oldPassword: values.currentPassword, newPassword: values.newPassword },
@@ -138,15 +146,17 @@ export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
       onSubmit={handleSubmit(handleValidSubmit)}
       className="flex max-w-sm flex-col gap-4"
     >
-      <PasswordField
-        id="security-current-password"
-        label={t("currentPassword")}
-        autoComplete="current-password"
-        error={errors.currentPassword?.message ?? null}
-        registration={register("currentPassword", {
-          required: t("currentPasswordRequired"),
-        })}
-      />
+      {requiresCurrentPassword && (
+        <PasswordField
+          id="security-current-password"
+          label={t("currentPassword")}
+          autoComplete="current-password"
+          error={errors.currentPassword?.message ?? null}
+          registration={register("currentPassword", {
+            required: t("currentPasswordRequired"),
+          })}
+        />
+      )}
       <div className="flex flex-col gap-2">
         <PasswordField
           id="security-new-password"
@@ -212,7 +222,7 @@ export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
               className="animate-spin motion-reduce:animate-none"
             />
           )}
-          {changePassword.isPending ? t("updating") : t("update")}
+          {changePassword.isPending ? t("updating") : idleSubmitLabel}
         </Button>
         <Button
           type="button"

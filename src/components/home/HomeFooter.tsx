@@ -45,6 +45,12 @@ export function HomeFooter() {
           <Link href="/signup" className={LINK_CLASS}>
             {tCommon("signup")}
           </Link>
+          <Link href="/privacy" className={LINK_CLASS}>
+            {t("privacy")}
+          </Link>
+          <Link href="/terms" className={LINK_CLASS}>
+            {t("terms")}
+          </Link>
           <div className="flex gap-2">
             <a
               href="https://github.com/ivanglpz"

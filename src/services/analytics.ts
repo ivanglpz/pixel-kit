@@ -1,16 +1,29 @@
 import {
+  ANALYTICS_APP_NAME,
   ANALYTICS_NO_CAPTURE_CLASS,
+  ANALYTICS_NO_RAGECLICK_CLASS,
   ANALYTICS_PROXY_PATH,
   posthogHosts,
   readAnalyticsConfig,
 } from "@/utils/analytics";
+import {
+  AUTH_EVENT_COOKIE,
+  parseAuthEvent,
+  type AuthMethod,
+} from "@/utils/oauth";
+import Cookies from "js-cookie";
 import posthog from "posthog-js";
 
 export interface AnalyticsEvents {
-  readonly signed_up: Record<string, never>;
-  readonly logged_in: Record<string, never>;
+  readonly signed_up: { readonly method: AuthMethod };
+  readonly logged_in: { readonly method: AuthMethod };
   readonly project_created: Record<string, never>;
   readonly project_duplicated: Record<string, never>;
+  readonly remix_clicked: {
+    readonly source: "public_view" | "showcase";
+    readonly signed_in: boolean;
+  };
+  readonly project_remixed: Record<string, never>;
   readonly selection_exported: {
     readonly format: string;
     readonly count: number;
@@ -29,8 +42,6 @@ type EventArgs<E extends AnalyticsEvent> =
   AnalyticsEvents[E] extends Record<string, never>
     ? []
     : [properties: AnalyticsEvents[E]];
-
-const ANALYTICS_APP_NAME = "pixel-kit";
 
 const CONFIG = readAnalyticsConfig({
   token: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
@@ -51,6 +62,12 @@ export function initAnalytics(): void {
     capture_pageview: "history_change",
     capture_pageleave: true,
     person_profiles: "identified_only",
+    rageclick: {
+      css_selector_ignorelist: [
+        `.${ANALYTICS_NO_RAGECLICK_CLASS}`,
+        `.${ANALYTICS_NO_CAPTURE_CLASS}`,
+      ],
+    },
     session_recording: {
       maskAllInputs: true,
       blockClass: ANALYTICS_NO_CAPTURE_CLASS,
@@ -75,4 +92,11 @@ export function identifyUser(userId: string): void {
 export function resetUser(): void {
   if (!isActive()) return;
   posthog.reset();
+}
+
+export function trackPendingAuthEvent(): void {
+  const pending = parseAuthEvent(Cookies.get(AUTH_EVENT_COOKIE));
+  if (pending === null) return;
+  Cookies.remove(AUTH_EVENT_COOKIE);
+  track(pending.event, { method: pending.method });
 }

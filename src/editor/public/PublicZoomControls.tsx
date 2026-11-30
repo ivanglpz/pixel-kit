@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
+import { ANALYTICS_NO_RAGECLICK_CLASS } from "@/utils/analytics";
 import { Maximize, Minus, Plus } from "lucide-react";
 import { useCanvasZoom } from "../bridge/useCanvasZoom";
 import { MAX_SCALE, MIN_SCALE } from "../core/viewport";
@@ -35,6 +36,7 @@ export function PublicZoomControls() {
     >
       <IconButton
         aria-label={t("out")}
+        className={ANALYTICS_NO_RAGECLICK_CLASS}
         tooltipSide="top"
         disabled={scale <= MIN_SCALE * SCALE_TOLERANCE}
         onClick={() => zoomStep("out")}
@@ -71,6 +73,7 @@ export function PublicZoomControls() {
       </DropdownMenu>
       <IconButton
         aria-label={t("in")}
+        className={ANALYTICS_NO_RAGECLICK_CLASS}
         tooltipSide="top"
         disabled={scale >= MAX_SCALE / SCALE_TOLERANCE}
         onClick={() => zoomStep("in")}

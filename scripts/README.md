@@ -1,5 +1,13 @@
 # scripts
 
+## create-indexes.ts
+
+Creates every index declared in `src/db/schemas`. Production connects with `autoIndex: false`, so a new database needs this once (see [SELF_HOSTING.md](../SELF_HOSTING.md)):
+
+    pnpm dlx tsx --env-file=.env.local scripts/create-indexes.ts
+
+Safe to run again: `createIndexes` skips indexes that already exist and never drops one.
+
 ## migrate-projects-to-nodes.ts
 
 Moves every project stored as one `data` string (storage "legacy") to the `pages` and `nodes` collections, and creates the declared indexes.

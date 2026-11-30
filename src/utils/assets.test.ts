@@ -8,6 +8,7 @@ import {
   parseAssetListQuery,
   parseLegacyPhoto,
   selectKeysToRemove,
+  uniqueStorageObjects,
   validateAssetUpload,
 } from "./assets";
 
@@ -208,5 +209,20 @@ describe("parseLegacyPhoto", () => {
     expect(parseLegacyPhoto({ ...photo, projectId: "nope" }).kind).toBe(
       "unreadable",
     );
+  });
+});
+
+describe("uniqueStorageObjects", () => {
+  it("keeps the first asset per stored object so a remix copies each file once", () => {
+    expect(
+      uniqueStorageObjects([
+        { provider: "cloudinary", storageKey: "photo", name: "first" },
+        { provider: "cloudinary", storageKey: "photo", name: "again" },
+        { provider: "cloudinary", storageKey: "logo", name: "logo" },
+      ]),
+    ).toEqual([
+      { provider: "cloudinary", storageKey: "photo", name: "first" },
+      { provider: "cloudinary", storageKey: "logo", name: "logo" },
+    ]);
   });
 });

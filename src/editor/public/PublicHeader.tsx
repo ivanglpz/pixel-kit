@@ -1,4 +1,5 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
+import { RemixButton } from "@/components/RemixButton";
 import { Button } from "@/components/ui/button";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { buildProjectHref, buildProjectShareUrl } from "@/utils/projectList";
@@ -97,7 +98,7 @@ export function PublicHeader({
       {children}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <Button
-          variant={isMember ? "outline" : "default"}
+          variant="outline"
           size="sm"
           aria-label={t("copyLink")}
           disabled={projectId === null}
@@ -106,6 +107,14 @@ export function PublicHeader({
           <LinkIcon />
           <span className="hidden sm:inline">{t("copyLink")}</span>
         </Button>
+        {!isMember && projectId !== null && summary !== null && (
+          <RemixButton
+            projectId={projectId}
+            name={summary.name}
+            source="public_view"
+            variant="default"
+          />
+        )}
         {isMember && projectId !== null && (
           <Button asChild size="sm" aria-label={t("openInEditor")}>
             <Link href={buildProjectHref(projectId)}>
