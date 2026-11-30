@@ -36,6 +36,16 @@ export const en = {
       description:
         "Create a free Pixel Kit account and design interfaces in your browser, by hand or with AI through MCP.",
     },
+    privacy: {
+      title: "Privacy Policy · Pixel Kit",
+      description:
+        "What data Pixel Kit stores, why, who it is shared with and how to delete your account.",
+    },
+    terms: {
+      title: "Terms of Service · Pixel Kit",
+      description:
+        "The simple terms for using Pixel Kit, the design editor that runs in your browser.",
+    },
     app: {
       title: "Pixel Kit",
       description: "Your Pixel Kit projects, assets and teams.",
@@ -55,6 +65,73 @@ export const en = {
       recently: "recently",
       justNow: "just now",
       edited: "Edited {when}",
+    },
+  },
+  legal: {
+    updated: "Last updated: November 29, 2026",
+    privacy: {
+      title: "Privacy Policy",
+      intro:
+        "Pixel Kit is a design editor that runs in your browser. This policy explains what data we keep, why, and how you can delete it. We only collect what the app needs to work.",
+      data: {
+        title: "What we store",
+        intro: "When you use Pixel Kit we store:",
+        items: {
+          account:
+            "Your account: email, name and profile photo. If you sign in with Google or GitHub, we receive them from that provider; we never see your password there.",
+          projects:
+            "Your work: projects, pages, layers, variables and the organizations you create or join.",
+          images:
+            "Images you upload and project thumbnails, stored on Cloudinary.",
+          analytics:
+            "Usage analytics through PostHog: pages you visit and actions in the app (for example, creating a project), plus technical data such as browser and approximate location.",
+        },
+      },
+      use: {
+        title: "How we use it",
+        body: "Only to run Pixel Kit: sign you in, save and show your designs, share them with the people you choose, and learn which features are used so we can improve them. We don't sell your data or use it for advertising.",
+      },
+      sharing: {
+        title: "Who we share it with",
+        body: "Only the services Pixel Kit runs on: our database and hosting providers, Cloudinary for images, PostHog for analytics, OpenAI for the content you send to the AI helpers, and Google or GitHub when you sign in with them. Designs you make public can be seen by anyone with the link.",
+      },
+      deletion: {
+        title: "Delete your account",
+        body: "You can ask us to delete your account and all its data at any time: write to <mail>{email}</mail> from your account's email. We delete your account, projects and images within 30 days.",
+      },
+      contact: {
+        title: "Contact",
+        body: "Questions about this policy: <mail>{email}</mail>. If we change it, we'll update the date at the top of this page.",
+      },
+    },
+    terms: {
+      title: "Terms of Service",
+      intro:
+        "By using Pixel Kit you agree to these terms. They are short and simple on purpose.",
+      use: {
+        title: "Using Pixel Kit",
+        body: "You need an account to design. Keep your login safe, and don't use Pixel Kit to break the law, harm others, upload malware, or overload or attack the service.",
+      },
+      content: {
+        title: "Your content",
+        body: "What you create is yours. You only give us the permission needed to store, show and process it so the app works, including showing designs you make public.",
+      },
+      service: {
+        title: "The service",
+        body: "Pixel Kit is provided as is, without warranties. Features can change and the service can be down or lose data, so keep copies of important work. As far as the law allows, we are not liable for damages from using it.",
+      },
+      termination: {
+        title: "Ending your account",
+        body: "You can stop using Pixel Kit and ask us to delete your account at any time. We may suspend accounts that break these terms.",
+      },
+      changes: {
+        title: "Changes",
+        body: "We may update these terms; the date at the top shows the current version. If you keep using Pixel Kit after a change, you accept the new terms.",
+      },
+      contact: {
+        title: "Contact",
+        body: "Questions about these terms: <mail>{email}</mail>.",
+      },
     },
   },
   landing: {
@@ -221,6 +298,8 @@ export const en = {
       nav: "Footer",
       tagline: "A design editor for the web, and for your AI.",
       copyright: "© Pixel Kit",
+      privacy: "Privacy",
+      terms: "Terms",
     },
   },
   editorMock: {
@@ -334,6 +413,18 @@ export const en = {
       fullName: "Enter a name between 1 and {max} characters",
       passwordRules: "At least {min} characters, a letter and a number.",
     },
+    oauth: {
+      google: "Continue with Google",
+      github: "Continue with GitHub",
+      divider: "or with email",
+      errors: {
+        state:
+          "Your sign-in took too long or was opened in another tab. Try again.",
+        denied: "Sign-in was cancelled.",
+        email: "Your account needs a verified email to sign in to Pixel kit.",
+        failed: "We couldn't sign you in. Try again in a moment.",
+      },
+    },
   },
   toasts: {
     tokenRevoked: "Token revoked",
@@ -431,6 +522,9 @@ export const en = {
       password: "Password",
       lastChanged: "Last changed {when}",
       changePassword: "Change password",
+      setPassword: "Set password",
+      noPassword:
+        "You sign in with Google or GitHub. Set a password to also log in with your email.",
       passwordUpdated: "Password updated",
       wrongPassword: "Current password is incorrect",
       currentPassword: "Current password",

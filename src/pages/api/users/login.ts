@@ -1,7 +1,6 @@
 import { DB_CONNECT } from "@/db/mongodb";
 import { UserSchema } from "@/db/schemas/users";
-import { signToken } from "@/db/userAccount";
-import bcrypt from "bcrypt";
+import { isPasswordValid, signToken } from "@/db/userAccount";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { sanitizeInput } from "../../../utils/sanitize";
 
@@ -37,7 +36,7 @@ export default async function handler(
     const existingUser = await UserSchema.findOne({ email: email.trim() });
 
     const passwordValid = existingUser
-      ? await bcrypt.compare(password, existingUser.password)
+      ? await isPasswordValid(existingUser, password)
       : false;
 
     if (!existingUser || !passwordValid) {

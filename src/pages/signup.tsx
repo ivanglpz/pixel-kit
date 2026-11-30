@@ -5,8 +5,30 @@ import { useAuthNext } from "@/hooks/useAuth";
 import { withAuthNext } from "@/utils/remix";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { OAuthButtons } from "@/components/auth/OAuthButtons";
+import {
+  enabledOAuthProviders,
+  toOAuthErrorCode,
+  type OAuthErrorCode,
+  type OAuthProvider,
+} from "@/utils/oauth";
+import type { GetServerSideProps } from "next";
 
-const SignupPage = () => {
+interface AuthPageProps {
+  readonly oauthProviders: OAuthProvider[];
+  readonly oauthError: OAuthErrorCode | null;
+}
+
+export const getServerSideProps: GetServerSideProps<AuthPageProps> = async ({
+  query,
+}) => ({
+  props: {
+    oauthProviders: enabledOAuthProviders(process.env),
+    oauthError: toOAuthErrorCode(query.oauthError),
+  },
+});
+
+const SignupPage = ({ oauthProviders, oauthError }: AuthPageProps) => {
   const next = useAuthNext();
   const t = useTranslations("auth.signup");
   const tCommon = useTranslations("common");
@@ -42,6 +64,11 @@ const SignupPage = () => {
           </>
         }
       >
+        <OAuthButtons
+          providers={oauthProviders}
+          error={oauthError}
+          next={next}
+        />
         <SignupForm />
       </AuthLayout>
     </>

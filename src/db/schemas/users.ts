@@ -3,10 +3,11 @@ import mongoose, { Schema } from "mongoose";
 type UserSchema = {
   _id: string;
   email: string;
-  password: string;
+  password: string | null;
   fullName: string;
+  oauthAccounts: { provider: string; providerUserId: string }[];
   photoUrl?: string | null;
-  passwordUpdatedAt: string;
+  passwordUpdatedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -22,7 +23,7 @@ const NewUserSchema: Schema = new Schema(
     },
     password: {
       type: String,
-      required: true,
+      required: false,
     },
     fullName: {
       type: String,
@@ -33,9 +34,29 @@ const NewUserSchema: Schema = new Schema(
       required: false,
     },
     passwordUpdatedAt: { type: Date, default: Date.now },
+    oauthAccounts: {
+      type: [
+        {
+          _id: false,
+          provider: { type: String, required: true },
+          providerUserId: { type: String, required: true },
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,
+  },
+);
+
+NewUserSchema.index(
+  { "oauthAccounts.provider": 1, "oauthAccounts.providerUserId": 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      "oauthAccounts.providerUserId": { $exists: true },
+    },
   },
 );
 

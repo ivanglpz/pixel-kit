@@ -14,6 +14,7 @@ export interface UserProfile {
   readonly fullName: string;
   readonly photoUrl: string | null;
   readonly passwordUpdatedAt: string | null;
+  readonly hasPassword: boolean;
   readonly createdAt: string;
 }
 
@@ -55,6 +56,7 @@ function toUserProfile(user: unknown): UserProfile {
     typeof user.userId !== "string" ||
     typeof user.email !== "string" ||
     typeof user.fullName !== "string" ||
+    typeof user.hasPassword !== "boolean" ||
     typeof user.createdAt !== "string"
   ) {
     throw new Error("The account response has an unexpected shape");
@@ -66,6 +68,7 @@ function toUserProfile(user: unknown): UserProfile {
     fullName: user.fullName,
     photoUrl: photoUrl === "" ? null : photoUrl,
     passwordUpdatedAt: toNullableString(user.passwordUpdatedAt),
+    hasPassword: user.hasPassword,
     createdAt: user.createdAt,
   };
 }

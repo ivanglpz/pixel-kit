@@ -3,7 +3,11 @@ import { useIdentifyAnalyticsUser } from "@/hooks/useIdentifyAnalyticsUser";
 import { useLastOrganization } from "@/hooks/useLastOrganization";
 import { useTabs } from "@/hooks/useTabs";
 import { resetUser } from "@/services/analytics";
-import { buildHomeHref, buildNewProjectHref } from "@/utils/organizationRoutes";
+import {
+  buildHomeHref,
+  buildNewProjectHref,
+  buildProjectsHref,
+} from "@/utils/organizationRoutes";
 import { buildProjectHref } from "@/utils/projectList";
 import { useQueryClient } from "@tanstack/react-query";
 import Cookies from "js-cookie";
@@ -71,7 +75,10 @@ export function AppBar() {
   return (
     <TooltipProvider>
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge bg-panel px-2">
-        <AppBarLink href={buildHomeHref()} label={t("projects")}>
+        <AppBarLink
+          href={buildProjectsHref(lastOrganizationId)}
+          label={t("projects")}
+        >
           <Home />
         </AppBarLink>
         <ProjectTabs savingTabId={savingTabId} onCloseTab={handleCloseTab} />
