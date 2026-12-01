@@ -490,6 +490,15 @@ const BCRYPT_RESTRICTION = {
     "bcrypt no se usa: pixel-kit entra solo con Google o GitHub. Arreglo: usa el flujo de src/db/oauth.ts. Ver: planning/account-linking/spec.md.",
 };
 
+const TOOLTIP_PROVIDER_RESTRICTION = {
+  name: "@/components/ui/tooltip",
+  importNames: ["TooltipProvider"],
+  message:
+    'TooltipProvider ya envuelve toda la app en src/pages/_app.tsx. Arreglo: usa Tooltip, TooltipTrigger y TooltipContent sin provider propio; si falta en una pantalla, el error "Tooltip must be used within TooltipProvider" vuelve.',
+};
+
+const APP_ROOT_FILE = "src/pages/_app.tsx";
+
 const IDENTITY_OWNER_FILES = ["src/db/adapters/mongo/users.ts"];
 
 export default defineConfig([
@@ -712,7 +721,10 @@ export default defineConfig([
   {
     files: SOURCE_FILES,
     rules: {
-      "no-restricted-imports": ["error", { paths: [BCRYPT_RESTRICTION] }],
+      "no-restricted-imports": [
+        "error",
+        { paths: [BCRYPT_RESTRICTION, TOOLTIP_PROVIDER_RESTRICTION] },
+      ],
       "pixel-kit/oauth-accounts-single-writer": [
         "error",
         { identityOwners: IDENTITY_OWNER_FILES },
@@ -725,7 +737,13 @@ export default defineConfig([
     rules: {
       "no-restricted-imports": [
         "error",
-        { paths: [IMMUTABLE_CACHE_RESTRICTION, BCRYPT_RESTRICTION] },
+        {
+          paths: [
+            IMMUTABLE_CACHE_RESTRICTION,
+            BCRYPT_RESTRICTION,
+            TOOLTIP_PROVIDER_RESTRICTION,
+          ],
+        },
       ],
     },
   },
@@ -740,6 +758,7 @@ export default defineConfig([
             IMMUTABLE_CACHE_RESTRICTION,
             ORGANIZATION_LIST_RESTRICTION,
             BCRYPT_RESTRICTION,
+            TOOLTIP_PROVIDER_RESTRICTION,
           ],
         },
       ],
@@ -756,8 +775,18 @@ export default defineConfig([
             IMMUTABLE_CACHE_RESTRICTION,
             PUBLIC_VIEW_ORGANIZATION_RESTRICTION,
             BCRYPT_RESTRICTION,
+            TOOLTIP_PROVIDER_RESTRICTION,
           ],
         },
+      ],
+    },
+  },
+  {
+    files: [APP_ROOT_FILE],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { paths: [IMMUTABLE_CACHE_RESTRICTION, BCRYPT_RESTRICTION] },
       ],
     },
   },

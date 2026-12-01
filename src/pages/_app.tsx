@@ -14,6 +14,7 @@ import { useInitAnalytics } from "@/hooks/useInitAnalytics";
 import { Toaster } from "sonner";
 import { SITE_NAME } from "@/config/seo";
 import { RouteProgress } from "@/components/RouteProgress";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 export type LayoutKey = keyof typeof Layout;
 
@@ -96,9 +97,11 @@ const App = ({ Component, pageProps }: AppPropsWithLayout) => {
           <RouteProgress />
 
           <Toaster richColors expand={true} className="z-[99999999999999]" />
-          <LayoutProvider>
-            <Component {...pageProps} />
-          </LayoutProvider>
+          <TooltipProvider>
+            <LayoutProvider>
+              <Component {...pageProps} />
+            </LayoutProvider>
+          </TooltipProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>

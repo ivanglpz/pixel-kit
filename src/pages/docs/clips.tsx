@@ -1,6 +1,5 @@
 import { ClipsGuide, HomeFooter, HomeHeader } from "@/features/marketing";
 import { Seo } from "@/components/seo";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { CLIPS_PATH } from "@/config/docs";
 import { useTranslations } from "next-intl";
@@ -24,9 +23,7 @@ const ClipsPage: NextPageWithLayout = () => {
       <div className="min-h-dvh shrink-0 bg-background text-foreground select-text">
         <HomeHeader />
         <main id="main">
-          <TooltipProvider>
-            <ClipsGuide />
-          </TooltipProvider>
+          <ClipsGuide />
         </main>
         <HomeFooter />
       </div>

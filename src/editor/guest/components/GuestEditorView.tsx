@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { track } from "@/analytics/client";
 import type { OAuthProvider } from "@/domain/oauth";
 import { buildGuestProjectHref } from "@/config/routes";
@@ -214,41 +213,39 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
   useStopZoom();
 
   return (
-    <TooltipProvider>
-      <div
-        id="pixel-app"
-        className="flex h-dvh w-full flex-col overflow-hidden bg-bg"
-      >
-        <EditorModeContext value={mode}>
-          {(route === null || route.kind === "create" || isStarting) && (
-            <GuestLoading />
-          )}
-          {route !== null && route.kind === "project" && (
-            <GuestProjectEditor
-              projectId={route.projectId}
-              projects={projects}
-              isCreating={isCreating}
-              onNewProject={handleNewProject}
-              onRename={handleRename}
-            />
-          )}
-          {route !== null && route.kind === "list" && !isStarting && (
-            <GuestProjectsView
-              state={guestProjects.state}
-              isCreating={isCreating}
-              onCreate={handleNewProject}
-              onRename={handleRename}
-              onDelete={handleDelete}
-            />
-          )}
-          <AccountGateDialog
-            reason={gateReason}
-            providers={oauthProviders}
-            isLoginUnfinished={isLoginUnfinished}
-            onClose={handleCloseGate}
+    <div
+      id="pixel-app"
+      className="flex h-dvh w-full flex-col overflow-hidden bg-bg"
+    >
+      <EditorModeContext value={mode}>
+        {(route === null || route.kind === "create" || isStarting) && (
+          <GuestLoading />
+        )}
+        {route !== null && route.kind === "project" && (
+          <GuestProjectEditor
+            projectId={route.projectId}
+            projects={projects}
+            isCreating={isCreating}
+            onNewProject={handleNewProject}
+            onRename={handleRename}
           />
-        </EditorModeContext>
-      </div>
-    </TooltipProvider>
+        )}
+        {route !== null && route.kind === "list" && !isStarting && (
+          <GuestProjectsView
+            state={guestProjects.state}
+            isCreating={isCreating}
+            onCreate={handleNewProject}
+            onRename={handleRename}
+            onDelete={handleDelete}
+          />
+        )}
+        <AccountGateDialog
+          reason={gateReason}
+          providers={oauthProviders}
+          isLoginUnfinished={isLoginUnfinished}
+          onClose={handleCloseGate}
+        />
+      </EditorModeContext>
+    </div>
   );
 }
