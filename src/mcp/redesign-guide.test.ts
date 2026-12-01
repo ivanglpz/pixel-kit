@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { REDESIGN_GUIDE, REDESIGN_GUIDE_OPERATIONS } from "./redesign-guide";
-import { operationSchemaFor } from "./schemas";
+import { operationSchema } from "./schemas";
 
-const COMPONENT_OPERATION_KINDS: readonly string[] = operationSchemaFor(
-  true,
-).options.map((option) => option.shape.kind.value);
+const OPERATION_KINDS: readonly string[] = operationSchema.options.map(
+  (option) => option.shape.kind.value,
+);
 
 describe("REDESIGN_GUIDE", () => {
-  it("only names operations that apply_operations accepts with components on", () => {
+  it("only names operations that apply_operations accepts", () => {
     expect(
       REDESIGN_GUIDE_OPERATIONS.filter(
-        (kind) => !COMPONENT_OPERATION_KINDS.includes(kind),
+        (kind) => !OPERATION_KINDS.includes(kind),
       ),
     ).toEqual([]);
   });

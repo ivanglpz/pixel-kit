@@ -3,7 +3,6 @@ import {
   MAX_SCREENSHOT_SIDE,
   MIN_SCREENSHOT_SCALE,
 } from "@/editor/server-raster";
-import { FEATURES } from "@/config/features";
 import { describeOverridableProps, MAX_INSTANCE_DEPTH } from "@/editor/agent";
 import { SCREENSHOT_CALL_COST } from "@/utils/rateLimit";
 import { MAX_SCREENSHOT_PAGES, SCREENSHOT_PAGES_CALL_COST } from "./call-cost";
@@ -21,11 +20,10 @@ const BASE_INSTRUCTIONS = [
   'Design tokens: list_variables shows the organization\'s variables; bind them in apply_operations with { "var": "<id or name>" } and manage them with create_variable, update_variable and delete_variable.',
 ];
 
-export const SERVER_INSTRUCTIONS = (
-  FEATURES.designComponents
-    ? [...BASE_INSTRUCTIONS, REDESIGN_INSTRUCTION]
-    : BASE_INSTRUCTIONS
-).join("\n");
+export const SERVER_INSTRUCTIONS = [
+  ...BASE_INSTRUCTIONS,
+  REDESIGN_INSTRUCTION,
+].join("\n");
 
 const COMPONENTS_SECTION = `
 ## Components
@@ -88,10 +86,10 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 - Two or three font sizes per screen, clear contrast between text and background, one accent color.
 - One or two families per screen: a display or rounded family for titles, a sans for body.
 - Name layers after what they are (Header, Price, Primary button) so the user can find them.
-${FEATURES.designComponents ? COMPONENTS_SECTION : ""}
+${COMPONENTS_SECTION}
 ## Limits
 - get_page_tree returns at most 1500 layers per call; get_nodes at most 100 ids and lists the ones that didn't fit in skippedIds.
 - apply_operations takes at most 200 operations and creates at most 5000 layers per call.
 - 120 calls per minute per token; a screenshot counts as ${SCREENSHOT_CALL_COST}. On rate_limited, wait the seconds it says.
-${FEATURES.designComponents ? COMPONENT_LIMITS : ""}- Errors read "<code>: <what happened>. <what to do>". Follow the second part.
+${COMPONENT_LIMITS}- Errors read "<code>: <what happened>. <what to do>". Follow the second part.
 `;

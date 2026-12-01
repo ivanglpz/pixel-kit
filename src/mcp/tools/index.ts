@@ -1,4 +1,3 @@
-import { FEATURES } from "@/config/features";
 import type { AgentTool } from "../define-tool";
 import { listAssetsTool, uploadImageFromUrlTool } from "./assets";
 import { searchFontsTool } from "./fonts";
@@ -24,13 +23,7 @@ import {
   renameProjectTool,
 } from "./projects";
 
-const COMPONENT_TOOLS: readonly AgentTool[] = [
-  listComponentsTool,
-  getDesignSystemTool,
-  screenshotPagesTool,
-];
-
-const BASE_TOOLS: readonly AgentTool[] = [
+export const AGENT_TOOLS: readonly AgentTool[] = [
   listOrganizationsTool,
   listProjectsTool,
   getProjectTool,
@@ -52,11 +45,10 @@ const BASE_TOOLS: readonly AgentTool[] = [
   deleteVariableTool,
   uploadImageFromUrlTool,
   screenshotTool,
+  listComponentsTool,
+  getDesignSystemTool,
+  screenshotPagesTool,
 ];
-
-export const AGENT_TOOLS: readonly AgentTool[] = FEATURES.designComponents
-  ? [...BASE_TOOLS, ...COMPONENT_TOOLS]
-  : BASE_TOOLS;
 
 export const AGENT_TOOL_COSTS: Readonly<Record<string, number>> =
   Object.fromEntries(AGENT_TOOLS.map((tool) => [tool.name, tool.cost]));

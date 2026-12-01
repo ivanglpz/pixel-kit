@@ -12,7 +12,6 @@ import {
   type AgentPropKey,
   type VariableType,
 } from "@/editor/agent";
-import { FEATURES } from "@/config/features";
 import { DESIGN_GUIDE } from "./design-guide";
 import { REDESIGN_GUIDE, REDESIGN_GUIDE_URI } from "./redesign-guide";
 
@@ -88,9 +87,7 @@ export function registerResources(server: McpServer): void {
       ],
     }),
   );
-  if (FEATURES.designComponents) {
-    registerRedesignGuide(server);
-  }
+  registerRedesignGuide(server);
 }
 
 function registerRedesignGuide(server: McpServer): void {

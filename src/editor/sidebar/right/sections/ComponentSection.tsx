@@ -7,7 +7,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import { FEATURES } from "@/config/features";
 import { iconsWithTools } from "@/editor/toolbar/tool-icons";
 import {
   ArrowUpRight,
@@ -41,11 +40,6 @@ type PanelOf<Kind extends ComponentPanel["kind"]> = Extract<
 >;
 
 export function ComponentSection() {
-  if (!FEATURES.designComponents) return null;
-  return <ComponentSectionBody />;
-}
-
-function ComponentSectionBody() {
   const panel = useComponentPanel();
 
   if (panel.kind === "instance") return <InstancePanel panel={panel} />;

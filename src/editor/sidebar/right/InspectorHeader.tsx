@@ -1,5 +1,4 @@
 import { IconButton } from "@/components/ui/icon-button";
-import { FEATURES } from "@/config/features";
 import { Component, Diamond, File, Layers, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import {
@@ -112,9 +111,7 @@ export function InspectorHeader({ mode }: InspectorHeaderProps) {
       >
         {content.heading}
       </h2>
-      {FEATURES.designComponents &&
-      mode === "selection" &&
-      canCreateComponent ? (
+      {mode === "selection" && canCreateComponent ? (
         <IconButton
           aria-label={createLabel}
           shortcut={CREATE_COMPONENT_SHORTCUT_LABEL}

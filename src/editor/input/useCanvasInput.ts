@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { v4 as createId } from "uuid";
 import { registerCanvasContainer } from "../bridge/canvas-view";
 import { CoreContext } from "../bridge/CoreContext";
-import { FEATURES } from "@/config/features";
 import {
   createSelectedComponent,
   detachSelectedInstance,
@@ -117,13 +116,12 @@ export function useCanvasInput(
     );
     const detachKeyboard = attachKeyboardInput(container, core, controller, {
       isReadOnly: isPanDraggable,
-      components:
-        canEdit && FEATURES.designComponents
-          ? {
-              createComponent: () => createComponent(),
-              detachInstance: () => detachInstance(),
-            }
-          : null,
+      components: canEdit
+        ? {
+            createComponent: () => createComponent(),
+            detachInstance: () => detachInstance(),
+          }
+        : null,
       uploadImages: canEdit ? (files, at) => uploadImages(files, at) : null,
     });
     const detachDrop =
@@ -131,9 +129,8 @@ export function useCanvasInput(
         ? attachDropInput(container, core, {
             uploadFiles: (files, at) => uploadImages(files, at),
             insertImage: (image, at) => insertImage(image, at),
-            insertComponent: FEATURES.designComponents
-              ? (componentId, at) => insertComponent(componentId, at)
-              : null,
+            insertComponent: (componentId, at) =>
+              insertComponent(componentId, at),
           })
         : null;
 

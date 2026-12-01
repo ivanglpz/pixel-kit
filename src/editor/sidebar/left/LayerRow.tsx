@@ -4,7 +4,6 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { FEATURES } from "@/config/features";
 import { iconsWithTools } from "@/editor/toolbar/tool-icons";
 import { cn } from "@/lib/utils";
 import * as Lucide from "lucide-react";
@@ -145,7 +144,7 @@ export function LayerRow({
 
   const handleDeleteSelected = () => {
     setTool("MOVE");
-    if (asksBeforeDelete && FEATURES.designComponents) {
+    if (asksBeforeDelete) {
       setIsDeleteDialogOpen(true);
       return;
     }
@@ -284,36 +283,12 @@ export function LayerRow({
             <Lucide.Pencil size={14} />
             {t("rename")}
           </ContextMenuItem>
-          {FEATURES.designComponents ? (
-            <LayerComponentMenuItems
-              nodeId={nodeId}
-              role={role}
-              isFrame={tool === "FRAME"}
-              hasOverrides={hasOverrides}
-            />
-          ) : null}
-          {!FEATURES.designComponents && !sourceShapeId ? (
-            <ContextMenuItem
-              className="text-xs"
-              onClick={() => {
-                updateNode({ isComponent: !isComponent });
-              }}
-            >
-              <Lucide.Boxes size={14} />
-              {isComponent ? t("detachComponent") : t("createComponent")}
-            </ContextMenuItem>
-          ) : null}
-          {!FEATURES.designComponents && sourceShapeId ? (
-            <ContextMenuItem
-              className="text-xs"
-              onClick={() => {
-                updateNode({ sourceShapeId: null });
-              }}
-            >
-              <Lucide.Unlink size={14} />
-              {t("detachInstance")}
-            </ContextMenuItem>
-          ) : null}
+          <LayerComponentMenuItems
+            nodeId={nodeId}
+            role={role}
+            isFrame={tool === "FRAME"}
+            hasOverrides={hasOverrides}
+          />
 
           <ContextMenuItem
             className="text-xs"
@@ -339,9 +314,7 @@ export function LayerRow({
             onClick={handleDeleteSelected}
           >
             <Lucide.Trash size={14} />
-            {role === "component" && FEATURES.designComponents
-              ? t("deleteComponent")
-              : t("delete")}
+            {role === "component" ? t("deleteComponent") : t("delete")}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>

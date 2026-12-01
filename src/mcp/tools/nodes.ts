@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { FEATURES } from "@/config/features";
 import {
   describeNodes,
   describeOverridableProps,
@@ -221,7 +220,7 @@ export const applyOperationsTool = defineTool({
   description: [
     `Changes a page with up to ${MAX_OPERATIONS} operations applied in order as one save: all of them land or none does.`,
     "Kinds: create (a layer tree from a NodeSpec), update (set props), delete, move (by dx, dy), reparent, reorder, duplicate and wrap_in_layout (wrap layers that share a parent in an auto layout FRAME).",
-    ...(FEATURES.designComponents ? [COMPONENT_OPERATIONS_HELP] : []),
+    COMPONENT_OPERATIONS_HELP,
     'A target is a layer id from get_page_tree, or "$name" for a layer that an earlier operation in the same batch created with ref "name".',
     "Auto layout frames place their children and the result is relaid out like in the editor.",
     'fillColor, strokeColor, radius, gap and padding props, and textStyle on TEXT, accept { "var": "<id or folder/name>" } from list_variables to bind a variable; { "var": null } unbinds and keeps the value. An unknown variable or one of the wrong type rejects the batch.',
