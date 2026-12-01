@@ -24,6 +24,7 @@ import {
   createGuestRecord,
 } from "@/editor/guest/utils/guest-record";
 import type { GuestSource } from "@/editor/guest/utils/guest-source";
+import type { GuestEntry } from "@/domain/guest-entry";
 
 const GUEST_TEMPLATE_QUERY_KEY = "guest_template";
 
@@ -120,6 +121,7 @@ export function useCreateGuestProject() {
 
   const createProject = async (
     source: GuestSource,
+    entry: GuestEntry,
     signal: AbortSignal,
   ): Promise<string | null> => {
     setPendingCount((count) => count + 1);
@@ -138,7 +140,7 @@ export function useCreateGuestProject() {
         now: Date.now(),
       });
       const written = await guestProjectsStore.create(record);
-      track("guest_started", { source: source.kind });
+      track("guest_started", { source: source.kind, entry });
       if (origin.remixFailed) toast.error(t("toasts.remixUnavailable"));
       if (written.kind !== "ok") {
         toast.error(t("toasts.storageUnavailable"), {

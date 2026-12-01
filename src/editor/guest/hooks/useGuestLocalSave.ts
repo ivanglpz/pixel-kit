@@ -9,6 +9,7 @@ import {
   GUEST_STORAGE_TOAST_ID,
 } from "@/editor/constants/guest";
 import { createIdleDebounce } from "@/editor/hooks/project/idle-debounce";
+import type { GuestEntry } from "@/domain/guest-entry";
 import type { GuestStorageStatus } from "./useGuestProject";
 
 interface LocalSaveState {
@@ -16,15 +17,27 @@ interface LocalSaveState {
   readonly warned: boolean;
 }
 
+interface GuestLocalSave {
+  readonly status: GuestStorageStatus;
+  readonly hasEdited: boolean;
+}
+
 export function useGuestLocalSave(
   projectId: string,
   initialStatus: GuestStorageStatus,
-): GuestStorageStatus {
+  entry: GuestEntry,
+): GuestLocalSave {
   const core = useCore();
   const t = useTranslations("editor.guest.toasts");
   const [storage, setStorage] = useState<LocalSaveState>({
     status: initialStatus,
     warned: initialStatus === "unavailable",
+  });
+  const [hasEdited, setHasEdited] = useState(false);
+
+  const reportFirstEdit = useEffectEvent(() => {
+    track("guest_edited", { source: entry });
+    setHasEdited(true);
   });
 
   const reportStatus = useEffectEvent((next: GuestStorageStatus) => {
@@ -59,7 +72,7 @@ export function useGuestLocalSave(
     const handleDocChange = () => {
       if (!editTracking.isTracked && core.hasUnsavedChanges()) {
         editTracking.isTracked = true;
-        track("guest_edited");
+        reportFirstEdit();
       }
       debounce.schedule();
     };
@@ -86,5 +99,5 @@ export function useGuestLocalSave(
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [core]);
 
-  return storage.status;
+  return { status: storage.status, hasEdited };
 }
