@@ -1,4 +1,5 @@
 import { track } from "@/analytics/client";
+import type { TokenCreationSource } from "@/domain/access-tokens";
 import {
   createAccessToken,
   revokeAccessToken,
@@ -20,13 +21,13 @@ function toCreateTokenError(error: Error | null): CreateTokenError | null {
     : { kind: "failed" };
 }
 
-export function useCreateAccessToken() {
+export function useCreateAccessToken(source: TokenCreationSource) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: createAccessToken,
     onSuccess: () => {
-      track("access_token_created");
+      track("access_token_created", { source });
       void queryClient.invalidateQueries({
         queryKey: [ACCESS_TOKENS_QUERY_KEY],
       });

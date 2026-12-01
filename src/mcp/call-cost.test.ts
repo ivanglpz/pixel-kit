@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { callCostOf } from "./call-cost";
+import {
+  callCostOf,
+  MAX_SCREENSHOT_PAGES,
+  SCREENSHOT_PAGES_CALL_COST,
+} from "./call-cost";
 
 const COSTS: Readonly<Record<string, number>> = { screenshot: 5, get_nodes: 1 };
 const MAX_COST = 120;
@@ -91,5 +95,23 @@ describe("callCostOf", () => {
       kind: "ok",
       cost: 120,
     });
+  });
+
+  it("charges screenshot_pages 30, five per page it can return", () => {
+    const costs = { screenshot_pages: SCREENSHOT_PAGES_CALL_COST };
+
+    expect(SCREENSHOT_PAGES_CALL_COST).toBe(5 * MAX_SCREENSHOT_PAGES);
+    expect(
+      callCostOf(toolCall("screenshot_pages", 1), costs, MAX_COST),
+    ).toEqual({ kind: "ok", cost: 30 });
+    expect(
+      callCostOf(
+        Array.from({ length: 5 }, (_, index) =>
+          toolCall("screenshot_pages", index),
+        ),
+        costs,
+        MAX_COST,
+      ),
+    ).toEqual({ kind: "too-expensive", cost: 150 });
   });
 });

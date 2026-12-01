@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACCESS_TOKEN_NAME_MAX_LENGTH,
+  buildConnectSnippet,
   buildConnectSnippets,
+  checkTokenName,
   CONNECT_CLIENTS,
+  CONNECT_TIMEOUT_MS,
+  defaultTokenName,
+  FEATURED_CONNECT_CLIENTS,
+  resolveConnectStatus,
   TOKEN_PLACEHOLDER,
+  type AccessTokenSummary,
   type ConnectClient,
 } from "./access-tokens";
 
@@ -155,5 +163,122 @@ describe("buildConnectSnippets", () => {
         .filter((snippet) => snippet.installLink !== null)
         .map((snippet) => snippet.client),
     ).toEqual(["cursor", "vscode"]);
+  });
+});
+
+describe("buildConnectSnippet", () => {
+  it("builds the Gemini CLI command with the token and the MCP url", () => {
+    expect(buildConnectSnippet("https://h", "pk_x", "gemini-cli").code).toBe(
+      'gemini mcp add --scope user --transport http --header "Authorization: Bearer pk_x" pixel-kit https://h/api/mcp',
+    );
+  });
+
+  it("adds Claude Code with http transport for every project of the user", () => {
+    const { code } = buildConnectSnippet(ORIGIN, TOKEN, "claude-code");
+
+    expect(code).toContain("--transport http --scope user");
+    expect(code).toContain(AUTHORIZATION);
+  });
+
+  it("offers the Cursor install link only once there is a token", () => {
+    expect(
+      buildConnectSnippet(ORIGIN, TOKEN, "cursor").installLink,
+    ).not.toBeNull();
+    expect(buildConnectSnippet(ORIGIN, null, "cursor").installLink).toBeNull();
+  });
+});
+
+describe("FEATURED_CONNECT_CLIENTS", () => {
+  it("features Claude Code, Cursor and Gemini CLI in that order", () => {
+    expect([...FEATURED_CONNECT_CLIENTS]).toEqual([
+      "claude-code",
+      "cursor",
+      "gemini-cli",
+    ]);
+  });
+
+  it("only features clients that have a snippet", () => {
+    FEATURED_CONNECT_CLIENTS.forEach((client) =>
+      expect(CONNECT_CLIENTS).toContain(client),
+    );
+  });
+});
+
+describe("defaultTokenName", () => {
+  const NOV_30 = new Date(2026, 10, 30, 12);
+
+  it("names the token after the client and the day", () => {
+    expect(defaultTokenName("gemini-cli", NOV_30, "es")).toBe(
+      "Gemini CLI · 30 nov 2026",
+    );
+  });
+
+  it.each(
+    CONNECT_CLIENTS.flatMap((client) => [
+      [client, "en"],
+      [client, "es"],
+    ]),
+  )("gives %s in %s a valid name", (client, locale) => {
+    const name = defaultTokenName(client, NOV_30, locale);
+
+    expect(name.length).toBeLessThanOrEqual(ACCESS_TOKEN_NAME_MAX_LENGTH);
+    expect(checkTokenName(name)).toBeNull();
+  });
+});
+
+describe("resolveConnectStatus", () => {
+  const STARTED_AT = 1_000_000;
+
+  function tokenUsedAt(lastUsedAt: string | null): AccessTokenSummary {
+    return {
+      id: "token-1",
+      name: "Claude Code · 30 nov 2026",
+      prefix: "pk_abc",
+      createdAt: "2026-11-30T12:00:00.000Z",
+      lastUsedAt,
+    };
+  }
+
+  it("waits while the token was never used", () => {
+    expect(
+      resolveConnectStatus(tokenUsedAt(null), STARTED_AT + 5000, STARTED_AT),
+    ).toEqual({ kind: "waiting", startedAt: STARTED_AT });
+  });
+
+  it("waits while the new token is not in the list yet", () => {
+    expect(resolveConnectStatus(null, STARTED_AT, STARTED_AT)).toEqual({
+      kind: "waiting",
+      startedAt: STARTED_AT,
+    });
+  });
+
+  it("is connected once the token has a last use", () => {
+    expect(
+      resolveConnectStatus(
+        tokenUsedAt("2026-11-30T12:01:00.000Z"),
+        STARTED_AT + 5000,
+        STARTED_AT,
+      ),
+    ).toEqual({ kind: "connected" });
+  });
+
+  it("times out after 10 minutes without a call", () => {
+    expect(
+      resolveConnectStatus(
+        tokenUsedAt(null),
+        STARTED_AT + CONNECT_TIMEOUT_MS,
+        STARTED_AT,
+      ),
+    ).toEqual({ kind: "timed-out" });
+  });
+
+  it("reports connected even after the timeout", () => {
+    expect(
+      resolveConnectStatus(
+        tokenUsedAt("2026-11-30T12:20:00.000Z"),
+        STARTED_AT + CONNECT_TIMEOUT_MS * 2,
+        STARTED_AT,
+      ),
+    ).toEqual({ kind: "connected" });
   });
 });

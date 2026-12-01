@@ -1,3 +1,8 @@
+import type {
+  InstanceOverride,
+  OverrideKey,
+  VariantValue,
+} from "../components/types";
 import type { DocumentState } from "../document";
 import type { NodeProps, NodeTree } from "../types";
 import type { BindableProp } from "../variables/types";
@@ -117,6 +122,88 @@ export interface ReorderPageCommand {
   readonly index: number;
 }
 
+export interface MakeComponentCommand {
+  readonly kind: "makeComponent";
+  readonly pageId: string;
+  readonly nodeId: string;
+}
+
+export interface EnsureComponentsPageCommand {
+  readonly kind: "ensureComponentsPage";
+  readonly pageId: string;
+  readonly name: string;
+  readonly color: string;
+}
+
+export interface AddVariantCommand {
+  readonly kind: "addVariant";
+  readonly pageId: string;
+  readonly componentId: string;
+  readonly setId: string;
+  readonly idMap: Readonly<Record<string, string>>;
+  readonly propertyName: string;
+  readonly firstValue: string;
+  readonly newValue: string;
+}
+
+export interface InsertInstanceCommand {
+  readonly kind: "insertInstance";
+  readonly pageId: string;
+  readonly parentId: string | null;
+  readonly index: number | null;
+  readonly nodeId: string;
+  readonly componentId: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface SetOverridesCommand {
+  readonly kind: "setOverrides";
+  readonly pageId: string;
+  readonly instanceId: string;
+  readonly set: readonly InstanceOverride[];
+  readonly clear: readonly OverrideKey[];
+}
+
+export interface ResetOverridesCommand {
+  readonly kind: "resetOverrides";
+  readonly pageId: string;
+  readonly instanceId: string;
+  readonly keys: readonly OverrideKey[] | null;
+}
+
+export interface SwapInstanceCommand {
+  readonly kind: "swapInstance";
+  readonly pageId: string;
+  readonly instanceId: string;
+  readonly componentId: string;
+}
+
+export interface SetInstanceVariantCommand {
+  readonly kind: "setInstanceVariant";
+  readonly pageId: string;
+  readonly instanceId: string;
+  readonly value: VariantValue;
+}
+
+export interface DetachInstanceCommand {
+  readonly kind: "detachInstance";
+  readonly pageId: string;
+  readonly instanceId: string;
+  readonly idMap: Readonly<Record<string, string>>;
+}
+
+export interface RestoreComponentCommand {
+  readonly kind: "restoreComponent";
+  readonly pageId: string;
+  readonly componentId: string;
+}
+
+export interface SyncInstancesCommand {
+  readonly kind: "syncInstances";
+  readonly pageId: string;
+}
+
 export type Command =
   | CreateNodeCommand
   | DeleteNodesCommand
@@ -134,7 +221,18 @@ export type Command =
   | ReorderPageCommand
   | BindVariableCommand
   | SetPageVariableModeCommand
-  | SyncVariablesCommand;
+  | SyncVariablesCommand
+  | MakeComponentCommand
+  | EnsureComponentsPageCommand
+  | AddVariantCommand
+  | InsertInstanceCommand
+  | SetOverridesCommand
+  | ResetOverridesCommand
+  | SwapInstanceCommand
+  | SetInstanceVariantCommand
+  | DetachInstanceCommand
+  | RestoreComponentCommand
+  | SyncInstancesCommand;
 
 export type RejectReason =
   | "unknown-page"
@@ -151,7 +249,14 @@ export type RejectReason =
   | "cross-page-transaction"
   | "unknown-variable"
   | "incompatible-variable"
-  | "page-not-loaded";
+  | "page-not-loaded"
+  | "not-overridable"
+  | "instance-child-locked"
+  | "page-has-components"
+  | "too-deep"
+  | "unknown-component"
+  | "not-a-frame"
+  | "not-an-instance";
 
 export type CommandResult =
   | {

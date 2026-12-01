@@ -12,6 +12,7 @@ interface CopyFieldProps {
   readonly copiedMessage: string;
   readonly display: "input" | "code";
   readonly autoFocus: boolean;
+  readonly onCopy: (() => void) | null;
 }
 
 function selectAll(event: FocusEvent<HTMLInputElement>) {
@@ -26,10 +27,11 @@ export function CopyField({
   copiedMessage,
   display,
   autoFocus,
+  onCopy,
 }: CopyFieldProps) {
-  const { isCopied, copy } = useCopyToClipboard();
+  const { isCopied, copyThen } = useCopyToClipboard();
 
-  const handleCopy = () => copy(value, copiedMessage);
+  const handleCopy = () => copyThen(value, copiedMessage, onCopy);
 
   const copyButton = (
     <IconButton aria-label={copyLabel} onClick={handleCopy}>

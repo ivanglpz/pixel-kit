@@ -1,16 +1,17 @@
 import { z } from "zod";
 import {
   describeNodes,
+  describeOverridableProps,
+  freshComponentIndex,
   MAX_TREE_TEXT_LENGTH,
   parseNodeSpec,
   parsePropPatch,
   toCompactTree,
   type AgentOperation,
   type CompactTree,
-  type NodeDraft,
 } from "@/editor/agent";
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
-import { loadDraftResources, runAgentEdit } from "../agent-edit";
+import { loadOperationResources, runAgentEdit } from "../agent-edit";
 import { AgentToolError, defineTool } from "../define-tool";
 import { toToon } from "../encode";
 import {
@@ -34,6 +35,11 @@ import {
   type OperationInput,
 } from "../schemas";
 
+const COMPONENT_OPERATIONS_HELP = [
+  "Components: make_component (a FRAME becomes a component), add_variant (adds a variant and turns the component into a set), insert_instance (places an instance of a component or of a set's variant), swap_instance, detach_instance (turns an instance into plain layers) and reset_overrides.",
+  `An update on "instanceId>childId" (from get_page_tree with expandInstances) saves an override on that instance. By layer kind it takes ${describeOverridableProps()}; give an IMAGE layer a new image with image: { assetId } next to props.`,
+].join(" ");
+
 function describeCut(tree: CompactTree, maxNodes: number): string | null {
   if (tree.cutBy === "maxNodes") {
     return `The tree was cut at ${maxNodes} layers. Read the rest with rootId on a layer that has childCount.`;
@@ -52,7 +58,8 @@ export const getPageTreeTool = defineTool({
   title: "Get page tree",
   description: [
     "Returns the layer tree of a page in TOON.",
-    "nodes: one row per layer (id, parent, kind, name, x, y, w, h, childCount). x and y are relative to the parent. childCount is set only when the layer's children were cut by depth or maxNodes.",
+    "nodes: one row per layer (id, parent, kind, name, x, y, w, h, childCount, component, variant, overrides). x and y are relative to the parent. childCount is set only when the layer's children were cut by depth or maxNodes.",
+    "An INSTANCE row names its component, its variant and its overrides (path:prop); expandInstances lists the layers inside it.",
     `props: one row per prop that differs from the default or is bound to a variable (see the pixelkit://docs/node-schema resource); var is the bound variable's name, or null. Text longer than ${MAX_TREE_TEXT_LENGTH} characters ends with "…"; get_nodes returns it whole.`,
     "When truncated is true, the hint says how to read the rest.",
     "For big pages, pass rootId and depth to read one branch at a time.",
@@ -73,6 +80,12 @@ export const getPageTreeTool = defineTool({
       .default(null)
       .describe("Levels to include; 1 returns only the starting layers"),
     maxNodes: limitSchema(MAX_TREE_NODES, DEFAULT_TREE_NODES),
+    expandInstances: z
+      .boolean()
+      .default(false)
+      .describe(
+        "Also list the layers inside each INSTANCE, with instanceId>childId ids you can pass to update",
+      ),
   },
   run: async (ctx, input) => {
     const project = await requireProject(ctx, input.projectId);
@@ -86,6 +99,10 @@ export const getPageTreeTool = defineTool({
         maxChars: MAX_TREE_CHARS,
       },
       project.doc.variables,
+      {
+        index: freshComponentIndex(project.doc),
+        expand: input.expandInstances,
+      },
     );
     if (tree === null) {
       throw new AgentToolError(
@@ -171,8 +188,10 @@ function toAgentOperation(
         throw invalidSpec(patch.path, patch.message);
       }
       return {
-        ...operation,
+        kind: "update",
+        target: operation.target,
         props: patch.patch,
+        image: "image" in operation ? operation.image : null,
         variables: patch.variables,
       };
     }
@@ -182,16 +201,14 @@ function toAgentOperation(
     case "reorder":
     case "duplicate":
     case "wrap_in_layout":
+    case "make_component":
+    case "add_variant":
+    case "insert_instance":
+    case "swap_instance":
+    case "detach_instance":
+    case "reset_overrides":
       return operation;
   }
-}
-
-function createdDrafts(
-  operations: readonly AgentOperation[],
-): readonly NodeDraft[] {
-  return operations.flatMap((operation) =>
-    operation.kind === "create" ? [operation.node] : [],
-  );
 }
 
 export const applyOperationsTool = defineTool({
@@ -203,6 +220,7 @@ export const applyOperationsTool = defineTool({
   description: [
     `Changes a page with up to ${MAX_OPERATIONS} operations applied in order as one save: all of them land or none does.`,
     "Kinds: create (a layer tree from a NodeSpec), update (set props), delete, move (by dx, dy), reparent, reorder, duplicate and wrap_in_layout (wrap layers that share a parent in an auto layout FRAME).",
+    COMPONENT_OPERATIONS_HELP,
     'A target is a layer id from get_page_tree, or "$name" for a layer that an earlier operation in the same batch created with ref "name".',
     "Auto layout frames place their children and the result is relaid out like in the editor.",
     'fillColor, strokeColor, radius, gap and padding props, and textStyle on TEXT, accept { "var": "<id or folder/name>" } from list_variables to bind a variable; { "var": null } unbinds and keeps the value. An unknown variable or one of the wrong type rejects the batch.',
@@ -217,9 +235,9 @@ export const applyOperationsTool = defineTool({
   run: async (ctx, input) => {
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
     const operations = input.operations.map(toAgentOperation);
-    const resources = await loadDraftResources(
+    const resources = await loadOperationResources(
       access.organizationId,
-      createdDrafts(operations),
+      operations,
     );
     const outcome = await runAgentEdit({
       access,

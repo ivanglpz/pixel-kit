@@ -15,7 +15,28 @@ export {
   type CompactNodeRow,
   type CompactPropRow,
   type CompactTree,
+  type CompactTreeInstances,
 } from "./core/agent/compact-tree";
+export {
+  describeOverridableProps,
+  toComponentListing,
+  type ComponentListing,
+  type ComponentListingLimits,
+  type ComponentRow,
+  type ComponentSetRow,
+  type ComponentSlotRow,
+} from "./core/agent/component-listing";
+export {
+  freshComponentIndex,
+  type ComponentIndex,
+} from "./core/components/index-components";
+export {
+  MAX_INSTANCE_DEPTH,
+  PAGE_ROLES,
+  type PageRole,
+} from "./core/components/types";
+export { readPageRole } from "./core/components/parse";
+export { instanceChildId, isInstanceChildId } from "./core/components/address";
 export {
   describeNodes,
   type AgentNodeDetails,

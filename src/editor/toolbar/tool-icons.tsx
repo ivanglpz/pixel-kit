@@ -1,6 +1,7 @@
 import type { NodeKind } from "@/editor/core/types";
 import {
   Circle,
+  Diamond,
   Frame,
   Group,
   Image as ImageIcon,
@@ -155,4 +156,5 @@ export const iconsWithTools: { [key in NodeKind]: JSX.Element } = {
   IMAGE: icons.image,
   TEXT: icons.text,
   ICON: icons.icon,
+  INSTANCE: <Diamond size={size} />,
 };

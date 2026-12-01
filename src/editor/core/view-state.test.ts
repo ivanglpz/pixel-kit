@@ -43,6 +43,7 @@ function page(
     isVisible: true,
     viewport,
     variableModeId: null,
+    role: "canvas",
     rootIds: nodeIds,
     nodes: Object.fromEntries(
       nodeIds.map((nodeId) => [nodeId, stored(nodeId)]),

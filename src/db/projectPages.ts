@@ -1,12 +1,16 @@
 import type { NextApiResponse } from "next";
 import {
+  mergeRows,
+  missingComponentIds,
   rowsToWireProject,
   type PageRow,
+  type ProjectRows,
   type WirePagePayload,
 } from "@/editor/document";
 import type { ServerTiming } from "@/utils/server-timing";
 import { getDatabase } from "./ports/database";
 import type { ProjectRevisionRecord } from "./ports/records";
+import type { DocumentRepository } from "./ports/repositories";
 
 export type ProjectRevisionRow = Pick<ProjectRevisionRecord, "rev" | "storage">;
 
@@ -70,6 +74,24 @@ function verifyProjectPage<Audience extends PageAudience>(
   };
 }
 
+async function withComponentPages(
+  documents: DocumentRepository,
+  projectId: string,
+  rows: ProjectRows,
+): Promise<ProjectRows> {
+  const missingIds = missingComponentIds(rows);
+  if (missingIds.length === 0) return rows;
+  const pageIds = await documents.findNodePageIds(projectId, missingIds);
+  const newPageIds = pageIds.filter((pageId) =>
+    rows.pages.every((loaded) => loaded.pageId !== pageId),
+  );
+  if (newPageIds.length === 0) return rows;
+  const extra = await Promise.all(
+    newPageIds.map((pageId) => documents.readRows(projectId, { pageId })),
+  );
+  return withComponentPages(documents, projectId, mergeRows(rows, extra));
+}
+
 export async function findProjectPage<Audience extends PageAudience>(
   audience: Audience,
   projectId: string,
@@ -90,8 +112,14 @@ export async function findProjectPage<Audience extends PageAudience>(
   );
   const page = rows.pages.find((row) => row.pageId === pageId) ?? null;
   if (page === null) return { kind: "not-found" };
+  const withComponents = await timing.measure("components", () =>
+    withComponentPages(db.documents, projectId, {
+      pages: [page],
+      nodes: rows.nodes,
+    }),
+  );
   const document = await timing.measure("wire", () =>
-    rowsToWireProject({ pages: [page], nodes: rows.nodes }, page.pageId),
+    rowsToWireProject(withComponents, page.pageId),
   );
   const recheck = await timing.measure("recheck", readRevision);
   return verifyProjectPage(audience, { rev: currentRev, document }, recheck);

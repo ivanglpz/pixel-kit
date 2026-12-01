@@ -5,14 +5,17 @@ import {
   type PageHydration,
   type PageState,
 } from "./document";
+import { pagesSchemaVersion, propsSchemaVersion } from "./components/version";
 import { CURRENT_SCHEMA_VERSION } from "./migrations";
 import {
   buildPage,
   parsePageRow,
   rowsToPages,
+  toStoredPageRow,
   type NodeRow,
   type PageRow,
   type ProjectRows,
+  type StoredPageRow,
 } from "./records";
 import {
   isRecord,
@@ -37,9 +40,9 @@ export interface WireNode {
   readonly props: CompactNodeProps;
 }
 
-export interface WirePage extends PageRow {
+export type WirePage = StoredPageRow & {
   readonly nodes: readonly WireNode[];
-}
+};
 
 export interface WireProject {
   readonly format: typeof WIRE_FORMAT;
@@ -80,7 +83,7 @@ export function rowsToDocumentState(
     ? selectedId
     : (pages[0]?.id ?? null);
   return createDocumentState({
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: pagesSchemaVersion(pages),
     pages,
     currentPageId,
   });
@@ -95,6 +98,7 @@ function toPendingPage(row: PageRow): PageState {
     isVisible: row.isVisible,
     viewport: row.viewport,
     variableModeId: row.variableModeId,
+    role: row.role,
     rootIds: row.rootIds,
     nodes: {},
   };
@@ -112,7 +116,10 @@ export function pageRowsToDocumentState(
     : (pages[0]?.id ?? null);
   return {
     ...createDocumentState({
-      schemaVersion: CURRENT_SCHEMA_VERSION,
+      schemaVersion: propsSchemaVersion(
+        [],
+        rows.map((row) => row.role),
+      ),
       pages: [],
       currentPageId,
     }),
@@ -136,12 +143,15 @@ export function rowsToWireProject(
   const nodesByPage = Object.groupBy(rows.nodes, (node) => node.pageId);
   return {
     format: WIRE_FORMAT,
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: propsSchemaVersion(
+      rows.nodes.map((node) => node.props),
+      rows.pages.map((page) => page.role),
+    ),
     currentPageId,
     pages: rows.pages
       .toSorted((first, second) => first.order - second.order)
       .map((page) => ({
-        ...page,
+        ...toStoredPageRow(page),
         nodes: (nodesByPage[page.pageId] ?? []).map(toWireNode),
       })),
   };

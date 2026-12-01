@@ -68,6 +68,7 @@ function hasSamePageRow(
     saved.isVisible === page.isVisible &&
     saved.viewport === page.viewport &&
     saved.variableModeId === page.variableModeId &&
+    saved.role === page.role &&
     hasSameIds(saved.rootIds, page.rootIds)
   );
 }

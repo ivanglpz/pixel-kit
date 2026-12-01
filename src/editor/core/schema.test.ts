@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseProjectDocument } from "@/editor/core/schema";
+import { parsePageRow } from "@/editor/core/records";
+import { parseNodeProps, parseProjectDocument } from "@/editor/core/schema";
 
 function v2Project(state: Readonly<Record<string, unknown>>): unknown {
   return {
@@ -54,5 +55,26 @@ describe("parseProjectDocument", () => {
     expect(result.project.pages[0].roots[0].props.bindings).toEqual([
       { prop: "fillColor", variableId: "lime" },
     ]);
+  });
+});
+
+describe("component fields in v3 rows", () => {
+  it("reads rows without component, instance or role as null and canvas", () => {
+    const props = parseNodeProps({ label: "Card", fillColor: "#ff0000" });
+    const page = parsePageRow({ pageId: "page", rootIds: [] });
+
+    expect(props.component).toBeNull();
+    expect(props.instance).toBeNull();
+    expect(page?.role).toBe("canvas");
+  });
+
+  it("drops a malformed instance and keeps the layer as a missing instance", () => {
+    const props = parseNodeProps({
+      label: "Broken",
+      instance: { componentId: 42, overrides: "nope" },
+    });
+
+    expect(props.instance).toBeNull();
+    expect(props.label).toBe("Broken");
   });
 });

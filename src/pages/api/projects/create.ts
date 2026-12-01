@@ -1,3 +1,5 @@
+import { captureServerEvent } from "@/analytics/server";
+import { readClientIp } from "@/analytics/client-ip";
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { createProjectWithFirstPage } from "@/db/projectCreation";
@@ -45,6 +47,12 @@ async function handler(
       userId: req.userId,
     });
     const newProject = withoutData(created.project);
+    await captureServerEvent(
+      "design_created",
+      req.userId,
+      readClientIp(req.headers),
+      { source: "editor" },
+    );
 
     return res.status(201).json({
       message: "Project created successfully",

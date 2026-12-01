@@ -2,11 +2,16 @@ import { z } from "zod";
 import {
   MAX_SCREENSHOT_SCALE,
   MAX_SCREENSHOT_SIDE,
+  freshComponentIndex,
   MIN_SCREENSHOT_SCALE,
   rasterizePage,
 } from "@/editor/server-raster";
 import { SCREENSHOT_CALL_COST } from "@/utils/rateLimit";
-import { AgentToolError, defineTool } from "../define-tool";
+import {
+  AgentToolError,
+  defineTool,
+  MAX_MCP_RESPONSE_BASE64_CHARS,
+} from "../define-tool";
 import { toToon } from "../encode";
 import { requirePage, requireProject } from "../project-context";
 import {
@@ -18,7 +23,6 @@ import {
 
 const DEFAULT_SCREENSHOT_SIDE = 1568;
 const MIN_SCREENSHOT_SIDE = 64;
-const MAX_IMAGE_BASE64_CHARS = 3_500_000;
 
 export const screenshotTool = defineTool({
   name: "screenshot",
@@ -66,6 +70,7 @@ export const screenshotTool = defineTool({
     const project = await requireProject(ctx, input.projectId);
     const page = requirePage(project, input.pageId);
     const raster = await rasterizePage(page, {
+      components: freshComponentIndex(project.doc),
       nodeId: input.nodeId,
       scale: input.scale,
       maxSide: input.maxSide,
@@ -84,7 +89,7 @@ export const screenshotTool = defineTool({
       );
     }
     const base64 = raster.png.toString("base64");
-    if (base64.length > MAX_IMAGE_BASE64_CHARS) {
+    if (base64.length > MAX_MCP_RESPONSE_BASE64_CHARS) {
       throw new AgentToolError(
         "too_large",
         `the PNG is ${raster.width}x${raster.height} and too heavy to send. Call screenshot again with a smaller maxSide or scale, or a nodeId.`,

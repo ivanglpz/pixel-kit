@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { track } from "@/analytics/client";
 import type { OAuthProvider } from "@/domain/oauth";
 import { buildGuestProjectHref } from "@/config/routes";
@@ -37,6 +36,7 @@ import {
 import { useGuestProjects } from "@/editor/guest/hooks/useGuestProjects";
 import { useGuestStart } from "@/editor/guest/hooks/useGuestStart";
 import { useGuestTabs } from "@/editor/guest/hooks/useGuestTabs";
+import { useAbandonedLogin } from "@/editor/guest/hooks/useAbandonedLogin";
 
 type AppBarActions = Omit<GuestAppBarProps, "status">;
 
@@ -158,6 +158,7 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
   const guestProjects = useGuestProjects();
   const { createProject, isCreating } = useCreateGuestProject();
   const [gateReason, setGateReason] = useState<GateReason | null>(null);
+  const [isLoginUnfinished, setIsLoginUnfinished] = useState(false);
   const { route, isStarting } = useGuestStart(
     guestProjects.state,
     createProject,
@@ -174,7 +175,16 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
     },
   };
 
-  const handleCloseGate = () => setGateReason(null);
+  const handleCloseGate = () => {
+    setGateReason(null);
+    setIsLoginUnfinished(false);
+  };
+
+  const handleLoginAbandoned = (provider: OAuthProvider) => {
+    track("guest_login_abandoned", { provider });
+    setIsLoginUnfinished(true);
+    setGateReason("save");
+  };
 
   const handleNewProject = () => {
     createProject(TEMPLATE_SOURCE, new AbortController().signal)
@@ -199,43 +209,43 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
     return removed.kind !== "failed" && removed.kind !== "quota";
   };
 
+  useAbandonedLogin(handleLoginAbandoned);
   useStopZoom();
 
   return (
-    <TooltipProvider>
-      <div
-        id="pixel-app"
-        className="flex h-dvh w-full flex-col overflow-hidden bg-bg"
-      >
-        <EditorModeContext value={mode}>
-          {(route === null || route.kind === "create" || isStarting) && (
-            <GuestLoading />
-          )}
-          {route !== null && route.kind === "project" && (
-            <GuestProjectEditor
-              projectId={route.projectId}
-              projects={projects}
-              isCreating={isCreating}
-              onNewProject={handleNewProject}
-              onRename={handleRename}
-            />
-          )}
-          {route !== null && route.kind === "list" && !isStarting && (
-            <GuestProjectsView
-              state={guestProjects.state}
-              isCreating={isCreating}
-              onCreate={handleNewProject}
-              onRename={handleRename}
-              onDelete={handleDelete}
-            />
-          )}
-          <AccountGateDialog
-            reason={gateReason}
-            providers={oauthProviders}
-            onClose={handleCloseGate}
+    <div
+      id="pixel-app"
+      className="flex h-dvh w-full flex-col overflow-hidden bg-bg"
+    >
+      <EditorModeContext value={mode}>
+        {(route === null || route.kind === "create" || isStarting) && (
+          <GuestLoading />
+        )}
+        {route !== null && route.kind === "project" && (
+          <GuestProjectEditor
+            projectId={route.projectId}
+            projects={projects}
+            isCreating={isCreating}
+            onNewProject={handleNewProject}
+            onRename={handleRename}
           />
-        </EditorModeContext>
-      </div>
-    </TooltipProvider>
+        )}
+        {route !== null && route.kind === "list" && !isStarting && (
+          <GuestProjectsView
+            state={guestProjects.state}
+            isCreating={isCreating}
+            onCreate={handleNewProject}
+            onRename={handleRename}
+            onDelete={handleDelete}
+          />
+        )}
+        <AccountGateDialog
+          reason={gateReason}
+          providers={oauthProviders}
+          isLoginUnfinished={isLoginUnfinished}
+          onClose={handleCloseGate}
+        />
+      </EditorModeContext>
+    </div>
   );
 }

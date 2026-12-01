@@ -1,6 +1,9 @@
+import { useHasInstanceChildSelected } from "../../bridge/component-panel";
 import { useSelectedKinds } from "../../bridge/useSelectedProps";
 import { inspectorSectionsFor } from "../../utils/inspector";
+import { LockedFields } from "./fields/LockedFields";
 import { AppearanceSection } from "./sections/AppearanceSection";
+import { ComponentSection } from "./sections/ComponentSection";
 import { DimensionsSection } from "./sections/DimensionsSection";
 import { ExportSection } from "./sections/ExportSection";
 import { FillSection } from "./sections/FillSection";
@@ -12,6 +15,7 @@ import { TypographySection } from "./sections/TypographySection";
 
 export function ShapeInspector() {
   const kinds = useSelectedKinds();
+  const isLocked = useHasInstanceChildSelected();
 
   const sections = inspectorSectionsFor(kinds);
 
@@ -19,14 +23,19 @@ export function ShapeInspector() {
 
   return (
     <>
-      <PositionSection />
-      <DimensionsSection />
-      {sections.layout && <LayoutSection />}
-      <AppearanceSection />
+      <ComponentSection />
+      <LockedFields locked={isLocked}>
+        <PositionSection />
+        <DimensionsSection />
+        {sections.layout && <LayoutSection />}
+        <AppearanceSection />
+      </LockedFields>
       {sections.typography && <TypographySection />}
       <FillSection />
       {sections.stroke && <StrokeSection />}
-      <ShadowSection />
+      <LockedFields locked={isLocked}>
+        <ShadowSection />
+      </LockedFields>
       <ExportSection />
     </>
   );

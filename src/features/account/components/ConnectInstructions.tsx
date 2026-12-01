@@ -1,6 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { buildConnectSnippets, CONNECT_CLIENTS } from "@/domain/access-tokens";
+import { track } from "@/analytics/client";
+import {
+  buildConnectSnippets,
+  CONNECT_CLIENTS,
+  type McpCopySurface,
+} from "@/domain/access-tokens";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { CopyField } from "./CopyField";
@@ -9,6 +14,7 @@ import { useTranslations } from "next-intl";
 interface ConnectInstructionsProps {
   readonly token: string | null;
   readonly origin: string | null;
+  readonly surface: McpCopySurface;
 }
 
 function readOrigin(): string {
@@ -18,6 +24,7 @@ function readOrigin(): string {
 export function ConnectInstructions({
   token,
   origin,
+  surface,
 }: ConnectInstructionsProps) {
   const t = useTranslations("settings.connect");
   const [windowOrigin] = useState(readOrigin);
@@ -70,6 +77,9 @@ export function ConnectInstructions({
               copiedMessage={t(`copied.${snippet.codeKind}`)}
               display="code"
               autoFocus={false}
+              onCopy={() =>
+                track("mcp_command_copied", { client: snippet.client, surface })
+              }
             />
           </TabsContent>
         ))}

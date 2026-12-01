@@ -1,3 +1,4 @@
+import { isTombstone } from "../core/components/tombstone";
 import { getNode, type PageState } from "../core/document";
 
 export const LAYER_ROW_HEIGHT = 28;
@@ -59,9 +60,13 @@ export function flattenLayers(
     inherited: Inheritance,
   ): readonly FlatLayer[] => {
     const node = getNode(page, nodeId);
-    if (node === null) return [];
+    if (node === null || isTombstone(node)) return [];
 
-    const hasChildren = node.children.length > 0;
+    const shownChildren = node.children.filter((childId) => {
+      const child = getNode(page, childId);
+      return child !== null && !isTombstone(child);
+    });
+    const hasChildren = shownChildren.length > 0;
     const isExpanded =
       hasChildren &&
       (forcedOpenIds.includes(nodeId) || !collapsedIds.includes(nodeId));
@@ -78,12 +83,15 @@ export function flattenLayers(
 
     const childInheritance: Inheritance = {
       depth: inherited.depth + 1,
-      isLockedByParent: inherited.isLockedByParent || node.props.isLocked,
+      isLockedByParent:
+        inherited.isLockedByParent ||
+        node.props.isLocked ||
+        node.kind === "INSTANCE",
       isHiddenByParent: inherited.isHiddenByParent || !node.props.visible,
     };
     return [
       row,
-      ...node.children.flatMap((childId) => visit(childId, childInheritance)),
+      ...shownChildren.flatMap((childId) => visit(childId, childInheritance)),
     ];
   };
 

@@ -5,6 +5,7 @@ import type { AllowedProjectAccess } from "@/db/projectAccess";
 import {
   buildAgentIconSource,
   collectDraftSources,
+  describeOverridableProps,
   iconSourceKey,
   MAX_AGENT_CREATED_NODES,
   toCommands,
@@ -69,6 +70,20 @@ const REASON_HINTS: Readonly<Record<OperationErrorReason, string>> = {
   "missing-icon":
     "that icon doesn't exist. Call search_icons and use its catalogId, name and variant",
   "page-not-loaded": "the page isn't loaded yet. Call the tool again",
+  "not-overridable": `layers inside an instance only take, by kind, ${describeOverridableProps()}, without variables. Edit the component named above (update on its layers, from get_page_tree on its page) or detach the instance`,
+  "image-needs-instance-layer":
+    "image on update only replaces the image of an IMAGE layer inside an instance (instanceId>childId). To change a plain IMAGE layer, delete it and create it again with image.assetId",
+  "components-page-exists":
+    "the project already has a components page. Call get_design_system for its componentsPageId and use that page",
+  "instance-child-locked":
+    "that layer lives inside an instance. Edit the main component, or detach the instance first",
+  "page-has-components":
+    "this page holds components that instances still use. Delete those components first",
+  "too-deep": "instances can nest at most 8 levels deep",
+  "unknown-component":
+    "that component doesn't exist or was deleted. Call get_page_tree on the components page",
+  "not-a-frame": "only a FRAME can become a component",
+  "not-an-instance": "that layer isn't an instance",
   "too-many-nodes": `one batch can create at most ${MAX_AGENT_CREATED_NODES} layers. Split it into smaller batches`,
 };
 
@@ -148,13 +163,35 @@ export async function runAgentEdit(
   }
 }
 
-export async function loadDraftResources(
+function createdDrafts(
+  operations: readonly AgentOperation[],
+): readonly NodeDraft[] {
+  return operations.flatMap((operation) =>
+    operation.kind === "create" ? [operation.node] : [],
+  );
+}
+
+function overrideAssetIds(
+  operations: readonly AgentOperation[],
+): readonly string[] {
+  return operations.flatMap((operation) =>
+    operation.kind === "update" && operation.image !== null
+      ? [operation.image.assetId]
+      : [],
+  );
+}
+
+export async function loadOperationResources(
   organizationId: string,
-  drafts: readonly NodeDraft[],
+  operations: readonly AgentOperation[],
 ): Promise<AgentResources> {
-  const sources = collectDraftSources(drafts);
+  const sources = collectDraftSources(createdDrafts(operations));
+  const assetIds = [...sources.assetIds, ...overrideAssetIds(operations)];
   const [images, icons] = await Promise.all([
-    findOrganizationAssetImages(organizationId, sources.assetIds),
+    findOrganizationAssetImages(
+      organizationId,
+      assetIds.filter((id, index) => assetIds.indexOf(id) === index),
+    ),
     Promise.all(
       sources.icons.map(async (icon) => {
         const image = await buildAgentIconSource(icon);

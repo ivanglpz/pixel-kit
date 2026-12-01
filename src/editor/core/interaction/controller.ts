@@ -2,8 +2,11 @@ import type { Command } from "../commands/types";
 import { getCurrentPage, type PageState } from "../document";
 import { rootContentBounds } from "../fit";
 import { fitViewport, type ViewSize } from "../viewport";
+import { buildComponentIndex } from "../components/index-components";
+import { viewPage } from "../components/view-page";
 import {
   buildSpatialIndex,
+  hitDescendant,
   hitTest,
   resolveDropTarget,
   type SpatialIndex,
@@ -323,8 +326,19 @@ export function createInputController(
   const doubleClick = (input: PointerInput) => {
     const page = getCurrentPage(core.getSnapshot().doc);
     if (options.isReadOnly || page === null) return;
-    const hitId = hitTest(indexFor(page), input.point);
-    if (hitId !== null) beginTextEdit(core, hitId);
+    const view = viewPage(
+      page,
+      buildComponentIndex(core.getSnapshot().doc, core.getSnapshot().caches),
+    );
+    const index = indexFor(view);
+    const hitId = hitTest(index, input.point);
+    if (hitId === null) return;
+    const hit = view.nodes[hitId];
+    const textId =
+      hit.kind === "INSTANCE"
+        ? hitDescendant(index, input.point, hitId, "TEXT")
+        : null;
+    beginTextEdit(core, textId ?? hitId);
   };
 
   const cancel = () => core.setInteraction(IDLE_INTERACTION);
@@ -416,11 +430,12 @@ export function createInputController(
   };
 
   const capture = (mode: ClipboardMode): string | null => {
-    const { doc, selectedIds } = core.getSnapshot();
+    const { doc, selectedIds, caches } = core.getSnapshot();
     const page = getCurrentPage(doc);
     if (page === null) return null;
     const entry = captureClipboard(
       page,
+      buildComponentIndex(doc, caches),
       selectedIds,
       mode,
       createClipboardToken(options.createId()),
@@ -440,9 +455,15 @@ export function createInputController(
 
   const paste = (token: string): boolean => {
     const entry = options.clipboard.get();
-    const page = getCurrentPage(core.getSnapshot().doc);
+    const { doc, caches } = core.getSnapshot();
+    const page = getCurrentPage(doc);
     if (entry === null || entry.token !== token || page === null) return false;
-    const plan = planPaste(page, entry, options.createId);
+    const plan = planPaste(
+      page,
+      buildComponentIndex(doc, caches),
+      entry,
+      options.createId,
+    );
     const result = core.transaction(plan.commands);
     if (result.kind !== "ok") return false;
     core.select(plan.resultIds);

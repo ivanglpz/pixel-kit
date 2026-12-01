@@ -31,7 +31,7 @@ export function PublicZoomControls() {
     <div
       role="toolbar"
       aria-label={t("label")}
-      className="absolute right-3 bottom-3 z-10 flex items-center gap-0.5 rounded-lg border border-edge bg-panel p-1 text-text shadow-sm"
+      className="absolute right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex items-center gap-0.5 rounded-lg border border-edge bg-panel p-1 text-text shadow-sm"
     >
       <IconButton
         aria-label={t("out")}

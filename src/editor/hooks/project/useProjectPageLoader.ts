@@ -84,6 +84,9 @@ function nextPageToLoad(
 ): string | null {
   const candidates = [
     ...(doc.currentPageId === null ? [] : [doc.currentPageId]),
+    ...doc.pages
+      .filter((page) => page.role === "components")
+      .map((page) => page.id),
     ...doc.pages.map((page) => page.id),
   ];
   const next = candidates.find(

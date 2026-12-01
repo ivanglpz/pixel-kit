@@ -1,7 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { PrivatePageHead } from "@/components/seo";
 import { Button } from "@/components/ui/button";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { ActiveCoreProvider } from "../bridge/ActiveCoreProvider";
 import { EditorModeContext, type EditorMode } from "../hooks/EditorModeContext";
 import { NativeStage } from "../canvas/NativeStage";
@@ -74,18 +73,16 @@ export function EditorView() {
             <Autosave />
             <ThumbnailSync key={projectId} />
             <VariablesSync />
-            <TooltipProvider>
-              <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
-                <LeftSidebar />
-                <Toolbar />
-                <main className="relative min-w-0 overflow-hidden">
-                  <NativeStage isPanDraggable={false} canEdit={canEdit} />
-                  <PageLoadOverlay />
-                </main>
-                <RightSidebar />
-              </div>
-              <VariablesDialog />
-            </TooltipProvider>
+            <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
+              <LeftSidebar />
+              <Toolbar />
+              <main className="relative min-w-0 overflow-hidden">
+                <NativeStage isPanDraggable={false} canEdit={canEdit} />
+                <PageLoadOverlay />
+              </main>
+              <RightSidebar />
+            </div>
+            <VariablesDialog />
           </ProjectPageLoader>
         </ActiveCoreProvider>
       </EditorModeContext>

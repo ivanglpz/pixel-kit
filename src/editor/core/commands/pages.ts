@@ -24,6 +24,13 @@ function bumped(
   };
 }
 
+export function hasActiveComponents(page: PageState): boolean {
+  return Object.values(page.nodes).some(
+    (node) =>
+      node.props.component !== null && node.props.component.status === "active",
+  );
+}
+
 export function addPage(
   doc: DocumentState,
   command: AddPageCommand,
@@ -37,6 +44,7 @@ export function addPage(
     isVisible: true,
     viewport: { scale: DEFAULT_SCALE, position: DEFAULT_POSITION },
     variableModeId: null,
+    role: "canvas",
     rootIds: [],
     nodes: {},
   };
@@ -50,7 +58,9 @@ export function deletePage(
   doc: DocumentState,
   command: DeletePageCommand,
 ): CommandResult {
-  if (getPage(doc, command.pageId) === null) return rejected("unknown-page");
+  const target = getPage(doc, command.pageId);
+  if (target === null) return rejected("unknown-page");
+  if (hasActiveComponents(target)) return rejected("page-has-components");
   const pages = doc.pages.filter((page) => page.id !== command.pageId);
   if (pages.length === 0) return rejected("last-page");
   return bumped(doc, {
@@ -103,7 +113,12 @@ export function reorderPage(
   const page = getPage(doc, command.pageId);
   if (page === null) return rejected("unknown-page");
   const others = doc.pages.filter((candidate) => candidate.id !== page.id);
-  const index = Math.min(Math.max(command.index, 0), others.length);
+  const isPinned = page.role === "components";
+  const lowest = isPinned
+    ? 0
+    : others.findIndex((candidate) => candidate.role === "components") + 1;
+  const highest = isPinned ? 0 : others.length;
+  const index = Math.min(Math.max(command.index, lowest), highest);
   return bumped(doc, {
     pages: [...others.slice(0, index), page, ...others.slice(index)],
   });

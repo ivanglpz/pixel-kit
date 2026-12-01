@@ -1,4 +1,17 @@
 import { bindVariable } from "./commands/bind-variable";
+import {
+  addVariant,
+  detachInstance,
+  ensureComponentsPage,
+  insertInstance,
+  makeComponent,
+  resetOverrides,
+  restoreComponent,
+  setInstanceVariant,
+  setOverrides,
+  swapInstance,
+  syncInstancesCommand,
+} from "./commands/components";
 import { createNode } from "./commands/create-node";
 import { deleteNodes } from "./commands/delete-nodes";
 import { duplicate } from "./commands/duplicate";
@@ -17,6 +30,7 @@ import { reparent } from "./commands/reparent";
 import { setProps } from "./commands/set-props";
 import { rejected, type Command, type CommandResult } from "./commands/types";
 import { setPageVariableMode, syncVariables } from "./commands/variables";
+import { isInstanceChildId } from "./components/address";
 import { getPage, isPagePending, type DocumentState } from "./document";
 import { relayoutPage } from "./layout/relayout";
 import { syncBindings } from "./variables/resolve";
@@ -29,7 +43,53 @@ const PAGE_COMMANDS: readonly Command["kind"][] = [
   "setPageColor",
   "reorderPage",
   "setPageVariableMode",
+  "ensureComponentsPage",
 ];
+
+function targetIds(command: Command): readonly string[] {
+  switch (command.kind) {
+    case "createNode":
+      return command.parentId === null ? [] : [command.parentId];
+    case "insertInstance":
+      return command.parentId === null ? [] : [command.parentId];
+    case "reparent":
+      return command.parentId === null
+        ? command.nodeIds
+        : [...command.nodeIds, command.parentId];
+    case "deleteNodes":
+    case "setProps":
+    case "moveBy":
+    case "groupInLayout":
+    case "duplicate":
+    case "bindVariable":
+      return command.nodeIds;
+    case "reorder":
+    case "makeComponent":
+      return [command.nodeId];
+    case "addPage":
+    case "addVariant":
+    case "deletePage":
+    case "detachInstance":
+    case "ensureComponentsPage":
+    case "renamePage":
+    case "reorderPage":
+    case "resetOverrides":
+    case "restoreComponent":
+    case "setInstanceVariant":
+    case "setOverrides":
+    case "setPage":
+    case "setPageColor":
+    case "setPageVariableMode":
+    case "swapInstance":
+    case "syncInstances":
+    case "syncVariables":
+      return [];
+  }
+}
+
+function touchesInstanceChildren(command: Command): boolean {
+  return targetIds(command).some(isInstanceChildId);
+}
 
 function touchesUnloadedNodes(doc: DocumentState, command: Command): boolean {
   if (PAGE_COMMANDS.includes(command.kind)) return false;
@@ -73,6 +133,28 @@ function applyCommand(doc: DocumentState, command: Command): CommandResult {
       return setPageVariableMode(doc, command);
     case "syncVariables":
       return syncVariables(doc, command);
+    case "makeComponent":
+      return makeComponent(doc, command);
+    case "ensureComponentsPage":
+      return ensureComponentsPage(doc, command);
+    case "addVariant":
+      return addVariant(doc, command);
+    case "insertInstance":
+      return insertInstance(doc, command);
+    case "setOverrides":
+      return setOverrides(doc, command);
+    case "resetOverrides":
+      return resetOverrides(doc, command);
+    case "swapInstance":
+      return swapInstance(doc, command);
+    case "setInstanceVariant":
+      return setInstanceVariant(doc, command);
+    case "detachInstance":
+      return detachInstance(doc, command);
+    case "restoreComponent":
+      return restoreComponent(doc, command);
+    case "syncInstances":
+      return syncInstancesCommand(doc, command);
   }
 }
 
@@ -97,6 +179,9 @@ export function reduceCommand(
   command: Command,
 ): CommandResult {
   if (touchesUnloadedNodes(doc, command)) return rejected("page-not-loaded");
+  if (touchesInstanceChildren(command)) {
+    return rejected("instance-child-locked");
+  }
   const result = applyCommand(doc, command);
   if (result.kind === "rejected") return result;
 

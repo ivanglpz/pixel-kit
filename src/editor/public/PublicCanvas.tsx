@@ -3,8 +3,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { PublicProjectIndex } from "@/domain/public-project";
+import { useIsOrganizationMember } from "@/features/organizations";
+import { RemixButton } from "@/features/projects";
 import { createDocumentState } from "../core/document";
-import { CURRENT_SCHEMA_VERSION } from "../core/migrations";
+import { BASE_SCHEMA_VERSION } from "../core/migrations";
 import {
   usePrefetchPublicPages,
   usePublicPage,
@@ -14,7 +16,7 @@ import { PublicPageStage } from "./PublicPageStage";
 import { PublicPageSwitcher } from "./PublicPageSwitcher";
 
 const EMPTY_PUBLIC_DOCUMENT = createDocumentState({
-  schemaVersion: CURRENT_SCHEMA_VERSION,
+  schemaVersion: BASE_SCHEMA_VERSION,
   pages: [],
   currentPageId: null,
 });
@@ -47,6 +49,7 @@ export function PublicCanvas({ projectId, index }: PublicCanvasProps) {
   const t = useTranslations("editor.load");
   const [pageId, setPageId] = useState(index.initialPageId);
   const page = usePublicPage(projectId, pageId, index.rev);
+  const isMember = useIsOrganizationMember(index.organizationId);
 
   const status = resolvePublicPageStatus({
     pageId,
@@ -88,6 +91,18 @@ export function PublicCanvas({ projectId, index }: PublicCanvasProps) {
             className="flex h-full items-center justify-center"
           >
             <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
+          </div>
+        )}
+        {!isMember && (
+          <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex sm:justify-center">
+            <RemixButton
+              projectId={projectId}
+              name={index.name}
+              source="public_view"
+              variant="default"
+              size="lg"
+              className="pointer-events-auto shadow-lg"
+            />
           </div>
         )}
       </main>

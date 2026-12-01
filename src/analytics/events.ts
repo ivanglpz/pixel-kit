@@ -1,9 +1,20 @@
 import type { GateReason } from "@/editor/projects";
 import type { AuthMethod, OAuthErrorCode } from "@/domain/oauth";
+import type {
+  ConnectClient,
+  McpCopySurface,
+  TokenCreationSource,
+} from "@/domain/access-tokens";
 import type { UploadFailure } from "@/features/assets";
 import type { VisibilityUpdateErrorKind } from "@/features/organizations";
 
 export type LoginSource = "login" | "guest_gate";
+
+export type OnboardingPath = "mcp" | "template" | "skip";
+
+export type McpCtaSource = "gallery" | "public_view";
+
+export type DesignCreatedSource = "editor" | "remix" | "mcp";
 
 export interface AnalyticsEvents {
   readonly signed_up: { readonly method: AuthMethod };
@@ -19,7 +30,7 @@ export interface AnalyticsEvents {
   readonly project_created: Record<string, never>;
   readonly project_duplicated: Record<string, never>;
   readonly remix_clicked: {
-    readonly source: "public_view" | "showcase";
+    readonly source: "public_view" | "showcase" | "onboarding";
     readonly signed_in: boolean;
   };
   readonly project_remixed: Record<string, never>;
@@ -37,11 +48,21 @@ export interface AnalyticsEvents {
   readonly organization_visibility_failed: {
     readonly reason: VisibilityUpdateErrorKind;
   };
-  readonly access_token_created: Record<string, never>;
+  readonly access_token_created: { readonly source: TokenCreationSource };
+  readonly mcp_cta_clicked: {
+    readonly source: McpCtaSource;
+    readonly signed_in: boolean;
+  };
+  readonly mcp_command_copied: {
+    readonly client: ConnectClient;
+    readonly surface: McpCopySurface;
+  };
+  readonly onboarding_path_chosen: { readonly path: OnboardingPath };
   readonly access_token_revoked: Record<string, never>;
   readonly guest_started: { readonly source: "template" | "remix" };
   readonly guest_edited: Record<string, never>;
   readonly guest_gate_shown: { readonly reason: GateReason };
+  readonly guest_login_abandoned: { readonly provider: AuthMethod };
   readonly guest_imported: { readonly droppedCount: number };
 }
 
@@ -54,4 +75,17 @@ export type EventArgs<E extends AnalyticsEvent> =
     ? []
     : [properties: AnalyticsEvents[E]];
 
-export type ServerAnalyticsEvent = "mcp_connected";
+export interface ServerAnalyticsEvents {
+  readonly mcp_connected: Record<string, never>;
+  readonly design_created: { readonly source: DesignCreatedSource };
+}
+
+export type ServerAnalyticsEvent = keyof ServerAnalyticsEvents;
+
+export type ServerAnalyticsEventProperties =
+  ServerAnalyticsEvents[ServerAnalyticsEvent];
+
+export type ServerEventArgs<E extends ServerAnalyticsEvent> =
+  ServerAnalyticsEvents[E] extends Record<string, never>
+    ? []
+    : [properties: ServerAnalyticsEvents[E]];

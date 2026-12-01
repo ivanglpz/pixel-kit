@@ -4,6 +4,7 @@ import {
   type RecordedAnalyticsCall,
   type ServerResponseMode,
 } from "../contract";
+import { captureWithAdapters } from "../server";
 import { createPosthogAdapter } from "./posthog";
 import {
   buildServerCapture,
@@ -115,7 +116,12 @@ describe("posthog adapter", () => {
   it("posts the server event to the capture endpoint as the user", async () => {
     const subject = makePosthog("ok");
 
-    await subject.server.capture("mcp_connected", "user-1", "203.0.113.7");
+    await subject.server.capture(
+      "mcp_connected",
+      "user-1",
+      "203.0.113.7",
+      null,
+    );
 
     expect(subject.calls()).toEqual([
       {
@@ -133,6 +139,50 @@ describe("posthog adapter", () => {
   });
 });
 
+describe("posthog server events", () => {
+  it("sends design_created with its source next to the app and the ip", async () => {
+    const subject = makePosthog("ok");
+
+    await captureWithAdapters(
+      [subject.server],
+      "design_created",
+      "user-1",
+      "203.0.113.7",
+      { source: "mcp" },
+    );
+
+    expect(subject.calls()).toEqual([
+      {
+        kind: "server",
+        name: "design_created",
+        payload: {
+          api_key: "phc_abc",
+          event: "design_created",
+          distinct_id: "user-1",
+          timestamp: "2026-11-29T12:00:00.000Z",
+          properties: { source: "mcp", app: "pixel-kit", $ip: "203.0.113.7" },
+        },
+      },
+    ]);
+  });
+
+  it("sends mcp_connected without extra properties", () => {
+    const capture = buildServerCapture(
+      CONFIG,
+      "mcp_connected",
+      "user-1",
+      "203.0.113.7",
+      null,
+      new Date(0),
+    );
+
+    expect(capture.body.properties).toEqual({
+      app: "pixel-kit",
+      $ip: "203.0.113.7",
+    });
+  });
+});
+
 describe("posthog signals", () => {
   it("captures rage clicks on every element", () => {
     const subject = makePosthog("ok");
@@ -147,6 +197,7 @@ describe("posthog signals", () => {
       "mcp_connected",
       "user-1",
       "203.0.113.7",
+      null,
       new Date(0),
     );
 
@@ -162,6 +213,7 @@ describe("buildServerCapture", () => {
       "mcp_connected",
       "user-1",
       "203.0.113.7",
+      null,
       new Date("2026-11-29T12:00:00.000Z"),
     );
     expect(capture).toEqual({
@@ -182,6 +234,7 @@ describe("buildServerCapture", () => {
       "mcp_connected",
       "user-1",
       "203.0.113.7",
+      null,
       new Date(0),
     );
     expect(capture.url).toBe("https://us.i.posthog.com/i/v0/e/");

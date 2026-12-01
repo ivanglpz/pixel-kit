@@ -32,6 +32,7 @@ function page(id: string, nodes: readonly StoredNode[]): PageState {
     isVisible: true,
     viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
     variableModeId: null,
+    role: "canvas",
     rootIds: nodes
       .filter((node) => node.parentId === null)
       .map((node) => node.id),

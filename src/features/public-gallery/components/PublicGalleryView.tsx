@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { PublicGalleryCard } from "./PublicGalleryCard";
 import { PublicGalleryProfile } from "@/features/organizations";
+import { MakeWithAiButton } from "@/features/onboarding";
 
 interface PublicGalleryViewProps {
   readonly gallery: PublicOrganizationGallery;
@@ -125,7 +126,16 @@ export function PublicGalleryView({ gallery, now }: PublicGalleryViewProps) {
             projectCount={gallery.projectCount}
             emptyDescription={null}
             isCompact={false}
-            actions={<PublicGalleryShareButton slug={gallery.slug} />}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                <PublicGalleryShareButton slug={gallery.slug} />
+                <MakeWithAiButton
+                  source="gallery"
+                  variant="default"
+                  compact={false}
+                />
+              </div>
+            }
           />
         </div>
         {projects.length === 0 ? (

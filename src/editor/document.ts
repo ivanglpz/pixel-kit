@@ -1,6 +1,10 @@
 export { createDocumentState, type DocumentState } from "./core/document";
 export { DEFAULT_PAGE_COLOR } from "./core/factory";
-export { CURRENT_SCHEMA_VERSION } from "./core/migrations";
+export {
+  BASE_SCHEMA_VERSION,
+  CURRENT_SCHEMA_VERSION,
+  schemaVersionFor,
+} from "./core/migrations";
 export {
   applyOpsToRows,
   chunk,
@@ -16,8 +20,15 @@ export {
   type NodeRow,
   type PageRow,
   type ProjectRows,
+  toStoredNodeRow,
+  toStoredPageRow,
 } from "./core/records";
 export { isRecord } from "./core/schema";
+export { documentSchemaVersion } from "./core/components/version";
+export {
+  mergeRows,
+  missingComponentIds,
+} from "./core/components/referenced-rows";
 export { detachVariableBindings } from "./core/variables/detach";
 export { findImageUsages } from "./core/asset-usage";
 export {

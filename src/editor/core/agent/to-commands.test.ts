@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { instanceChildId } from "@/editor/core/components/address";
 import { EMPTY_VARIABLE_INDEX } from "@/editor/core/document";
 import {
   parseNodeSpec,
@@ -8,8 +9,25 @@ import {
 import {
   toCommands,
   type AgentOperation,
+  type AgentResources,
 } from "@/editor/core/agent/to-commands";
+import type { Command } from "@/editor/core/commands/types";
+import type { ImageRef } from "@/editor/core/types";
 import type { DocumentState, PageState } from "@/editor/core/document";
+import {
+  BUTTON_ID,
+  buttonNodes,
+  CANVAS_PAGE_ID,
+  canvasPage,
+  component,
+  documentOf,
+  instance,
+  INSTANCE_ID,
+  LABEL_ID,
+  LIBRARY_PAGE_ID,
+  libraryPage,
+  node,
+} from "@/editor/core/components/test-fixtures";
 import {
   color,
   makeCollection,
@@ -26,6 +44,7 @@ const PAGE: PageState = {
   isVisible: true,
   viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
   variableModeId: null,
+  role: "canvas",
   rootIds: [],
   nodes: {},
 };
@@ -77,6 +96,7 @@ describe("toCommands", () => {
         kind: "update",
         target: "$card",
         props: { fillColor: "#ff0000" },
+        image: null,
         variables: [],
       },
     ]);
@@ -133,6 +153,7 @@ describe("toCommands", () => {
           kind: "update",
           target: "$icon",
           props: { fillColor: "#00ff00" },
+          image: null,
           variables: [],
         },
       ],
@@ -271,6 +292,268 @@ describe("toCommands with variables", () => {
       index: 1,
       reason: "unknown-variable",
       subject: "nope",
+    });
+  });
+});
+
+describe("toCommands with components", () => {
+  const OTHER_ID = "other";
+  const CARD_ID = "card";
+  const PHOTO_ID = "photo";
+  const CARD_INSTANCE_ID = "card-instance";
+  const PHOTO_ASSET_ID = "asset-1";
+  const PHOTO: ImageRef = {
+    src: "https://example.com/photo.webp",
+    width: 200,
+    height: 100,
+    name: "photo",
+  };
+  const NO_RESOURCES: AgentResources = { images: {}, icons: {} };
+  const DOC_WITH_COMPONENTS = documentOf([
+    libraryPage([
+      ...buttonNodes("Buy"),
+      component(OTHER_ID, null, [], { width: 80, height: 32 }),
+      component(CARD_ID, null, [PHOTO_ID], { width: 200, height: 100 }),
+      node(PHOTO_ID, CARD_ID, [], { width: 200, height: 100 }, "IMAGE"),
+    ]),
+    canvasPage(CANVAS_PAGE_ID, [
+      instance(INSTANCE_ID, null, BUTTON_ID, [], { x: 300, y: 200 }),
+      instance(CARD_INSTANCE_ID, null, CARD_ID, [], { x: 0, y: 400 }),
+    ]),
+  ]);
+
+  function runOn(
+    operations: readonly AgentOperation[],
+    pageId: string = CANVAS_PAGE_ID,
+    resources: AgentResources = NO_RESOURCES,
+  ) {
+    return toCommands(DOC_WITH_COMPONENTS, {
+      pageId,
+      operations,
+      resources,
+      createId: sequentialIds(),
+    });
+  }
+
+  function hasSync(commands: readonly Command[]): boolean {
+    return commands.some((command) => command.kind === "syncInstances");
+  }
+
+  it("turns insert_instance into insertInstance and names the new instance", () => {
+    const result = runOn([
+      {
+        kind: "insert_instance",
+        ref: "cta",
+        component: BUTTON_ID,
+        variant: [],
+        parent: null,
+        index: null,
+        x: 10,
+        y: 20,
+      },
+    ]);
+    if (result.kind !== "ok") throw new Error(result.reason);
+    expect(result.commands[0]).toEqual({
+      kind: "insertInstance",
+      pageId: CANVAS_PAGE_ID,
+      parentId: null,
+      index: null,
+      nodeId: "id-1",
+      componentId: BUTTON_ID,
+      x: 10,
+      y: 20,
+    });
+    expect(result.created).toEqual({ cta: "id-1" });
+  });
+
+  it("turns swap_instance into swapInstance", () => {
+    const result = runOn([
+      {
+        kind: "swap_instance",
+        target: INSTANCE_ID,
+        component: OTHER_ID,
+        variant: [],
+      },
+    ]);
+    if (result.kind !== "ok") throw new Error(result.reason);
+    expect(result.commands[0]).toEqual({
+      kind: "swapInstance",
+      pageId: CANVAS_PAGE_ID,
+      instanceId: INSTANCE_ID,
+      componentId: OTHER_ID,
+    });
+  });
+
+  it("saves an update on instance>child as an override", () => {
+    const result = runOn([
+      {
+        kind: "update",
+        target: instanceChildId(INSTANCE_ID, LABEL_ID),
+        props: { text: "Pay" },
+        image: null,
+        variables: [],
+      },
+    ]);
+    if (result.kind !== "ok") throw new Error(result.reason);
+    expect(result.commands[0]).toEqual({
+      kind: "setOverrides",
+      pageId: CANVAS_PAGE_ID,
+      instanceId: INSTANCE_ID,
+      set: [{ path: LABEL_ID, prop: "text", value: "Pay" }],
+      clear: [],
+    });
+  });
+
+  it("rejects a prop that can't be overridden and names the component", () => {
+    expect(
+      runOn([
+        {
+          kind: "update",
+          target: instanceChildId(INSTANCE_ID, LABEL_ID),
+          props: { fontSize: 30 },
+          image: null,
+          variables: [],
+        },
+      ]),
+    ).toEqual({
+      kind: "error",
+      index: 0,
+      reason: "not-overridable",
+      subject: BUTTON_ID,
+    });
+  });
+
+  it("saves image.assetId on an IMAGE layer inside an instance as an override", () => {
+    const result = runOn(
+      [
+        {
+          kind: "update",
+          target: instanceChildId(CARD_INSTANCE_ID, PHOTO_ID),
+          props: {},
+          image: { assetId: PHOTO_ASSET_ID },
+          variables: [],
+        },
+      ],
+      CANVAS_PAGE_ID,
+      { images: { [PHOTO_ASSET_ID]: PHOTO }, icons: {} },
+    );
+    if (result.kind !== "ok") throw new Error(result.reason);
+    expect(result.commands[0]).toEqual({
+      kind: "setOverrides",
+      pageId: CANVAS_PAGE_ID,
+      instanceId: CARD_INSTANCE_ID,
+      set: [{ path: PHOTO_ID, prop: "image", value: PHOTO }],
+      clear: [],
+    });
+  });
+
+  it("rejects an image override on a TEXT layer", () => {
+    expect(
+      runOn(
+        [
+          {
+            kind: "update",
+            target: instanceChildId(INSTANCE_ID, LABEL_ID),
+            props: {},
+            image: { assetId: PHOTO_ASSET_ID },
+            variables: [],
+          },
+        ],
+        CANVAS_PAGE_ID,
+        { images: { [PHOTO_ASSET_ID]: PHOTO }, icons: {} },
+      ),
+    ).toEqual({
+      kind: "error",
+      index: 0,
+      reason: "not-overridable",
+      subject: BUTTON_ID,
+    });
+  });
+
+  it("rejects image on a layer outside an instance", () => {
+    expect(
+      runOn([
+        {
+          kind: "update",
+          target: INSTANCE_ID,
+          props: {},
+          image: { assetId: PHOTO_ASSET_ID },
+          variables: [],
+        },
+      ]),
+    ).toEqual({
+      kind: "error",
+      index: 0,
+      reason: "image-needs-instance-layer",
+      subject: INSTANCE_ID,
+    });
+  });
+
+  it("rejects an update on a layer the instance doesn't have", () => {
+    const missingId = instanceChildId(INSTANCE_ID, "missing");
+    expect(
+      runOn([
+        {
+          kind: "update",
+          target: missingId,
+          props: { text: "Pay" },
+          image: null,
+          variables: [],
+        },
+      ]),
+    ).toEqual({
+      kind: "error",
+      index: 0,
+      reason: "unknown-node",
+      subject: missingId,
+    });
+  });
+
+  it("syncs instances when the batch edits a component layer", () => {
+    const result = runOn(
+      [
+        {
+          kind: "update",
+          target: LABEL_ID,
+          props: { text: "Pay" },
+          image: null,
+          variables: [],
+        },
+      ],
+      LIBRARY_PAGE_ID,
+    );
+    if (result.kind !== "ok") throw new Error(result.reason);
+    expect(result.commands).toContainEqual({
+      kind: "syncInstances",
+      pageId: CANVAS_PAGE_ID,
+    });
+  });
+
+  it("doesn't sync instances when no component changed", () => {
+    const result = runOn([
+      { kind: "move", targets: [INSTANCE_ID], dx: 10, dy: 0 },
+    ]);
+    if (result.kind !== "ok") throw new Error(result.reason);
+    expect(hasSync(result.commands)).toBe(false);
+  });
+
+  it("rejects a second components page", () => {
+    expect(
+      runOn([
+        {
+          kind: "create_page",
+          ref: null,
+          name: "More components",
+          color: null,
+          index: null,
+          role: "components",
+        },
+      ]),
+    ).toEqual({
+      kind: "error",
+      index: 0,
+      reason: "components-page-exists",
+      subject: "More components",
     });
   });
 });

@@ -13,3 +13,6 @@ export { usePressedProvider } from "./hooks/usePressedProvider";
 export { useUser } from "./hooks/useUser";
 export { useIdentifyAnalyticsUser } from "./hooks/useIdentifyAnalyticsUser";
 export { ProfileAvatar } from "./components/ProfileAvatar";
+export { useCreateAccessToken } from "./hooks/useAccessTokenMutations";
+export type { CreateTokenError } from "./hooks/useAccessTokenMutations";
+export { useTokenConnection } from "./hooks/useAccessTokens";

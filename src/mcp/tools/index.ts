@@ -1,11 +1,14 @@
 import type { AgentTool } from "../define-tool";
 import { listAssetsTool, uploadImageFromUrlTool } from "./assets";
 import { searchFontsTool } from "./fonts";
+import { getDesignSystemTool } from "./get-design-system";
 import { searchIconsTool } from "./icons";
+import { listComponentsTool } from "./list-components";
 import { applyOperationsTool, getNodesTool, getPageTreeTool } from "./nodes";
 import { listOrganizationsTool } from "./organizations";
 import { createPageTool, deletePageTool, updatePageTool } from "./pages";
 import { screenshotTool } from "./screenshot";
+import { screenshotPagesTool } from "./screenshot-pages";
 import {
   createVariableTool,
   deleteVariableTool,
@@ -42,6 +45,9 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   deleteVariableTool,
   uploadImageFromUrlTool,
   screenshotTool,
+  listComponentsTool,
+  getDesignSystemTool,
+  screenshotPagesTool,
 ];
 
 export const AGENT_TOOL_COSTS: Readonly<Record<string, number>> =

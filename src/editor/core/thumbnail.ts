@@ -1,7 +1,10 @@
+import { isTombstone } from "./components/tombstone";
 import type { DocumentState, PageState } from "./document";
 
 function isVisibleNode(page: PageState, nodeId: string): boolean {
-  return Object.hasOwn(page.nodes, nodeId) && page.nodes[nodeId].props.visible;
+  if (!Object.hasOwn(page.nodes, nodeId)) return false;
+  const node = page.nodes[nodeId];
+  return node.props.visible && !isTombstone(node);
 }
 
 function isFrameWithContent(page: PageState, nodeId: string): boolean {

@@ -5,6 +5,11 @@ import { toast } from "sonner";
 import { v4 as createId } from "uuid";
 import { registerCanvasContainer } from "../bridge/canvas-view";
 import { CoreContext } from "../bridge/CoreContext";
+import {
+  createSelectedComponent,
+  detachSelectedInstance,
+  insertComponentAt,
+} from "../bridge/component-actions";
 import { insertImageAt, toAssetImageRef } from "../bridge/insert-image";
 import { editorClipboard, editorSessions } from "../bridge/registry";
 import { createInputController } from "../core/interaction/controller";
@@ -26,6 +31,7 @@ export function useCanvasInput(
   canEdit: boolean,
 ) {
   const t = useTranslations("assets.uploads");
+  const tComponents = useTranslations("editor.components");
   const core = useContext(CoreContext);
 
   const projectId = useRouteProjectId();
@@ -78,6 +84,18 @@ export function useCanvasInput(
     if (core !== null) insertImageAt(core, image, at);
   });
 
+  const createComponent = useEffectEvent(() => {
+    if (core !== null) createSelectedComponent(core, tComponents("pageName"));
+  });
+
+  const detachInstance = useEffectEvent(() => {
+    if (core !== null) detachSelectedInstance(core);
+  });
+
+  const insertComponent = useEffectEvent((componentId: string, at: Point) => {
+    if (core !== null) insertComponentAt(core, componentId, at);
+  });
+
   useEffect(() => {
     const container = containerRef.current;
     if (container === null || core === null) return;
@@ -98,6 +116,12 @@ export function useCanvasInput(
     );
     const detachKeyboard = attachKeyboardInput(container, core, controller, {
       isReadOnly: isPanDraggable,
+      components: canEdit
+        ? {
+            createComponent: () => createComponent(),
+            detachInstance: () => detachInstance(),
+          }
+        : null,
       uploadImages: canEdit ? (files, at) => uploadImages(files, at) : null,
     });
     const detachDrop =
@@ -105,6 +129,8 @@ export function useCanvasInput(
         ? attachDropInput(container, core, {
             uploadFiles: (files, at) => uploadImages(files, at),
             insertImage: (image, at) => insertImage(image, at),
+            insertComponent: (componentId, at) =>
+              insertComponent(componentId, at),
           })
         : null;
 

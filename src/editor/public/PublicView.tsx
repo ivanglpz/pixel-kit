@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { PublicProjectIndex } from "@/domain/public-project";
 import { Loader2 } from "lucide-react";
 import { usePublicProjectIndex } from "@/editor/hooks/project/usePublicProject";
@@ -46,48 +45,42 @@ export function PublicView({ initialIndex }: PublicViewProps) {
       id="pixel-app"
       className="flex h-full w-full flex-col overflow-hidden bg-bg text-text"
     >
-      <TooltipProvider>
-        {status === "ready" &&
-          project.data !== undefined &&
-          projectId !== null && (
-            <PublicCanvas
-              key={project.data.id}
-              projectId={projectId}
-              index={project.data}
-            />
-          )}
-        {status !== "ready" && (
-          <PublicHeader
+      {status === "ready" &&
+        project.data !== undefined &&
+        projectId !== null && (
+          <PublicCanvas
+            key={project.data.id}
             projectId={projectId}
-            summary={null}
-            isLoading={status === "loading"}
+            index={project.data}
           />
         )}
-        {status === "error" && (
-          <main
-            role="alert"
-            className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
-          >
-            <p className="text-sm">{t("error")}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => project.refetch()}
-            >
-              {t("retry")}
-            </Button>
-          </main>
-        )}
-        {status === "loading" && (
-          <main
-            role="status"
-            aria-label={t("loading")}
-            className="flex min-h-0 flex-1 items-center justify-center"
-          >
-            <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
-          </main>
-        )}
-      </TooltipProvider>
+      {status !== "ready" && (
+        <PublicHeader
+          projectId={projectId}
+          summary={null}
+          isLoading={status === "loading"}
+        />
+      )}
+      {status === "error" && (
+        <main
+          role="alert"
+          className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
+        >
+          <p className="text-sm">{t("error")}</p>
+          <Button variant="outline" size="sm" onClick={() => project.refetch()}>
+            {t("retry")}
+          </Button>
+        </main>
+      )}
+      {status === "loading" && (
+        <main
+          role="status"
+          aria-label={t("loading")}
+          className="flex min-h-0 flex-1 items-center justify-center"
+        >
+          <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
+        </main>
+      )}
     </div>
   );
 }

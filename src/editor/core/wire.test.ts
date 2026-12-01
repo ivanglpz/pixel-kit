@@ -22,6 +22,7 @@ function pageRow(pageId: string, rootIds: readonly string[], order: number) {
     isVisible: true,
     viewport: { scale: { x: 0.5, y: 0.5 }, position: { x: -120, y: 40 } },
     variableModeId: order === 0 ? "dark" : null,
+    role: "canvas",
     rootIds,
     order,
   };

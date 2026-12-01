@@ -10,7 +10,9 @@ export type ShortcutId =
   | "escape"
   | "undo"
   | "redo"
-  | "fit";
+  | "fit"
+  | "createComponent"
+  | "detachInstance";
 
 export const MOD_KEY = "Mod";
 
@@ -27,6 +29,19 @@ const TOOL_SHORTCUTS: readonly EditorShortcut[] = TOOL_BUTTONS.map(
     combos: [[button.shortcut]],
   }),
 );
+
+const COMPONENT_SHORTCUTS: readonly EditorShortcut[] = [
+  {
+    id: "createComponent",
+    group: "Edit",
+    combos: [[MOD_KEY, "Alt", "K"]],
+  },
+  {
+    id: "detachInstance",
+    group: "Edit",
+    combos: [[MOD_KEY, "Alt", "B"]],
+  },
+];
 
 export const EDITOR_SHORTCUTS: readonly EditorShortcut[] = [
   ...TOOL_SHORTCUTS,
@@ -63,4 +78,8 @@ export const EDITOR_SHORTCUTS: readonly EditorShortcut[] = [
     group: "View",
     combos: [["Shift", "1"]],
   },
+  ...COMPONENT_SHORTCUTS,
 ];
+
+export const CREATE_COMPONENT_SHORTCUT_LABEL = "⌥⌘K";
+export const DETACH_INSTANCE_SHORTCUT_LABEL = "⌥⌘B";

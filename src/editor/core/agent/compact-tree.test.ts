@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { instanceChildId } from "@/editor/core/components/address";
 import {
   EMPTY_VARIABLE_INDEX,
   type PageState,
@@ -9,6 +10,14 @@ import {
   MAX_TREE_TEXT_LENGTH,
   toCompactTree,
 } from "@/editor/core/agent/compact-tree";
+import { freshComponentIndex } from "@/editor/core/components/index-components";
+import {
+  buttonDocument,
+  CANVAS_PAGE_ID,
+  INSTANCE_ID,
+  LABEL_ID,
+  pageOf,
+} from "@/editor/core/components/test-fixtures";
 import type { NodeProps } from "@/editor/core/types";
 
 function frame(
@@ -36,6 +45,8 @@ const NODES = [
 
 const UNLIMITED_CHARS = 1_000_000;
 
+const UNLIMITED = { depth: null, maxNodes: 100, maxChars: UNLIMITED_CHARS };
+
 const PAGE: PageState = {
   id: "page",
   status: "loaded",
@@ -44,8 +55,22 @@ const PAGE: PageState = {
   isVisible: true,
   viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
   variableModeId: null,
+  role: "canvas",
   rootIds: ["root"],
   nodes: Object.fromEntries(NODES.map((node) => [node.id, node])),
+};
+
+const NO_INSTANCES = {
+  index: freshComponentIndex({
+    schemaVersion: 1,
+    pages: [PAGE],
+    currentPageId: PAGE.id,
+    version: 0,
+    savedVersion: 0,
+    dirty: [],
+    variables: EMPTY_VARIABLE_INDEX,
+  }),
+  expand: false,
 };
 
 describe("toCompactTree", () => {
@@ -59,6 +84,7 @@ describe("toCompactTree", () => {
         maxChars: UNLIMITED_CHARS,
       },
       EMPTY_VARIABLE_INDEX,
+      NO_INSTANCES,
     );
     expect(tree?.props).toEqual([
       { id: "card", prop: "fillColor", value: "#111111", var: null },
@@ -75,6 +101,9 @@ describe("toCompactTree", () => {
       w: 100,
       h: 100,
       childCount: null,
+      component: null,
+      variant: null,
+      overrides: null,
     });
     expect(tree?.cutBy).toBeNull();
   });
@@ -89,6 +118,7 @@ describe("toCompactTree", () => {
         maxChars: UNLIMITED_CHARS,
       },
       EMPTY_VARIABLE_INDEX,
+      NO_INSTANCES,
     );
     expect(tree?.nodes.map((node) => [node.id, node.childCount])).toEqual([
       ["root", null],
@@ -108,6 +138,7 @@ describe("toCompactTree", () => {
         maxChars: UNLIMITED_CHARS,
       },
       EMPTY_VARIABLE_INDEX,
+      NO_INSTANCES,
     );
     expect(tree?.nodes.map((node) => node.id)).toEqual(["root", "card"]);
     expect(tree?.cutBy).toBe("maxNodes");
@@ -123,6 +154,7 @@ describe("toCompactTree", () => {
         maxChars: 200,
       },
       EMPTY_VARIABLE_INDEX,
+      NO_INSTANCES,
     );
     expect(tree?.nodes.length).toBeLessThan(NODES.length);
     expect(tree?.nodes.length).toBeGreaterThan(0);
@@ -145,6 +177,7 @@ describe("toCompactTree", () => {
         maxChars: UNLIMITED_CHARS,
       },
       EMPTY_VARIABLE_INDEX,
+      NO_INSTANCES,
     );
     expect(tree?.props).toEqual([
       {
@@ -167,7 +200,49 @@ describe("toCompactTree", () => {
           maxChars: UNLIMITED_CHARS,
         },
         EMPTY_VARIABLE_INDEX,
+        NO_INSTANCES,
       ),
     ).toBeNull();
+  });
+});
+
+describe("toCompactTree with instances", () => {
+  const doc = buttonDocument([{ path: LABEL_ID, prop: "text", value: "Pay" }]);
+  const page = pageOf(doc, CANVAS_PAGE_ID);
+  const index = freshComponentIndex(doc);
+
+  it("shows an INSTANCE row with the component name and its overrides", () => {
+    const tree = toCompactTree(page, null, UNLIMITED, EMPTY_VARIABLE_INDEX, {
+      index,
+      expand: false,
+    });
+    expect(tree?.nodes).toEqual([
+      expect.objectContaining({
+        id: INSTANCE_ID,
+        kind: "INSTANCE",
+        component: "button",
+        variant: null,
+        overrides: `${LABEL_ID}:text`,
+        childCount: null,
+      }),
+    ]);
+  });
+
+  it("lists the virtual children with instance>child ids when expandInstances is on", () => {
+    const tree = toCompactTree(page, null, UNLIMITED, EMPTY_VARIABLE_INDEX, {
+      index,
+      expand: true,
+    });
+    const childId = instanceChildId(INSTANCE_ID, LABEL_ID);
+    expect(tree?.nodes.map((node) => [node.id, node.parent])).toEqual([
+      [INSTANCE_ID, null],
+      [childId, INSTANCE_ID],
+    ]);
+    expect(tree?.props).toContainEqual({
+      id: childId,
+      prop: "text",
+      value: "Pay",
+      var: null,
+    });
   });
 });
