@@ -12,7 +12,9 @@ import {
   type AgentPropKey,
   type VariableType,
 } from "@/editor/agent";
+import { FEATURES } from "@/config/features";
 import { DESIGN_GUIDE } from "./design-guide";
+import { REDESIGN_GUIDE, REDESIGN_GUIDE_URI } from "./redesign-guide";
 
 const NODE_SCHEMA_URI = "pixelkit://docs/node-schema";
 const DESIGN_GUIDE_URI = "pixelkit://docs/design-guide";
@@ -83,6 +85,27 @@ export function registerResources(server: McpServer): void {
     (uri) => ({
       contents: [
         { uri: uri.href, mimeType: "text/markdown", text: DESIGN_GUIDE },
+      ],
+    }),
+  );
+  if (FEATURES.designComponents) {
+    registerRedesignGuide(server);
+  }
+}
+
+function registerRedesignGuide(server: McpServer): void {
+  server.registerResource(
+    "redesign-guide",
+    REDESIGN_GUIDE_URI,
+    {
+      title: "Redesign guide",
+      description:
+        "How to redesign many screens consistently: tokens, components, base screens, batches with instances only, and review with screenshot_pages.",
+      mimeType: "text/markdown",
+    },
+    (uri) => ({
+      contents: [
+        { uri: uri.href, mimeType: "text/markdown", text: REDESIGN_GUIDE },
       ],
     }),
   );
