@@ -18,6 +18,7 @@ const NEW_PAGE_REF = "page";
 export const createPageTool = defineTool({
   name: "create_page",
   access: "write",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Create page",
   description:
@@ -61,6 +62,7 @@ export const createPageTool = defineTool({
 export const updatePageTool = defineTool({
   name: "update_page",
   access: "write",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Update page",
   description:
@@ -110,6 +112,7 @@ export const updatePageTool = defineTool({
 export const deletePageTool = defineTool({
   name: "delete_page",
   access: "destructive",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Delete page",
   description:

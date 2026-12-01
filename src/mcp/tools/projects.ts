@@ -31,6 +31,7 @@ import {
 export const listProjectsTool = defineTool({
   name: "list_projects",
   access: "read",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "List projects",
   description:
@@ -64,6 +65,7 @@ export const listProjectsTool = defineTool({
 export const getProjectTool = defineTool({
   name: "get_project",
   access: "read",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Get project",
   description:
@@ -93,6 +95,7 @@ export const getProjectTool = defineTool({
 export const createProjectTool = defineTool({
   name: "create_project",
   access: "write",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Create project",
   description:
@@ -127,6 +130,7 @@ export const createProjectTool = defineTool({
 export const renameProjectTool = defineTool({
   name: "rename_project",
   access: "write",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Rename project",
   description: "Changes a project's name.",
@@ -157,6 +161,7 @@ export const renameProjectTool = defineTool({
 export const deleteProjectTool = defineTool({
   name: "delete_project",
   access: "destructive",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Delete project",
   description:

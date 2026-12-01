@@ -47,6 +47,7 @@ function describeCut(tree: CompactTree, maxNodes: number): string | null {
 export const getPageTreeTool = defineTool({
   name: "get_page_tree",
   access: "read",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Get page tree",
   description: [
@@ -108,6 +109,7 @@ export const getPageTreeTool = defineTool({
 export const getNodesTool = defineTool({
   name: "get_nodes",
   access: "read",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Get layers",
   description:
@@ -195,6 +197,7 @@ function createdDrafts(
 export const applyOperationsTool = defineTool({
   name: "apply_operations",
   access: "destructive",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Apply operations",
   description: [

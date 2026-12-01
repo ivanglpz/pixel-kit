@@ -6,6 +6,7 @@ import { toToon } from "../encode";
 export const listOrganizationsTool = defineTool({
   name: "list_organizations",
   access: "read",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "List organizations",
   description:

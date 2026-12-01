@@ -213,6 +213,7 @@ async function countLayersUsing(
 export const listVariablesTool = defineTool({
   name: "list_variables",
   access: "read",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "List variables",
   description: [
@@ -243,6 +244,7 @@ export const listVariablesTool = defineTool({
 export const createVariableTool = defineTool({
   name: "create_variable",
   access: "destructive",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Create variable",
   description:
@@ -287,6 +289,7 @@ export const createVariableTool = defineTool({
 export const updateVariableTool = defineTool({
   name: "update_variable",
   access: "destructive",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Update variable",
   description:
@@ -337,6 +340,7 @@ export const updateVariableTool = defineTool({
 export const deleteVariableTool = defineTool({
   name: "delete_variable",
   access: "destructive",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Delete variable",
   description:

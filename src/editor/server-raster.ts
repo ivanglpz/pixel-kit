@@ -21,3 +21,8 @@ export {
   MAX_SCREENSHOT_SIDE,
   MIN_SCREENSHOT_SCALE,
 } from "./renderer/server/screenshot-request";
+export {
+  fetchOptimizedImage,
+  type OptimizedImageFetch,
+} from "./renderer/server/remote-image";
+export { parseRemoteImageUrl } from "./renderer/server/image-url";

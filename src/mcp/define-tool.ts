@@ -50,6 +50,7 @@ export type ToolAccess = "read" | "write" | "destructive";
 interface ToolDefinition<Shape extends z.ZodRawShape> {
   readonly name: string;
   readonly access: ToolAccess;
+  readonly openWorld: boolean;
   readonly cost: number;
   readonly title: string;
   readonly description: string;
@@ -82,11 +83,11 @@ function successResult(result: ToolResult | ImageToolResult): CallToolResult {
   };
 }
 
-function toAnnotations(access: ToolAccess) {
+function toAnnotations(access: ToolAccess, openWorld: boolean) {
   return {
     readOnlyHint: access === "read",
     destructiveHint: access === "destructive",
-    openWorldHint: false,
+    openWorldHint: openWorld,
   };
 }
 
@@ -130,7 +131,7 @@ export function defineTool<Shape extends z.ZodRawShape>(
         title: definition.title,
         description: definition.description,
         inputSchema,
-        annotations: toAnnotations(definition.access),
+        annotations: toAnnotations(definition.access, definition.openWorld),
       },
       handle,
     );
