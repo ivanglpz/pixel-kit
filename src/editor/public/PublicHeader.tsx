@@ -1,5 +1,4 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
-import { RemixButton } from "@/features/projects";
 import { Button } from "@/components/ui/button";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import {
@@ -110,14 +109,6 @@ export function PublicHeader({
           <LinkIcon />
           <span className="hidden sm:inline">{t("copyLink")}</span>
         </Button>
-        {!isMember && projectId !== null && summary !== null && (
-          <RemixButton
-            projectId={projectId}
-            name={summary.name}
-            source="public_view"
-            variant="default"
-          />
-        )}
         {isMember && projectId !== null && (
           <Button asChild size="sm" aria-label={t("openInEditor")}>
             <Link href={buildProjectHref(projectId)}>
