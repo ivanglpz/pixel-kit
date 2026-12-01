@@ -9,6 +9,7 @@ export {
   useRememberOrganization,
 } from "./hooks/useLastOrganization";
 export type { OrganizationAvailability } from "./hooks/useLastOrganization";
+export type { VisibilityUpdateErrorKind } from "./hooks/useOrganizationVisibility";
 export { useOrganization } from "./hooks/useOrganization";
 export { CREATE_ORGANIZATION_MUTATION_KEY } from "./hooks/useOrganizationMutations";
 export { useOrganizationRole } from "./hooks/useOrganizationRole";

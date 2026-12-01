@@ -5,6 +5,7 @@ import {
   ANALYTICS_NO_CAPTURE_CLASS,
   ANALYTICS_NO_RAGECLICK_CLASS,
   ANALYTICS_PROXY_PATH,
+  ANALYTICS_TEXT_ENTRY_SELECTORS,
   posthogHosts,
   type AnalyticsConfig,
 } from "@/utils/analytics";
@@ -24,10 +25,12 @@ export function createPosthogAdapter(
         capture_pageview: "history_change",
         capture_pageleave: true,
         person_profiles: "identified_only",
+        capture_exceptions: true,
         rageclick: {
           css_selector_ignorelist: [
             `.${ANALYTICS_NO_RAGECLICK_CLASS}`,
             `.${ANALYTICS_NO_CAPTURE_CLASS}`,
+            ...ANALYTICS_TEXT_ENTRY_SELECTORS,
           ],
         },
         session_recording: {

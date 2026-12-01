@@ -48,6 +48,7 @@ export {
   summarizeUploadQueue,
 } from "./utils/asset-uploads";
 export type {
+  UploadFailure,
   UploadQueueItem,
   UploadQueueSummary,
 } from "./utils/asset-uploads";

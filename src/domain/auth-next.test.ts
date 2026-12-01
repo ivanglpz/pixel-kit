@@ -28,8 +28,8 @@ describe("oauthStartPath", () => {
 
 describe("oauthErrorPath", () => {
   it("keeps the return path when the provider sign-in fails", () => {
-    expect(oauthErrorPath("denied", `/app/remix/${PROJECT_ID}`)).toBe(
-      `/login?oauthError=denied&next=%2Fapp%2Fremix%2F${PROJECT_ID}`,
+    expect(oauthErrorPath("denied", "github", `/app/remix/${PROJECT_ID}`)).toBe(
+      `/login?oauthError=denied&oauthProvider=github&next=%2Fapp%2Fremix%2F${PROJECT_ID}`,
     );
   });
 });

@@ -44,6 +44,7 @@ export function OAuthButtons({ providers, error, next }: OAuthButtonsProps) {
               key={provider}
               provider={provider}
               next={next}
+              source="login"
               pressed={pressed}
               onPress={setPressed}
             />
