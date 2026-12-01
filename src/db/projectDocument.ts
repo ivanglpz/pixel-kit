@@ -1,5 +1,5 @@
 import {
-  CURRENT_SCHEMA_VERSION,
+  documentSchemaVersion,
   documentToRows,
   rowsToDocumentState,
   type DocumentState,
@@ -71,7 +71,7 @@ export async function writeDocument(
   await tx.documents.applyOps(projectId, toRowOps(documentToRows(doc)));
   await tx.projects.markNodesStorage(projectId, {
     currentPageId: doc.currentPageId,
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: documentSchemaVersion(doc),
   });
 }
 

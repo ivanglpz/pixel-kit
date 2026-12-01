@@ -41,6 +41,7 @@ function docWith(nodes: readonly StoredNode[]): DocumentState {
     isVisible: true,
     viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
     variableModeId: null,
+    role: "canvas",
     rootIds: nodes.map((node) => node.id),
     nodes: Object.fromEntries(nodes.map((node) => [node.id, node])),
   };

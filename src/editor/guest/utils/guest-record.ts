@@ -4,7 +4,7 @@ import {
   type DocumentState,
 } from "@/editor/core/document";
 import { DEFAULT_PAGE_COLOR } from "@/editor/core/factory";
-import { CURRENT_SCHEMA_VERSION } from "@/editor/core/migrations";
+import { BASE_SCHEMA_VERSION } from "@/editor/core/migrations";
 import { isRecord } from "@/editor/core/schema";
 import {
   loadProject,
@@ -96,7 +96,7 @@ export function readGuestRecord(raw: unknown): GuestRecordRead | null {
 
 export function createEmptyGuestDocument(pageId: string): DocumentState {
   return createDocumentState({
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: BASE_SCHEMA_VERSION,
     currentPageId: pageId,
     pages: [
       {
@@ -106,6 +106,7 @@ export function createEmptyGuestDocument(pageId: string): DocumentState {
         isVisible: true,
         viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
         variableModeId: null,
+        role: "canvas",
         roots: [],
       },
     ],

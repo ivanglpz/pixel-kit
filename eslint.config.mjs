@@ -674,6 +674,18 @@ export default defineConfig([
   },
   {
     files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/editor/core/components/address.ts",
+      "src/editor/core/scene.ts",
+    ],
+    rules: { "pixel-kit/no-raw-instance-id": "error" },
+  },
+  {
+    files: ["src/editor/core/**/*.ts", "src/editor/bridge/**/*.{ts,tsx}"],
+    rules: { "pixel-kit/no-module-cache": "error" },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/editor/guest/stores/guest-projects.ts"],
     rules: {
       "no-restricted-globals": [

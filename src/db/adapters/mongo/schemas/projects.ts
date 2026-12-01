@@ -1,4 +1,4 @@
-import { CURRENT_SCHEMA_VERSION } from "@/editor/document";
+import { BASE_SCHEMA_VERSION } from "@/editor/document";
 import type { MODE } from "@/domain/types";
 import type { Types } from "mongoose";
 import mongoose, { Schema } from "mongoose";
@@ -50,7 +50,7 @@ const ProjectSchema = new Schema(
     rev: { type: Number, default: 0 },
     lastChangeId: { type: String, default: null },
     storage: { type: String, enum: ["legacy", "nodes"], default: "nodes" },
-    schemaVersion: { type: Number, default: CURRENT_SCHEMA_VERSION },
+    schemaVersion: { type: Number, default: BASE_SCHEMA_VERSION },
     currentPageId: { type: String, default: null },
     mode: { type: String, default: "DESIGN_MODE" },
     guestImportId: { type: String, default: null },

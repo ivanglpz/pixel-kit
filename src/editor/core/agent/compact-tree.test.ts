@@ -44,6 +44,7 @@ const PAGE: PageState = {
   isVisible: true,
   viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
   variableModeId: null,
+  role: "canvas",
   rootIds: ["root"],
   nodes: Object.fromEntries(NODES.map((node) => [node.id, node])),
 };

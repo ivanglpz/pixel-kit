@@ -1,3 +1,8 @@
+import {
+  checkInstancePlacement,
+  instanceComponentIds,
+} from "../components/cycles";
+import { freshComponentIndex } from "../components/index-components";
 import { getNode, getPage, type DocumentState } from "../document";
 import {
   IDENTITY_MATRIX,
@@ -53,6 +58,13 @@ export function reparent(
     if (command.nodeIds.some((id) => isSameOrDescendant(page, parentId, id))) {
       return rejected("cycle");
     }
+    const placement = checkInstancePlacement(
+      freshComponentIndex(doc),
+      page,
+      parentId,
+      instanceComponentIds(page, command.nodeIds),
+    );
+    if (placement !== "ok") return rejected(placement);
   }
 
   const movedIds = topLevelIds(page, command.nodeIds).filter(

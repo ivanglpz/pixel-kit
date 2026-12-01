@@ -3,6 +3,8 @@ import {
   type PageState,
   type StoredNode,
 } from "./document";
+import { readPageRole } from "./components/parse";
+import type { PageRole } from "./components/types";
 import {
   isRecord,
   parseNodeProps,
@@ -28,6 +30,7 @@ export interface PageRow {
   readonly isVisible: boolean;
   readonly viewport: Viewport;
   readonly variableModeId: string | null;
+  readonly role: PageRole;
   readonly rootIds: readonly string[];
   readonly order: number;
 }
@@ -54,6 +57,7 @@ export function toPageRow(page: PageState, order: number): PageRow {
     isVisible: page.isVisible,
     viewport: page.viewport,
     variableModeId: page.variableModeId,
+    role: page.role,
     rootIds: page.rootIds,
     order,
   };
@@ -112,6 +116,7 @@ export function buildPage(page: PageRow, nodes: readonly NodeRow[]): PageData {
     isVisible: page.isVisible,
     viewport: page.viewport,
     variableModeId: page.variableModeId,
+    role: page.role,
     roots: page.rootIds.flatMap((rootId) => {
       const root = buildTree(rows, rootId, null, []);
       return root === null ? [] : [root];
@@ -151,6 +156,7 @@ export function parsePageRow(raw: unknown): PageRow | null {
     isVisible: readBoolean(raw.isVisible, true),
     viewport: readViewport(raw.viewport),
     variableModeId: readNullableString(raw.variableModeId),
+    role: readPageRole(raw.role),
     rootIds,
     order: readNumber(raw.order, 0),
   };
@@ -171,5 +177,28 @@ export function parseNodeRow(raw: unknown): NodeRow | null {
     parentId: readNullableString(raw.parentId),
     children,
     props: parseNodeProps(raw.props),
+  };
+}
+
+export type StoredPageRow = Omit<PageRow, "role"> | PageRow;
+
+export type StoredNodeRow = Omit<NodeRow, "props"> & {
+  readonly props: Readonly<Record<string, unknown>>;
+};
+
+export function toStoredPageRow(row: PageRow): StoredPageRow {
+  const { role, ...rest } = row;
+  return role === "canvas" ? rest : row;
+}
+
+export function toStoredNodeRow(row: NodeRow): StoredNodeRow {
+  const { component, instance, ...props } = row.props;
+  return {
+    ...row,
+    props: {
+      ...props,
+      ...(component === null ? {} : { component }),
+      ...(instance === null ? {} : { instance }),
+    },
   };
 }

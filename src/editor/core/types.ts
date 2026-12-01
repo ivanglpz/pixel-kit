@@ -1,6 +1,18 @@
+import type {
+  ComponentRole,
+  InstanceRef,
+  PageRole,
+} from "./components/types";
 import type { VariableBinding } from "./variables/types";
 
-export const NODE_KINDS = ["FRAME", "TEXT", "IMAGE", "ICON", "DRAW"] as const;
+export const NODE_KINDS = [
+  "FRAME",
+  "TEXT",
+  "IMAGE",
+  "ICON",
+  "DRAW",
+  "INSTANCE",
+] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
 
 export const JUSTIFY_CONTENTS = [
@@ -131,6 +143,8 @@ export interface NodeProps {
   readonly paddingLeft: number;
   readonly padding: number;
   readonly bindings: readonly VariableBinding[];
+  readonly component: ComponentRole | null;
+  readonly instance: InstanceRef | null;
 }
 
 export interface NodeData {
@@ -151,6 +165,7 @@ export interface PageData {
   readonly isVisible: boolean;
   readonly viewport: Viewport;
   readonly variableModeId: string | null;
+  readonly role: PageRole;
   readonly roots: readonly NodeTree[];
 }
 

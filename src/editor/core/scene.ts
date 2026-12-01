@@ -1,5 +1,13 @@
 import { withAlpha } from "./color";
-import { getNode, type NodeRecord, type PageState } from "./document";
+import type { ComponentIndex } from "./components/index-components";
+import { resolveInstance } from "./components/resolve-instance";
+import { isTombstone } from "./components/tombstone";
+import {
+  getNode,
+  type NodeRecord,
+  type PageState,
+  type StoredNode,
+} from "./document";
 import { recolorIconSource } from "./icon-source";
 import {
   IDENTITY_MATRIX,
@@ -161,6 +169,7 @@ function toRenderNode(
   };
   switch (node.kind) {
     case "FRAME":
+    case "INSTANCE":
       return {
         ...base,
         kind: "FRAME",
@@ -256,14 +265,37 @@ function findReusable(
   return previous.nodes[renderId];
 }
 
+interface BuildContext {
+  readonly previous: Scene | null;
+  readonly components: ComponentIndex;
+}
+
+function buildInstance(
+  page: PageState,
+  context: BuildContext,
+  node: StoredNode,
+  parentWorld: Matrix,
+  prefix: string,
+): readonly BuiltNode[] {
+  const resolved = resolveInstance(context.components, page, node);
+  const resolvedPage: PageState = { ...page, nodes: resolved.nodes };
+  const root = getNode(resolvedPage, resolved.rootId);
+  if (root === null) return [];
+  return buildSubtree(resolvedPage, context, root, parentWorld, prefix, []);
+}
+
 function buildSubtree(
   page: PageState,
-  previous: Scene | null,
-  node: NodeRecord,
+  context: BuildContext,
+  node: StoredNode,
   parentWorld: Matrix,
   prefix: string,
   trail: readonly string[],
 ): readonly BuiltNode[] {
+  if (isTombstone(node)) return [];
+  if (node.kind === "INSTANCE") {
+    return buildInstance(page, context, node, parentWorld, prefix);
+  }
   const source = findMirrorSource(page, node, trail);
   const owner = source ?? node;
   const style = owner.props;
@@ -282,7 +314,7 @@ function buildSubtree(
           const child = getNode(page, childId);
           if (child === null) return [];
           return [
-            buildSubtree(page, previous, child, world, childPrefix, childTrail),
+            buildSubtree(page, context, child, world, childPrefix, childTrail),
           ];
         })
       : [];
@@ -295,17 +327,22 @@ function buildSubtree(
     children: visibleResults.map((result) => result[0].render.id),
   };
   const render =
-    findReusable(previous, renderId, inputs) ??
+    findReusable(context.previous, renderId, inputs) ??
     toRenderNode(renderId, node, style, world, inputs.children);
 
   return [{ render, inputs }, ...visibleResults.flat()];
 }
 
-export function buildScene(page: PageState, previous: Scene | null): Scene {
+export function buildScene(
+  page: PageState,
+  previous: Scene | null,
+  components: ComponentIndex,
+): Scene {
+  const context: BuildContext = { previous, components };
   const rootResults = page.rootIds.flatMap((rootId) => {
     const root = getNode(page, rootId);
     if (root === null) return [];
-    return [buildSubtree(page, previous, root, IDENTITY_MATRIX, "", [])];
+    return [buildSubtree(page, context, root, IDENTITY_MATRIX, "", [])];
   });
   const visibleRoots = rootResults.filter((result) => result.length > 0);
   const built = visibleRoots.flat();

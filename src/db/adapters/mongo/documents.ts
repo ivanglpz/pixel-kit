@@ -3,6 +3,8 @@ import {
   chunk,
   parseNodeRow,
   parsePageRow,
+  toStoredNodeRow,
+  toStoredPageRow,
   type NodeRow,
   type PageRow,
   type ProjectOp,
@@ -64,7 +66,7 @@ function pageReplace(
   return {
     replaceOne: {
       filter: pageFilter(projectId, page.pageId),
-      replacement: { projectId, ...page },
+      replacement: { projectId, ...toStoredPageRow(page) },
       upsert: true,
     },
   };
@@ -77,7 +79,7 @@ function nodeReplace(
   return {
     replaceOne: {
       filter: { projectId, nodeId: node.nodeId },
-      replacement: { projectId, ...node },
+      replacement: { projectId, ...toStoredNodeRow(node) },
       upsert: true,
     },
   };
@@ -148,6 +150,18 @@ export function createMongoDocuments(
         pages: keepParsed(rawPages, parsePageRow, "page"),
         nodes: keepParsed(rawNodes, parseNodeRow, "node"),
       };
+    },
+
+    async findNodePageIds(
+      projectId: string,
+      nodeIds: readonly string[],
+    ): Promise<readonly string[]> {
+      if (nodeIds.length === 0) return [];
+      const pageIds: unknown[] = await Node.distinct("pageId", {
+        projectId: new Types.ObjectId(projectId),
+        nodeId: { $in: [...nodeIds] },
+      }).session(session);
+      return pageIds.filter((pageId) => typeof pageId === "string");
     },
 
     async listPages(projectId: string): Promise<readonly PageRow[]> {

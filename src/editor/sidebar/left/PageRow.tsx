@@ -5,9 +5,15 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { Reorder, useDragControls } from "framer-motion";
-import { File, GripVertical, Pencil, Trash } from "lucide-react";
+import { Component, File, GripVertical, Pencil, Trash } from "lucide-react";
+import { selectPageHasComponents } from "../../bridge/component-selectors";
 import { selectCurrentPageId, selectPageById } from "../../bridge/selectors";
 import { useCoreSelector } from "../../bridge/useCoreSelector";
 import { useDispatch } from "../../bridge/useDispatch";
@@ -39,10 +45,14 @@ export function PageRow({
     selectPageById(snapshot, pageId),
   );
   const currentPageId = useCoreSelector("doc", selectCurrentPageId);
+  const hasComponents = useCoreSelector("doc", (snapshot) =>
+    selectPageHasComponents(snapshot, pageId),
+  );
 
   if (page === null) return null;
 
   const isSelected = currentPageId === pageId;
+  const isPinned = page.role === "components";
 
   const handleSelect = () => {
     dispatch({ kind: "setPage", pageId });
@@ -87,16 +97,20 @@ export function PageRow({
               isSelected ? "bg-selected" : "hover:bg-field-hover",
             )}
           >
-            <span
-              aria-hidden="true"
-              className="flex size-3.5 shrink-0 cursor-grab items-center justify-center opacity-0 group-hover:opacity-60 active:cursor-grabbing"
-              onPointerDown={handleDragStart}
-            >
-              <GripVertical size={12} />
-            </span>
+            {isPinned ? (
+              <span aria-hidden="true" className="size-3.5 shrink-0" />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex size-3.5 shrink-0 cursor-grab items-center justify-center opacity-0 group-hover:opacity-60 active:cursor-grabbing"
+                onPointerDown={handleDragStart}
+              >
+                <GripVertical size={12} />
+              </span>
+            )}
             {isRenaming ? (
               <>
-                <File size={14} className="shrink-0 text-subtle" />
+                <PageIcon isPinned={isPinned} />
                 <InlineRenameInput
                   label={page.name}
                   ariaLabel={t("nameLabel")}
@@ -113,7 +127,7 @@ export function PageRow({
                 onDoubleClick={handleStartRename}
                 className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
               >
-                <File size={14} className="shrink-0 text-subtle" />
+                <PageIcon isPinned={isPinned} />
                 <span className="min-w-0 flex-1 truncate">{page.name}</span>
               </button>
             )}
@@ -128,17 +142,43 @@ export function PageRow({
             {t("rename")}
           </ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuItem
-            className="text-xs"
-            variant="destructive"
-            disabled={!canDelete}
-            onClick={handleDelete}
-          >
-            <Trash size={14} />
-            {t("delete")}
-          </ContextMenuItem>
+          {hasComponents ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="block">
+                  <ContextMenuItem
+                    className="text-xs"
+                    variant="destructive"
+                    disabled
+                  >
+                    <Trash size={14} />
+                    {t("delete")}
+                  </ContextMenuItem>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="right">{t("deleteBlocked")}</TooltipContent>
+            </Tooltip>
+          ) : (
+            <ContextMenuItem
+              className="text-xs"
+              variant="destructive"
+              disabled={!canDelete}
+              onClick={handleDelete}
+            >
+              <Trash size={14} />
+              {t("delete")}
+            </ContextMenuItem>
+          )}
         </ContextMenuContent>
       </ContextMenu>
     </Reorder.Item>
+  );
+}
+
+function PageIcon({ isPinned }: { isPinned: boolean }) {
+  return isPinned ? (
+    <Component size={14} className="shrink-0 text-brand" />
+  ) : (
+    <File size={14} className="shrink-0 text-subtle" />
   );
 }

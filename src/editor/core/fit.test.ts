@@ -48,6 +48,7 @@ function page(boxes: readonly Box[]): PageState {
     isVisible: true,
     viewport: SAVED_VIEWPORT,
     variableModeId: null,
+    role: "canvas",
     rootIds: boxes.map((box) => box.id),
     nodes: Object.fromEntries(boxes.map((box) => [box.id, frame(box)])),
   };

@@ -1,3 +1,9 @@
+import {
+  readComponentRole,
+  readInstanceRef,
+  readPageRole,
+} from "./components/parse";
+import { pagesSchemaVersion } from "./components/version";
 import { DEFAULT_NODE_PROPS } from "./factory";
 import {
   CURRENT_SCHEMA_VERSION,
@@ -228,6 +234,8 @@ export function parseNodeProps(state: JsonRecord): NodeProps {
     paddingLeft: readNumber(state.paddingLeft, d.paddingLeft),
     padding: readNumber(state.padding, d.padding),
     bindings: readBindings(state.bindings),
+    component: readComponentRole(state.component),
+    instance: readInstanceRef(state.instance),
   };
 }
 
@@ -306,6 +314,7 @@ function parsePage(raw: unknown, index: number): ParsedPage {
       isVisible: readBoolean(raw.isVisible, true),
       viewport: readViewport(raw.VIEWPORT),
       variableModeId: readNullableString(raw.variableModeId),
+      role: readPageRole(raw.role),
       roots: parsedRoots.flatMap((root) =>
         root.node === null ? [] : [root.node],
       ),
@@ -344,7 +353,7 @@ export function parseProjectDocument(raw: unknown): ParseResult {
   return {
     kind: "ok",
     project: {
-      schemaVersion: CURRENT_SCHEMA_VERSION,
+      schemaVersion: pagesSchemaVersion(pages),
       pages,
       currentPageId: hasSelected ? selectedId : (pages[0]?.id ?? null),
     },

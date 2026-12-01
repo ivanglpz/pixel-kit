@@ -1,7 +1,13 @@
 import { NODE_KINDS } from "./types";
 
 export const PROJECT_MODE = "DESIGN_MODE";
-export const CURRENT_SCHEMA_VERSION = 3;
+export const BASE_SCHEMA_VERSION = 3;
+export const COMPONENTS_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = COMPONENTS_SCHEMA_VERSION;
+
+export function schemaVersionFor(hasComponents: boolean): number {
+  return hasComponents ? COMPONENTS_SCHEMA_VERSION : BASE_SCHEMA_VERSION;
+}
 
 type JsonRecord = Readonly<Record<string, unknown>>;
 
@@ -96,9 +102,14 @@ function migrateV2ToV3(raw: JsonRecord): JsonRecord {
   return raw;
 }
 
+function migrateV3ToV4(raw: JsonRecord): JsonRecord {
+  return raw;
+}
+
 const MIGRATIONS: readonly Migration[] = [
   { from: 1, migrate: migrateV1ToV2 },
   { from: 2, migrate: migrateV2ToV3 },
+  { from: 3, migrate: migrateV3ToV4 },
 ];
 
 export function migrateProject(

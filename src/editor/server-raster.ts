@@ -12,6 +12,10 @@ export {
   type SiteCardInput,
 } from "./renderer/server/site-card";
 export {
+  freshComponentIndex,
+  type ComponentIndex,
+} from "./core/components/index-components";
+export {
   rasterizePage,
   type PageRaster,
   type PageRasterOptions,

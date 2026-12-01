@@ -1,3 +1,5 @@
+import { checkInstancePlacement } from "../components/cycles";
+import { freshComponentIndex } from "../components/index-components";
 import { getNode, getPage, type DocumentState } from "../document";
 import { insertAllAt, treeToRecords } from "../tree";
 import {
@@ -25,6 +27,17 @@ export function createNode(
   }
 
   const records = treeToRecords(command.node, command.parentId);
+  const placement = checkInstancePlacement(
+    freshComponentIndex(doc),
+    page,
+    command.parentId,
+    records.flatMap((record) =>
+      record.kind === "INSTANCE" && record.props.instance !== null
+        ? [record.props.instance.componentId]
+        : [],
+    ),
+  );
+  if (placement !== "ok") return rejected(placement);
   const hasDuplicate = records.some(
     (record, index) =>
       getNode(page, record.id) !== null ||

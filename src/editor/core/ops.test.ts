@@ -6,7 +6,18 @@ import type {
   StoredNode,
 } from "@/editor/core/document";
 import { DEFAULT_NODE_PROPS } from "@/editor/core/factory";
+import {
+  BUTTON_ID,
+  buttonNodes,
+  canvasPage,
+  documentOf,
+  instance,
+  LABEL_ID,
+  LIBRARY_PAGE_ID,
+  libraryPage,
+} from "@/editor/core/components/test-fixtures";
 import { applyOpsToRows, diffDocuments } from "@/editor/core/ops";
+import { createEditorCore } from "@/editor/core/session";
 import { documentToRows, type ProjectRows } from "@/editor/core/records";
 import type { NodeProps } from "@/editor/core/types";
 
@@ -39,6 +50,7 @@ function page(
     isVisible: true,
     viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
     variableModeId: null,
+    role: "canvas",
     rootIds: nodes
       .filter((node) => node.parentId === null)
       .map((node) => node.id),
@@ -102,5 +114,34 @@ describe("Keep mine (diffDocuments + applyOpsToRows)", () => {
       nodeId: "ai-hero",
     });
     expect(ops).toContainEqual({ kind: "deletePage", pageId: "ai-page" });
+  });
+});
+
+describe("diffDocuments with component instances", () => {
+  it("editing a component with 50 instances in 10 pages only upserts the component rows", () => {
+    const pages = Array.from({ length: 10 }, (_, pageIndex) =>
+      canvasPage(
+        `canvas-${pageIndex}`,
+        Array.from({ length: 5 }, (_, slot) =>
+          instance(`instance-${pageIndex}-${slot}`, null, BUTTON_ID, [], {
+            x: slot * 150,
+          }),
+        ),
+      ),
+    );
+    const saved = documentOf([libraryPage(buttonNodes("Buy")), ...pages]);
+    const core = createEditorCore(saved);
+
+    core.dispatch({
+      kind: "setProps",
+      pageId: LIBRARY_PAGE_ID,
+      nodeIds: [LABEL_ID],
+      props: { text: "Buy now" },
+    });
+
+    const ops = diffDocuments(saved, core.getSnapshot().doc);
+    expect(ops.map((op) => (op.kind === "upsertNode" ? op.node.nodeId : op.kind))).toEqual([
+      LABEL_ID,
+    ]);
   });
 });

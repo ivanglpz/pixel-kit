@@ -92,6 +92,10 @@ export interface ProjectsRepository {
 
 export interface DocumentRepository {
   readRows(projectId: string, scope: RowScope): Promise<ProjectRows>;
+  findNodePageIds(
+    projectId: string,
+    nodeIds: readonly string[],
+  ): Promise<readonly string[]>;
   listPages(projectId: string): Promise<readonly PageRow[]>;
   listImageLayers(
     projectIds: readonly string[],

@@ -1,3 +1,8 @@
+import { viewPage } from "../components/view-page";
+import {
+  buildComponentIndex,
+  type ComponentIndex,
+} from "../components/index-components";
 import { getCurrentPage, getNode, type PageState } from "../document";
 import { buildScene, diffScene, type RenderNode, type Scene } from "../scene";
 import type { EditorSnapshot } from "../session";
@@ -193,9 +198,10 @@ function topChangedIds(
 function overlayPreviewOf(
   preview: TransformPreview | null,
   scene: Scene | null,
+  components: ComponentIndex,
 ): OverlayPreview | null {
   if (preview === null || scene === null) return null;
-  const previewScene = buildScene(preview.page, scene);
+  const previewScene = buildScene(preview.page, scene, components);
   const nodes: readonly RenderNode[] = diffScene(scene, previewScene).upserts;
   const changed = Object.fromEntries(
     nodes.map((node): [string, true] => [node.id, true]),
@@ -213,6 +219,7 @@ export function buildOverlay(
   const page = getCurrentPage(snapshot.doc);
   const preview = page === null ? null : transformPreviewOf(snapshot, page);
   const shownPage = preview === null ? page : preview.page;
+  const components = buildComponentIndex(snapshot.doc, snapshot.caches);
   const transformer =
     shownPage === null || context.isReadOnly
       ? null
@@ -221,9 +228,13 @@ export function buildOverlay(
     boxes:
       shownPage === null
         ? []
-        : interactionBoxes(snapshot, shownPage, transformer),
+        : interactionBoxes(
+            snapshot,
+            viewPage(shownPage, components),
+            transformer,
+          ),
     dragged: draggedContent(snapshot),
-    preview: overlayPreviewOf(preview, context.scene),
+    preview: overlayPreviewOf(preview, context.scene, components),
     transformer,
     editingId:
       snapshot.interaction.kind === "text-edit"

@@ -1,4 +1,11 @@
 import type { Command, RejectReason } from "./commands/types";
+import { parseNodeAddress } from "./components/address";
+import {
+  createComponentCaches,
+  type ComponentCaches,
+} from "./components/caches";
+import { syncInstances } from "./components/sync-instances";
+import { instanceIdsOn } from "./components/view-page";
 import {
   getCurrentPage,
   getNode,
@@ -39,6 +46,7 @@ export interface EditorSnapshot {
   readonly tool: Tool;
   readonly drawConfig: DrawConfig;
   readonly interaction: Interaction;
+  readonly caches: ComponentCaches;
 }
 
 export const INITIAL_DRAW_CONFIG: DrawConfig = {
@@ -57,6 +65,7 @@ export const INITIAL_DRAW_CONFIG: DrawConfig = {
 export const HISTORYLESS_COMMANDS: readonly Command["kind"][] = [
   "syncVariables",
   "setPageVariableMode",
+  "syncInstances",
 ];
 
 export type DispatchResult =
@@ -154,14 +163,38 @@ function runTransaction(
   );
 }
 
+function isSelectable(page: PageState, id: string): boolean {
+  const address = parseNodeAddress(id);
+  if (address.kind === "stored") return getNode(page, id) !== null;
+  const instance = getNode(page, address.instanceId);
+  return instance !== null && instance.kind === "INSTANCE";
+}
+
 function keepExisting(
   page: PageState | null,
   nodeIds: readonly string[],
 ): readonly string[] {
   if (page === null) return [];
   return nodeIds.filter(
-    (id, index) => nodeIds.indexOf(id) === index && getNode(page, id) !== null,
+    (id, index) => nodeIds.indexOf(id) === index && isSelectable(page, id),
   );
+}
+
+interface SyncedDocument {
+  readonly doc: DocumentState;
+  readonly changed: readonly string[];
+}
+
+function withInstances(
+  doc: DocumentState,
+  changed: readonly string[],
+  caches: ComponentCaches,
+): SyncedDocument {
+  const synced = syncInstances(doc, caches);
+  return {
+    doc: synced.doc,
+    changed: addIds(changed, synced.changed),
+  };
 }
 
 function hasSameIds(
@@ -182,6 +215,7 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     tool: "MOVE",
     drawConfig: INITIAL_DRAW_CONFIG,
     interaction: IDLE_INTERACTION,
+    caches: createComponentCaches(),
   });
 
   const commit = (
@@ -203,6 +237,7 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     store.setState({ ...next, selectedIds }, [
       "doc",
       ...changed.map(nodeTopic),
+      ...instanceIdsOn(next.caches, getCurrentPage(next.doc)).map(nodeTopic),
       ...extraTopics,
       ...selectionTopics,
     ]);
@@ -218,19 +253,20 @@ export function createEditorCore(initial: DocumentState): EditorCore {
 
     const { step } = outcome;
     if (step.doc === current.doc) return { kind: "ok", changed: step.changed };
+    const synced = withInstances(step.doc, step.changed, current.caches);
     commit(
       {
         ...current,
-        doc: step.doc,
+        doc: synced.doc,
         history:
           step.patch === null
             ? current.history
             : recordPatch(current.history, step.patch),
       },
-      step.changed,
+      synced.changed,
       ["history"],
     );
-    return { kind: "ok", changed: step.changed };
+    return { kind: "ok", changed: synced.changed };
   };
 
   const moveInHistory = (move: HistoryMove): DispatchResult => {
@@ -247,12 +283,17 @@ export function createEditorCore(initial: DocumentState): EditorCore {
       nodeIds: step.changed,
     });
     const nextDoc = synced.kind === "ok" ? synced.doc : step.doc;
-    const changed =
+    const variablesChanged =
       synced.kind === "ok"
         ? addIds(step.changed, synced.changed)
         : step.changed;
+    const { doc: instancesDoc, changed } = withInstances(
+      nextDoc,
+      variablesChanged,
+      store.getState().caches,
+    );
     commit(
-      { ...store.getState(), doc: nextDoc, history: step.history },
+      { ...store.getState(), doc: instancesDoc, history: step.history },
       changed,
       ["history"],
     );
@@ -311,14 +352,16 @@ export function createEditorCore(initial: DocumentState): EditorCore {
       ...current.doc,
       variables: index,
     });
-    commit({ ...current, doc: synced.doc }, synced.changed, []);
+    const resized = withInstances(synced.doc, synced.changed, current.caches);
+    commit({ ...current, doc: resized.doc }, resized.changed, []);
   };
 
   const hydratePage = (pageId: string, hydration: PageHydration) => {
     const current = store.getState();
-    const doc = hydrateDocumentPage(current.doc, pageId, hydration);
-    if (doc === current.doc) return;
-    store.setState({ ...current, doc }, ["doc"]);
+    const hydrated = hydrateDocumentPage(current.doc, pageId, hydration);
+    if (hydrated === current.doc) return;
+    const { doc, changed } = withInstances(hydrated, [], current.caches);
+    store.setState({ ...current, doc }, ["doc", ...changed.map(nodeTopic)]);
   };
 
   const markSaved = () => {

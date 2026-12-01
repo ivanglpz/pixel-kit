@@ -4,6 +4,7 @@ import {
   type PageState,
   type StoredNode,
 } from "../core/document";
+import { getCurrentViewPage } from "../core/components/view-page";
 import { DEFAULT_NODE_PROPS } from "../core/factory";
 import { pageHasBindings } from "../core/variables/resolve";
 import { fontFamilyPatches } from "../core/fonts/font-weight";
@@ -58,7 +59,7 @@ export function selectPages(snapshot: EditorSnapshot): readonly PageState[] {
 }
 
 export function selectCurrentPage(snapshot: EditorSnapshot): PageState | null {
-  return getCurrentPage(snapshot.doc);
+  return getCurrentViewPage(snapshot.doc, snapshot.caches);
 }
 
 export function selectCurrentPageHasBindings(
@@ -96,7 +97,7 @@ export function selectNodeById(
   snapshot: EditorSnapshot,
   nodeId: string,
 ): StoredNode | null {
-  const page = getCurrentPage(snapshot.doc);
+  const page = getCurrentViewPage(snapshot.doc, snapshot.caches);
   return page === null ? null : getNode(page, nodeId);
 }
 
@@ -130,7 +131,7 @@ export function hasSelectedDescendant(
   snapshot: EditorSnapshot,
   nodeId: string,
 ): boolean {
-  const page = getCurrentPage(snapshot.doc);
+  const page = getCurrentViewPage(snapshot.doc, snapshot.caches);
   if (page === null) return false;
   return snapshot.selectedIds.some((selectedId) => {
     const selected = getNode(page, selectedId);
@@ -154,7 +155,7 @@ function selectFirstSelectedNode(snapshot: EditorSnapshot): StoredNode | null {
 }
 
 function selectedNodesOf(snapshot: EditorSnapshot): readonly StoredNode[] {
-  const page = getCurrentPage(snapshot.doc);
+  const page = getCurrentViewPage(snapshot.doc, snapshot.caches);
   if (page === null) return [];
   return snapshot.selectedIds.flatMap((nodeId) => {
     const node = getNode(page, nodeId);

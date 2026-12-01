@@ -72,6 +72,8 @@ export const STORED_NODE_DEFAULTS_V1: NodeProps = Object.freeze({
   paddingLeft: 0,
   padding: 0,
   bindings: Object.freeze([]),
+  component: null,
+  instance: null,
 });
 
 const STORED_DEFAULT_ENTRIES: JsonRecord = Object.fromEntries(

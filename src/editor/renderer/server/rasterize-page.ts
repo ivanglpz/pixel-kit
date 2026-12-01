@@ -1,4 +1,5 @@
 import { createCanvas, type Canvas } from "@napi-rs/canvas";
+import type { ComponentIndex } from "../../core/components/index-components";
 import type { PageState } from "../../core/document";
 import type { FontFaceRequest } from "../../core/fonts/types";
 import {
@@ -15,6 +16,7 @@ import { screenshotRequestOf, type ScreenshotSize } from "./screenshot-request";
 import { loadStaticImages, type IconSource } from "./static-images";
 
 export interface PageRasterOptions extends ScreenshotSize {
+  readonly components: ComponentIndex;
   readonly nodeId: string | null;
   readonly background: string | null;
 }
@@ -72,7 +74,7 @@ export async function rasterizePage(
   page: PageState,
   options: PageRasterOptions,
 ): Promise<PageRaster> {
-  const scene = buildScene(page, null);
+  const scene = buildScene(page, null, options.components);
   if (options.nodeId !== null && !Object.hasOwn(scene.nodes, options.nodeId)) {
     return { kind: "node-not-found" };
   }

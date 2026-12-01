@@ -15,7 +15,9 @@ import { noDecorativeGradients } from "./rules/no-decorative-gradients.mjs";
 import { noDefaultExport } from "./rules/no-default-export.mjs";
 import { noLiteralUiText } from "./rules/no-literal-ui-text.mjs";
 import { noManualMemoization } from "./rules/no-manual-memoization.mjs";
+import { noModuleCache } from "./rules/no-module-cache.mjs";
 import { noMutatingArrayMethods } from "./rules/no-mutating-array-methods.mjs";
+import { noRawInstanceId } from "./rules/no-raw-instance-id.mjs";
 import { oauthAccountsSingleWriter } from "./rules/oauth-accounts-single-writer.mjs";
 import { queryKeyConstant } from "./rules/query-key-constant.mjs";
 import { queryThroughOwner } from "./rules/query-through-owner.mjs";
@@ -44,7 +46,9 @@ export const pixelKitPlugin = {
     "no-default-export": noDefaultExport,
     "no-literal-ui-text": noLiteralUiText,
     "no-manual-memoization": noManualMemoization,
+    "no-module-cache": noModuleCache,
     "no-mutating-array-methods": noMutatingArrayMethods,
+    "no-raw-instance-id": noRawInstanceId,
     "oauth-accounts-single-writer": oauthAccountsSingleWriter,
     "query-key-constant": queryKeyConstant,
     "query-through-owner": queryThroughOwner,

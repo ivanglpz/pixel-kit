@@ -1,4 +1,9 @@
-import { ASSET_DRAG_MIME, parseAssetDragPayload } from "../core/asset-drag";
+import {
+  ASSET_DRAG_MIME,
+  COMPONENT_DRAG_MIME,
+  parseAssetDragPayload,
+  parseComponentDragPayload,
+} from "../core/asset-drag";
 import { getCurrentPage } from "../core/document";
 import type { EditorCore } from "../core/session";
 import type { ImageRef, Point } from "../core/types";
@@ -10,12 +15,20 @@ const FILES_TYPE = "Files";
 interface DropOptions {
   readonly uploadFiles: (files: readonly File[], at: Point) => void;
   readonly insertImage: (image: ImageRef, at: Point) => void;
+  readonly insertComponent: ((componentId: string, at: Point) => void) | null;
 }
 
-function isAcceptedDrag(dataTransfer: DataTransfer | null): boolean {
+function isAcceptedDrag(
+  dataTransfer: DataTransfer | null,
+  acceptsComponents: boolean,
+): boolean {
   if (dataTransfer === null) return false;
   const types = [...dataTransfer.types];
-  return types.includes(FILES_TYPE) || types.includes(ASSET_DRAG_MIME);
+  return (
+    types.includes(FILES_TYPE) ||
+    types.includes(ASSET_DRAG_MIME) ||
+    (acceptsComponents && types.includes(COMPONENT_DRAG_MIME))
+  );
 }
 
 export function attachDropInput(
@@ -23,6 +36,9 @@ export function attachDropInput(
   core: EditorCore,
   options: DropOptions,
 ): () => void {
+  const { insertComponent } = options;
+  const acceptsComponents = insertComponent !== null;
+
   const toWorldPoint = (event: DragEvent): Point | null => {
     const page = getCurrentPage(core.getSnapshot().doc);
     if (page === null) return null;
@@ -30,17 +46,30 @@ export function attachDropInput(
   };
 
   const handleDragOver = (event: DragEvent) => {
-    if (!isAcceptedDrag(event.dataTransfer)) return;
+    if (!isAcceptedDrag(event.dataTransfer, acceptsComponents)) return;
     event.preventDefault();
     if (event.dataTransfer !== null) event.dataTransfer.dropEffect = "copy";
   };
 
   const handleDrop = (event: DragEvent) => {
     const { dataTransfer } = event;
-    if (dataTransfer === null || !isAcceptedDrag(dataTransfer)) return;
+    if (
+      dataTransfer === null ||
+      !isAcceptedDrag(dataTransfer, acceptsComponents)
+    ) {
+      return;
+    }
     event.preventDefault();
     const at = toWorldPoint(event);
     if (at === null) return;
+    const componentId =
+      insertComponent === null
+        ? null
+        : parseComponentDragPayload(dataTransfer.getData(COMPONENT_DRAG_MIME));
+    if (insertComponent !== null && componentId !== null) {
+      insertComponent(componentId, at);
+      return;
+    }
     const payload = dataTransfer.getData(ASSET_DRAG_MIME);
     if (payload !== "") {
       const image = parseAssetDragPayload(payload);

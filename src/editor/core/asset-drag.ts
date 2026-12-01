@@ -39,3 +39,10 @@ export function parseAssetDragPayload(raw: string): ImageRef | null {
     return null;
   }
 }
+
+export const COMPONENT_DRAG_MIME = "application/x-pixel-kit-component";
+
+export function parseComponentDragPayload(raw: string): string | null {
+  const id = raw.trim();
+  return id === "" ? null : id;
+}

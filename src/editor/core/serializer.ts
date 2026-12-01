@@ -6,6 +6,7 @@ import {
   type PageStatus,
   type StoredNode,
 } from "./document";
+import { documentSchemaVersion } from "./components/version";
 import { PROJECT_MODE } from "./migrations";
 import {
   isRecord,
@@ -109,7 +110,8 @@ export function loadProjectJson(text: string): LoadResult {
 }
 
 function serializeNode(page: PageState, node: StoredNode): SerializedNode {
-  const { label, isComponent, sourceShapeId, ...rest } = node.props;
+  const { label, isComponent, sourceShapeId, component, instance, ...rest } =
+    node.props;
   const children = node.children.flatMap((childId) => {
     const child = getNode(page, childId);
     return child === null ? [] : [serializeNode(page, child)];
@@ -124,6 +126,8 @@ function serializeNode(page: PageState, node: StoredNode): SerializedNode {
       parentId: node.parentId,
       sourceShapeId,
       ...rest,
+      ...(component === null ? {} : { component }),
+      ...(instance === null ? {} : { instance }),
       children,
     },
   };
@@ -138,6 +142,7 @@ function serializePage(page: PageState): SerializedPage {
     color: page.color,
     isVisible: page.isVisible,
     variableModeId: page.variableModeId,
+    ...(page.role === "canvas" ? {} : { role: page.role }),
     SHAPES: {
       LIST: page.rootIds.flatMap((rootId) => {
         const root = getNode(page, rootId);
@@ -153,7 +158,7 @@ function serializePage(page: PageState): SerializedPage {
 
 export function serializeProject(doc: DocumentState): SerializedProject {
   return {
-    schemaVersion: doc.schemaVersion,
+    schemaVersion: documentSchemaVersion(doc),
     [PROJECT_MODE]: {
       LIST: doc.pages.map(serializePage),
       ID: doc.currentPageId,

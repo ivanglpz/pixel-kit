@@ -6,6 +6,7 @@ export const KIND_LABELS: Readonly<Record<NodeKind, string>> = {
   IMAGE: "Image",
   ICON: "Icon",
   DRAW: "Draw",
+  INSTANCE: "Instance",
 };
 
 export const LAYOUT_LABEL = "Layout";

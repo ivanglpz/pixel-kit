@@ -6,6 +6,7 @@ import type {
   ProjectDocument,
   Viewport,
 } from "./types";
+import type { PageRole } from "./components/types";
 import type { VariableIndex } from "./variables/types";
 
 export interface NodeRecord {
@@ -30,6 +31,7 @@ export interface PageState {
   readonly isVisible: boolean;
   readonly viewport: Viewport;
   readonly variableModeId: string | null;
+  readonly role: PageRole;
   readonly rootIds: readonly string[];
   readonly nodes: Readonly<Record<string, StoredNode>>;
 }
@@ -80,6 +82,7 @@ function toPageState(page: PageData): PageState {
     isVisible: page.isVisible,
     viewport: page.viewport,
     variableModeId: page.variableModeId,
+    role: page.role,
     rootIds: page.roots.map((root) => root.id),
     nodes: Object.fromEntries(nodes.map((node) => [node.id, node])),
   };

@@ -27,6 +27,7 @@ function firstPage(pageId: string): PageRow {
     isVisible: true,
     viewport: { scale: { x: 1, y: 1 }, position: { x: 0, y: 0 } },
     variableModeId: null,
+    role: "canvas",
     rootIds: [],
     order: 0,
   };

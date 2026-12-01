@@ -1,3 +1,4 @@
+import { buildComponentIndex } from "../core/components/index-components";
 import { getCurrentPage, type DocumentState } from "../core/document";
 import { buildOverlay } from "../core/interaction/overlay";
 import { buildScene, diffScene, isEmptyDiff, type Scene } from "../core/scene";
@@ -29,13 +30,17 @@ export function connectCore(
 
   const flush = () => {
     cell.isFlushScheduled = false;
-    const { doc } = core.getSnapshot();
+    const { doc, caches } = core.getSnapshot();
     if (doc === cell.doc) return;
     cell.doc = doc;
     const page = getCurrentPage(doc);
     if (page === null) return;
 
-    const scene = buildScene(page, cell.scene);
+    const scene = buildScene(
+      page,
+      cell.scene,
+      buildComponentIndex(doc, caches),
+    );
     const diff = diffScene(cell.scene, scene);
     const isNewPage = cell.scene === null || cell.scene.pageId !== scene.pageId;
     cell.scene = scene;

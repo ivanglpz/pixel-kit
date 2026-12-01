@@ -76,6 +76,8 @@ const FROZEN_V1 = {
   paddingLeft: 0,
   padding: 0,
   bindings: [],
+  component: null,
+  instance: null,
 };
 
 const PROPS_BY_KIND: Readonly<Record<NodeKind, NodeProps>> = {
@@ -148,9 +150,27 @@ const PROPS_BY_KIND: Readonly<Record<NodeKind, NodeProps>> = {
     isLocked: true,
     visible: false,
   }),
+  INSTANCE: parseNodeProps({
+    label: "Button",
+    x: 40,
+    y: 80,
+    width: 120,
+    height: 40,
+    instance: {
+      componentId: "button",
+      overrides: [{ path: "label", prop: "text", value: "Enviar" }],
+    },
+  }),
 };
 
-const KINDS: readonly NodeKind[] = ["FRAME", "TEXT", "IMAGE", "ICON", "DRAW"];
+const KINDS: readonly NodeKind[] = [
+  "FRAME",
+  "TEXT",
+  "IMAGE",
+  "ICON",
+  "DRAW",
+  "INSTANCE",
+];
 
 function throughJson(value: unknown): Readonly<Record<string, unknown>> {
   return JSON.parse(JSON.stringify(value));
