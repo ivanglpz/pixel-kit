@@ -1,3 +1,4 @@
+import { track } from "@/analytics/client";
 import { CopyField } from "@/features/account";
 import { AgentLogo } from "./AgentLogo";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -138,6 +139,12 @@ function ClientScene({ snippets, steps }: ClientSceneProps) {
           copiedMessage={tConnect(`copied.${real.codeKind}`)}
           display="code"
           autoFocus={false}
+          onCopy={() =>
+            track("mcp_command_copied", {
+              client: real.client,
+              surface: "docs",
+            })
+          }
         />
       </div>
     </div>

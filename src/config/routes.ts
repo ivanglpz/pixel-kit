@@ -1,4 +1,10 @@
-import { withQuery, type SessionState } from "@/domain/auth-next";
+import {
+  APP_HOME_PATH,
+  CONNECT_PATH,
+  withAuthNext,
+  withQuery,
+  type SessionState,
+} from "@/domain/auth-next";
 import { isEntityId } from "@/domain/ids";
 import type { OrganizationSummary } from "@/domain/organizations";
 import type { Route } from "next";
@@ -21,7 +27,16 @@ export function resolveHomeOrganization(
 }
 
 export function buildHomeHref(): Route {
-  return "/app";
+  return APP_HOME_PATH;
+}
+
+export function buildConnectHref(): Route {
+  return CONNECT_PATH;
+}
+
+export function mcpCtaHref(session: SessionState): Route {
+  if (session === "signed-in") return buildConnectHref();
+  return withAuthNext("/login", buildConnectHref());
 }
 
 export function buildOrganizationHref(organizationId: string): Route {

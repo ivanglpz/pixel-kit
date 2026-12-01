@@ -1,6 +1,10 @@
 import { readPosthogConfig } from "./adapters/posthog.config";
 import { createPosthogServerAdapter } from "./adapters/posthog.server";
-import type { ServerAnalyticsEvent } from "./events";
+import type {
+  ServerAnalyticsEvent,
+  ServerAnalyticsEventProperties,
+  ServerEventArgs,
+} from "./events";
 import type { AnalyticsServerAdapter } from "./types";
 import {
   activeAnalytics,
@@ -9,23 +13,33 @@ import {
 } from "@/config/services";
 import { reportError } from "@/utils/report-error";
 
-export async function captureWithAdapters(
+function propertiesOf(
+  args: readonly [] | readonly [ServerAnalyticsEventProperties],
+): ServerAnalyticsEventProperties | null {
+  return args.length === 0 ? null : args[0];
+}
+
+export async function captureWithAdapters<E extends ServerAnalyticsEvent>(
   adapters: readonly AnalyticsServerAdapter[],
-  event: ServerAnalyticsEvent,
+  event: E,
   distinctId: string,
   clientIp: string | null,
+  ...args: ServerEventArgs<E>
 ): Promise<void> {
+  const properties = propertiesOf(args);
   await Promise.all(
     adapters
       .filter((adapter) => adapter.capabilities.serverCapture)
       .map((adapter) =>
-        adapter.capture(event, distinctId, clientIp).catch((error: unknown) => {
-          reportError(
-            `Analytics capture failed (${adapter.id}):`,
-            event,
-            error,
-          );
-        }),
+        adapter
+          .capture(event, distinctId, clientIp, properties)
+          .catch((error: unknown) => {
+            reportError(
+              `Analytics capture failed (${adapter.id}):`,
+              event,
+              error,
+            );
+          }),
       ),
   );
 }
@@ -43,15 +57,17 @@ function configuredServerAdapters(): readonly AnalyticsServerAdapter[] {
   ];
 }
 
-export function captureServerEvent(
-  event: ServerAnalyticsEvent,
+export function captureServerEvent<E extends ServerAnalyticsEvent>(
+  event: E,
   distinctId: string,
   clientIp: string | null,
+  ...args: ServerEventArgs<E>
 ): Promise<void> {
   return captureWithAdapters(
     configuredServerAdapters(),
     event,
     distinctId,
     clientIp,
+    ...args,
   );
 }

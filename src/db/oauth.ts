@@ -44,14 +44,15 @@ import {
   type OAuthIdentity,
   type OAuthProvider,
 } from "@/domain/oauth";
-import { buildHomeHref, toConnectReturnPath } from "@/config/routes";
+import { toConnectReturnPath } from "@/config/routes";
 import {
   OAUTH_NEXT_COOKIE,
   oauthErrorPath,
   readAuthNext,
+  resolvePostLoginPath,
 } from "@/domain/auth-next";
 import jwt, { JsonWebTokenError } from "jsonwebtoken";
-import type { NextApiRequest, NextApiResponse } from "next";
+import type { NextApiRequest, NextApiResponse, Route } from "next";
 
 const PROVIDER_REQUEST_TIMEOUT_MS = 10_000;
 const MILLISECONDS_PER_SECOND = 1_000;
@@ -378,7 +379,7 @@ function toFlowErrorCode(
 
 async function finishLogin(
   flow: CallbackFlow,
-  next: string | null,
+  next: Route | null,
 ): Promise<void> {
   const { res, provider, callback } = flow;
   try {
@@ -412,7 +413,7 @@ async function finishLogin(
         },
       ),
     ]);
-    res.redirect(302, next ?? buildHomeHref());
+    res.redirect(302, resolvePostLoginPath(result.event, next));
   } catch (error) {
     return redirectToLogin(
       res,

@@ -44,6 +44,11 @@ const ALL_CAPABILITIES: AnalyticsCapabilities = {
   serverCapture: false,
 };
 
+const SERVER_CAPABILITIES: AnalyticsCapabilities = {
+  ...NO_CAPABILITIES,
+  serverCapture: true,
+};
+
 export function createRecordingAdapter(): RecordingAdapter {
   const log: { calls: readonly RecordedAnalyticsCall[] } = { calls: [] };
   const record = (call: RecordedAnalyticsCall) => {
@@ -118,11 +123,32 @@ export function describeAnalyticsContract(
     it("captures a server event as the given user", async () => {
       const subject = makeAdapter("ok");
 
-      await subject.server.capture("mcp_connected", "user-1", "203.0.113.7");
+      await subject.server.capture(
+        "mcp_connected",
+        "user-1",
+        "203.0.113.7",
+        null,
+      );
 
       expect(
         callsOfKind(subject.calls(), "server").map((call) => call.name),
       ).toEqual(["mcp_connected"]);
+    });
+
+    it("captures a typed server event with its properties through the port", async () => {
+      const subject = makeAdapter("ok");
+
+      await captureWithAdapters(
+        [{ ...subject.server, capabilities: SERVER_CAPABILITIES }],
+        "design_created",
+        "user-1",
+        "203.0.113.7",
+        { source: "mcp" },
+      );
+
+      expect(
+        callsOfKind(subject.calls(), "server").map((call) => call.name),
+      ).toEqual(["design_created"]);
     });
 
     it.each<ServerResponseMode>(["error", "timeout"])(
@@ -131,7 +157,12 @@ export function describeAnalyticsContract(
         const subject = makeAdapter(mode);
 
         await expect(
-          subject.server.capture("mcp_connected", "user-1", "203.0.113.7"),
+          subject.server.capture(
+            "mcp_connected",
+            "user-1",
+            "203.0.113.7",
+            null,
+          ),
         ).resolves.toBeUndefined();
       },
     );

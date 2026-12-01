@@ -21,9 +21,13 @@ import type {
   TokenCharge,
 } from "./ports/records";
 
-export interface AgentContext {
+export interface AgentIdentity {
   readonly userId: string;
   readonly tokenId: string;
+}
+
+export interface AgentContext extends AgentIdentity {
+  readonly clientIp: string | null;
 }
 
 export type CreateTokenResult =
@@ -33,7 +37,7 @@ export type CreateTokenResult =
 export type VerifyTokenResult =
   | {
       readonly kind: "valid";
-      readonly context: AgentContext;
+      readonly identity: AgentIdentity;
       readonly isFirstUse: boolean;
     }
   | { readonly kind: "invalid" }
@@ -99,7 +103,7 @@ function toCharge(now: Date, cost: number): TokenCharge {
 function toValidResult(token: ChargedTokenRecord): VerifyTokenResult {
   return {
     kind: "valid",
-    context: { userId: token.userId, tokenId: token.id },
+    identity: { userId: token.userId, tokenId: token.id },
     isFirstUse: token.lastUsedAt === null,
   };
 }

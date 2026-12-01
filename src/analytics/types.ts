@@ -2,6 +2,7 @@ import type {
   AnalyticsEvent,
   AnalyticsEventProperties,
   ServerAnalyticsEvent,
+  ServerAnalyticsEventProperties,
 } from "./events";
 
 export const ANALYTICS_PROVIDER_IDS = ["posthog", "ga4"] as const;
@@ -38,6 +39,7 @@ export interface AnalyticsServerAdapter {
     event: ServerAnalyticsEvent,
     distinctId: string,
     clientIp: string | null,
+    properties: ServerAnalyticsEventProperties | null,
   ): Promise<void>;
 }
 

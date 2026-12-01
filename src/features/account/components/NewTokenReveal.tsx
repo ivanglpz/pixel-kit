@@ -28,10 +28,15 @@ export function NewTokenReveal({ token, onDone }: NewTokenRevealProps) {
           copiedMessage={t("copied")}
           display="input"
           autoFocus
+          onCopy={null}
         />
       </div>
       <Separator />
-      <ConnectInstructions token={token.token} origin={null} />
+      <ConnectInstructions
+        token={token.token}
+        origin={null}
+        surface="settings"
+      />
       <div className="flex justify-end">
         <Button
           type="button"

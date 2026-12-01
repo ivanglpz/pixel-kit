@@ -1,5 +1,6 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { RemixButton } from "@/features/projects";
+import { MakeWithAiButton } from "@/features/onboarding";
 import { Button } from "@/components/ui/button";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import {
@@ -110,12 +111,17 @@ export function PublicHeader({
           <LinkIcon />
           <span className="hidden sm:inline">{t("copyLink")}</span>
         </Button>
+        <MakeWithAiButton
+          source="public_view"
+          variant={isMember ? "outline" : "default"}
+          compact
+        />
         {!isMember && projectId !== null && summary !== null && (
           <RemixButton
             projectId={projectId}
             name={summary.name}
             source="public_view"
-            variant="default"
+            variant="outline"
           />
         )}
         {isMember && projectId !== null && (

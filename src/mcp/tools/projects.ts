@@ -1,3 +1,4 @@
+import { captureServerEvent } from "@/analytics/server";
 import {
   listOrganizationProjects,
   renameAgentProject,
@@ -116,6 +117,9 @@ export const createProjectTool = defineTool({
       name: sanitizeInput(input.name),
       organizationId: membership.organizationId,
       userId: ctx.userId,
+    });
+    await captureServerEvent("design_created", ctx.userId, ctx.clientIp, {
+      source: "mcp",
     });
     return {
       text: toToon({
