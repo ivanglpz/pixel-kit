@@ -35,7 +35,7 @@ export function useGuestTabs(
       const href =
         closed.activeId === null
           ? buildGuestHref()
-          : buildGuestProjectHref(closed.activeId);
+          : buildGuestProjectHref(closed.activeId, "direct");
       void router.replace(href, undefined, { shallow: true });
     }
     editorSessions.close(guestSessionId(projectId));

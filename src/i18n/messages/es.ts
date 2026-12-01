@@ -2132,6 +2132,11 @@ export const es: Messages = {
         keyboardShortcuts: "Atajos de teclado",
         theme: "Tema",
       },
+      galleryInvite: {
+        title: "Edita este diseño:",
+        body: "cambia un texto o mueve algo. El original no se toca.",
+        dismiss: "Cerrar consejo",
+      },
       storage: {
         saved: "Guardado en este navegador",
         saving: "Guardando…",

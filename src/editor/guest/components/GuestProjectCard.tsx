@@ -49,7 +49,7 @@ export function GuestProjectCard({
       <ContextMenuTrigger asChild>
         <div className="group relative min-w-0">
           <ProjectCardFrame
-            href={buildGuestProjectHref(project.id)}
+            href={buildGuestProjectHref(project.id, "direct")}
             isShallow
             previewUrl={NO_PREVIEW}
             name={project.name}

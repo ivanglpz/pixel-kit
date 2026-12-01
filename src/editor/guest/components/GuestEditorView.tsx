@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { track } from "@/analytics/client";
+import type { GuestEntry } from "@/domain/guest-entry";
 import type { OAuthProvider } from "@/domain/oauth";
 import { buildGuestProjectHref } from "@/config/routes";
 import { reportError } from "@/utils/report-error";
@@ -25,6 +26,7 @@ import {
   type GuestSource,
 } from "@/editor/guest/utils/guest-source";
 import { GuestAppBar, type GuestAppBarProps } from "./GuestAppBar";
+import { GalleryEditInvite } from "./GalleryEditInvite";
 import { GuestProjectsView } from "./GuestProjectsView";
 import { AccountGateDialog } from "./AccountGateDialog";
 import { useCreateGuestProject } from "@/editor/guest/hooks/useCreateGuestProject";
@@ -57,12 +59,21 @@ function GuestLoading() {
 
 interface GuestWorkspaceProps {
   readonly projectId: string;
+  readonly entry: GuestEntry;
   readonly storage: GuestStorageStatus;
   readonly appBar: AppBarActions;
 }
 
-function GuestWorkspace({ projectId, storage, appBar }: GuestWorkspaceProps) {
-  const status = useGuestLocalSave(projectId, storage);
+function GuestWorkspace({
+  projectId,
+  entry,
+  storage,
+  appBar,
+}: GuestWorkspaceProps) {
+  const { status, hasEdited } = useGuestLocalSave(projectId, storage, entry);
+  const [isInviteDismissed, setIsInviteDismissed] = useState(false);
+
+  const showsInvite = entry === "gallery" && !hasEdited && !isInviteDismissed;
 
   return (
     <>
@@ -72,6 +83,9 @@ function GuestWorkspace({ projectId, storage, appBar }: GuestWorkspaceProps) {
         <Toolbar />
         <main className="relative min-w-0 overflow-hidden">
           <NativeStage isPanDraggable={false} canEdit />
+          {showsInvite && (
+            <GalleryEditInvite onDismiss={() => setIsInviteDismissed(true)} />
+          )}
         </main>
         <RightSidebar />
       </div>
@@ -81,6 +95,7 @@ function GuestWorkspace({ projectId, storage, appBar }: GuestWorkspaceProps) {
 
 interface GuestProjectEditorProps {
   readonly projectId: string;
+  readonly entry: GuestEntry;
   readonly projects: readonly GuestProjectSummary[] | null;
   readonly isCreating: boolean;
   readonly onNewProject: () => void;
@@ -89,6 +104,7 @@ interface GuestProjectEditorProps {
 
 function GuestProjectEditor({
   projectId,
+  entry,
   projects,
   isCreating,
   onNewProject,
@@ -141,6 +157,7 @@ function GuestProjectEditor({
       <GuestWorkspace
         key={projectId}
         projectId={projectId}
+        entry={entry}
         storage={project.state.storage}
         appBar={appBar}
       />
@@ -187,12 +204,16 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
   };
 
   const handleNewProject = () => {
-    createProject(TEMPLATE_SOURCE, new AbortController().signal)
+    createProject(TEMPLATE_SOURCE, "direct", new AbortController().signal)
       .then((projectId) => {
         if (projectId === null) return;
-        void router.push(buildGuestProjectHref(projectId), undefined, {
-          shallow: true,
-        });
+        void router.push(
+          buildGuestProjectHref(projectId, "direct"),
+          undefined,
+          {
+            shallow: true,
+          },
+        );
       })
       .catch((error: unknown) => {
         reportError("The guest project couldn't be created", error);
@@ -224,6 +245,7 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
         {route !== null && route.kind === "project" && (
           <GuestProjectEditor
             projectId={route.projectId}
+            entry={route.entry}
             projects={projects}
             isCreating={isCreating}
             onNewProject={handleNewProject}

@@ -2103,6 +2103,11 @@ export const en = {
         keyboardShortcuts: "Keyboard shortcuts",
         theme: "Theme",
       },
+      galleryInvite: {
+        title: "Edit this design:",
+        body: "change a text or move something. The original stays as it is.",
+        dismiss: "Close tip",
+      },
       storage: {
         saved: "Saved in this browser",
         saving: "Saving…",

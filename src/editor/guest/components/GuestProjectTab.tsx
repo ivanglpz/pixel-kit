@@ -27,7 +27,7 @@ export function GuestProjectTab({
 
   return (
     <ProjectTabFrame
-      href={buildGuestProjectHref(project.id)}
+      href={buildGuestProjectHref(project.id, "direct")}
       isShallow
       mode="DESIGN_MODE"
       name={project.name}
