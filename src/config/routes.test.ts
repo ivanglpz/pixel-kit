@@ -12,6 +12,7 @@ import {
   buildProjectsHref,
   buildPublicGalleryHref,
   isGuestKeepRequest,
+  mcpCtaHref,
   readOrganizationIdParam,
   remixEntryHref,
   resolveHomeOrganization,
@@ -132,5 +133,15 @@ describe("toConnectReturnPath", () => {
     expect(toConnectReturnPath("/login")).toBe("/app");
     expect(toConnectReturnPath("")).toBe("/app");
     expect(toConnectReturnPath(["/app"])).toBe("/app");
+  });
+});
+
+describe("mcpCtaHref", () => {
+  it("takes a signed-in user straight to connect their AI", () => {
+    expect(mcpCtaHref("signed-in")).toBe("/app/connect");
+  });
+
+  it("sends a signed-out visitor to log in and come back to connect", () => {
+    expect(mcpCtaHref("signed-out")).toBe("/login?next=%2Fapp%2Fconnect");
   });
 });

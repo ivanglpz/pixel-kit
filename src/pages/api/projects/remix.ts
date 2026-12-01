@@ -1,3 +1,5 @@
+import { captureServerEvent } from "@/analytics/server";
+import { readClientIp } from "@/analytics/client-ip";
 import { withAuth } from "@/db/middleware/auth";
 import { findMembership } from "@/db/organizationMembers";
 import { remixPublicProject } from "@/db/projectCopy";
@@ -47,6 +49,12 @@ async function handler(
     if (result.kind === "not-found") {
       return res.status(404).json({ error: "Public project not found" });
     }
+    await captureServerEvent(
+      "design_created",
+      req.userId,
+      readClientIp(req.headers),
+      { source: "remix" },
+    );
 
     return res.status(201).json({ data: result.project });
   } catch (error) {

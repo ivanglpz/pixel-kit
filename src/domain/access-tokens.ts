@@ -220,3 +220,68 @@ export function buildConnectSnippets(
     },
   ];
 }
+
+export const FEATURED_CONNECT_CLIENTS = [
+  "claude-code",
+  "cursor",
+  "gemini-cli",
+] as const satisfies readonly ConnectClient[];
+export type FeaturedConnectClient = (typeof FEATURED_CONNECT_CLIENTS)[number];
+
+export type McpCopySurface = "connect" | "settings" | "docs";
+
+export type TokenCreationSource = "settings" | "connect";
+
+export const CONNECT_TIMEOUT_MS = 10 * 60 * 1000;
+
+export type ConnectStatus =
+  | { readonly kind: "idle" }
+  | { readonly kind: "waiting"; readonly startedAt: number }
+  | { readonly kind: "connected" }
+  | { readonly kind: "timed-out" };
+
+export function buildConnectSnippet(
+  origin: string,
+  token: string | null,
+  client: ConnectClient,
+): ConnectSnippet {
+  const snippet = buildConnectSnippets(origin, token).find(
+    (candidate) => candidate.client === client,
+  );
+  if (snippet === undefined) throw new Error(`Unknown MCP client: ${client}`);
+  return snippet;
+}
+
+export function connectClientLabel(client: ConnectClient): string {
+  return buildConnectSnippet("", null, client).label;
+}
+
+export function toFeaturedConnectClient(
+  value: string,
+): FeaturedConnectClient | null {
+  return FEATURED_CONNECT_CLIENTS.find((client) => client === value) ?? null;
+}
+
+export function defaultTokenName(
+  client: ConnectClient,
+  date: Date,
+  locale: string,
+): string {
+  const label = connectClientLabel(client);
+  const day = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+  return `${label} · ${day}`.slice(0, ACCESS_TOKEN_NAME_MAX_LENGTH);
+}
+
+export function resolveConnectStatus(
+  token: AccessTokenSummary | null,
+  now: number,
+  startedAt: number,
+): ConnectStatus {
+  if (token !== null && token.lastUsedAt !== null) return { kind: "connected" };
+  if (now - startedAt >= CONNECT_TIMEOUT_MS) return { kind: "timed-out" };
+  return { kind: "waiting", startedAt };
+}

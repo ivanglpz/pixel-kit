@@ -72,14 +72,14 @@ export function withAccessToken(costOf: CallCost, handler: AgentHandler) {
           `rate_limited: retry in ${result.retryAfterSeconds}s.`,
         );
       }
+      const context: AgentContext = {
+        ...result.identity,
+        clientIp: readClientIp(req.headers),
+      };
       const connected = result.isFirstUse
-        ? captureServerEvent(
-            "mcp_connected",
-            result.context.userId,
-            readClientIp(req.headers),
-          )
+        ? captureServerEvent("mcp_connected", context.userId, context.clientIp)
         : Promise.resolve();
-      await Promise.all([handler(req, res, result.context), connected]);
+      await Promise.all([handler(req, res, context), connected]);
       return;
     } catch (error) {
       console.error("Access token middleware error:", error);

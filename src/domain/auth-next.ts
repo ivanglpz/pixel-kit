@@ -1,8 +1,11 @@
 import type { Route } from "next";
-import type { OAuthErrorCode, OAuthProvider } from "./oauth";
+import type { AuthEventName, OAuthErrorCode, OAuthProvider } from "./oauth";
 
 export const AUTH_NEXT_PARAM = "next";
 export const OAUTH_NEXT_COOKIE = "oauthNext";
+export const APP_HOME_PATH = "/app";
+export const WELCOME_PATH = "/app/welcome";
+export const CONNECT_PATH = "/app/connect";
 
 const SAFE_NEXT_PATTERN = /^\/app(?:\/[A-Za-z0-9_-]+)*\/?$/;
 
@@ -49,4 +52,12 @@ export function readAuthNext(value: unknown): Route | null {
   const next = Array.isArray(value) ? value[0] : value;
   if (typeof next !== "string") return null;
   return SAFE_NEXT_PATTERN.test(next) ? (next as Route) : null;
+}
+
+export function resolvePostLoginPath(
+  event: AuthEventName,
+  next: Route | null,
+): Route {
+  if (next !== null) return next;
+  return event === "signed_up" ? WELCOME_PATH : APP_HOME_PATH;
 }

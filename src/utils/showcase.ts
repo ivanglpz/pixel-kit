@@ -126,3 +126,22 @@ export function findShowcaseDesign(slug: ShowcaseSlug): ShowcaseDesign {
   if (!design) throw new Error(`Unknown showcase design: ${slug}`);
   return design;
 }
+
+export type RemixableShowcaseDesign = ShowcaseDesign & {
+  readonly projectId: string;
+};
+
+export const ONBOARDING_TEMPLATE_COUNT = 4;
+
+function isRemixable(
+  design: ShowcaseDesign,
+): design is RemixableShowcaseDesign {
+  return design.projectId !== null;
+}
+
+export function pickOnboardingTemplates(
+  designs: readonly ShowcaseDesign[],
+  count: number,
+): readonly RemixableShowcaseDesign[] {
+  return designs.filter(isRemixable).slice(0, count);
+}

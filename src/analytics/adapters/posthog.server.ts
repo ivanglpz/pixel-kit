@@ -1,4 +1,7 @@
-import type { ServerAnalyticsEvent } from "../events";
+import type {
+  ServerAnalyticsEvent,
+  ServerAnalyticsEventProperties,
+} from "../events";
 import {
   ANALYTICS_CAPTURE_TIMEOUT_MS,
   type AnalyticsServerAdapter,
@@ -18,7 +21,7 @@ export interface PosthogServerCapture {
     readonly event: ServerAnalyticsEvent;
     readonly distinct_id: string;
     readonly timestamp: string;
-    readonly properties: {
+    readonly properties: Readonly<Record<string, unknown>> & {
       readonly app: string;
       readonly $ip: string | null;
     };
@@ -35,6 +38,7 @@ export function buildServerCapture(
   event: ServerAnalyticsEvent,
   distinctId: string,
   clientIp: string | null,
+  properties: ServerAnalyticsEventProperties | null,
   now: Date,
 ): PosthogServerCapture {
   return {
@@ -44,7 +48,7 @@ export function buildServerCapture(
       event,
       distinct_id: distinctId,
       timestamp: now.toISOString(),
-      properties: { app: ANALYTICS_APP_NAME, $ip: clientIp },
+      properties: { ...properties, app: ANALYTICS_APP_NAME, $ip: clientIp },
     },
   };
 }
@@ -56,12 +60,13 @@ export function createPosthogServerAdapter(
   return {
     id: "posthog",
     capabilities: POSTHOG_CAPABILITIES,
-    async capture(event, distinctId, clientIp) {
+    async capture(event, distinctId, clientIp, properties) {
       const capture = buildServerCapture(
         config,
         event,
         distinctId,
         clientIp,
+        properties,
         deps.now(),
       );
       try {

@@ -3,6 +3,7 @@ import {
   oauthErrorPath,
   oauthStartPath,
   readAuthNext,
+  resolvePostLoginPath,
   withAuthNext,
 } from "./auth-next";
 
@@ -56,8 +57,33 @@ describe("readAuthNext", () => {
     expect(readAuthNext(value)).toBeNull();
   });
 
+  it.each(["/app/connect", "/app/welcome"])("accepts %s", (value) => {
+    expect(readAuthNext(value)).toBe(value);
+  });
+
   it("ignores values that are not text", () => {
     expect(readAuthNext(undefined)).toBeNull();
     expect(readAuthNext(42)).toBeNull();
+  });
+});
+
+describe("resolvePostLoginPath", () => {
+  it("sends a new account without a return path to the welcome screen", () => {
+    expect(resolvePostLoginPath("signed_up", null)).toBe("/app/welcome");
+  });
+
+  it("sends an existing account without a return path to the app", () => {
+    expect(resolvePostLoginPath("logged_in", null)).toBe("/app");
+  });
+
+  it.each([
+    ["signed_up", "/app/connect"],
+    ["logged_in", "/app/connect"],
+    ["signed_up", `/app/remix/${PROJECT_ID}`],
+    ["logged_in", `/app/remix/${PROJECT_ID}`],
+  ] as const)("on %s keeps the return path %s", (event, next) => {
+    const path = readAuthNext(next);
+
+    expect(resolvePostLoginPath(event, path)).toBe(next);
   });
 });

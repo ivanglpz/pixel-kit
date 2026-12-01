@@ -162,6 +162,7 @@ export function McpGuide() {
           copiedMessage={t("url.copied")}
           display="code"
           autoFocus={false}
+          onCopy={null}
         />
         <p className="text-sm">
           {t("url.headerLabel")}
@@ -188,7 +189,7 @@ export function McpGuide() {
       <GuideSection id="clients" title={t("clients.title")}>
         <p>{t("clients.description", { placeholder: TOKEN_PLACEHOLDER })}</p>
         <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-          <ConnectInstructions token={null} origin={SITE_URL} />
+          <ConnectInstructions token={null} origin={SITE_URL} surface="docs" />
         </div>
       </GuideSection>
 

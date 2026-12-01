@@ -19,7 +19,11 @@ export function useCopyToClipboard() {
     }, COPIED_RESET_MS);
   };
 
-  const copy = (text: string, successMessage: string) => {
+  const copyThen = (
+    text: string,
+    successMessage: string,
+    onCopied: (() => void) | null,
+  ) => {
     if (typeof navigator === "undefined" || !navigator.clipboard) {
       toast.error(t("copyFailed"));
       return;
@@ -29,9 +33,13 @@ export function useCopyToClipboard() {
       .then(() => {
         showCopied();
         toast.success(successMessage);
+        onCopied?.();
       })
       .catch(() => toast.error(t("copyFailed")));
   };
+
+  const copy = (text: string, successMessage: string) =>
+    copyThen(text, successMessage, null);
 
   useEffect(
     () => () => {
@@ -40,5 +48,5 @@ export function useCopyToClipboard() {
     [],
   );
 
-  return { isCopied, copy };
+  return { isCopied, copy, copyThen };
 }

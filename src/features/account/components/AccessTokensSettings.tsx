@@ -50,7 +50,7 @@ export function AccessTokensSettings({
 }: AccessTokensSettingsProps) {
   const t = useTranslations("settings.tokens");
   const tokens = useAccessTokens();
-  const createToken = useCreateAccessToken();
+  const createToken = useCreateAccessToken("settings");
 
   const [createdToken, setCreatedToken] = useState<CreatedAccessToken | null>(
     null,
@@ -158,7 +158,7 @@ export function AccessTokensSettings({
               <ExternalLink aria-hidden="true" className="size-3" />
             </Link>
           </div>
-          <ConnectInstructions token={null} origin={null} />
+          <ConnectInstructions token={null} origin={null} surface="settings" />
         </Card>
       )}
       <RevokeTokenDialog token={revokingToken} onClose={handleCloseRevoke} />
