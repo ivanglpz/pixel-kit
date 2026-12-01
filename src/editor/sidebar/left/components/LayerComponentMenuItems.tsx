@@ -103,10 +103,12 @@ export function LayerComponentMenuItems({
           onClick={() => actions.selectInstances(nodeId)}
         >
           <Lucide.Diamond size={14} />
-          {t("selectInstances")}
-          <ContextMenuShortcut>
-            {tComponents("usage", { instances, pages })}
-          </ContextMenuShortcut>
+          <span className="flex min-w-0 flex-col">
+            <span className="whitespace-nowrap">{t("selectInstances")}</span>
+            <span className="text-2xs whitespace-nowrap text-subtle">
+              {tComponents("usage", { instances, pages })}
+            </span>
+          </span>
         </ContextMenuItem>
       </>
     );
