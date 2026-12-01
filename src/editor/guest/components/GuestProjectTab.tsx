@@ -41,6 +41,7 @@ export function GuestProjectTab({
       onTogglePublic={handleShare}
       onCopyLink={handleShare}
       onClose={handleClose}
+      onCloseOthers={null}
     />
   );
 }

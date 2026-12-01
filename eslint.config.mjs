@@ -391,6 +391,9 @@ const IMPORT_BOUNDARIES = [
   },
 ];
 
+const ANALYTICS_SILENCE_MESSAGE =
+  "Un rage click o un dead click es una señal de UX: no se excluye del tracking. Arreglo: corrige la causa en la UI, el copy o la interacción. Para tapar contenido en las grabaciones usa ANALYTICS_RECORDING_BLOCK_CLASS (src/utils/analytics.ts), que no toca los rage clicks.";
+
 const RESTRICTED_SYNTAX = [
   {
     selector: "TSEnumDeclaration",
@@ -437,6 +440,23 @@ const RESTRICTED_SYNTAX = [
       "LogicalExpression[operator='||'][right.type='Literal'][right.value=0]",
     message:
       "`|| 0` turns a missing value, or a real 0, into 0. Fix the type or the origin so the number always arrives (rule .claude/rules/errors.md, No silent fallbacks).",
+  },
+  {
+    selector: "Literal[value=/ph-no-(capture|rageclick)/]",
+    message: ANALYTICS_SILENCE_MESSAGE,
+  },
+  {
+    selector: "TemplateElement[value.raw=/ph-no-(capture|rageclick)/]",
+    message: ANALYTICS_SILENCE_MESSAGE,
+  },
+  {
+    selector: "Property[key.name='css_selector_ignorelist']",
+    message: ANALYTICS_SILENCE_MESSAGE,
+  },
+  {
+    selector: "Property[key.name='$geoip_disable']",
+    message:
+      "`$geoip_disable` silencia la ubicación de los eventos de servidor. Arreglo: manda la IP del cliente como `$ip` con `readClientIp(req.headers)` (src/analytics/client-ip.ts).",
   },
 ];
 

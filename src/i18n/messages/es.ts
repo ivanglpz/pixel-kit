@@ -53,6 +53,7 @@ export const es: Messages = {
     },
   },
   common: {
+    navigating: "Cargando la página",
     homeLink: "Inicio de Pixel kit",
     login: "Iniciar sesión",
     signup: "Registrarse",
@@ -1216,6 +1217,9 @@ export const es: Messages = {
       "Solo se muestran los proyectos marcados como públicos. Los miembros, los correos y los proyectos privados quedan ocultos.",
     slugLabel: "Dirección pública",
     slugHint: "De 3 a 40 letras minúsculas, números o guiones.",
+    slugPrivateHint:
+      "Los visitantes la pueden abrir cuando la organización sea pública y la guardes.",
+    slugCopy: "Copiar dirección",
     readOnly: "Solo el owner y los admins pueden cambiar estos ajustes.",
     save: "Guardar",
     saving: "Guardando…",
@@ -1823,6 +1827,8 @@ export const es: Messages = {
       search: "Buscar variables",
       mode: "Modo",
       previewMode: "Modo de vista previa",
+      modeWithoutBindings:
+        "Esta página todavía no usa variables, así que cambiar de modo no cambia el canvas.",
       previewing: "Vista previa del modo {mode}",
       manage: "Gestionar variables",
       manageMore: "Gestionar variables…",
@@ -2091,6 +2097,7 @@ export const es: Messages = {
       public: "Público",
       copyLink: "Copiar enlace",
       closeTab: "Cerrar pestaña",
+      closeOtherTabs: "Cerrar las demás pestañas",
       openProjects: "Proyectos abiertos",
     },
     unsaved: {

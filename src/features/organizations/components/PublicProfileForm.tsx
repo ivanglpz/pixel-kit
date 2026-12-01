@@ -1,6 +1,7 @@
 import { PublicGalleryProfile } from "./PublicGalleryProfile";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -23,6 +24,7 @@ import {
 import { absoluteUrl, SITE_URL } from "@/config/seo";
 import {
   Check,
+  Copy,
   ExternalLink,
   Globe,
   Link as LinkIcon,
@@ -152,6 +154,7 @@ export function PublicProfileForm({
   canManage,
 }: PublicProfileFormProps) {
   const t = useTranslations("organizationSettings");
+  const { copy, isCopied } = useCopyToClipboard();
   const ids = useId();
   const update = useUpdateOrganizationVisibility(organizationId);
 
@@ -177,6 +180,7 @@ export function PublicProfileForm({
     preview.kind === "valid" ? preview.visibility.websiteUrl : "";
   const descriptionLength = draft.description.trim().length;
   const previewAddress = `${SLUG_PREFIX}${draft.slug}`;
+  const slugUrl = absoluteUrl(buildPublicGalleryHref(draft.slug), SITE_URL);
   const fieldIds = {
     public: `${ids}-public`,
     slug: `${ids}-slug`,
@@ -265,33 +269,45 @@ export function PublicProfileForm({
           <Label htmlFor={fieldIds.slug} className="text-xs">
             {t("slugLabel")}
           </Label>
-          <label
-            htmlFor={fieldIds.slug}
-            className="flex min-w-0 cursor-text items-stretch overflow-hidden rounded-md border border-input shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
-          >
-            <span
-              aria-hidden="true"
-              className="flex max-w-[55%] shrink-0 items-center truncate border-r border-input bg-field px-2.5 text-xs text-subtle"
+          <div className="flex min-w-0 items-stretch overflow-hidden rounded-md border border-input shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+            <label
+              htmlFor={fieldIds.slug}
+              className="flex min-w-0 flex-1 cursor-text items-stretch"
             >
-              {SLUG_PREFIX}
-            </span>
-            <Input
-              id={fieldIds.slug}
-              value={draft.slug}
-              maxLength={ORGANIZATION_SLUG_MAX_LENGTH}
-              disabled={isDisabled}
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={slugError !== null}
-              aria-describedby={`${fieldIds.slugHint} ${fieldIds.slugError}`}
-              onChange={(event) =>
-                change({ slug: normalizeOrganizationSlug(event.target.value) })
-              }
-              className="h-9 rounded-none border-0 text-xs shadow-none focus-visible:ring-0 md:text-xs"
-            />
-          </label>
+              <span
+                aria-hidden="true"
+                className="flex max-w-[55%] shrink-0 items-center truncate border-r border-input bg-field px-2.5 text-xs text-subtle"
+              >
+                {SLUG_PREFIX}
+              </span>
+              <Input
+                id={fieldIds.slug}
+                value={draft.slug}
+                maxLength={ORGANIZATION_SLUG_MAX_LENGTH}
+                disabled={isDisabled}
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={slugError !== null}
+                aria-describedby={`${fieldIds.slugHint} ${fieldIds.slugError}`}
+                onChange={(event) =>
+                  change({
+                    slug: normalizeOrganizationSlug(event.target.value),
+                  })
+                }
+                className="h-9 rounded-none border-0 text-xs shadow-none focus-visible:ring-0 md:text-xs"
+              />
+            </label>
+            <IconButton
+              aria-label={t("slugCopy")}
+              className="h-9 w-9 shrink-0 rounded-none border-l border-input"
+              onClick={() => copy(slugUrl, t("linkCopied"))}
+            >
+              {isCopied ? <Check /> : <Copy />}
+            </IconButton>
+          </div>
           <p id={fieldIds.slugHint} className="text-xs text-subtle">
             {t("slugHint")}
+            {!draft.isPublic && ` ${t("slugPrivateHint")}`}
           </p>
           <FieldError id={fieldIds.slugError} message={slugError} />
         </div>

@@ -27,6 +27,17 @@
   --color-gray-900: #0a0a0a;
   --color-gray-950: #050505;
   --color-brand: #51a2ff;
+  --animate-route-progress: route-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1)
+    150ms both;
+
+  @keyframes route-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(0.9);
+    }
+  }
 }
 
 @theme inline {

@@ -34,7 +34,11 @@ export interface AnalyticsClientAdapter {
 export interface AnalyticsServerAdapter {
   readonly id: AnalyticsProviderId;
   readonly capabilities: AnalyticsCapabilities;
-  capture(event: ServerAnalyticsEvent, distinctId: string): Promise<void>;
+  capture(
+    event: ServerAnalyticsEvent,
+    distinctId: string,
+    clientIp: string | null,
+  ): Promise<void>;
 }
 
 export const ANALYTICS_CAPTURE_TIMEOUT_MS = 2000;

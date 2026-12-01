@@ -109,6 +109,7 @@ export function describeAnalyticsContract(
         [{ ...subject.server, capabilities: NO_CAPABILITIES }],
         "mcp_connected",
         "user-1",
+        "203.0.113.7",
       );
 
       expect(subject.calls()).toEqual([]);
@@ -117,7 +118,7 @@ export function describeAnalyticsContract(
     it("captures a server event as the given user", async () => {
       const subject = makeAdapter("ok");
 
-      await subject.server.capture("mcp_connected", "user-1");
+      await subject.server.capture("mcp_connected", "user-1", "203.0.113.7");
 
       expect(
         callsOfKind(subject.calls(), "server").map((call) => call.name),
@@ -130,7 +131,7 @@ export function describeAnalyticsContract(
         const subject = makeAdapter(mode);
 
         await expect(
-          subject.server.capture("mcp_connected", "user-1"),
+          subject.server.capture("mcp_connected", "user-1", "203.0.113.7"),
         ).resolves.toBeUndefined();
       },
     );

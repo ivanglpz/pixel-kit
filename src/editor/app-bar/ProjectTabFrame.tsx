@@ -28,6 +28,7 @@ interface ProjectTabFrameProps {
   readonly onTogglePublic: () => void;
   readonly onCopyLink: () => void;
   readonly onClose: () => void;
+  readonly onCloseOthers: (() => void) | null;
 }
 
 function resolveCloseIconClass(
@@ -55,6 +56,7 @@ export function ProjectTabFrame({
   onTogglePublic,
   onCopyLink,
   onClose,
+  onCloseOthers,
 }: ProjectTabFrameProps) {
   const t = useTranslations("editor.tab");
   const tabRef = useRef<HTMLDivElement>(null);
@@ -96,6 +98,7 @@ export function ProjectTabFrame({
       onTogglePublic={onTogglePublic}
       onCopyLink={onCopyLink}
       onClose={handleClose}
+      onCloseOthers={onCloseOthers}
     >
       <div
         ref={tabRef}
