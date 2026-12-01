@@ -20,6 +20,8 @@ import {
 import { VariableModeBar } from "./VariableModeBar";
 import type { VariableRowContext } from "./VariableRow";
 import { VariableTypeSection } from "./VariableTypeSection";
+import { selectCurrentPageHasBindings } from "../../../bridge/selectors";
+import { useCoreSelector } from "../../../bridge/useCoreSelector";
 import { useTranslations } from "next-intl";
 
 export function VariablesPanel() {
@@ -35,6 +37,10 @@ export function VariablesPanel() {
   const actions = useVariableActions();
   const { openVariablesDialog } = useLeftSidebarTab();
   const boundIds = useSelectedVariableIds();
+  const pageUsesVariables = useCoreSelector(
+    "doc",
+    selectCurrentPageHasBindings,
+  );
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<readonly string[]>([]);
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -44,6 +50,7 @@ export function VariablesPanel() {
   const groups = groupVariables(live, query);
   const matchCount = groups.reduce((total, group) => total + group.count, 0);
   const isSearching = query.trim() !== "";
+  const hasModes = collection !== null && collection.modes.length > 1;
   const isLoading = variables.isPending;
   const hasLoadError = variables.isError && variables.data === undefined;
 
@@ -130,6 +137,9 @@ export function VariablesPanel() {
           onModeChange={setModeId}
           onManage={() => openVariablesDialog("all")}
         />
+        {hasModes && !pageUsesVariables && (
+          <p className="text-2xs text-subtle">{t("modeWithoutBindings")}</p>
+        )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-3">{renderBody()}</div>
       <DeleteVariableDialog

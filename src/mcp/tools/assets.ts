@@ -1,23 +1,40 @@
+import { z } from "zod";
+import { findProjectAssetAccess } from "@/db/assetAccess";
 import { searchOrganizationAssets } from "@/db/assets";
-import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
-import { defineTool } from "../define-tool";
+import { uploadProjectAssetBytes } from "@/db/assetBytes";
+import { ASSET_MAX_BYTES } from "@/domain/assets";
+import {
+  OPTIMIZED_MAX_SIDE,
+  remoteImageName,
+} from "@/domain/image-optimization";
+import {
+  fetchOptimizedImage,
+  parseRemoteImageUrl,
+} from "@/editor/server-raster";
+import { DEFAULT_CALL_COST, IMAGE_UPLOAD_CALL_COST } from "@/utils/rateLimit";
+import { AgentToolError, defineTool } from "../define-tool";
 import { toToon } from "../encode";
-import { requireProjectAccess } from "../project-context";
+import { projectNotFound, requireProjectAccess } from "../project-context";
 import {
   DEFAULT_LIST_LIMIT,
   limitSchema,
   MAX_LIST_LIMIT,
+  MAX_NAME_LENGTH,
   projectIdSchema,
   querySchema,
 } from "../schemas";
 
+const MAX_URL_LENGTH = 2048;
+const MAX_IMAGE_MEGABYTES = ASSET_MAX_BYTES / (1024 * 1024);
+
 export const listAssetsTool = defineTool({
   name: "list_assets",
   access: "read",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "List image assets",
   description:
-    "Lists the images already uploaded to the project's organization (assetId, name, width, height), newest first. Only these images can be placed in a design.",
+    "Lists the images already uploaded to the project's organization (assetId, name, width, height), newest first. Only these images can be placed in a design; add one from the internet with upload_image_from_url.",
   input: {
     projectId: projectIdSchema,
     query: querySchema.describe("Part of the image name, or null for all"),
@@ -31,5 +48,101 @@ export const listAssetsTool = defineTool({
       input.limit,
     );
     return { text: toToon({ assets }) };
+  },
+});
+
+export const uploadImageFromUrlTool = defineTool({
+  name: "upload_image_from_url",
+  access: "write",
+  openWorld: true,
+  cost: IMAGE_UPLOAD_CALL_COST,
+  title: "Upload an image from a URL",
+  description: `Downloads a public https PNG, JPEG, WebP or GIF image, optimizes it on the server (longest side up to ${OPTIMIZED_MAX_SIDE} px, recompressed to WebP under ${MAX_IMAGE_MEGABYTES} MB) and adds it to the project's organization assets. Returns assetId, name, width and height for an IMAGE layer's image.assetId in apply_operations. Use a direct image URL, not a web page.`,
+  input: {
+    projectId: projectIdSchema,
+    url: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_URL_LENGTH)
+      .describe("Public https URL of the image file"),
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_NAME_LENGTH)
+      .nullable()
+      .default(null)
+      .describe("Asset name, or null to use the file name from the URL"),
+  },
+  run: async (ctx, input) => {
+    const url = parseRemoteImageUrl(input.url);
+    if (url === null) {
+      throw new AgentToolError(
+        "invalid_input",
+        "url must be a public https URL without credentials or a custom port. Private, local and IP-only hosts are blocked.",
+      );
+    }
+
+    const found = await findProjectAssetAccess(ctx.userId, input.projectId);
+    if (found.kind === "not-found" || found.access.kind !== "member") {
+      throw projectNotFound(input.projectId);
+    }
+    if (!found.access.canWrite) {
+      throw new AgentToolError(
+        "forbidden",
+        `your role can't upload images to project "${input.projectId}". Ask an owner or admin for access.`,
+      );
+    }
+
+    const fetched = await fetchOptimizedImage(url.href);
+    if (fetched.kind === "download-failed") {
+      throw new AgentToolError(
+        "unreadable",
+        `the image couldn't be downloaded (${fetched.detail}). Check the URL or try another image.`,
+      );
+    }
+    if (fetched.kind === "unsupported-type") {
+      throw new AgentToolError(
+        "invalid_input",
+        "the URL isn't a PNG, JPEG, WebP or GIF image. Use a direct link to an image file, not a web page or SVG.",
+      );
+    }
+    if (fetched.kind === "too-large") {
+      throw new AgentToolError(
+        "too_large",
+        `the image is too large: ${fetched.detail}. Use a smaller version.`,
+      );
+    }
+
+    const outcome = await uploadProjectAssetBytes({
+      project: found.project,
+      userId: ctx.userId,
+      bytes: fetched.bytes,
+      name: remoteImageName(url, input.name),
+    });
+    if (outcome.kind === "unsupported-type") {
+      throw new AgentToolError(
+        "invalid_input",
+        "the storage didn't accept the image type. Use a PNG, JPEG, WebP or GIF image.",
+      );
+    }
+    if (outcome.kind === "failed") {
+      throw new AgentToolError(
+        "unreadable",
+        `the image storage failed (${outcome.reason}). Try again in a moment.`,
+      );
+    }
+    const { asset } = outcome;
+    return {
+      text: toToon({
+        asset: {
+          assetId: asset._id,
+          name: asset.name,
+          width: asset.width,
+          height: asset.height,
+        },
+      }),
+    };
   },
 });

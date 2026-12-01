@@ -2,10 +2,8 @@ import type { AnalyticsClientAdapter } from "../types";
 import { POSTHOG_CAPABILITIES } from "./posthogCapabilities";
 import {
   ANALYTICS_APP_NAME,
-  ANALYTICS_NO_CAPTURE_CLASS,
-  ANALYTICS_NO_RAGECLICK_CLASS,
   ANALYTICS_PROXY_PATH,
-  ANALYTICS_TEXT_ENTRY_SELECTORS,
+  ANALYTICS_RECORDING_BLOCK_CLASS,
   posthogHosts,
   type AnalyticsConfig,
 } from "@/utils/analytics";
@@ -26,16 +24,10 @@ export function createPosthogAdapter(
         capture_pageleave: true,
         person_profiles: "identified_only",
         capture_exceptions: true,
-        rageclick: {
-          css_selector_ignorelist: [
-            `.${ANALYTICS_NO_RAGECLICK_CLASS}`,
-            `.${ANALYTICS_NO_CAPTURE_CLASS}`,
-            ...ANALYTICS_TEXT_ENTRY_SELECTORS,
-          ],
-        },
+        rageclick: true,
         session_recording: {
           maskAllInputs: true,
-          blockClass: ANALYTICS_NO_CAPTURE_CLASS,
+          blockClass: ANALYTICS_RECORDING_BLOCK_CLASS,
         },
       });
       posthog.register({ app: ANALYTICS_APP_NAME });

@@ -23,6 +23,7 @@ const MAX_IMAGE_BASE64_CHARS = 3_500_000;
 export const screenshotTool = defineTool({
   name: "screenshot",
   access: "read",
+  openWorld: false,
   cost: SCREENSHOT_CALL_COST,
   title: "Screenshot",
   description: [

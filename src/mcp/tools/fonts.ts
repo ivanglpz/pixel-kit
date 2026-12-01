@@ -11,6 +11,7 @@ const MAX_FONT_LIMIT = 60;
 export const searchFontsTool = defineTool({
   name: "search_fonts",
   access: "read",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Search fonts",
   description:

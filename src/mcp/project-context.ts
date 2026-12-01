@@ -16,7 +16,7 @@ export interface LoadedProject {
   readonly name: string;
 }
 
-function projectNotFound(projectId: string): AgentToolError {
+export function projectNotFound(projectId: string): AgentToolError {
   return new AgentToolError(
     "not_found",
     `project "${projectId}" doesn't exist or you don't have access. Call list_projects to see your projects.`,

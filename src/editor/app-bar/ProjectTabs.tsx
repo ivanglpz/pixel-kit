@@ -7,9 +7,14 @@ import { useTranslations } from "next-intl";
 interface ProjectTabsProps {
   readonly savingTabId: string | null;
   readonly onCloseTab: (projectId: string) => void;
+  readonly onCloseOtherTabs: (projectId: string) => void;
 }
 
-export function ProjectTabs({ savingTabId, onCloseTab }: ProjectTabsProps) {
+export function ProjectTabs({
+  savingTabId,
+  onCloseTab,
+  onCloseOtherTabs,
+}: ProjectTabsProps) {
   const t = useTranslations("editor.tab");
   const selectedId = useRouteProjectId();
   const { userTabs } = useTabs();
@@ -23,6 +28,7 @@ export function ProjectTabs({ savingTabId, onCloseTab }: ProjectTabsProps) {
           isSelected={tab._id === selectedId}
           isClosing={tab._id === savingTabId}
           onClose={onCloseTab}
+          onCloseOthers={userTabs.length > 1 ? onCloseOtherTabs : null}
         />
       ))}
     </TabList>

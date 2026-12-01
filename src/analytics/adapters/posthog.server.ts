@@ -20,7 +20,7 @@ export interface PosthogServerCapture {
     readonly timestamp: string;
     readonly properties: {
       readonly app: string;
-      readonly $geoip_disable: true;
+      readonly $ip: string | null;
     };
   };
 }
@@ -34,6 +34,7 @@ export function buildServerCapture(
   config: AnalyticsConfig,
   event: ServerAnalyticsEvent,
   distinctId: string,
+  clientIp: string | null,
   now: Date,
 ): PosthogServerCapture {
   return {
@@ -43,7 +44,7 @@ export function buildServerCapture(
       event,
       distinct_id: distinctId,
       timestamp: now.toISOString(),
-      properties: { app: ANALYTICS_APP_NAME, $geoip_disable: true },
+      properties: { app: ANALYTICS_APP_NAME, $ip: clientIp },
     },
   };
 }
@@ -55,8 +56,14 @@ export function createPosthogServerAdapter(
   return {
     id: "posthog",
     capabilities: POSTHOG_CAPABILITIES,
-    async capture(event, distinctId) {
-      const capture = buildServerCapture(config, event, distinctId, deps.now());
+    async capture(event, distinctId, clientIp) {
+      const capture = buildServerCapture(
+        config,
+        event,
+        distinctId,
+        clientIp,
+        deps.now(),
+      );
       try {
         const response = await deps.fetch(capture.url, {
           method: "POST",

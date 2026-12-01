@@ -11,6 +11,7 @@ export const SERVER_INSTRUCTIONS = [
   "Write flow: create_project or create_page when needed, then apply_operations with the rev you read as expectedRev. Every write returns the new rev; use it on the next call.",
   "Check flow: screenshot returns a PNG of a page or a layer, drawn like the editor's export. Look at it after each section you build.",
   "Read pixelkit://docs/design-guide before designing and pixelkit://docs/node-schema for every prop, its range and its default.",
+  "Images: list_assets shows the organization's uploaded images; upload_image_from_url adds a public image from the internet and returns its assetId for an IMAGE layer.",
   'Design tokens: list_variables shows the organization\'s variables; bind them in apply_operations with { "var": "<id or name>" } and manage them with create_variable, update_variable and delete_variable.',
 ].join("\n");
 
@@ -18,7 +19,7 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 
 ## Model
 - A project has pages. A page has root layers; FRAME layers hold children.
-- Kinds: FRAME (box, background, border, radius, shadow, auto layout), TEXT, IMAGE (an uploaded asset), ICON (from search_icons) and DRAW (freehand strokes).
+- Kinds: FRAME (box, background, border, radius, shadow, auto layout), TEXT, IMAGE (an uploaded asset, from list_assets or upload_image_from_url), ICON (from search_icons) and DRAW (freehand strokes).
 - x and y are relative to the parent layer, or to the page for root layers. get_nodes also returns worldBounds in page coordinates.
 
 ## Reading
@@ -32,7 +33,7 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 2. Send one apply_operations call per screen or section, with expectedRev set to that rev. Operations: create, update, delete, move, reparent, reorder, duplicate and wrap_in_layout.
 3. A create takes a node with kind, name, props and children, so a whole card or screen fits in one operation. Give it a ref and point later operations at it as "$ref" (for example parent "$card").
 4. TEXT fontFamily must be a family from search_fonts and fontWeight one of its weights; another weight draws as the nearest one.
-5. IMAGE layers need image.assetId from list_assets; ICON layers need icon.catalogId and icon.name from search_icons. Color an ICON with fillColor or strokeColor; strokeWidth sets the line width of outline icons.
+5. IMAGE layers need image.assetId from list_assets, or from upload_image_from_url for a public https PNG, JPEG, WebP or GIF on the internet (direct image URL; the server resizes and recompresses it); ICON layers need icon.catalogId and icon.name from search_icons. Color an ICON with fillColor or strokeColor; strokeWidth sets the line width of outline icons.
 6. The batch is all or nothing. On rejected, the error names the operation index and why; fix that operation and send the batch again. On conflict, someone changed the project: read it again and retry with the new rev.
 7. create_page, update_page and delete_page manage pages; create_project, rename_project and delete_project manage projects. delete_project can't be undone: only call it when the user asked to delete that project, and pass its exact name as confirmName.
 - The user sees your changes in the open editor within seconds.

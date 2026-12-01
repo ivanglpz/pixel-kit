@@ -52,6 +52,7 @@ export const en = {
   },
   common: {
     homeLink: "Pixel kit home",
+    navigating: "Loading page",
     login: "Log in",
     signup: "Sign up",
     language: "Language",
@@ -1203,6 +1204,9 @@ export const en = {
       "Only projects marked as public are shown. Members, emails and private projects stay hidden.",
     slugLabel: "Public address",
     slugHint: "3 to 40 lowercase letters, numbers or hyphens.",
+    slugPrivateHint:
+      "It opens for visitors once the organization is public and saved.",
+    slugCopy: "Copy address",
     readOnly: "Only owners and admins can change these settings.",
     save: "Save",
     saving: "Saving…",
@@ -1798,6 +1802,8 @@ export const en = {
       search: "Search variables",
       mode: "Mode",
       previewMode: "Preview mode",
+      modeWithoutBindings:
+        "This page doesn't use variables yet, so switching modes doesn't change the canvas.",
       previewing: "Previewing {mode} mode",
       manage: "Manage variables",
       manageMore: "Manage variables…",
@@ -2063,6 +2069,7 @@ export const en = {
       public: "Public",
       copyLink: "Copy link",
       closeTab: "Close tab",
+      closeOtherTabs: "Close other tabs",
       openProjects: "Open projects",
     },
     unsaved: {
