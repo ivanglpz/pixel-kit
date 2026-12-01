@@ -3,6 +3,8 @@ import {
   uploadProjectThumbnail,
 } from "@/editor/services/project-document";
 import { optimizeImageFile } from "@/utils/opt-img";
+import { IMAGE_MAX_SIDE_PX } from "@/utils/image-optimize";
+import { ASSET_MIME_TYPES } from "@/domain/assets";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getCurrentPage,
@@ -18,7 +20,6 @@ const THUMBNAIL_WIDTH = 640;
 const THUMBNAIL_HEIGHT = 400;
 const THUMBNAIL_MAX_ZOOM = 2;
 const THUMBNAIL_MARGIN = 24;
-const THUMBNAIL_QUALITY = 82;
 
 interface SaveThumbnailVariables {
   readonly projectId: string;
@@ -51,7 +52,9 @@ export function useSaveThumbnail() {
         projectId,
         file: await optimizeImageFile({
           file: new File([blob], "preview.png", { type: blob.type }),
-          quality: THUMBNAIL_QUALITY,
+          maxSide: IMAGE_MAX_SIDE_PX,
+          maxBytes: null,
+          acceptedTypes: ASSET_MIME_TYPES,
         }),
       });
 

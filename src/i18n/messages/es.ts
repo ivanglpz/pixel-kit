@@ -1386,7 +1386,7 @@ export const es: Messages = {
   assets: {
     uploads: {
       limitsHint:
-        "PNG, JPG, WebP o GIF, hasta 1 MB cada una (las más grandes se optimizan)",
+        "PNG, JPG, WebP o GIF, hasta 1 MB cada una (todas se optimizan)",
       overflow: "Puedes subir hasta {max} imágenes a la vez.",
       failures: {
         "unsupported-type":

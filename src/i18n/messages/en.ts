@@ -1371,7 +1371,7 @@ export const en = {
   assets: {
     uploads: {
       limitsHint:
-        "PNG, JPG, WebP or GIF, up to 1 MB each (larger images are optimized)",
+        "PNG, JPG, WebP or GIF, up to 1 MB each (every image is optimized)",
       overflow: "You can upload up to {max} images at a time.",
       failures: {
         "unsupported-type":

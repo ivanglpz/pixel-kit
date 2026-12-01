@@ -5,7 +5,11 @@ import {
   uploadAsset,
   type UploadAssetParams,
 } from "@/features/assets/services/assets";
-import { ASSET_MAX_BYTES, type AssetSummary } from "@/domain/assets";
+import {
+  ASSET_MAX_BYTES,
+  ASSET_MIME_TYPES,
+  type AssetSummary,
+} from "@/domain/assets";
 import {
   ASSET_UPLOAD_LIMITS,
   EMPTY_UPLOAD_QUEUE,
@@ -18,9 +22,8 @@ import {
   type UploadQueueState,
   type UploadValidation,
 } from "@/features/assets/utils/asset-uploads";
-import { optimizeImageFile } from "@/utils/opt-img";
-
-const OPTIMIZE_QUALITY = 80;
+import { canDecodeImage, optimizeImageFile } from "@/utils/opt-img";
+import { IMAGE_MAX_SIDE_PX } from "@/utils/image-optimize";
 
 export interface UploadHandlers {
   readonly onUploaded: (asset: AssetSummary, file: File) => void;
@@ -100,9 +103,9 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
   };
 
   const prepare = async (file: File): Promise<PreparedFile> => {
-    if (file.size <= ASSET_MAX_BYTES) return { kind: "ready", file };
     const optimized = await deps.optimize(file).catch(() => null);
     if (optimized !== null) return { kind: "ready", file: optimized };
+    if (file.size <= ASSET_MAX_BYTES) return { kind: "ready", file };
     const isDecodable = await deps.canDecode(file);
     return {
       kind: "failed",
@@ -154,10 +157,7 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
     selectUploadsToStart(getSnapshot(projectId).queue).forEach((id) => {
       const entry = cell.entries[id];
       if (entry === undefined) return;
-      dispatch(projectId, {
-        kind: entry.file.size > ASSET_MAX_BYTES ? "optimize" : "upload",
-        id,
-      });
+      dispatch(projectId, { kind: "optimize", id });
       void run(entry, id).finally(() => pump(projectId));
     });
   };
@@ -245,13 +245,11 @@ export const assetUploadsStore = createAssetUploadsStore({
   optimize: (file) =>
     optimizeImageFile({
       file,
-      quality: OPTIMIZE_QUALITY,
-      maxSizeBytes: ASSET_MAX_BYTES,
+      maxSide: IMAGE_MAX_SIDE_PX,
+      maxBytes: ASSET_MAX_BYTES,
+      acceptedTypes: ASSET_MIME_TYPES,
     }),
-  canDecode: (file) =>
-    optimizeImageFile({ file, quality: OPTIMIZE_QUALITY })
-      .then(() => true)
-      .catch(() => false),
+  canDecode: canDecodeImage,
   createPreview: (file) => URL.createObjectURL(file),
   revokePreview: (url) => URL.revokeObjectURL(url),
 });
