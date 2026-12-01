@@ -321,7 +321,7 @@ async function connectIdentity(
 
 function redirectToLogin(
   res: NextApiResponse,
-  code: OAuthErrorCode,
+  failure: { readonly code: OAuthErrorCode; readonly provider: OAuthProvider },
   secure: boolean,
   next: string | null,
 ): void {
@@ -329,7 +329,7 @@ function redirectToLogin(
     stateCookie("", secure, 0),
     nextCookie("", secure, 0),
   ]);
-  res.redirect(302, oauthErrorPath(code, next));
+  res.redirect(302, oauthErrorPath(failure.code, failure.provider, next));
 }
 
 function redirectToApp(
@@ -385,7 +385,12 @@ async function finishLogin(
     const identity = await readIdentity(flow);
     const result = await signInWithOAuth(identity);
     if (result.kind === "rejected") {
-      return redirectToLogin(res, result.code, callback.secure, next);
+      return redirectToLogin(
+        res,
+        { code: result.code, provider },
+        callback.secure,
+        next,
+      );
     }
     res.setHeader("Set-Cookie", [
       stateCookie("", callback.secure, 0),
@@ -411,7 +416,7 @@ async function finishLogin(
   } catch (error) {
     return redirectToLogin(
       res,
-      toFlowErrorCode(error, provider),
+      { code: toFlowErrorCode(error, provider), provider },
       callback.secure,
       next,
     );
@@ -507,7 +512,12 @@ export function finishOAuthHandler(provider: OAuthProvider) {
       provider,
     );
     if (state === null) {
-      return redirectToLogin(res, "state", callback.secure, next);
+      return redirectToLogin(
+        res,
+        { code: "state", provider },
+        callback.secure,
+        next,
+      );
     }
 
     const flow: CallbackFlow = {

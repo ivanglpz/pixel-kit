@@ -1,3 +1,4 @@
+import { track } from "@/analytics/client";
 import { useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
@@ -54,7 +55,15 @@ export function useGuestLocalSave(
         });
     };
     const debounce = createIdleDebounce(save, GUEST_LOCAL_SAVE_DELAY_MS);
-    const unsubscribe = core.subscribe("doc", debounce.schedule);
+    const editTracking = { isTracked: false };
+    const handleDocChange = () => {
+      if (!editTracking.isTracked && core.hasUnsavedChanges()) {
+        editTracking.isTracked = true;
+        track("guest_edited");
+      }
+      debounce.schedule();
+    };
+    const unsubscribe = core.subscribe("doc", handleDocChange);
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "hidden") return;
       debounce.cancel();

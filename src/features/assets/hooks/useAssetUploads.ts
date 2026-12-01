@@ -54,8 +54,16 @@ export function useAssetUploads(projectId: string | null) {
         showUploaded(projectId, asset);
         handlers?.onUploaded(asset, file);
       },
-      onFailed: (failure, file) => handlers?.onFailed(failure, file),
+      onFailed: (failure, file) => {
+        track("asset_upload_failed", { reason: failure });
+        if (handlers === null) {
+          toast.error(t(`failures.${failure}`), { description: file.name });
+          return;
+        }
+        handlers.onFailed(failure, file);
+      },
     });
+    track("asset_upload_started", { count: files.length });
     if (validation.overflow > 0)
       toast.error(t("overflow", { max: ASSET_MAX_FILES_PER_BATCH }));
     return true;

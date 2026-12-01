@@ -18,7 +18,10 @@ export interface PosthogServerCapture {
     readonly event: ServerAnalyticsEvent;
     readonly distinct_id: string;
     readonly timestamp: string;
-    readonly properties: { readonly app: string };
+    readonly properties: {
+      readonly app: string;
+      readonly $geoip_disable: true;
+    };
   };
 }
 
@@ -40,7 +43,7 @@ export function buildServerCapture(
       event,
       distinct_id: distinctId,
       timestamp: now.toISOString(),
-      properties: { app: ANALYTICS_APP_NAME },
+      properties: { app: ANALYTICS_APP_NAME, $geoip_disable: true },
     },
   };
 }
