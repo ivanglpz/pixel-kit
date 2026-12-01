@@ -1,13 +1,27 @@
 import { applyCommands } from "../batch";
+import { resolveForDetach } from "../commands/components";
 import type { Command, RejectReason } from "../commands/types";
+import { isInstanceChildId, parseNodeAddress } from "../components/address";
+import {
+  findComponent,
+  findComponentSet,
+  findVariant,
+  freshComponentIndex,
+  type ComponentIndex,
+} from "../components/index-components";
+import { isOverridableOn, overridesAt } from "../components/overrides";
+import { planPropsEdit } from "../components/plan-props-edit";
+import { resolvedChild, resolveInstance } from "../components/resolve-instance";
+import type { PageRole, VariantValue } from "../components/types";
 import { getNode, getPage, type DocumentState } from "../document";
 import { DEFAULT_PAGE_COLOR } from "../factory";
 import { collectSubtreeIds, topLevelIds } from "../tree";
-import type { ImageRef, NodeProps, NodeTree } from "../types";
+import type { ImageRef, NodeKind, NodeProps, NodeTree } from "../types";
 import type { BindableProp } from "../variables/types";
 import {
   iconSourceKey,
   withIconColor,
+  type AgentImageSource,
   type AgentPropPatch,
   type NodeDraft,
 } from "./node-spec";
@@ -20,6 +34,9 @@ import {
 
 export const MAX_AGENT_CREATED_NODES = 5000;
 export const REF_PREFIX = "$";
+export const COMPONENTS_PAGE_NAME = "Components";
+export const DEFAULT_VARIANT_PROPERTY = "Variant";
+export const DEFAULT_FIRST_VARIANT = "Default";
 
 export type AgentOperation =
   | {
@@ -33,6 +50,7 @@ export type AgentOperation =
       readonly kind: "update";
       readonly target: string;
       readonly props: AgentPropPatch;
+      readonly image: AgentImageSource | null;
       readonly variables: readonly AgentVariableRef[];
     }
   | { readonly kind: "delete"; readonly targets: readonly string[] }
@@ -71,6 +89,7 @@ export type AgentOperation =
       readonly name: string;
       readonly color: string | null;
       readonly index: number | null;
+      readonly role: PageRole;
     }
   | {
       readonly kind: "update_page";
@@ -80,7 +99,34 @@ export type AgentOperation =
       readonly index: number | null;
       readonly variableMode: string | null;
     }
-  | { readonly kind: "delete_page"; readonly page: string };
+  | { readonly kind: "delete_page"; readonly page: string }
+  | { readonly kind: "make_component"; readonly target: string }
+  | {
+      readonly kind: "add_variant";
+      readonly target: string;
+      readonly ref: string | null;
+      readonly property: string | null;
+      readonly firstValue: string | null;
+      readonly value: string;
+    }
+  | {
+      readonly kind: "insert_instance";
+      readonly ref: string | null;
+      readonly component: string;
+      readonly variant: readonly VariantValue[];
+      readonly parent: string | null;
+      readonly index: number | null;
+      readonly x: number;
+      readonly y: number;
+    }
+  | {
+      readonly kind: "swap_instance";
+      readonly target: string;
+      readonly component: string;
+      readonly variant: readonly VariantValue[];
+    }
+  | { readonly kind: "detach_instance"; readonly target: string }
+  | { readonly kind: "reset_overrides"; readonly target: string };
 
 export interface AgentResources {
   readonly images: Readonly<Record<string, ImageRef>>;
@@ -101,7 +147,9 @@ export type OperationErrorReason =
   | "missing-image"
   | "missing-icon"
   | "unknown-variable-mode"
-  | "too-many-nodes";
+  | "too-many-nodes"
+  | "components-page-exists"
+  | "image-needs-instance-layer";
 
 export type ToCommandsResult =
   | {
@@ -141,6 +189,7 @@ interface Running {
   readonly commands: readonly Command[];
   readonly refs: Readonly<Record<string, string>>;
   readonly createdCount: number;
+  readonly changed: readonly string[];
 }
 
 interface Context {
@@ -519,14 +568,15 @@ function planCreatePage(
 ): PlanResult {
   const clash = findClashingRef(context.state.refs, [operation.ref]);
   if (clash !== null) return fail("duplicate-ref", clash);
+  if (operation.role === "components" && hasComponentsPage(context)) {
+    return fail("components-page-exists", operation.name);
+  }
   const pageId = context.input.createId();
   const color = operation.color === null ? DEFAULT_PAGE_COLOR : operation.color;
-  const add: Command = {
-    kind: "addPage",
-    pageId,
-    name: operation.name,
-    color,
-  };
+  const add: Command =
+    operation.role === "components"
+      ? { kind: "ensureComponentsPage", pageId, name: operation.name, color }
+      : { kind: "addPage", pageId, name: operation.name, color };
   const reorder: readonly Command[] =
     operation.index === null
       ? []
@@ -600,6 +650,83 @@ function setPropsByKind(
   );
 }
 
+function instanceComponentId(
+  context: Context,
+  pageId: string,
+  nodeId: string,
+): string | null {
+  const address = parseNodeAddress(nodeId);
+  if (address.kind !== "instance-child") return null;
+  const page = getPage(context.state.doc, pageId);
+  const instance = page === null ? null : getNode(page, address.instanceId);
+  const ref = instance === null ? null : instance.props.instance;
+  return ref === null ? null : ref.componentId;
+}
+
+function virtualKind(
+  context: Context,
+  index: ComponentIndex,
+  pageId: string,
+  virtualId: string,
+): NodeKind | null {
+  const address = parseNodeAddress(virtualId);
+  if (address.kind !== "instance-child") return null;
+  const page = getPage(context.state.doc, pageId);
+  const instance = page === null ? null : getNode(page, address.instanceId);
+  if (page === null || instance === null) return null;
+  const child = resolvedChild(
+    resolveInstance(index, page, instance),
+    virtualId,
+  );
+  return child === null ? null : child.kind;
+}
+
+function overrideImage(
+  context: Context,
+  image: AgentImageSource | null,
+): Resolved<ImageRef | null> {
+  if (image === null) return { kind: "ok", value: null };
+  const { images } = context.input.resources;
+  return Object.hasOwn(images, image.assetId)
+    ? { kind: "ok", value: images[image.assetId] }
+    : fail("missing-image", image.assetId);
+}
+
+function planVirtualUpdate(
+  context: Context,
+  operation: Extract<AgentOperation, { kind: "update" }>,
+  pageId: string,
+  nodeIds: readonly string[],
+): PlanResult {
+  const [virtualId] = nodeIds;
+  const subject = instanceComponentId(context, pageId, virtualId);
+  if (operation.variables.length > 0) return fail("not-overridable", subject);
+  const index = freshComponentIndex(context.state.doc);
+  const layers = nodeIds.filter(isInstanceChildId).map((id) => ({
+    id,
+    kind: virtualKind(context, index, pageId, id),
+  }));
+  const missing = layers.find((layer) => layer.kind === null);
+  if (missing !== undefined) return fail("unknown-node", missing.id);
+  const image = overrideImage(context, operation.image);
+  if (image.kind === "error") return image;
+  const props =
+    image.value === null
+      ? operation.props
+      : { ...operation.props, image: image.value };
+  const keys = Object.keys(props);
+  const kinds = layers.flatMap((layer) =>
+    layer.kind === null ? [] : [layer.kind],
+  );
+  if (!kinds.every((kind) => keys.every((key) => isOverridableOn(kind, key)))) {
+    return fail("not-overridable", subject);
+  }
+  const plan = planPropsEdit(pageId, nodeIds, props);
+  return plan.kind === "ok"
+    ? planned(plan.commands, {}, 0)
+    : fail(plan.reason, subject);
+}
+
 function planUpdate(
   context: Context,
   operation: Extract<AgentOperation, { kind: "update" }>,
@@ -612,6 +739,12 @@ function planUpdate(
   );
   if (icon.kind === "error") return icon;
   return planNodeIds(context, [operation.target], (pageId, nodeIds) => {
+    if (nodeIds.some(isInstanceChildId)) {
+      return planVirtualUpdate(context, operation, pageId, nodeIds);
+    }
+    if (operation.image !== null) {
+      return fail("image-needs-instance-layer", operation.target);
+    }
     const iconIds = nodeIds.filter((id) => isIconNode(context, pageId, id));
     const otherIds = nodeIds.filter((id) => !iconIds.includes(id));
     return planned(
@@ -619,6 +752,229 @@ function planUpdate(
         ...setPropsByKind(context, pageId, nodeIds, operation.props),
         ...bindCommands(pageId, iconIds, icon.value),
         ...bindCommands(pageId, otherIds, plain.value),
+      ],
+      {},
+      0,
+    );
+  });
+}
+
+function hasComponentsPage(context: Context): boolean {
+  return context.state.doc.pages.some((page) => page.role === "components");
+}
+
+function resolveComponent(
+  context: Context,
+  index: ComponentIndex,
+  target: string,
+  variant: readonly VariantValue[],
+): Resolved<string> {
+  const id = resolveId(context.state.refs, target);
+  if (id.kind === "error") return id;
+  if (findComponent(index, id.value) !== null) return id;
+  if (findComponentSet(index, id.value) === null) {
+    return fail("unknown-component", target);
+  }
+  const chosen = findVariant(index, id.value, variant);
+  return chosen === null
+    ? fail("unknown-component", target)
+    : { kind: "ok", value: chosen.id };
+}
+
+function planMakeComponent(
+  context: Context,
+  operation: Extract<AgentOperation, { kind: "make_component" }>,
+): PlanResult {
+  return planNodeIds(context, [operation.target], (pageId, [nodeId]) => {
+    const ensure: readonly Command[] = hasComponentsPage(context)
+      ? []
+      : [
+          {
+            kind: "ensureComponentsPage",
+            pageId: context.input.createId(),
+            name: COMPONENTS_PAGE_NAME,
+            color: DEFAULT_PAGE_COLOR,
+          },
+        ];
+    return planned(
+      [...ensure, { kind: "makeComponent", pageId, nodeId }],
+      {},
+      0,
+    );
+  });
+}
+
+function planAddVariant(
+  context: Context,
+  operation: Extract<AgentOperation, { kind: "add_variant" }>,
+): PlanResult {
+  const clash = findClashingRef(context.state.refs, [operation.ref]);
+  if (clash !== null) return fail("duplicate-ref", clash);
+  const target = resolveId(context.state.refs, operation.target);
+  if (target.kind === "error") return target;
+  const index = freshComponentIndex(context.state.doc);
+  const set = findComponentSet(index, target.value);
+  const sourceId = set === null ? target.value : set.variantIds[0];
+  const entry = sourceId === undefined ? null : findComponent(index, sourceId);
+  if (entry === null) return fail("unknown-component", operation.target);
+  const page = getPage(context.state.doc, entry.pageId);
+  if (page === null) return fail("unknown-page", entry.pageId);
+  const sourceIds = collectSubtreeIds(page, entry.id);
+  if (context.state.createdCount + sourceIds.length > MAX_AGENT_CREATED_NODES) {
+    return fail("too-many-nodes", null);
+  }
+  const idMap = Object.fromEntries(
+    sourceIds.map((id) => [id, context.input.createId()]),
+  );
+  return planned(
+    [
+      {
+        kind: "addVariant",
+        pageId: entry.pageId,
+        componentId: entry.id,
+        setId: context.input.createId(),
+        idMap,
+        propertyName:
+          operation.property === null
+            ? DEFAULT_VARIANT_PROPERTY
+            : operation.property,
+        firstValue:
+          operation.firstValue === null
+            ? DEFAULT_FIRST_VARIANT
+            : operation.firstValue,
+        newValue: operation.value,
+      },
+    ],
+    operation.ref === null ? {} : { [operation.ref]: idMap[entry.id] },
+    sourceIds.length,
+  );
+}
+
+function planInsertInstance(
+  context: Context,
+  operation: Extract<AgentOperation, { kind: "insert_instance" }>,
+): PlanResult {
+  const clash = findClashingRef(context.state.refs, [operation.ref]);
+  if (clash !== null) return fail("duplicate-ref", clash);
+  const pageId = resolvePageId(context);
+  if (pageId.kind === "error") return pageId;
+  const parentId = resolveParent(context.state.refs, operation.parent);
+  if (parentId.kind === "error") return parentId;
+  const componentId = resolveComponent(
+    context,
+    freshComponentIndex(context.state.doc),
+    operation.component,
+    operation.variant,
+  );
+  if (componentId.kind === "error") return componentId;
+  if (context.state.createdCount + 1 > MAX_AGENT_CREATED_NODES) {
+    return fail("too-many-nodes", null);
+  }
+  const nodeId = context.input.createId();
+  return planned(
+    [
+      {
+        kind: "insertInstance",
+        pageId: pageId.value,
+        parentId: parentId.value,
+        index: operation.index,
+        nodeId,
+        componentId: componentId.value,
+        x: operation.x,
+        y: operation.y,
+      },
+    ],
+    operation.ref === null ? {} : { [operation.ref]: nodeId },
+    1,
+  );
+}
+
+function planSwapInstance(
+  context: Context,
+  operation: Extract<AgentOperation, { kind: "swap_instance" }>,
+): PlanResult {
+  const componentId = resolveComponent(
+    context,
+    freshComponentIndex(context.state.doc),
+    operation.component,
+    operation.variant,
+  );
+  if (componentId.kind === "error") return componentId;
+  return planNodeIds(context, [operation.target], (pageId, [instanceId]) =>
+    planned(
+      [
+        {
+          kind: "swapInstance",
+          pageId,
+          instanceId,
+          componentId: componentId.value,
+        },
+      ],
+      {},
+      0,
+    ),
+  );
+}
+
+function planDetachInstance(
+  context: Context,
+  operation: Extract<AgentOperation, { kind: "detach_instance" }>,
+): PlanResult {
+  return planNodeIds(context, [operation.target], (pageId, [instanceId]) => {
+    const sourceIds = resolveForDetach(context.state.doc, pageId, instanceId);
+    if (
+      context.state.createdCount + sourceIds.length >
+      MAX_AGENT_CREATED_NODES
+    ) {
+      return fail("too-many-nodes", null);
+    }
+    const idMap = Object.fromEntries(
+      sourceIds.map((id) => [id, context.input.createId()]),
+    );
+    return planned(
+      [{ kind: "detachInstance", pageId, instanceId, idMap }],
+      {},
+      sourceIds.length,
+    );
+  });
+}
+
+function planResetOverrides(
+  context: Context,
+  operation: Extract<AgentOperation, { kind: "reset_overrides" }>,
+): PlanResult {
+  return planNodeIds(context, [operation.target], (pageId, [targetId]) => {
+    const address = parseNodeAddress(targetId);
+    if (address.kind === "stored") {
+      return planned(
+        [
+          {
+            kind: "resetOverrides",
+            pageId,
+            instanceId: address.id,
+            keys: null,
+          },
+        ],
+        {},
+        0,
+      );
+    }
+    const page = getPage(context.state.doc, pageId);
+    const instance = page === null ? null : getNode(page, address.instanceId);
+    const ref = instance === null ? null : instance.props.instance;
+    if (ref === null) return fail("not-an-instance", address.instanceId);
+    const keys = overridesAt(ref.overrides, address.path).map((override) => ({
+      path: override.path,
+      prop: override.prop,
+    }));
+    return planned(
+      [
+        {
+          kind: "resetOverrides",
+          pageId,
+          instanceId: address.instanceId,
+          keys,
+        },
       ],
       {},
       0,
@@ -679,6 +1035,18 @@ function planOperation(
         ? pageId
         : planned([{ kind: "deletePage", pageId: pageId.value }], {}, 0);
     }
+    case "make_component":
+      return planMakeComponent(context, operation);
+    case "add_variant":
+      return planAddVariant(context, operation);
+    case "insert_instance":
+      return planInsertInstance(context, operation);
+    case "swap_instance":
+      return planSwapInstance(context, operation);
+    case "detach_instance":
+      return planDetachInstance(context, operation);
+    case "reset_overrides":
+      return planResetOverrides(context, operation);
   }
 }
 
@@ -708,8 +1076,30 @@ function stepOperation(
       commands: [...step.state.commands, ...plan.planned.commands],
       refs: { ...step.state.refs, ...plan.planned.refs },
       createdCount: step.state.createdCount + plan.planned.createdCount,
+      changed: [...step.state.changed, ...applied.changed],
     },
   };
+}
+
+function componentLayerIds(doc: DocumentState): readonly string[] {
+  return Object.values(freshComponentIndex(doc).components).flatMap((entry) => {
+    const page = getPage(doc, entry.pageId);
+    return page === null ? [] : collectSubtreeIds(page, entry.id);
+  });
+}
+
+function instanceSyncCommands(
+  before: DocumentState,
+  after: DocumentState,
+  changed: readonly string[],
+): readonly Command[] {
+  const layerIds = [...componentLayerIds(before), ...componentLayerIds(after)];
+  if (!changed.some((id) => layerIds.includes(id))) return [];
+  const { usages } = freshComponentIndex(after);
+  return usages
+    .map((usage) => usage.pageId)
+    .filter((pageId, index, pageIds) => pageIds.indexOf(pageId) === index)
+    .map((pageId): Command => ({ kind: "syncInstances", pageId }));
 }
 
 export function toCommands(
@@ -718,13 +1108,19 @@ export function toCommands(
 ): ToCommandsResult {
   const result = input.operations.reduce<Step>(
     (step, operation, index) => stepOperation(input, step, operation, index),
-    { kind: "ok", state: { doc, commands: [], refs: {}, createdCount: 0 } },
+    {
+      kind: "ok",
+      state: { doc, commands: [], refs: {}, createdCount: 0, changed: [] },
+    },
   );
   return result.kind === "error"
     ? result
     : {
         kind: "ok",
-        commands: result.state.commands,
+        commands: [
+          ...result.state.commands,
+          ...instanceSyncCommands(doc, result.state.doc, result.state.changed),
+        ],
         created: result.state.refs,
       };
 }

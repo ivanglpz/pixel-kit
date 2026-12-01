@@ -1,7 +1,13 @@
+import {
+  findComponent,
+  type ComponentIndex,
+} from "../components/index-components";
+import { resolveInstance } from "../components/resolve-instance";
 import { getNode, type PageState, type StoredNode } from "../document";
 import { DEFAULT_NODE_PROPS } from "../factory";
 import type { NodeKind } from "../types";
 import type { VariableIndex } from "../variables/types";
+import { describeVariant } from "./component-listing";
 import { AGENT_PROP_KEYS, type AgentPropKey } from "./prop-rules";
 import { boundVariableName } from "./variable-refs";
 
@@ -21,6 +27,9 @@ export interface CompactNodeRow {
   readonly w: number;
   readonly h: number;
   readonly childCount: number | null;
+  readonly component: string | null;
+  readonly variant: string | null;
+  readonly overrides: string | null;
 }
 
 export interface CompactPropRow {
@@ -37,6 +46,19 @@ export interface CompactTreeLimits {
   readonly maxNodes: number;
   readonly maxChars: number;
 }
+
+export interface CompactTreeInstances {
+  readonly index: ComponentIndex;
+  readonly expand: boolean;
+}
+
+interface TreeEntry {
+  readonly node: StoredNode;
+  readonly parent: string | null;
+  readonly childIds: readonly string[];
+}
+
+type NodeLookup = (id: string) => StoredNode | null;
 
 export interface CompactTree {
   readonly nodes: readonly CompactNodeRow[];
@@ -58,38 +80,99 @@ function isNodeRowKey(key: AgentPropKey): boolean {
   return NODE_ROW_KEYS.some((rowKey) => rowKey === key);
 }
 
+function expansionOf(
+  page: PageState,
+  node: StoredNode,
+  instances: CompactTreeInstances,
+): Readonly<Record<string, StoredNode>> | null {
+  if (!instances.expand || node.kind !== "INSTANCE") return null;
+  return resolveInstance(instances.index, page, node).nodes;
+}
+
+function childIdsOf(
+  node: StoredNode,
+  expansion: Readonly<Record<string, StoredNode>> | null,
+): readonly string[] {
+  if (expansion === null) return node.children;
+  return Object.hasOwn(expansion, node.id) ? expansion[node.id].children : [];
+}
+
 function visit(
   page: PageState,
+  instances: CompactTreeInstances,
+  lookup: NodeLookup,
   ids: readonly string[],
+  parent: string | null,
   level: number,
   depth: number | null,
-): readonly StoredNode[] {
+): readonly TreeEntry[] {
   return ids.flatMap((id) => {
-    const node = getNode(page, id);
+    const node = lookup(id);
     if (node === null) return [];
+    const expansion = expansionOf(page, node, instances);
+    const childIds = childIdsOf(node, expansion);
+    const childLookup: NodeLookup =
+      expansion === null
+        ? lookup
+        : (childId) =>
+            Object.hasOwn(expansion, childId)
+              ? expansion[childId]
+              : lookup(childId);
     const canDescend = depth === null || level + 1 < depth;
     return [
-      node,
-      ...(canDescend ? visit(page, node.children, level + 1, depth) : []),
+      { node, parent, childIds },
+      ...(canDescend
+        ? visit(
+            page,
+            instances,
+            childLookup,
+            childIds,
+            node.id,
+            level + 1,
+            depth,
+          )
+        : []),
     ];
   });
 }
 
-function toNodeRow(
+function instanceColumns(
   node: StoredNode,
+  instances: CompactTreeInstances,
+): Pick<CompactNodeRow, "component" | "variant" | "overrides"> {
+  const ref = node.kind === "INSTANCE" ? node.props.instance : null;
+  if (ref === null) return { component: null, variant: null, overrides: null };
+  const entry = findComponent(instances.index, ref.componentId);
+  return {
+    component: entry === null ? ref.componentId : entry.name,
+    variant: entry === null ? null : describeVariant(entry.variant),
+    overrides:
+      ref.overrides.length === 0
+        ? null
+        : ref.overrides
+            .map((override) => `${override.path}:${override.prop}`)
+            .join(" "),
+  };
+}
+
+function toNodeRow(
+  entry: TreeEntry,
   included: ReadonlySet<string>,
+  instances: CompactTreeInstances,
 ): CompactNodeRow {
-  const isComplete = node.children.every((childId) => included.has(childId));
+  const { node } = entry;
+  const isComplete = entry.childIds.every((childId) => included.has(childId));
   return {
     id: node.id,
-    parent: node.parentId,
+    parent: entry.parent,
     kind: node.kind,
     name: shortenText(node.props.label),
     x: roundCoordinate(node.props.x),
     y: roundCoordinate(node.props.y),
     w: roundCoordinate(node.props.width),
     h: roundCoordinate(node.props.height),
-    childCount: isComplete ? null : node.children.length,
+    childCount: isComplete ? null : entry.childIds.length,
+    ...instanceColumns(node, instances),
   };
 }
 
@@ -119,22 +202,28 @@ function toPropRows(
   });
 }
 
-function estimateChars(node: StoredNode, variables: VariableIndex): number {
+function estimateChars(
+  entry: TreeEntry,
+  variables: VariableIndex,
+  instances: CompactTreeInstances,
+): number {
   return (
-    JSON.stringify(toNodeRow(node, new Set())).length +
-    JSON.stringify(toPropRows(node, variables)).length
+    JSON.stringify(toNodeRow(entry, new Set(), instances)).length +
+    JSON.stringify(toPropRows(entry.node, variables)).length
   );
 }
 
 function countWithinBudget(
-  nodes: readonly StoredNode[],
+  entries: readonly TreeEntry[],
   maxChars: number,
   variables: VariableIndex,
+  instances: CompactTreeInstances,
 ): number {
-  const fill = nodes.reduce<BudgetFill>(
-    (current, node) => {
+  const fill = entries.reduce<BudgetFill>(
+    (current, entry) => {
       if (current.isFull) return current;
-      const totalChars = current.totalChars + estimateChars(node, variables);
+      const totalChars =
+        current.totalChars + estimateChars(entry, variables, instances);
       return totalChars > maxChars
         ? { ...current, isFull: true }
         : { totalChars, count: current.count + 1, isFull: false };
@@ -159,19 +248,29 @@ export function toCompactTree(
   rootId: string | null,
   limits: CompactTreeLimits,
   variables: VariableIndex,
+  instances: CompactTreeInstances,
 ): CompactTree | null {
-  if (rootId !== null && getNode(page, rootId) === null) return null;
+  const rootNode = rootId === null ? null : getNode(page, rootId);
+  if (rootId !== null && rootNode === null) return null;
   const startIds = rootId === null ? page.rootIds : [rootId];
-  const visited = visit(page, startIds, 0, limits.depth);
+  const visited = visit(
+    page,
+    instances,
+    (id) => getNode(page, id),
+    startIds,
+    rootNode === null ? null : rootNode.parentId,
+    0,
+    limits.depth,
+  );
   const candidates = visited.slice(0, limits.maxNodes);
   const kept = candidates.slice(
     0,
-    countWithinBudget(candidates, limits.maxChars, variables),
+    countWithinBudget(candidates, limits.maxChars, variables, instances),
   );
-  const included = new Set(kept.map((node) => node.id));
+  const included = new Set(kept.map((entry) => entry.node.id));
   return {
-    nodes: kept.map((node) => toNodeRow(node, included)),
-    props: kept.flatMap((node) => toPropRows(node, variables)),
+    nodes: kept.map((entry) => toNodeRow(entry, included, instances)),
+    props: kept.flatMap((entry) => toPropRows(entry.node, variables)),
     cutBy: resolveCut(visited.length, kept.length, limits.maxNodes),
   };
 }

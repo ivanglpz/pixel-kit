@@ -1,7 +1,7 @@
 import type { Command, SetPropsCommand } from "../commands/types";
 import type { NodeProps } from "../types";
 import { parseNodeAddress } from "./address";
-import { isOverridableProp, ROOT_ONLY_PROPS } from "./overrides";
+import { isOverridableOnAnyKind } from "./overrides";
 import type { InstanceOverride } from "./types";
 
 export type EditableProps = SetPropsCommand["props"];
@@ -42,9 +42,7 @@ function toOverride(
 }
 
 export function isVirtualEditable(key: keyof NodeProps | string): boolean {
-  return (
-    isOverridableProp(key) && !ROOT_ONLY_PROPS.some((prop) => prop === key)
-  );
+  return isOverridableOnAnyKind(key);
 }
 
 export function planPropsEdit(
