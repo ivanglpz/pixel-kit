@@ -1,4 +1,3 @@
-import { FEATURES } from "@/config/features";
 import { useLeftSidebarTab } from "@/editor/hooks/useLeftSidebarTab";
 import type { ResourceSegment } from "../resource-segment-store";
 import { useTranslations } from "next-intl";
@@ -9,8 +8,6 @@ import { ComponentLibraryPanel } from "./ComponentLibraryPanel";
 export function ResourcesPanel() {
   const t = useTranslations("editor.components.library");
   const { resourceSegment, setResourceSegment } = useLeftSidebarTab();
-
-  if (!FEATURES.designComponents) return <AssetsPanel />;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

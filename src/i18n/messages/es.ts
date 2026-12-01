@@ -1992,7 +1992,6 @@ export const es: Messages = {
         nameLabel: "Nombre de la capa",
         rename: "Renombrar",
         createComponent: "Crear componente",
-        detachComponent: "Separar componente",
         detachInstance: "Desvincular instancia",
         lock: "Bloquear",
         unlock: "Desbloquear",

@@ -3,12 +3,14 @@ import {
   MAX_SCREENSHOT_SIDE,
   MIN_SCREENSHOT_SCALE,
 } from "@/editor/server-raster";
-import { FEATURES } from "@/config/features";
 import { describeOverridableProps, MAX_INSTANCE_DEPTH } from "@/editor/agent";
 import { SCREENSHOT_CALL_COST } from "@/utils/rateLimit";
 import { MAX_SCREENSHOT_PAGES, SCREENSHOT_PAGES_CALL_COST } from "./call-cost";
+import { REDESIGN_GUIDE_URI } from "./redesign-guide";
 
-export const SERVER_INSTRUCTIONS = [
+const REDESIGN_INSTRUCTION = `Redesigning several screens: follow ${REDESIGN_GUIDE_URI} (tokens, components, base screens, then the rest with instances only).`;
+
+const BASE_INSTRUCTIONS = [
   "pixel-kit is a design canvas. Projects belong to organizations and hold pages; each page is a tree of layers (FRAME, TEXT, IMAGE, ICON, DRAW).",
   "Read flow: list_organizations → list_projects → get_project → get_page_tree → get_nodes.",
   "Write flow: create_project or create_page when needed, then apply_operations with the rev you read as expectedRev. Every write returns the new rev; use it on the next call.",
@@ -16,6 +18,11 @@ export const SERVER_INSTRUCTIONS = [
   "Read pixelkit://docs/design-guide before designing and pixelkit://docs/node-schema for every prop, its range and its default.",
   "Images: list_assets shows the organization's uploaded images; upload_image_from_url adds a public image from the internet and returns its assetId for an IMAGE layer.",
   'Design tokens: list_variables shows the organization\'s variables; bind them in apply_operations with { "var": "<id or name>" } and manage them with create_variable, update_variable and delete_variable.',
+];
+
+export const SERVER_INSTRUCTIONS = [
+  ...BASE_INSTRUCTIONS,
+  REDESIGN_INSTRUCTION,
 ].join("\n");
 
 const COMPONENTS_SECTION = `
@@ -27,6 +34,7 @@ const COMPONENTS_SECTION = `
 - An instance can only override, by layer kind, ${describeOverridableProps()}. Read the ids with get_page_tree expandInstances true and update "<instanceId>><path>" (a new image goes as image: { assetId }); list_components lists the slots. Change anything else on the component itself.
 - swap_instance points an instance at another component, reset_overrides clears overrides and detach_instance turns an instance into plain layers.
 - screenshot_pages returns up to ${MAX_SCREENSHOT_PAGES} pages in one call to review a redesign side by side.
+- Redesigning several screens: follow ${REDESIGN_GUIDE_URI} step by step.
 `;
 
 const COMPONENT_LIMITS = `- Instances nest at most ${MAX_INSTANCE_DEPTH} levels deep. screenshot_pages counts as ${SCREENSHOT_PAGES_CALL_COST} calls.
@@ -78,10 +86,10 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 - Two or three font sizes per screen, clear contrast between text and background, one accent color.
 - One or two families per screen: a display or rounded family for titles, a sans for body.
 - Name layers after what they are (Header, Price, Primary button) so the user can find them.
-${FEATURES.designComponents ? COMPONENTS_SECTION : ""}
+${COMPONENTS_SECTION}
 ## Limits
 - get_page_tree returns at most 1500 layers per call; get_nodes at most 100 ids and lists the ones that didn't fit in skippedIds.
 - apply_operations takes at most 200 operations and creates at most 5000 layers per call.
 - 120 calls per minute per token; a screenshot counts as ${SCREENSHOT_CALL_COST}. On rate_limited, wait the seconds it says.
-${FEATURES.designComponents ? COMPONENT_LIMITS : ""}- Errors read "<code>: <what happened>. <what to do>". Follow the second part.
+${COMPONENT_LIMITS}- Errors read "<code>: <what happened>. <what to do>". Follow the second part.
 `;

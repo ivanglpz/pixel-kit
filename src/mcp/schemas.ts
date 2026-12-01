@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { FEATURES } from "@/config/features";
 import {
   AGENT_NODE_KINDS,
   AGENT_PROP_KEYS,
@@ -8,7 +7,6 @@ import {
   BINDABLE_PROPS,
   COLOR_PATTERN,
   DEFAULT_ICON_VARIANT,
-  isInstanceChildId,
   MAX_COLOR_LENGTH,
   MAX_INSTANCE_DEPTH,
   type AgentPropKey,
@@ -230,14 +228,6 @@ const createOperationSchema = z.object({
   node: nodeSpecSchema,
 });
 
-const plainUpdateOperationSchema = z.object({
-  kind: z.literal("update"),
-  target: targetSchema.refine((target) => !isInstanceChildId(target), {
-    message: "must be a layer id or $ref",
-  }),
-  props: agentPropsSchema,
-});
-
 const componentUpdateOperationSchema = z.object({
   kind: z.literal("update"),
   target: layerTargetSchema,
@@ -365,21 +355,11 @@ const COMPONENT_OPERATION_SCHEMAS = [
   }),
 ] as const;
 
-export function operationSchemaFor(designComponents: boolean) {
-  return designComponents
-    ? z.discriminatedUnion("kind", [
-        createOperationSchema,
-        componentUpdateOperationSchema,
-        ...BASE_OPERATION_SCHEMAS,
-        ...COMPONENT_OPERATION_SCHEMAS,
-      ])
-    : z.discriminatedUnion("kind", [
-        createOperationSchema,
-        plainUpdateOperationSchema,
-        ...BASE_OPERATION_SCHEMAS,
-      ]);
-}
+export const operationSchema = z.discriminatedUnion("kind", [
+  createOperationSchema,
+  componentUpdateOperationSchema,
+  ...BASE_OPERATION_SCHEMAS,
+  ...COMPONENT_OPERATION_SCHEMAS,
+]);
 
-export const operationSchema = operationSchemaFor(FEATURES.designComponents);
-
-export type OperationInput = z.output<ReturnType<typeof operationSchemaFor>>;
+export type OperationInput = z.output<typeof operationSchema>;

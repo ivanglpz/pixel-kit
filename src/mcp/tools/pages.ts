@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { FEATURES } from "@/config/features";
 import { PAGE_ROLES, readPageRole, type PageRole } from "@/editor/agent";
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { NO_RESOURCES, runAgentEdit } from "../agent-edit";
@@ -28,10 +27,6 @@ const PAGE_SHAPE = {
     .describe("Canvas background color, or null for the default"),
   index: indexSchema.describe("Position among the pages, or null for last"),
   expectedRev: expectedRevSchema,
-};
-
-const PAGE_WITH_ROLE_SHAPE = {
-  ...PAGE_SHAPE,
   role: z
     .enum(PAGE_ROLES)
     .default(CANVAS_ROLE)
@@ -48,7 +43,7 @@ export const createPageTool = defineTool({
   title: "Create page",
   description:
     "Adds an empty page to a project and returns its pageId and the new rev. Fill it with apply_operations. The user's open page doesn't change.",
-  input: FEATURES.designComponents ? PAGE_WITH_ROLE_SHAPE : PAGE_SHAPE,
+  input: PAGE_SHAPE,
   run: async (ctx, input) => {
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
     const outcome = await runAgentEdit({
@@ -61,7 +56,7 @@ export const createPageTool = defineTool({
           name: input.name,
           color: input.color,
           index: input.index,
-          role: "role" in input ? readPageRole(input.role) : CANVAS_ROLE,
+          role: readPageRole(input.role),
         },
       ],
       resources: NO_RESOURCES,

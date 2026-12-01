@@ -1964,7 +1964,6 @@ export const en = {
         nameLabel: "Layer name",
         rename: "Rename",
         createComponent: "Create component",
-        detachComponent: "Detach component",
         detachInstance: "Detach instance",
         lock: "Lock",
         unlock: "Unlock",

@@ -1,4 +1,3 @@
-import { FEATURES } from "@/config/features";
 import type { Tool } from "../core/types";
 import { TOOL_BUTTONS } from "./tools";
 
@@ -79,7 +78,7 @@ export const EDITOR_SHORTCUTS: readonly EditorShortcut[] = [
     group: "View",
     combos: [["Shift", "1"]],
   },
-  ...(FEATURES.designComponents ? COMPONENT_SHORTCUTS : []),
+  ...COMPONENT_SHORTCUTS,
 ];
 
 export const CREATE_COMPONENT_SHORTCUT_LABEL = "⌥⌘K";
