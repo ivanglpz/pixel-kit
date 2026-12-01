@@ -265,7 +265,10 @@ export function PublicProfileForm({
           <Label htmlFor={fieldIds.slug} className="text-xs">
             {t("slugLabel")}
           </Label>
-          <div className="flex min-w-0 items-stretch overflow-hidden rounded-md border border-input shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+          <label
+            htmlFor={fieldIds.slug}
+            className="flex min-w-0 cursor-text items-stretch overflow-hidden rounded-md border border-input shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
+          >
             <span
               aria-hidden="true"
               className="flex max-w-[55%] shrink-0 items-center truncate border-r border-input bg-field px-2.5 text-xs text-subtle"
@@ -286,7 +289,7 @@ export function PublicProfileForm({
               }
               className="h-9 rounded-none border-0 text-xs shadow-none focus-visible:ring-0 md:text-xs"
             />
-          </div>
+          </label>
           <p id={fieldIds.slugHint} className="text-xs text-subtle">
             {t("slugHint")}
           </p>

@@ -30,11 +30,19 @@ export function oauthStartPath(
   return withQuery(`/api/auth/${provider}`, { [AUTH_NEXT_PARAM]: next });
 }
 
+export const OAUTH_ERROR_PARAM = "oauthError";
+export const OAUTH_PROVIDER_PARAM = "oauthProvider";
+
 export function oauthErrorPath(
   code: OAuthErrorCode,
+  provider: OAuthProvider,
   next: string | null,
 ): string {
-  return withQuery("/login", { oauthError: code, [AUTH_NEXT_PARAM]: next });
+  return withQuery("/login", {
+    [OAUTH_ERROR_PARAM]: code,
+    [OAUTH_PROVIDER_PARAM]: provider,
+    [AUTH_NEXT_PARAM]: next,
+  });
 }
 
 export function readAuthNext(value: unknown): Route | null {

@@ -46,6 +46,7 @@ export function AccountGateDialog({
               key={provider}
               provider={provider}
               next={buildGuestImportHref()}
+              source="guest_gate"
               pressed={pressed}
               onPress={setPressed}
             />

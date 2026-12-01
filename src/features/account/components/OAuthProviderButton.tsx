@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
+import { track } from "@/analytics/client";
+import type { LoginSource } from "@/analytics/events";
 import { oauthStartPath } from "@/domain/auth-next";
 import type { OAuthProvider } from "@/domain/oauth";
 import { useTranslations } from "next-intl";
@@ -47,6 +49,7 @@ export const PROVIDER_MARKS: Readonly<
 interface OAuthProviderButtonProps {
   readonly provider: OAuthProvider;
   readonly next: string | null;
+  readonly source: LoginSource;
   readonly pressed: OAuthProvider | null;
   readonly onPress: (provider: OAuthProvider) => void;
 }
@@ -54,6 +57,7 @@ interface OAuthProviderButtonProps {
 export function OAuthProviderButton({
   provider,
   next,
+  source,
   pressed,
   onPress,
 }: OAuthProviderButtonProps) {
@@ -80,6 +84,7 @@ export function OAuthProviderButton({
             event.preventDefault();
             return;
           }
+          track("login_started", { provider, source });
           onPress(provider);
         }}
       >

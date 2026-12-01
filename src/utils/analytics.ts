@@ -6,6 +6,11 @@ export const ANALYTICS_NO_RAGECLICK_CLASS = "ph-no-rageclick";
 
 export const ANALYTICS_APP_NAME = "pixel-kit";
 
+export const ANALYTICS_TEXT_ENTRY_SELECTORS = [
+  "input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit])",
+  "textarea",
+] as const;
+
 const POSTHOG_HOSTS = {
   us: {
     api: "https://us.i.posthog.com",

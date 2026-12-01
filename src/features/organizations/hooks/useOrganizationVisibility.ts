@@ -14,6 +14,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { track } from "@/analytics/client";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -58,11 +59,16 @@ export function useUpdateOrganizationVisibility(organizationId: string) {
         [ORGANIZATION_VISIBILITY_QUERY_KEY, organizationId],
         visibility,
       );
+      track("organization_visibility_saved", { isPublic: visibility.isPublic });
       toast.success(
         visibility.isPublic
           ? t("organizationPublished")
           : t("organizationSettingsSaved"),
       );
+    },
+    onError: (error) => {
+      const reason = toVisibilityUpdateErrorKind(error);
+      if (reason !== null) track("organization_visibility_failed", { reason });
     },
   });
 

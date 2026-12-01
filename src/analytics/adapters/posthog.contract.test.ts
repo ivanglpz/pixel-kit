@@ -122,7 +122,7 @@ describe("posthog adapter", () => {
           event: "mcp_connected",
           distinct_id: "user-1",
           timestamp: "2026-11-29T12:00:00.000Z",
-          properties: { app: "pixel-kit" },
+          properties: { app: "pixel-kit", $geoip_disable: true },
         },
       },
     ]);
@@ -144,7 +144,7 @@ describe("buildServerCapture", () => {
         event: "mcp_connected",
         distinct_id: "user-1",
         timestamp: "2026-11-29T12:00:00.000Z",
-        properties: { app: "pixel-kit" },
+        properties: { app: "pixel-kit", $geoip_disable: true },
       },
     });
   });
