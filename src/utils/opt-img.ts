@@ -1,94 +1,160 @@
-const MIN_QUALITY = 0.35;
-const QUALITY_STEP = 0.1;
-const SCALE_STEP = 0.85;
-const MIN_SIDE_PX = 320;
-
-interface RenderStep {
-  readonly scale: number;
-  readonly quality: number;
-}
-
-function shrinkStep(step: RenderStep): RenderStep {
-  if (step.quality > MIN_QUALITY) {
-    return {
-      ...step,
-      quality: Math.max(MIN_QUALITY, step.quality - QUALITY_STEP),
-    };
-  }
-  return { ...step, scale: step.scale * SCALE_STEP };
-}
+import {
+  IMAGE_QUALITY,
+  canHaveAlpha,
+  countGifFrames,
+  encodeTypesFor,
+  fitWithin,
+  hasTransparentPixel,
+  isLossyType,
+  nextAttempt,
+  renameForType,
+  scaleSize,
+  shouldKeepOriginal,
+  type EncodeAttempt,
+  type EncodeType,
+  type ImageSize,
+} from "@/utils/image-optimize";
 
 type OptimizeImageParams = {
-  file: File;
-  quality: number;
-  maxSizeBytes?: number;
+  readonly file: File;
+  readonly maxSide: number;
+  readonly maxBytes: number | null;
+  readonly acceptedTypes: readonly string[];
 };
+
+const DECODE_OPTIONS: ImageBitmapOptions = { imageOrientation: "from-image" };
+
+type Encoded =
+  | { readonly kind: "done"; readonly blob: Blob; readonly size: ImageSize }
+  | { readonly kind: "unsupported" };
+
+interface Surface {
+  readonly canvas: HTMLCanvasElement;
+  readonly context: CanvasRenderingContext2D;
+  readonly bitmap: ImageBitmap;
+}
+
+function render(surface: Surface, size: ImageSize, isOpaque: boolean) {
+  const { canvas, context, bitmap } = surface;
+  canvas.width = size.width;
+  canvas.height = size.height;
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  if (isOpaque) {
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, size.width, size.height);
+  } else {
+    context.clearRect(0, 0, size.width, size.height);
+  }
+  context.drawImage(bitmap, 0, 0, size.width, size.height);
+}
+
+function toBlob(canvas: HTMLCanvasElement, type: EncodeType, quality: number) {
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) =>
+        blob ? resolve(blob) : reject(new Error("Blob creation failed")),
+      type,
+      quality,
+    );
+  });
+}
+
+async function encode(
+  surface: Surface,
+  base: ImageSize,
+  type: EncodeType,
+  quality: number,
+  maxBytes: number | null,
+): Promise<Encoded> {
+  const isLossy = isLossyType(type);
+  const tryAttempt = async (attempt: EncodeAttempt): Promise<Encoded> => {
+    const size = scaleSize(base, attempt.scale);
+    render(surface, size, type === "image/jpeg");
+    const blob = await toBlob(surface.canvas, type, attempt.quality);
+    if (blob.type !== type) return { kind: "unsupported" };
+    if (maxBytes === null || blob.size <= maxBytes) {
+      return { kind: "done", blob, size };
+    }
+    const next = nextAttempt(attempt, isLossy, base);
+    if (next === null) throw new Error("Image could not fit the size limit");
+    return tryAttempt(next);
+  };
+  return tryAttempt({ scale: 1, quality });
+}
+
+async function isAnimatedGif(file: File): Promise<boolean> {
+  if (file.type !== "image/gif") return false;
+  return countGifFrames(new Uint8Array(await file.arrayBuffer())) > 1;
+}
+
+function readsTransparent(surface: Surface, base: ImageSize): boolean {
+  render(surface, base, false);
+  const pixels = surface.context.getImageData(0, 0, base.width, base.height);
+  return hasTransparentPixel(pixels.data);
+}
 
 export async function optimizeImageFile(
   params: OptimizeImageParams,
 ): Promise<File> {
-  const { file, quality, maxSizeBytes } = params;
+  const { file, maxSide, maxBytes, acceptedTypes } = params;
 
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error("File read failed"));
-    reader.readAsDataURL(file);
-  });
-
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Image load failed"));
-    img.src = dataUrl;
-  });
-
-  const canvas = document.createElement("canvas");
-
-  const context = canvas.getContext("2d");
-  if (!context) {
-    throw new Error("Canvas context unavailable");
+  if (await isAnimatedGif(file)) {
+    if (maxBytes === null || file.size <= maxBytes) return file;
+    throw new Error("Animated GIF exceeds the size limit");
   }
 
-  const targetMimeType = "image/jpeg";
-  const normalizedQuality = Math.min(Math.max(quality, 1), 100) / 100;
+  const bitmap = await createImageBitmap(file, DECODE_OPTIONS);
+  try {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas context unavailable");
+    const surface: Surface = { canvas, context, bitmap };
 
-  const renderBlob = async ({ scale, quality: currentQuality }: RenderStep) => {
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const original = { width: bitmap.width, height: bitmap.height };
+    const base = fitWithin(original, maxSide);
+    const hasAlpha = canHaveAlpha(file.type) && readsTransparent(surface, base);
 
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    return new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (result) =>
-          result ? resolve(result) : reject(new Error("Blob creation failed")),
-        targetMimeType,
-        currentQuality,
+    const encodeFirstSupported = async (
+      types: readonly EncodeType[],
+    ): Promise<{ type: EncodeType; blob: Blob; size: ImageSize }> => {
+      const [type, ...rest] = types;
+      if (type === undefined) throw new Error("No supported image encoder");
+      const encoded = await encode(
+        surface,
+        base,
+        type,
+        IMAGE_QUALITY,
+        maxBytes,
       );
+      if (encoded.kind === "unsupported") return encodeFirstSupported(rest);
+      return { type, blob: encoded.blob, size: encoded.size };
+    };
+
+    const result = await encodeFirstSupported(encodeTypesFor(hasAlpha));
+    const keepOriginal = shouldKeepOriginal({
+      original: { size: file.size, type: file.type, ...original },
+      optimized: { size: result.blob.size, type: result.type, ...result.size },
+      acceptedTypes,
+      maxSide,
+      maxBytes,
     });
-  };
+    if (keepOriginal) return file;
 
-  const renderUntilSmallEnough = async (step: RenderStep): Promise<Blob> => {
-    const blob = await renderBlob(step);
-    if (!maxSizeBytes || blob.size <= maxSizeBytes) return blob;
+    return new File([result.blob], renameForType(file.name, result.type), {
+      type: result.type,
+    });
+  } finally {
+    bitmap.close();
+  }
+}
 
-    const nextRenderStep = shrinkStep(step);
-    if (canvas.width <= MIN_SIDE_PX || canvas.height <= MIN_SIDE_PX) {
-      throw new Error("Image could not be optimized below 1MB");
-    }
-
-    return renderUntilSmallEnough(nextRenderStep);
-  };
-
-  const blob = await renderUntilSmallEnough({
-    scale: 1,
-    quality: normalizedQuality,
-  });
-
-  return new File([blob], file.name.replace(/\.\w+$/, ".jpg"), {
-    type: targetMimeType,
-  });
+export async function canDecodeImage(file: File): Promise<boolean> {
+  try {
+    const bitmap = await createImageBitmap(file, DECODE_OPTIONS);
+    bitmap.close();
+    return true;
+  } catch {
+    return false;
+  }
 }

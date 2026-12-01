@@ -7,6 +7,7 @@ import {
   useUpdateProfile,
   useUploadAvatar,
 } from "@/features/account/hooks/useAccount";
+import { prepareAvatarFile } from "@/features/account/utils/prepare-avatar";
 import { useUser, type UserProfile } from "@/features/account/hooks/useUser";
 import {
   ACCOUNT_LIMITS,
@@ -63,6 +64,7 @@ export function ProfileSettings({
   const [draftName, setDraftName] = useState<string | null>(null);
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
   const [hasAvatarError, setHasAvatarError] = useState(false);
+  const [isPreparingPhoto, setIsPreparingPhoto] = useState(false);
 
   const user = useUser();
   const updateProfile = useUpdateProfile();
@@ -84,13 +86,20 @@ export function ProfileSettings({
     onDirtyChange(isProfileDirty(profile, event.target.value, picked));
   };
 
-  const handlePickPhoto = (file: File) => {
+  const pickPhoto = async (selectedFile: File) => {
+    setIsPreparingPhoto(true);
+    const file = await prepareAvatarFile(selectedFile);
+    setIsPreparingPhoto(false);
     const isInvalid = validateAvatarFile(file) !== null;
     setHasAvatarError(isInvalid);
     if (isInvalid || profile === null) return;
     const nextPicked = { file, url: URL.createObjectURL(file) };
     setPicked(nextPicked);
     onDirtyChange(isProfileDirty(profile, draftName, nextPicked));
+  };
+
+  const handlePickPhoto = (file: File) => {
+    void pickPhoto(file);
   };
 
   const handleRemovePhoto = () => {
@@ -167,7 +176,7 @@ export function ProfileSettings({
               previewUrl={picked?.url ?? null}
               canRemove={canRemovePhoto}
               error={hasAvatarError ? t("avatarFileError") : null}
-              isBusy={isSaving || removeAvatar.isPending}
+              isBusy={isSaving || isPreparingPhoto || removeAvatar.isPending}
               onPick={handlePickPhoto}
               onRemove={handleRemovePhoto}
             />
@@ -241,7 +250,7 @@ export function ProfileSettings({
               variant="ghost"
               size="sm"
               className="text-xs"
-              disabled={isSaving}
+              disabled={isSaving || isPreparingPhoto}
               onClick={handleDiscard}
             >
               {t("discard")}

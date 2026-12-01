@@ -1,6 +1,7 @@
 export const ACCOUNT_LIMITS = {
   fullNameMax: 60,
   avatarMaxBytes: 5 * 1024 * 1024,
+  avatarMaxSidePx: 1024,
 } as const;
 
 export const AVATAR_MIME_TYPES = [
