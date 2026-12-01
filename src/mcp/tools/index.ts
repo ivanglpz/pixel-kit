@@ -1,5 +1,5 @@
 import type { AgentTool } from "../define-tool";
-import { listAssetsTool } from "./assets";
+import { listAssetsTool, uploadImageFromUrlTool } from "./assets";
 import { searchFontsTool } from "./fonts";
 import { searchIconsTool } from "./icons";
 import { applyOperationsTool, getNodesTool, getPageTreeTool } from "./nodes";
@@ -40,6 +40,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   createVariableTool,
   updateVariableTool,
   deleteVariableTool,
+  uploadImageFromUrlTool,
   screenshotTool,
 ];
 

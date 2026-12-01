@@ -2,6 +2,7 @@ export const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 export const RATE_LIMIT_PER_WINDOW = 120;
 export const DEFAULT_CALL_COST = 1;
 export const SCREENSHOT_CALL_COST = 5;
+export const IMAGE_UPLOAD_CALL_COST = 5;
 
 export interface RateLimitWindow {
   readonly startedAt: number;

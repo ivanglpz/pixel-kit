@@ -15,6 +15,7 @@ const MAX_ICON_QUERY_LENGTH = 100;
 export const searchIconsTool = defineTool({
   name: "search_icons",
   access: "read",
+  openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Search icons",
   description:
