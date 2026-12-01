@@ -374,7 +374,7 @@ export const en = {
         dark: "Dark",
         searchIcons: "Search icons",
         downloaded: "{file} downloaded",
-        remix: "Duplicate and edit",
+        remix: "Use this design",
         remixed: "Copied to your projects",
         pageName: "Page 1",
         publicDesign: "Public design",
@@ -480,7 +480,7 @@ export const en = {
         },
         remix: {
           title: "Remix a design",
-          body: "Open a public design and click Duplicate & edit.",
+          body: "Open a public design and click Use this design.",
         },
         "mcp-token": {
           title: "Create your token",
@@ -644,7 +644,7 @@ export const en = {
           },
           four: {
             title: "Remix a design",
-            body: "Visitors can click Duplicate & edit on a public design to copy it into their own workspace and keep editing.",
+            body: "Visitors can click Use this design on a public design to copy it into their own workspace and keep editing.",
           },
           five: {
             title: "Keep control",
@@ -1254,8 +1254,8 @@ export const en = {
     siteTagline: "Design by hand, or let your AI design through MCP",
   },
   remix: {
-    cta: "Duplicate & edit",
-    ctaLabel: "Duplicate {name} and edit it",
+    cta: "Use this design",
+    ctaLabel: "Use this design: {name}",
     viewDesign: "View {name}",
     copying: "Copying the design to your workspace…",
     noOrganization:
@@ -2040,6 +2040,8 @@ export const en = {
         },
         meta: "Nothing is lost: your browser projects move to your account.",
         keepGoing: "Keep going without an account",
+        unfinished:
+          "Sign-in wasn't finished. Your work is still saved in this browser: try again or pick another option.",
       },
       import: {
         moving:

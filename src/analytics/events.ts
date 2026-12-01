@@ -62,6 +62,7 @@ export interface AnalyticsEvents {
   readonly guest_started: { readonly source: "template" | "remix" };
   readonly guest_edited: Record<string, never>;
   readonly guest_gate_shown: { readonly reason: GateReason };
+  readonly guest_login_abandoned: { readonly provider: AuthMethod };
   readonly guest_imported: { readonly droppedCount: number };
 }
 

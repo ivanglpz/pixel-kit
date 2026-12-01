@@ -123,6 +123,7 @@ export function HomeShowcase() {
                       name={design.title}
                       source="showcase"
                       variant="outline"
+                      size="sm"
                       className="shrink-0"
                     />
                   )}

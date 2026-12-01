@@ -378,7 +378,7 @@ export const es: Messages = {
         dark: "Oscuro",
         searchIcons: "Buscar íconos",
         downloaded: "{file} descargado",
-        remix: "Duplicar y editar",
+        remix: "Usar este diseño",
         remixed: "Copiado a tus proyectos",
         pageName: "Página 1",
         publicDesign: "Diseño público",
@@ -484,7 +484,7 @@ export const es: Messages = {
         },
         remix: {
           title: "Remixa un diseño",
-          body: "Abre un diseño público y haz clic en Duplicar y editar.",
+          body: "Abre un diseño público y haz clic en Usar este diseño.",
         },
         "mcp-token": {
           title: "Crea tu token",
@@ -648,7 +648,7 @@ export const es: Messages = {
           },
           four: {
             title: "Remezcla un diseño",
-            body: "Quien visita un diseño público puede hacer clic en Duplicar y editar para copiarlo a su espacio y seguir editando.",
+            body: "Quien visita un diseño público puede hacer clic en Usar este diseño para copiarlo a su espacio y seguir editando.",
           },
           five: {
             title: "Mantén el control",
@@ -1269,8 +1269,8 @@ export const es: Messages = {
     siteTagline: "Diseña a mano o deja que tu IA diseñe por MCP",
   },
   remix: {
-    cta: "Duplicar y editar",
-    ctaLabel: "Duplicar {name} y editarlo",
+    cta: "Usar este diseño",
+    ctaLabel: "Usar este diseño: {name}",
     viewDesign: "Ver {name}",
     copying: "Copiando el diseño a tu espacio de trabajo…",
     noOrganization:
@@ -2070,6 +2070,8 @@ export const es: Messages = {
         },
         meta: "No se pierde nada: tus proyectos del navegador pasan a tu cuenta.",
         keepGoing: "Seguir sin cuenta",
+        unfinished:
+          "No se terminó de iniciar sesión. Tu trabajo sigue guardado en este navegador: inténtalo de nuevo o elige otra opción.",
       },
       import: {
         moving:

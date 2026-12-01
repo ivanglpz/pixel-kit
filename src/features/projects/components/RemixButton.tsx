@@ -11,6 +11,7 @@ interface RemixButtonProps {
   readonly name: string;
   readonly source: "public_view" | "showcase";
   readonly variant: "default" | "outline";
+  readonly size: "sm" | "lg";
   readonly className?: string;
 }
 
@@ -19,6 +20,7 @@ export function RemixButton({
   name,
   source,
   variant,
+  size,
   className,
 }: RemixButtonProps) {
   const t = useTranslations("remix");
@@ -29,7 +31,7 @@ export function RemixButton({
   };
 
   return (
-    <Button asChild size="sm" variant={variant} className={className}>
+    <Button asChild size={size} variant={variant} className={className}>
       <Link
         href={remixEntryHref(projectId, session)}
         aria-label={t("ctaLabel", { name })}
