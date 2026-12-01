@@ -73,8 +73,13 @@ function CreateProjectForm({
   const handleNameFocus = (event: React.FocusEvent<HTMLInputElement>) =>
     event.currentTarget.select();
 
+  const keepOpenOnOutsidePointer = (event: Event) => event.preventDefault();
+
   return (
-    <DialogContent className="max-w-sm gap-5 sm:max-w-sm">
+    <DialogContent
+      className="max-w-sm gap-5 sm:max-w-sm"
+      onPointerDownOutside={keepOpenOnOutsidePointer}
+    >
       <DialogHeader>
         <DialogTitle>{t("title")}</DialogTitle>
         <DialogDescription>{t("description")}</DialogDescription>

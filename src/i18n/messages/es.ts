@@ -2023,6 +2023,8 @@ export const es: Messages = {
         },
         meta: "No se pierde nada: tus proyectos del navegador pasan a tu cuenta.",
         keepGoing: "Seguir sin cuenta",
+        unfinished:
+          "No se terminó de iniciar sesión. Tu trabajo sigue guardado en este navegador: inténtalo de nuevo o elige otra opción.",
       },
       import: {
         moving:

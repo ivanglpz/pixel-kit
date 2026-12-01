@@ -1995,6 +1995,8 @@ export const en = {
         },
         meta: "Nothing is lost: your browser projects move to your account.",
         keepGoing: "Keep going without an account",
+        unfinished:
+          "Sign-in wasn't finished. Your work is still saved in this browser: try again or pick another option.",
       },
       import: {
         moving:
