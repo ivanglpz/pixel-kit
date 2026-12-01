@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   MAX_SCREENSHOT_SCALE,
   MAX_SCREENSHOT_SIDE,
+  freshComponentIndex,
   MIN_SCREENSHOT_SCALE,
   rasterizePage,
 } from "@/editor/server-raster";
@@ -66,6 +67,7 @@ export const screenshotTool = defineTool({
     const project = await requireProject(ctx, input.projectId);
     const page = requirePage(project, input.pageId);
     const raster = await rasterizePage(page, {
+      components: freshComponentIndex(project.doc),
       nodeId: input.nodeId,
       scale: input.scale,
       maxSide: input.maxSide,

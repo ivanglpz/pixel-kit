@@ -9,8 +9,14 @@ import type { Point } from "../core/types";
 import { screenToWorld } from "../core/viewport";
 import { parsePastedSvg } from "./paste";
 
+interface ComponentShortcuts {
+  readonly createComponent: () => void;
+  readonly detachInstance: () => void;
+}
+
 interface KeyboardOptions {
   readonly isReadOnly: boolean;
+  readonly components: ComponentShortcuts | null;
   readonly uploadImages: ((files: readonly File[], at: Point) => void) | null;
 }
 
@@ -64,8 +70,28 @@ export function attachKeyboardInput(
     });
   };
 
+  const runComponentShortcut = (event: KeyboardEvent): boolean => {
+    const { components } = options;
+    const isCombo =
+      (event.metaKey || event.ctrlKey) && event.altKey && !event.shiftKey;
+    if (components === null || options.isReadOnly || !isCombo) return false;
+    if (event.code === "KeyK") {
+      components.createComponent();
+      return true;
+    }
+    if (event.code === "KeyB") {
+      components.detachInstance();
+      return true;
+    }
+    return false;
+  };
+
   const handleKeyDown = (event: KeyboardEvent) => {
     if (isIgnoredTarget(event.target) || event.isComposing) return;
+    if (runComponentShortcut(event)) {
+      event.preventDefault();
+      return;
+    }
     controller.setModifiers(event.shiftKey, event.altKey);
     if (controller.keyDown(toKeyInput(event), viewSize())) {
       event.preventDefault();

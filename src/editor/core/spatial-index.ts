@@ -145,7 +145,10 @@ function buildEntries(
         matrix,
         depth: context.depth + 1,
         ancestorIds: [...context.ancestorIds, id],
-        isLocked: isLocked || node.props.sourceShapeId !== null,
+        isLocked:
+          isLocked ||
+          node.props.sourceShapeId !== null ||
+          node.kind === "INSTANCE",
       }),
     ];
   });
@@ -265,6 +268,22 @@ export function hitTest(index: SpatialIndex, point: Point): string | null {
   const hits = getCandidates(index, pointToRect(point)).filter(
     (entry) =>
       entry.isHittable &&
+      containsPoint(entry, point) &&
+      isInsideFrames(index, entry, point),
+  );
+  return pickTopmost(hits)?.id ?? null;
+}
+
+export function hitDescendant(
+  index: SpatialIndex,
+  point: Point,
+  ancestorId: string,
+  kind: NodeKind,
+): string | null {
+  const hits = getCandidates(index, pointToRect(point)).filter(
+    (entry) =>
+      entry.kind === kind &&
+      entry.ancestorIds.includes(ancestorId) &&
       containsPoint(entry, point) &&
       isInsideFrames(index, entry, point),
   );

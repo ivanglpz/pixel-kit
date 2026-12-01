@@ -3,6 +3,7 @@ import type { EditorCore } from "../core/session";
 import type { Point } from "../core/types";
 import { screenToWorld, type ViewSize } from "../core/viewport";
 
+// eslint-disable-next-line pixel-kit/no-module-cache -- registro DOM por core previo a la regla; las claves son cores vivos y el WeakMap no retiene nada
 const canvasContainers = new WeakMap<EditorCore, HTMLElement>();
 
 export function registerCanvasContainer(

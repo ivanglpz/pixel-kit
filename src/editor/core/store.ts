@@ -1,3 +1,5 @@
+import { isInstanceChildId } from "./components/address";
+
 export type Topic =
   | "doc"
   | "selection"
@@ -26,7 +28,7 @@ interface Cell<State> {
 }
 
 export function nodeTopic(nodeId: string): Topic {
-  return `node:${nodeId}`;
+  return isInstanceChildId(nodeId) ? "doc" : `node:${nodeId}`;
 }
 
 function uniqueTopics(topics: readonly Topic[]): readonly Topic[] {

@@ -69,6 +69,17 @@ const REASON_HINTS: Readonly<Record<OperationErrorReason, string>> = {
   "missing-icon":
     "that icon doesn't exist. Call search_icons and use its catalogId, name and variant",
   "page-not-loaded": "the page isn't loaded yet. Call the tool again",
+  "not-overridable":
+    "layers inside an instance only accept text, image, fillColor, strokeColor and visible",
+  "instance-child-locked":
+    "that layer lives inside an instance. Edit the main component, or detach the instance first",
+  "page-has-components":
+    "this page holds components that instances still use. Delete those components first",
+  "too-deep": "instances can nest at most 8 levels deep",
+  "unknown-component":
+    "that component doesn't exist or was deleted. Call get_page_tree on the components page",
+  "not-a-frame": "only a FRAME can become a component",
+  "not-an-instance": "that layer isn't an instance",
   "too-many-nodes": `one batch can create at most ${MAX_AGENT_CREATED_NODES} layers. Split it into smaller batches`,
 };
 

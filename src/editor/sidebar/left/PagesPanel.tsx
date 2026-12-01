@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { selectPages } from "../../bridge/selectors";
+import type { PageState } from "../../core/document";
 import { useCoreSelector } from "../../bridge/useCoreSelector";
 import { useDispatch } from "../../bridge/useDispatch";
 import { DEFAULT_PAGE_COLOR } from "../../bridge/pure-core";
@@ -11,6 +12,13 @@ import { useReorderDraft } from "../../hooks/useReorderDraft";
 import { SidebarSectionHeader } from "../primitives/SidebarSectionHeader";
 import { PageRow } from "./PageRow";
 import { useTranslations } from "next-intl";
+
+function pinnedFirst(pages: readonly PageState[]): readonly PageState[] {
+  return [
+    ...pages.filter((page) => page.role === "components"),
+    ...pages.filter((page) => page.role !== "components"),
+  ];
+}
 
 export function PagesPanel() {
   const t = useTranslations("editor.pages");
@@ -21,7 +29,7 @@ export function PagesPanel() {
   const pages = useCoreSelector("doc", selectPages);
 
   const reorder = useReorderDraft(
-    pages.map((page) => page.id),
+    pinnedFirst(pages).map((page) => page.id),
     (moved) =>
       dispatch({ kind: "reorderPage", pageId: moved.id, index: moved.index }),
   );

@@ -42,6 +42,30 @@ function cloneRecord(
       y: isTop ? record.props.y + command.dy : record.props.y,
       sourceShapeId,
       isComponent: false,
+      component: null,
+    },
+  };
+}
+
+function isActiveComponent(record: NodeRecord): boolean {
+  const role = record.props.component;
+  return role !== null && role.kind === "component" && role.status === "active";
+}
+
+function toInstance(record: NodeRecord, command: DuplicateCommand): NodeRecord {
+  return {
+    id: command.idMap[record.id],
+    kind: "INSTANCE",
+    parentId: record.parentId,
+    children: [],
+    props: {
+      ...record.props,
+      x: record.props.x + command.dx,
+      y: record.props.y + command.dy,
+      isComponent: false,
+      sourceShapeId: null,
+      component: null,
+      instance: { componentId: record.id, overrides: [] },
     },
   };
 }
@@ -51,6 +75,8 @@ function cloneSubtree(
   topId: string,
   command: DuplicateCommand,
 ): readonly NodeRecord[] {
+  const top = getNode(page, topId);
+  if (top !== null && isActiveComponent(top)) return [toInstance(top, command)];
   return collectSubtreeIds(page, topId).flatMap((id) => {
     const record = getNode(page, id);
     return record === null

@@ -5,7 +5,9 @@ import {
   useSelectedValue,
 } from "../../../bridge/useSelectedProps";
 import { useSelectedBinding } from "../../../bridge/useSelectedBindings";
+import { useHasInstanceChildSelected } from "../../../bridge/component-panel";
 import { useUpdateSelected } from "../../../bridge/useUpdateNodes";
+import { LockedFields } from "../fields/LockedFields";
 import { fontWeightSelect } from "../../../constants/fonts";
 import { PropertyRow } from "../../primitives/PropertyRow";
 import { PropertySection } from "../../primitives/PropertySection";
@@ -63,17 +65,20 @@ export function TypographySection() {
 
   const text = useSelectedValue("text");
   const textStyleId = useSelectedBinding("textStyle");
+  const isLocked = useHasInstanceChildSelected();
 
   return (
     <PropertySection
       title={t("typography")}
       actions={<ApplyVariableButton targets={TEXT_STYLE_TARGETS} />}
     >
-      {typeof textStyleId === "string" ? (
-        <VariableChip prop="textStyle" variableId={textStyleId} />
-      ) : (
-        <TextStyleFields />
-      )}
+      <LockedFields locked={isLocked}>
+        {typeof textStyleId === "string" ? (
+          <VariableChip prop="textStyle" variableId={textStyleId} />
+        ) : (
+          <TextStyleFields />
+        )}
+      </LockedFields>
       <TextAreaInput
         aria-label={t("text")}
         value={text}

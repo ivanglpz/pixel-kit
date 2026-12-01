@@ -4,7 +4,7 @@ import { isLeftSidebarTab, type LeftSidebarTab } from "./left-sidebar-store";
 import { GuestAccountEmptyState } from "@/editor/guest/components/GuestAccountEmptyState";
 import { useAccountGate } from "../../hooks/useAccountGate";
 import { useLeftSidebarTab } from "../../hooks/useLeftSidebarTab";
-import { AssetsPanel } from "./assets/AssetsPanel";
+import { ResourcesPanel } from "./assets/ResourcesPanel";
 import { LayersPanel } from "./LayersPanel";
 import { PagesPanel } from "./PagesPanel";
 import { VariablesPanel } from "./variables/VariablesPanel";
@@ -33,7 +33,7 @@ const LEFT_SIDEBAR_TAB_ENTRIES: readonly LeftSidebarTabEntry[] = [
     value: "assets",
     keepMounted: false,
     requiresAccount: true,
-    panel: <AssetsPanel />,
+    panel: <ResourcesPanel />,
   },
   {
     value: "variables",

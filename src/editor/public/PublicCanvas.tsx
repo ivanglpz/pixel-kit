@@ -6,7 +6,7 @@ import type { PublicProjectIndex } from "@/domain/public-project";
 import { useIsOrganizationMember } from "@/features/organizations";
 import { RemixButton } from "@/features/projects";
 import { createDocumentState } from "../core/document";
-import { CURRENT_SCHEMA_VERSION } from "../core/migrations";
+import { BASE_SCHEMA_VERSION } from "../core/migrations";
 import {
   usePrefetchPublicPages,
   usePublicPage,
@@ -16,7 +16,7 @@ import { PublicPageStage } from "./PublicPageStage";
 import { PublicPageSwitcher } from "./PublicPageSwitcher";
 
 const EMPTY_PUBLIC_DOCUMENT = createDocumentState({
-  schemaVersion: CURRENT_SCHEMA_VERSION,
+  schemaVersion: BASE_SCHEMA_VERSION,
   pages: [],
   currentPageId: null,
 });
