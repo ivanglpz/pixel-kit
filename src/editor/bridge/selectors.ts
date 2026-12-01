@@ -5,6 +5,7 @@ import {
   type StoredNode,
 } from "../core/document";
 import { DEFAULT_NODE_PROPS } from "../core/factory";
+import { pageHasBindings } from "../core/variables/resolve";
 import { fontFamilyPatches } from "../core/fonts/font-weight";
 import { dragDelta, toLocalDelta } from "../core/interaction/drag";
 import {
@@ -58,6 +59,13 @@ export function selectPages(snapshot: EditorSnapshot): readonly PageState[] {
 
 export function selectCurrentPage(snapshot: EditorSnapshot): PageState | null {
   return getCurrentPage(snapshot.doc);
+}
+
+export function selectCurrentPageHasBindings(
+  snapshot: EditorSnapshot,
+): boolean {
+  const page = getCurrentPage(snapshot.doc);
+  return page !== null && pageHasBindings(page);
 }
 
 export function selectEditingTextId(snapshot: EditorSnapshot): string | null {

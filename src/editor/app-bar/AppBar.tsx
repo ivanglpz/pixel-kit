@@ -53,6 +53,16 @@ export function AppBar() {
     );
   };
 
+  const closeOtherTabs = (keepId: string) => {
+    userTabs
+      .filter((tab) => tab._id !== keepId)
+      .forEach((tab) => {
+        removeTab(tab._id);
+        editorSessions.close(tab._id);
+      });
+    if (selectedId !== keepId) void router.push(buildProjectHref(keepId));
+  };
+
   const logout = () => {
     editorSessions.clear();
     queryClient.clear();
@@ -66,6 +76,12 @@ export function AppBar() {
     await unsavedGuard.guard([projectId], () => closeTab(projectId));
     setClosingTabId(null);
   };
+
+  const handleCloseOtherTabs = (keepId: string) =>
+    unsavedGuard.guard(
+      userTabs.map((tab) => tab._id).filter((id) => id !== keepId),
+      () => closeOtherTabs(keepId),
+    );
 
   const handleLogout = () =>
     unsavedGuard.guard(editorSessions.getSnapshot().liveIds, logout);
@@ -81,7 +97,11 @@ export function AppBar() {
         >
           <Home />
         </AppBarLink>
-        <ProjectTabs savingTabId={savingTabId} onCloseTab={handleCloseTab} />
+        <ProjectTabs
+          savingTabId={savingTabId}
+          onCloseTab={handleCloseTab}
+          onCloseOtherTabs={handleCloseOtherTabs}
+        />
         <AppBarLink href={newProjectHref} label={t("newProject")}>
           <Plus />
         </AppBarLink>

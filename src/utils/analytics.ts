@@ -1,15 +1,8 @@
 export const ANALYTICS_PROXY_PATH = "/ingest";
 
-export const ANALYTICS_NO_CAPTURE_CLASS = "ph-no-capture";
-
-export const ANALYTICS_NO_RAGECLICK_CLASS = "ph-no-rageclick";
+export const ANALYTICS_RECORDING_BLOCK_CLASS = "pk-no-record";
 
 export const ANALYTICS_APP_NAME = "pixel-kit";
-
-export const ANALYTICS_TEXT_ENTRY_SELECTORS = [
-  "input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit])",
-  "textarea",
-] as const;
 
 const POSTHOG_HOSTS = {
   us: {

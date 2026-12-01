@@ -14,6 +14,7 @@ interface ProjectTabProps {
   readonly isSelected: boolean;
   readonly isClosing: boolean;
   readonly onClose: (projectId: string) => void;
+  readonly onCloseOthers: ((projectId: string) => void) | null;
 }
 
 export function ProjectTab({
@@ -21,6 +22,7 @@ export function ProjectTab({
   isSelected,
   isClosing,
   onClose,
+  onCloseOthers,
 }: ProjectTabProps) {
   const project = useProject(tab._id);
   const renameProject = useRenameProject();
@@ -75,6 +77,9 @@ export function ProjectTab({
       onTogglePublic={handleTogglePublic}
       onCopyLink={handleCopyLink}
       onClose={handleClose}
+      onCloseOthers={
+        onCloseOthers === null ? null : () => onCloseOthers(tab._id)
+      }
     />
   );
 }

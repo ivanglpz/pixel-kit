@@ -26,7 +26,7 @@ describe("analytics without adapters (none)", () => {
     port.identifyUser("user-1");
     port.resetUser();
     port.trackPageview("/projects");
-    await captureWithAdapters([], "mcp_connected", "user-1");
+    await captureWithAdapters([], "mcp_connected", "user-1", "203.0.113.7");
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(sdkLoads.count).toBe(0);
@@ -40,7 +40,7 @@ describe("analytics without adapters (none)", () => {
     await Promise.resolve();
 
     client.track("project_created");
-    await captureServerEvent("mcp_connected", "user-1");
+    await captureServerEvent("mcp_connected", "user-1", "203.0.113.7");
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(sdkLoads.count).toBe(0);

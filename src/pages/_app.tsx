@@ -13,6 +13,7 @@ import { useRouter } from "next/router";
 import { useInitAnalytics } from "@/hooks/useInitAnalytics";
 import { Toaster } from "sonner";
 import { SITE_NAME } from "@/config/seo";
+import { RouteProgress } from "@/components/RouteProgress";
 
 export type LayoutKey = keyof typeof Layout;
 
@@ -92,6 +93,7 @@ const App = ({ Component, pageProps }: AppPropsWithLayout) => {
             />
           </Head>
           <Analytics />
+          <RouteProgress />
 
           <Toaster richColors expand={true} className="z-[99999999999999]" />
           <LayoutProvider>

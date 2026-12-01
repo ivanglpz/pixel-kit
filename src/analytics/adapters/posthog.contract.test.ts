@@ -14,6 +14,7 @@ interface SdkState {
   loaded: boolean;
   distinctId: string;
   calls: readonly RecordedAnalyticsCall[];
+  initOptions: unknown;
 }
 
 const sdk = vi.hoisted(() => {
@@ -21,6 +22,7 @@ const sdk = vi.hoisted(() => {
     loaded: false,
     distinctId: "anonymous",
     calls: [],
+    initOptions: null,
   };
   const record = (call: RecordedAnalyticsCall) => {
     state.calls = [...state.calls, call];
@@ -29,8 +31,9 @@ const sdk = vi.hoisted(() => {
     get __loaded() {
       return state.loaded;
     },
-    init: () => {
+    init: (_token: string, options: unknown) => {
       state.loaded = true;
+      state.initOptions = options;
     },
     register: () => undefined,
     capture: (name: string, ...rest: readonly unknown[]) =>
@@ -75,6 +78,7 @@ function makePosthog(mode: ServerResponseMode) {
   sdk.state.loaded = false;
   sdk.state.distinctId = "anonymous";
   sdk.state.calls = [];
+  sdk.state.initOptions = null;
   return {
     client: createPosthogAdapter(CONFIG),
     server: createPosthogServerAdapter(CONFIG, {
@@ -111,7 +115,7 @@ describe("posthog adapter", () => {
   it("posts the server event to the capture endpoint as the user", async () => {
     const subject = makePosthog("ok");
 
-    await subject.server.capture("mcp_connected", "user-1");
+    await subject.server.capture("mcp_connected", "user-1", "203.0.113.7");
 
     expect(subject.calls()).toEqual([
       {
@@ -122,10 +126,32 @@ describe("posthog adapter", () => {
           event: "mcp_connected",
           distinct_id: "user-1",
           timestamp: "2026-11-29T12:00:00.000Z",
-          properties: { app: "pixel-kit", $geoip_disable: true },
+          properties: { app: "pixel-kit", $ip: "203.0.113.7" },
         },
       },
     ]);
+  });
+});
+
+describe("posthog signals", () => {
+  it("captures rage clicks on every element", () => {
+    const subject = makePosthog("ok");
+    subject.client.init();
+
+    expect(sdk.state.initOptions).toMatchObject({ rageclick: true });
+  });
+
+  it("sends the client ip so geoip resolves the user location", () => {
+    const capture = buildServerCapture(
+      CONFIG,
+      "mcp_connected",
+      "user-1",
+      "203.0.113.7",
+      new Date(0),
+    );
+
+    expect(capture.body.properties).toHaveProperty("$ip", "203.0.113.7");
+    expect(capture.body.properties).not.toHaveProperty("$geoip_disable");
   });
 });
 
@@ -135,6 +161,7 @@ describe("buildServerCapture", () => {
       { token: "phc_abc", region: "eu" },
       "mcp_connected",
       "user-1",
+      "203.0.113.7",
       new Date("2026-11-29T12:00:00.000Z"),
     );
     expect(capture).toEqual({
@@ -144,7 +171,7 @@ describe("buildServerCapture", () => {
         event: "mcp_connected",
         distinct_id: "user-1",
         timestamp: "2026-11-29T12:00:00.000Z",
-        properties: { app: "pixel-kit", $geoip_disable: true },
+        properties: { app: "pixel-kit", $ip: "203.0.113.7" },
       },
     });
   });
@@ -154,6 +181,7 @@ describe("buildServerCapture", () => {
       { token: "phc_abc", region: "us" },
       "mcp_connected",
       "user-1",
+      "203.0.113.7",
       new Date(0),
     );
     expect(capture.url).toBe("https://us.i.posthog.com/i/v0/e/");

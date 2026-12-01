@@ -16,9 +16,7 @@ import {
 
 export type ZoomDirection = "in" | "out";
 
-const ZOOM_STEPS: readonly number[] = [
-  0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 16, 32, 64,
-];
+const ZOOM_STEPS: readonly number[] = [0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64];
 
 const STEP_TOLERANCE = 1.001;
 

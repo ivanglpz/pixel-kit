@@ -13,12 +13,13 @@ export async function captureWithAdapters(
   adapters: readonly AnalyticsServerAdapter[],
   event: ServerAnalyticsEvent,
   distinctId: string,
+  clientIp: string | null,
 ): Promise<void> {
   await Promise.all(
     adapters
       .filter((adapter) => adapter.capabilities.serverCapture)
       .map((adapter) =>
-        adapter.capture(event, distinctId).catch((error: unknown) => {
+        adapter.capture(event, distinctId, clientIp).catch((error: unknown) => {
           reportError(
             `Analytics capture failed (${adapter.id}):`,
             event,
@@ -45,6 +46,12 @@ function configuredServerAdapters(): readonly AnalyticsServerAdapter[] {
 export function captureServerEvent(
   event: ServerAnalyticsEvent,
   distinctId: string,
+  clientIp: string | null,
 ): Promise<void> {
-  return captureWithAdapters(configuredServerAdapters(), event, distinctId);
+  return captureWithAdapters(
+    configuredServerAdapters(),
+    event,
+    distinctId,
+    clientIp,
+  );
 }

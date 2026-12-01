@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ANALYTICS_NO_CAPTURE_CLASS } from "@/utils/analytics";
+import { ANALYTICS_RECORDING_BLOCK_CLASS } from "@/utils/analytics";
 import { useCoreSelector } from "../bridge/useCoreSelector";
 import { selectCursorClass } from "../input/cursor";
 import { useCanvasInput } from "../input/useCanvasInput";
@@ -32,7 +32,7 @@ export function NativeStage({ isPanDraggable, canEdit }: NativeStageProps) {
         ref={containerRef}
         className={cn(
           "absolute inset-0 touch-none",
-          ANALYTICS_NO_CAPTURE_CLASS,
+          ANALYTICS_RECORDING_BLOCK_CLASS,
         )}
       />
       <TextEditor />

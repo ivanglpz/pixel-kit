@@ -6,7 +6,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { Copy, Pencil, X } from "lucide-react";
+import { Copy, Pencil, X, XSquare } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
@@ -17,6 +17,7 @@ interface ProjectTabMenuProps {
   readonly onTogglePublic: () => void;
   readonly onCopyLink: () => void;
   readonly onClose: () => void;
+  readonly onCloseOthers: (() => void) | null;
   readonly children: ReactNode;
 }
 
@@ -27,6 +28,7 @@ export function ProjectTabMenu({
   onTogglePublic,
   onCopyLink,
   onClose,
+  onCloseOthers,
   children,
 }: ProjectTabMenuProps) {
   const t = useTranslations("editor.tab");
@@ -65,6 +67,16 @@ export function ProjectTabMenu({
         <ContextMenuItem className="text-xs" onSelect={onClose}>
           <X size={14} />
           {t("closeTab")}
+        </ContextMenuItem>
+        <ContextMenuItem
+          className="text-xs"
+          disabled={onCloseOthers === null}
+          onSelect={() => {
+            if (onCloseOthers !== null) onCloseOthers();
+          }}
+        >
+          <XSquare size={14} />
+          {t("closeOtherTabs")}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

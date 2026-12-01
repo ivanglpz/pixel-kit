@@ -8,6 +8,7 @@ import { readBearerToken } from "../accessTokenCodec";
 import { verifyToken, type AgentContext } from "../accessTokens";
 import { getDatabase } from "../ports/database";
 import { captureServerEvent } from "@/analytics/server";
+import { readClientIp } from "@/analytics/client-ip";
 
 type AgentHandler = (
   req: NextApiRequest,
@@ -72,7 +73,11 @@ export function withAccessToken(costOf: CallCost, handler: AgentHandler) {
         );
       }
       const connected = result.isFirstUse
-        ? captureServerEvent("mcp_connected", result.context.userId)
+        ? captureServerEvent(
+            "mcp_connected",
+            result.context.userId,
+            readClientIp(req.headers),
+          )
         : Promise.resolve();
       await Promise.all([handler(req, res, result.context), connected]);
       return;

@@ -81,11 +81,11 @@ describe("fitPageViewport", () => {
 });
 
 describe("nextZoomScale", () => {
-  it("moves to the next preset in each direction", () => {
-    expect(nextZoomScale(1, "in")).toBe(1.5);
-    expect(nextZoomScale(1, "out")).toBe(0.75);
+  it("doubles or halves the scale so one click makes a visible change", () => {
+    expect(nextZoomScale(1, "in")).toBe(2);
+    expect(nextZoomScale(1, "out")).toBe(0.5);
     expect(nextZoomScale(0.9, "in")).toBe(1);
-    expect(nextZoomScale(0.9, "out")).toBe(0.75);
+    expect(nextZoomScale(0.9, "out")).toBe(0.5);
   });
 
   it("stops at the scale limits", () => {
