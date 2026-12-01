@@ -448,14 +448,15 @@ export function setOverrides(
     return rejected("not-an-instance");
   }
   const ref = instance.props.instance;
-  const index = freshComponentIndex(doc);
+  const paths = knownPaths(freshComponentIndex(doc), ref.componentId);
+  if (
+    paths !== null &&
+    command.set.some((override) => !paths.includes(override.path))
+  ) {
+    return rejected("unknown-node");
+  }
   const merged = mergeOverrides(ref.overrides, command.set, command.clear);
-  return replaceOverrides(
-    doc,
-    page,
-    instance,
-    dropStale(merged, knownPaths(index, ref.componentId)),
-  );
+  return replaceOverrides(doc, page, instance, dropStale(merged, paths));
 }
 
 export function resetOverrides(

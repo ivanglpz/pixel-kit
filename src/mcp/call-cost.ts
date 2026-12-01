@@ -1,4 +1,12 @@
-import { DEFAULT_CALL_COST, type RequestCost } from "@/utils/rateLimit";
+import {
+  DEFAULT_CALL_COST,
+  SCREENSHOT_CALL_COST,
+  type RequestCost,
+} from "@/utils/rateLimit";
+
+export const MAX_SCREENSHOT_PAGES = 6;
+export const SCREENSHOT_PAGES_CALL_COST =
+  SCREENSHOT_CALL_COST * MAX_SCREENSHOT_PAGES;
 
 const TOOL_CALL_METHOD = "tools/call";
 

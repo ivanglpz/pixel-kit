@@ -16,6 +16,8 @@ export const AGENT_ERROR_CODES = [
 ] as const;
 export type AgentErrorCode = (typeof AGENT_ERROR_CODES)[number];
 
+export const MAX_MCP_RESPONSE_BASE64_CHARS = 3_500_000;
+
 export class AgentToolError extends Error {
   readonly code: AgentErrorCode;
 
@@ -39,6 +41,12 @@ export interface ImageToolResult extends ToolResult {
   readonly image: ToolImage;
 }
 
+export interface ImagesToolResult extends ToolResult {
+  readonly images: readonly ToolImage[];
+}
+
+type AnyToolResult = ToolResult | ImageToolResult | ImagesToolResult;
+
 export interface AgentTool {
   readonly name: string;
   readonly cost: number;
@@ -58,7 +66,7 @@ interface ToolDefinition<Shape extends z.ZodRawShape> {
   readonly run: (
     ctx: AgentContext,
     input: z.output<z.ZodObject<Shape>>,
-  ) => Promise<ToolResult | ImageToolResult>;
+  ) => Promise<AnyToolResult>;
 }
 
 const INTERNAL_MESSAGE =
@@ -68,15 +76,22 @@ function textResult(text: string, isError: boolean): CallToolResult {
   return { content: [{ type: "text", text }], isError };
 }
 
-function successResult(result: ToolResult | ImageToolResult): CallToolResult {
-  if (!("image" in result)) return textResult(result.text, false);
+function imagesOf(result: AnyToolResult): readonly ToolImage[] {
+  if ("images" in result) return result.images;
+  if ("image" in result) return [result.image];
+  return [];
+}
+
+function successResult(result: AnyToolResult): CallToolResult {
+  const images = imagesOf(result);
+  if (images.length === 0) return textResult(result.text, false);
   return {
     content: [
-      {
-        type: "image",
-        data: result.image.base64,
-        mimeType: result.image.mimeType,
-      },
+      ...images.map((image) => ({
+        type: "image" as const,
+        data: image.base64,
+        mimeType: image.mimeType,
+      })),
       { type: "text", text: result.text },
     ],
     isError: false,

@@ -156,4 +156,16 @@ describe("reduceCommand guards", () => {
       }),
     ).toEqual({ kind: "rejected", reason: "not-a-frame" });
   });
+
+  it("rejects an override on a layer the component doesn't have", () => {
+    expect(
+      reduceCommand(buttonDocument([]), {
+        kind: "setOverrides",
+        pageId: CANVAS_PAGE_ID,
+        instanceId: INSTANCE_ID,
+        set: [{ path: "missing", prop: "text", value: "Pay" }],
+        clear: [],
+      }),
+    ).toEqual({ kind: "rejected", reason: "unknown-node" });
+  });
 });

@@ -1,4 +1,4 @@
-import type { NodeProps } from "../types";
+import type { NodeKind, NodeProps } from "../types";
 import { prefixPath, rebasePath } from "./address";
 import type { InstanceOverride, OverridableProp, OverrideKey } from "./types";
 
@@ -12,7 +12,26 @@ export const OVERRIDABLE_PROPS = [
   "height",
 ] as const satisfies readonly OverridableProp[];
 
-export const ROOT_ONLY_PROPS: readonly OverridableProp[] = ["width", "height"];
+export const OVERRIDABLE_BY_KIND: Readonly<
+  Record<NodeKind, readonly OverridableProp[]>
+> = {
+  FRAME: ["fillColor", "strokeColor", "visible"],
+  TEXT: ["text", "fillColor", "visible"],
+  IMAGE: ["image", "visible"],
+  ICON: ["fillColor", "strokeColor", "visible"],
+  DRAW: ["strokeColor", "visible"],
+  INSTANCE: ["visible"],
+};
+
+export function isOverridableOn(kind: NodeKind, prop: string): boolean {
+  return OVERRIDABLE_BY_KIND[kind].some((candidate) => candidate === prop);
+}
+
+export function isOverridableOnAnyKind(prop: string): boolean {
+  return Object.values(OVERRIDABLE_BY_KIND).some((props) =>
+    props.some((candidate) => candidate === prop),
+  );
+}
 
 export function isOverridableProp(prop: string): prop is OverridableProp {
   return OVERRIDABLE_PROPS.some((candidate) => candidate === prop);

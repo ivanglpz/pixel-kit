@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { FEATURES } from "@/config/features";
+import { PAGE_ROLES, readPageRole, type PageRole } from "@/editor/agent";
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { NO_RESOURCES, runAgentEdit } from "../agent-edit";
 import { AgentToolError, defineTool } from "../define-tool";
@@ -14,6 +17,28 @@ import {
 } from "../schemas";
 
 const NEW_PAGE_REF = "page";
+const CANVAS_ROLE: PageRole = "canvas";
+
+const PAGE_SHAPE = {
+  projectId: projectIdSchema,
+  name: nameSchema.describe("Page name"),
+  color: colorSchema
+    .nullable()
+    .default(null)
+    .describe("Canvas background color, or null for the default"),
+  index: indexSchema.describe("Position among the pages, or null for last"),
+  expectedRev: expectedRevSchema,
+};
+
+const PAGE_WITH_ROLE_SHAPE = {
+  ...PAGE_SHAPE,
+  role: z
+    .enum(PAGE_ROLES)
+    .default(CANVAS_ROLE)
+    .describe(
+      "canvas for designs, or components for the page that holds the project's components (one per project)",
+    ),
+};
 
 export const createPageTool = defineTool({
   name: "create_page",
@@ -23,16 +48,7 @@ export const createPageTool = defineTool({
   title: "Create page",
   description:
     "Adds an empty page to a project and returns its pageId and the new rev. Fill it with apply_operations. The user's open page doesn't change.",
-  input: {
-    projectId: projectIdSchema,
-    name: nameSchema.describe("Page name"),
-    color: colorSchema
-      .nullable()
-      .default(null)
-      .describe("Canvas background color, or null for the default"),
-    index: indexSchema.describe("Position among the pages, or null for last"),
-    expectedRev: expectedRevSchema,
-  },
+  input: FEATURES.designComponents ? PAGE_WITH_ROLE_SHAPE : PAGE_SHAPE,
   run: async (ctx, input) => {
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
     const outcome = await runAgentEdit({
@@ -45,6 +61,7 @@ export const createPageTool = defineTool({
           name: input.name,
           color: input.color,
           index: input.index,
+          role: "role" in input ? readPageRole(input.role) : CANVAS_ROLE,
         },
       ],
       resources: NO_RESOURCES,
