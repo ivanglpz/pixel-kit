@@ -37,6 +37,7 @@ import {
 import { useGuestProjects } from "@/editor/guest/hooks/useGuestProjects";
 import { useGuestStart } from "@/editor/guest/hooks/useGuestStart";
 import { useGuestTabs } from "@/editor/guest/hooks/useGuestTabs";
+import { useAbandonedLogin } from "@/editor/guest/hooks/useAbandonedLogin";
 
 type AppBarActions = Omit<GuestAppBarProps, "status">;
 
@@ -158,6 +159,7 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
   const guestProjects = useGuestProjects();
   const { createProject, isCreating } = useCreateGuestProject();
   const [gateReason, setGateReason] = useState<GateReason | null>(null);
+  const [isLoginUnfinished, setIsLoginUnfinished] = useState(false);
   const { route, isStarting } = useGuestStart(
     guestProjects.state,
     createProject,
@@ -174,7 +176,16 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
     },
   };
 
-  const handleCloseGate = () => setGateReason(null);
+  const handleCloseGate = () => {
+    setGateReason(null);
+    setIsLoginUnfinished(false);
+  };
+
+  const handleLoginAbandoned = (provider: OAuthProvider) => {
+    track("guest_login_abandoned", { provider });
+    setIsLoginUnfinished(true);
+    setGateReason("save");
+  };
 
   const handleNewProject = () => {
     createProject(TEMPLATE_SOURCE, new AbortController().signal)
@@ -199,6 +210,7 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
     return removed.kind !== "failed" && removed.kind !== "quota";
   };
 
+  useAbandonedLogin(handleLoginAbandoned);
   useStopZoom();
 
   return (
@@ -232,6 +244,7 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
           <AccountGateDialog
             reason={gateReason}
             providers={oauthProviders}
+            isLoginUnfinished={isLoginUnfinished}
             onClose={handleCloseGate}
           />
         </EditorModeContext>
