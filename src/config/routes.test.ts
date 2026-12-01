@@ -11,6 +11,7 @@ import {
   buildOrganizationSettingsHref,
   buildProjectsHref,
   buildPublicGalleryHref,
+  galleryRemixHref,
   isGuestKeepRequest,
   mcpCtaHref,
   readOrganizationIdParam,
@@ -100,7 +101,10 @@ describe("guest project routes", () => {
   it("opens a local project by id and the list without one", () => {
     const id = "3f6c1a52-8d4b-4c1e-9a7f-2b5d6e8f0a13";
 
-    expect(buildGuestProjectHref(id)).toBe(`/guest?project=${id}`);
+    expect(buildGuestProjectHref(id, "direct")).toBe(`/guest?project=${id}`);
+    expect(buildGuestProjectHref(id, "gallery")).toBe(
+      `/guest?project=${id}&from=gallery`,
+    );
     expect(buildGuestHref()).toBe("/guest");
   });
 });
@@ -117,6 +121,14 @@ describe("remixEntryHref", () => {
   it("opens the guest editor with the remix for a visitor without session", () => {
     expect(remixEntryHref(REMIX_PROJECT_ID, "signed-out")).toBe(
       `/guest?remix=${REMIX_PROJECT_ID}`,
+    );
+  });
+});
+
+describe("galleryRemixHref", () => {
+  it("opens the guest copy of a gallery design marked as a gallery visit", () => {
+    expect(galleryRemixHref(REMIX_PROJECT_ID)).toBe(
+      `/guest?remix=${REMIX_PROJECT_ID}&from=gallery`,
     );
   });
 });

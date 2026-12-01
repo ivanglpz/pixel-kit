@@ -5,6 +5,11 @@ import {
   withQuery,
   type SessionState,
 } from "@/domain/auth-next";
+import {
+  GUEST_ENTRY_PARAM,
+  guestEntryParam,
+  type GuestEntry,
+} from "@/domain/guest-entry";
 import { isEntityId } from "@/domain/ids";
 import type { OrganizationSummary } from "@/domain/organizations";
 import type { Route } from "next";
@@ -79,8 +84,14 @@ export function buildGuestHref(): Route {
 
 const GUEST_PROJECT_PARAM = "project";
 
-export function buildGuestProjectHref(projectId: string): Route {
-  return `${GUEST_PATH}?${GUEST_PROJECT_PARAM}=${encodeURIComponent(projectId)}` as Route;
+export function buildGuestProjectHref(
+  projectId: string,
+  entry: GuestEntry,
+): Route {
+  return withQuery(GUEST_PATH, {
+    [GUEST_PROJECT_PARAM]: projectId,
+    [GUEST_ENTRY_PARAM]: guestEntryParam(entry),
+  }) as Route;
 }
 
 const GUEST_KEEP_PARAM = "keep";
@@ -128,4 +139,11 @@ export function remixEntryHref(
 ): Route {
   if (session === "signed-in") return remixPath(projectId);
   return withQuery(GUEST_PATH, { remix: projectId }) as Route;
+}
+
+export function galleryRemixHref(projectId: string): Route {
+  return withQuery(GUEST_PATH, {
+    remix: projectId,
+    [GUEST_ENTRY_PARAM]: guestEntryParam("gallery"),
+  }) as Route;
 }

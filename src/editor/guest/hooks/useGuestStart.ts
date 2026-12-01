@@ -9,12 +9,14 @@ import {
   type GuestRoute,
   type GuestSource,
 } from "@/editor/guest/utils/guest-source";
+import type { GuestEntry } from "@/domain/guest-entry";
 import type { GuestProjectsState } from "./useGuestProjects";
 
 const TEMPLATE_SOURCE: GuestSource = { kind: "template" };
 
 type CreateProject = (
   source: GuestSource,
+  entry: GuestEntry,
   signal: AbortSignal,
 ) => Promise<string | null>;
 
@@ -42,22 +44,32 @@ export function useGuestStart(
   const [hasFailed, setHasFailed] = useState(false);
 
   const route: GuestRoute | null = router.isReady
-    ? resolveGuestRoute(router.query.project, router.query.remix)
+    ? resolveGuestRoute(
+        router.query.project,
+        router.query.remix,
+        router.query.from,
+      )
     : null;
 
   const source = resolveStartSource(route, projects, hasFailed);
   const remixProjectId =
     source !== null && source.kind === "remix" ? source.projectId : null;
   const startsFromTemplate = source !== null && source.kind === "template";
+  const entry: GuestEntry =
+    route !== null && route.kind === "create" ? route.entry : "direct";
 
   const start = useEffectEvent((signal: AbortSignal) => {
     if (source === null) return;
-    createProject(source, signal)
+    createProject(source, entry, signal)
       .then((projectId) => {
         if (projectId === null) return;
-        void router.replace(buildGuestProjectHref(projectId), undefined, {
-          shallow: true,
-        });
+        void router.replace(
+          buildGuestProjectHref(projectId, entry),
+          undefined,
+          {
+            shallow: true,
+          },
+        );
       })
       .catch((error: unknown) => {
         if (signal.aborted) return;

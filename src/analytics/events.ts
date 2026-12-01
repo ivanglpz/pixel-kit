@@ -7,6 +7,8 @@ import type {
 } from "@/domain/access-tokens";
 import type { UploadFailure } from "@/features/assets";
 import type { VisibilityUpdateErrorKind } from "@/features/organizations";
+import type { GuestEntry } from "@/domain/guest-entry";
+import type { DeviceType } from "@/utils/device-type";
 
 export type LoginSource = "login" | "guest_gate";
 
@@ -59,8 +61,15 @@ export interface AnalyticsEvents {
   };
   readonly onboarding_path_chosen: { readonly path: OnboardingPath };
   readonly access_token_revoked: Record<string, never>;
-  readonly guest_started: { readonly source: "template" | "remix" };
-  readonly guest_edited: Record<string, never>;
+  readonly guest_started: {
+    readonly source: "template" | "remix";
+    readonly entry: GuestEntry;
+  };
+  readonly guest_edited: { readonly source: GuestEntry };
+  readonly gallery_project_opened: {
+    readonly device_type: DeviceType;
+    readonly editable: boolean;
+  };
   readonly guest_gate_shown: { readonly reason: GateReason };
   readonly guest_login_abandoned: { readonly provider: AuthMethod };
   readonly guest_imported: { readonly droppedCount: number };

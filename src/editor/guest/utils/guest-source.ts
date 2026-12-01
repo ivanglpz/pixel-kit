@@ -1,3 +1,4 @@
+import { readGuestEntry, type GuestEntry } from "@/domain/guest-entry";
 import { isGuestImportId } from "@/domain/guest-import";
 
 export type GuestSource =
@@ -5,8 +6,16 @@ export type GuestSource =
   | { readonly kind: "remix"; readonly projectId: string };
 
 export type GuestRoute =
-  | { readonly kind: "project"; readonly projectId: string }
-  | { readonly kind: "create"; readonly source: GuestSource }
+  | {
+      readonly kind: "project";
+      readonly projectId: string;
+      readonly entry: GuestEntry;
+    }
+  | {
+      readonly kind: "create";
+      readonly source: GuestSource;
+      readonly entry: GuestEntry;
+    }
   | { readonly kind: "list" };
 
 type QueryValue = string | readonly string[] | undefined;
@@ -20,10 +29,18 @@ const LIST_ROUTE: GuestRoute = { kind: "list" };
 export function resolveGuestRoute(
   project: QueryValue,
   remix: QueryValue,
+  from: QueryValue,
 ): GuestRoute {
-  if (isGuestImportId(project)) return { kind: "project", projectId: project };
+  const entry = readGuestEntry(from);
+  if (isGuestImportId(project)) {
+    return { kind: "project", projectId: project, entry };
+  }
   if (typeof remix === "string" && PROJECT_ID_PATTERN.test(remix)) {
-    return { kind: "create", source: { kind: "remix", projectId: remix } };
+    return {
+      kind: "create",
+      source: { kind: "remix", projectId: remix },
+      entry,
+    };
   }
   return LIST_ROUTE;
 }
