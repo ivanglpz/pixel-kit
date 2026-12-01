@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { IProject } from "@/domain/types";
 import { useDashboardPrefs } from "@/features/dashboard/hooks/useDashboardPrefs";
 import {
@@ -123,7 +122,7 @@ export function ProjectsView({
   );
 
   return (
-    <TooltipProvider>
+    <>
       <div className="min-h-0 overflow-y-auto bg-bg">
         <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-6 pb-6">
           <div className="sticky top-0 z-10 flex flex-col gap-4 bg-bg pt-6 pb-2">
@@ -211,6 +210,6 @@ export function ProjectsView({
         project={projectToDelete}
         onClose={handleCloseDelete}
       />
-    </TooltipProvider>
+    </>
   );
 }

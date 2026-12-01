@@ -1,4 +1,3 @@
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { useOrganizations } from "@/features/organizations";
 import {
   DEFAULT_ASSET_LIST_FILTERS,
@@ -35,12 +34,7 @@ export function AssetsView({ organizationId }: AssetsViewProps) {
 
   if (gate === "ready" && organization !== null) {
     return (
-      <TooltipProvider>
-        <OrganizationAssets
-          key={organization._id}
-          organization={organization}
-        />
-      </TooltipProvider>
+      <OrganizationAssets key={organization._id} organization={organization} />
     );
   }
   return (

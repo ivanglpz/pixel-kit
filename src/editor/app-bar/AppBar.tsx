@@ -1,4 +1,3 @@
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { useIdentifyAnalyticsUser } from "@/features/account";
 import { useLastOrganization } from "@/features/organizations";
 import { useTabs } from "./useTabs";
@@ -89,31 +88,29 @@ export function AppBar() {
   useIdentifyAnalyticsUser();
 
   return (
-    <TooltipProvider>
-      <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge bg-panel px-2">
-        <AppBarLink
-          href={buildProjectsHref(lastOrganizationId)}
-          label={t("projects")}
-        >
-          <Home />
-        </AppBarLink>
-        <ProjectTabs
-          savingTabId={savingTabId}
-          onCloseTab={handleCloseTab}
-          onCloseOtherTabs={handleCloseOtherTabs}
-        />
-        <AppBarLink href={newProjectHref} label={t("newProject")}>
-          <Plus />
-        </AppBarLink>
-        <div className="ml-auto flex items-center">
-          <ProfileMenu onLogout={handleLogout} />
-        </div>
-        <UnsavedChangesDialog
-          open={unsavedGuard.isBlocked}
-          onCancel={unsavedGuard.cancel}
-          onDiscard={unsavedGuard.discard}
-        />
-      </header>
-    </TooltipProvider>
+    <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge bg-panel px-2">
+      <AppBarLink
+        href={buildProjectsHref(lastOrganizationId)}
+        label={t("projects")}
+      >
+        <Home />
+      </AppBarLink>
+      <ProjectTabs
+        savingTabId={savingTabId}
+        onCloseTab={handleCloseTab}
+        onCloseOtherTabs={handleCloseOtherTabs}
+      />
+      <AppBarLink href={newProjectHref} label={t("newProject")}>
+        <Plus />
+      </AppBarLink>
+      <div className="ml-auto flex items-center">
+        <ProfileMenu onLogout={handleLogout} />
+      </div>
+      <UnsavedChangesDialog
+        open={unsavedGuard.isBlocked}
+        onCancel={unsavedGuard.cancel}
+        onDiscard={unsavedGuard.discard}
+      />
+    </header>
   );
 }
