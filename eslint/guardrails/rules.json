@@ -108,7 +108,8 @@
         "**/config/**",
         "**/*.config.{ts,js,mjs,cjs}",
         "**/env.{ts,js,mjs}",
-        "**/config.{ts,js,mjs}"
+        "**/config.{ts,js,mjs}",
+        "src/instrumentation.ts"
       ]
     },
     "guardrails/hook-body-order": {
@@ -191,6 +192,10 @@
       "level": "warn",
       "files": [
         "src/**/*.{ts,tsx}"
+      ],
+      "ignores": [
+        "src/editor/renderer/**",
+        "src/editor/bridge/**"
       ]
     },
     "guardrails/no-mutating-array-methods": {
@@ -243,13 +248,16 @@
       ]
     },
     "guardrails/restrict-timers": {
-      "level": "warn",
+      "level": "error",
       "files": [
         "src/**/*.{ts,tsx}"
       ],
       "ignores": [
         "**/hooks/**",
-        "**/use*.{ts,tsx}"
+        "**/use*.{ts,tsx}",
+        "src/editor/core/**",
+        "src/editor/bridge/**",
+        "src/editor/renderer/**"
       ]
     },
     "guardrails/rules-of-hooks": {
