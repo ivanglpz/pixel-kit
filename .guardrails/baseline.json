@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "rules": {
+    "@typescript-eslint/no-non-null-assertion": 7,
+    "@typescript-eslint/prefer-readonly-parameter-types": 751,
+    "complexity": 56,
+    "guardrails/env-through-config": 13,
+    "guardrails/no-member-assignment": 357,
+    "guardrails/no-module-cache": 5,
+    "guardrails/restrict-timers": 6,
+    "guardrails/thin-api-routes": 36,
+    "guardrails/thin-routes": 21,
+    "max-lines-per-function": 358,
+    "no-param-reassign": 83
+  }
+}

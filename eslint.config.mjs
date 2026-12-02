@@ -1,3 +1,4 @@
+import { guardrailsConfig } from "./eslint/guardrails/config.mjs";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 import { defineConfig, globalIgnores } from "eslint/config";
@@ -502,6 +503,7 @@ const APP_ROOT_FILE = "src/pages/_app.tsx";
 const IDENTITY_OWNER_FILES = ["src/db/adapters/mongo/users.ts"];
 
 export default defineConfig([
+  ...guardrailsConfig,
   ...nextVitals,
   ...nextTypescript,
   globalIgnores([
