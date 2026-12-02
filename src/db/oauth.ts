@@ -53,6 +53,7 @@ import {
 } from "@/domain/auth-next";
 import jwt, { JsonWebTokenError } from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse, Route } from "next";
+import { jwtSecret } from "@/config/env";
 
 const PROVIDER_REQUEST_TIMEOUT_MS = 10_000;
 const MILLISECONDS_PER_SECOND = 1_000;
@@ -190,7 +191,7 @@ function signSessionToken(user: UserRecord): string {
       fullName: user.fullName,
       userId: user.id,
     },
-    process.env.JWT_SECRET!,
+    jwtSecret(),
     { expiresIn: SESSION_MAX_AGE_SECONDS },
   );
 }
@@ -213,7 +214,7 @@ function verifyOAuthState(
 ): VerifiedState | null {
   if (typeof token !== "string" || token === "") return null;
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!, {
+    const decoded = jwt.verify(token, jwtSecret(), {
       audience: STATE_AUDIENCE,
       ignoreExpiration: true,
     });

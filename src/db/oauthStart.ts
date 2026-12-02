@@ -18,6 +18,7 @@ import {
 import jwt from "jsonwebtoken";
 import { randomBytes } from "node:crypto";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { jwtSecret } from "@/config/env";
 
 const STATE_BYTES = 32;
 export const STATE_AUDIENCE = "oauth-state";
@@ -29,7 +30,7 @@ export interface CallbackUrl {
 }
 
 function signOAuthState(payload: OAuthStatePayload): string {
-  return jwt.sign({ ...payload }, process.env.JWT_SECRET!, {
+  return jwt.sign({ ...payload }, jwtSecret(), {
     audience: STATE_AUDIENCE,
     expiresIn: OAUTH_STATE_MAX_AGE_SECONDS,
   });
