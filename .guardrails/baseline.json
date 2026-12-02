@@ -1,10 +1,10 @@
 {
   "version": 1,
   "rules": {
-    "@typescript-eslint/no-non-null-assertion": 7,
+    "@typescript-eslint/no-non-null-assertion": 2,
     "@typescript-eslint/prefer-readonly-parameter-types": 751,
     "complexity": 56,
-    "guardrails/env-through-config": 13,
+    "guardrails/env-through-config": 8,
     "guardrails/no-member-assignment": 357,
     "guardrails/no-module-cache": 5,
     "guardrails/restrict-timers": 6,
