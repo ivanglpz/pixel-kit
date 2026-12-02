@@ -1,0 +1,36 @@
+name: Guardrails rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit on main to revert
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  revert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - env:
+          SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="revert/${SHA::8}"
+          git switch -c "$branch"
+          if [ "$(git rev-list --parents -n1 "$SHA" | wc -w)" -gt 2 ]; then
+            git revert --no-edit -m 1 "$SHA"
+          else
+            git revert --no-edit "$SHA"
+          fi
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "revert: $SHA" --body "Reverts $SHA. It merges only when CI is green."
