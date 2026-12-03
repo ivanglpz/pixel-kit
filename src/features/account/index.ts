@@ -1,6 +1,7 @@
 export { AuthLayout } from "./components/AuthLayout";
 export { ConnectInstructions } from "./components/ConnectInstructions";
 export { CopyField } from "./components/CopyField";
+export { LoginView } from "./components/LoginView";
 export { OAuthButtons } from "./components/OAuthButtons";
 export { OAuthProviderButton } from "./components/OAuthProviderButton";
 export { SettingsDialog } from "./components/SettingsDialog";

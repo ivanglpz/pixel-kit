@@ -4,7 +4,6 @@
     "@typescript-eslint/prefer-readonly-parameter-types": 208,
     "complexity": 41,
     "guardrails/no-member-assignment": 356,
-    "guardrails/thin-routes": 17,
     "max-lines-per-function": 310,
     "no-param-reassign": 82
   }
