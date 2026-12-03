@@ -95,72 +95,86 @@ function rejectedError(failure: OperationFailure): AgentToolError {
   );
 }
 
+type AgentEditCommit = Awaited<
+  ReturnType<
+    typeof commitAgentEdit<Readonly<Record<string, string>>, OperationFailure>
+  >
+>;
+
+function commitError(
+  result: Exclude<AgentEditCommit, { readonly kind: "committed" }>,
+  access: AllowedProjectAccess,
+): AgentToolError {
+  switch (result.kind) {
+    case "failed":
+      return rejectedError(result.failure);
+    case "rejected":
+      return rejectedError({
+        index: result.index,
+        reason: result.reason,
+        subject: null,
+      });
+    case "too-large":
+      return new AgentToolError(
+        "too_large",
+        `the change touches ${result.opCount} rows, more than one save allows. Split it into smaller batches.`,
+      );
+    case "conflict":
+      return new AgentToolError(
+        "conflict",
+        `the project is at rev ${result.rev}. Call get_page_tree and retry with the new rev.`,
+      );
+    case "forbidden":
+      return new AgentToolError(
+        "forbidden",
+        `your role (${access.role}) can't edit this project. Ask an owner or admin for access.`,
+      );
+    case "not-found":
+      return new AgentToolError(
+        "not_found",
+        `project "${access.projectId}" doesn't exist anymore. Call list_projects.`,
+      );
+    case "unreadable":
+      return new AgentToolError(
+        "unreadable",
+        `the project couldn't be read (${result.reason}). Open it in the pixel-kit editor once to repair it.`,
+      );
+  }
+}
+
+function plannerFor(input: AgentEditInput) {
+  return (doc: Parameters<typeof toCommands>[0]) => {
+    const planned = toCommands(doc, {
+      pageId: input.pageId,
+      operations: input.operations,
+      resources: input.resources,
+      createId,
+    });
+    return planned.kind === "ok"
+      ? {
+          kind: "commands" as const,
+          commands: planned.commands,
+          value: planned.created,
+        }
+      : { kind: "failed" as const, failure: planned };
+  };
+}
+
 export async function runAgentEdit(
   input: AgentEditInput,
 ): Promise<AgentEditOutcome> {
   const result = await commitAgentEdit<
     Readonly<Record<string, string>>,
     OperationFailure
-  >(
-    input.access,
-    (doc) => {
-      const planned = toCommands(doc, {
-        pageId: input.pageId,
-        operations: input.operations,
-        resources: input.resources,
-        createId,
-      });
-      return planned.kind === "ok"
-        ? {
-            kind: "commands",
-            commands: planned.commands,
-            value: planned.created,
-          }
-        : { kind: "failed", failure: planned };
-    },
-    input.expectedRev,
-  );
-  switch (result.kind) {
-    case "committed":
-      return {
-        rev: result.rev,
-        created: result.value,
-        changedCount: result.changedCount,
-      };
-    case "failed":
-      throw rejectedError(result.failure);
-    case "rejected":
-      throw rejectedError({
-        index: result.index,
-        reason: result.reason,
-        subject: null,
-      });
-    case "too-large":
-      throw new AgentToolError(
-        "too_large",
-        `the change touches ${result.opCount} rows, more than one save allows. Split it into smaller batches.`,
-      );
-    case "conflict":
-      throw new AgentToolError(
-        "conflict",
-        `the project is at rev ${result.rev}. Call get_page_tree and retry with the new rev.`,
-      );
-    case "forbidden":
-      throw new AgentToolError(
-        "forbidden",
-        `your role (${input.access.role}) can't edit this project. Ask an owner or admin for access.`,
-      );
-    case "not-found":
-      throw new AgentToolError(
-        "not_found",
-        `project "${input.access.projectId}" doesn't exist anymore. Call list_projects.`,
-      );
-    case "unreadable":
-      throw new AgentToolError(
-        "unreadable",
-        `the project couldn't be read (${result.reason}). Open it in the pixel-kit editor once to repair it.`,
-      );
+  >(input.access, plannerFor(input), input.expectedRev);
+  if (result.kind === "committed") {
+    return {
+      rev: result.rev,
+      created: result.value,
+      changedCount: result.changedCount,
+    };
   }
+  throw commitError(result, input.access);
 }
 
 function createdDrafts(

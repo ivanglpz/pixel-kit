@@ -165,40 +165,37 @@ function findIncomplete<Id extends string>(
   }, null);
 }
 
-function resolveSingle<Id extends string>(
+function resolveForced<Id extends string>(
+  spec: SingleServiceSpec<Id>,
+  env: ServiceEnv,
+  forced: string,
+): ServiceResolution<readonly [Id]> {
+  const id = spec.ids.find((candidate) => candidate === forced);
+  if (id === undefined) {
+    return invalid(
+      `${spec.service}: ${spec.providerVariable} is not one of: ${spec.ids.join(", ")}.`,
+    );
+  }
+  if (inspectGroup(env, spec.groups[id]).kind === "absent") {
+    return invalid(
+      `${spec.service}: ${spec.providerVariable}=${id} needs ${listNames(spec.groups[id])}.`,
+    );
+  }
+  return {
+    kind: "ok",
+    adapters: [id],
+    reason: "forced",
+    evidence: [spec.providerVariable],
+  };
+}
+
+function resolveDetected<Id extends string>(
   spec: SingleServiceSpec<Id>,
   env: ServiceEnv,
 ): ServiceResolution<readonly [Id]> {
-  const inspect = (id: Id) => inspectGroup(env, spec.groups[id]);
-  const incomplete = findIncomplete(spec.ids, inspect);
-  if (incomplete !== null) {
-    return invalid(
-      describeIncomplete(spec.service, incomplete.id, incomplete.state),
-    );
-  }
-
-  const forced = readEnvValue(env, spec.providerVariable);
-  if (forced !== null) {
-    const id = spec.ids.find((candidate) => candidate === forced);
-    if (id === undefined) {
-      return invalid(
-        `${spec.service}: ${spec.providerVariable} is not one of: ${spec.ids.join(", ")}.`,
-      );
-    }
-    if (inspect(id).kind === "absent") {
-      return invalid(
-        `${spec.service}: ${spec.providerVariable}=${id} needs ${listNames(spec.groups[id])}.`,
-      );
-    }
-    return {
-      kind: "ok",
-      adapters: [id],
-      reason: "forced",
-      evidence: [spec.providerVariable],
-    };
-  }
-
-  const detected = spec.ids.filter((id) => inspect(id).kind === "complete");
+  const detected = spec.ids.filter(
+    (id) => inspectGroup(env, spec.groups[id]).kind === "complete",
+  );
   if (detected.length > 1) {
     const variables = detected.flatMap((id) => spec.groups[id]);
     return invalid(
@@ -217,6 +214,24 @@ function resolveSingle<Id extends string>(
   return invalid(
     `${spec.service}: nothing is configured. Set ${spec.ids.map((id) => listNames(spec.groups[id])).join(", or ")}, ${OWN_ADAPTER_HINT}.`,
   );
+}
+
+function resolveSingle<Id extends string>(
+  spec: SingleServiceSpec<Id>,
+  env: ServiceEnv,
+): ServiceResolution<readonly [Id]> {
+  const incomplete = findIncomplete(spec.ids, (id) =>
+    inspectGroup(env, spec.groups[id]),
+  );
+  if (incomplete !== null) {
+    return invalid(
+      describeIncomplete(spec.service, incomplete.id, incomplete.state),
+    );
+  }
+  const forced = readEnvValue(env, spec.providerVariable);
+  return forced === null
+    ? resolveDetected(spec, env)
+    : resolveForced(spec, env, forced);
 }
 
 export function resolveDatabase(

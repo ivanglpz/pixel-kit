@@ -157,22 +157,22 @@ describe("selectKeysToRemove", () => {
   });
 });
 
-describe("parseLegacyPhoto", () => {
-  const photo = {
-    _id: ASSET_ID,
-    projectId: PROJECT_ID,
-    createdBy: USER_ID,
-    name: "logo.png",
-    url: "https://res.cloudinary.com/demo/image/upload/logo.png?v=1",
-    mimeType: "image/png",
-    size: 2048,
-    width: 100,
-    height: 50,
-    type: "PUBLIC",
-    cloudinaryPublicId: "app/pixelkit/projects/p/photos/logo",
-    createdAt: new Date("2025-01-01T00:00:00.000Z"),
-  };
+const photo = {
+  _id: ASSET_ID,
+  projectId: PROJECT_ID,
+  createdBy: USER_ID,
+  name: "logo.png",
+  url: "https://res.cloudinary.com/demo/image/upload/logo.png?v=1",
+  mimeType: "image/png",
+  size: 2048,
+  width: 100,
+  height: 50,
+  type: "PUBLIC",
+  cloudinaryPublicId: "app/pixelkit/projects/p/photos/logo",
+  createdAt: new Date("2025-01-01T00:00:00.000Z"),
+};
 
+describe("parseLegacyPhoto", () => {
   it("maps a complete photo to a draft with the same id", () => {
     expect(parseLegacyPhoto(photo)).toEqual({
       kind: "draft",
@@ -199,6 +199,9 @@ describe("parseLegacyPhoto", () => {
     expect(parsed.kind === "draft" && parsed.draft.purpose).toBe("thumbnail");
   });
 
+});
+
+describe("parseLegacyPhoto unreadable photos", () => {
   it("reports a photo without cloudinaryPublicId as unreadable", () => {
     expect(
       parseLegacyPhoto({ ...photo, cloudinaryPublicId: undefined }).kind,

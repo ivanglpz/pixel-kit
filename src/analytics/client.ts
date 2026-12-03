@@ -85,6 +85,41 @@ function propertiesOf(
   return args.length === 0 ? null : args[0];
 }
 
+function buildClientPort(
+  initAnalytics: () => Promise<void>,
+  send: (call: AnalyticsCall) => void,
+): AnalyticsClient {
+  return {
+    initAnalytics,
+    track: (event, ...args) =>
+      send({
+        capability: "track",
+        deliver: (adapter) => adapter.track(event, propertiesOf(args)),
+      }),
+    identifyUser: (userId) =>
+      send({
+        capability: "identify",
+        deliver: (adapter) => adapter.identify(userId),
+      }),
+    resetUser: () =>
+      send({ capability: "reset", deliver: (adapter) => adapter.reset() }),
+    trackPageview: (path) =>
+      send({
+        capability: "pageview",
+        deliver: (adapter) => adapter.pageview(path),
+      }),
+  };
+}
+
+function loadSafely(
+  loadAdapters: LoadAnalyticsAdapters,
+): Promise<readonly AnalyticsClientAdapter[]> {
+  return loadAdapters().catch((error: unknown) => {
+    reportError("Analytics adapters failed to load:", error);
+    return [];
+  });
+}
+
 export function createAnalyticsClient(
   loadAdapters: LoadAnalyticsAdapters,
 ): AnalyticsClient {
@@ -120,36 +155,12 @@ export function createAnalyticsClient(
 
   const initAnalytics = (): Promise<void> => {
     if (cell.current.state.kind !== "idle") return cell.current.ready;
-    const ready = loadAdapters()
-      .catch((error: unknown) => {
-        reportError("Analytics adapters failed to load:", error);
-        return [];
-      })
-      .then(finishLoading);
+    const ready = loadSafely(loadAdapters).then(finishLoading);
     cell.current = { state: { kind: "loading", pending: [] }, ready };
     return ready;
   };
 
-  return {
-    initAnalytics,
-    track: (event, ...args) =>
-      send({
-        capability: "track",
-        deliver: (adapter) => adapter.track(event, propertiesOf(args)),
-      }),
-    identifyUser: (userId) =>
-      send({
-        capability: "identify",
-        deliver: (adapter) => adapter.identify(userId),
-      }),
-    resetUser: () =>
-      send({ capability: "reset", deliver: (adapter) => adapter.reset() }),
-    trackPageview: (path) =>
-      send({
-        capability: "pageview",
-        deliver: (adapter) => adapter.pageview(path),
-      }),
-  };
+  return buildClientPort(initAnalytics, send);
 }
 
 const CONFIG = activeAnalytics(resolveAnalytics(PUBLIC_ANALYTICS_ENV)).includes(
