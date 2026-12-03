@@ -13,6 +13,43 @@ const NAV_LINKS = [
   { href: DOCS_PATH, labelKey: "docs" },
 ] as const;
 
+function HeaderNav() {
+  const t = useTranslations("landing.header");
+
+  return (
+    <nav
+      aria-label={t("mainNav")}
+      className="ml-6 flex items-center gap-6 max-md:hidden"
+    >
+      {NAV_LINKS.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className="rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          {t(link.labelKey)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function HeaderActions() {
+  const t = useTranslations("landing.header");
+  const tCommon = useTranslations("common");
+
+  return (
+    <div className="ml-auto flex items-center gap-1.5">
+      <Button asChild variant="ghost" size="sm">
+        <Link href="/login">{tCommon("login")}</Link>
+      </Button>
+      <Button asChild size="sm">
+        <Link href={buildGuestHref()}>{t("tryEditor")}</Link>
+      </Button>
+    </div>
+  );
+}
+
 export function HomeHeader() {
   const t = useTranslations("landing.header");
   const tCommon = useTranslations("common");
@@ -33,28 +70,8 @@ export function HomeHeader() {
         >
           <PixelKitLogo />
         </Link>
-        <nav
-          aria-label={t("mainNav")}
-          className="ml-6 flex items-center gap-6 max-md:hidden"
-        >
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              {t(link.labelKey)}
-            </Link>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-1.5">
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/login">{tCommon("login")}</Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link href={buildGuestHref()}>{t("tryEditor")}</Link>
-          </Button>
-        </div>
+        <HeaderNav />
+        <HeaderActions />
       </div>
     </header>
   );

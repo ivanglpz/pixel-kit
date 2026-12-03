@@ -52,9 +52,47 @@ const PANELS = [
   { id: "inspector", Panel: LoginInspector },
 ] as const;
 
-export function AuthCanvasHero() {
+function DesktopPanels() {
+  return (
+    <div className="absolute inset-0 max-lg:hidden">
+      {PANELS.map(({ id, Panel }, index) => (
+        <motion.div
+          key={id}
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1 + index * 0.12 }}
+          className={cn(
+            "absolute max-w-72 motion-reduce:rotate-0",
+            CARD_POSITIONS[index],
+          )}
+        >
+          <MockPanel>
+            <Panel />
+          </MockPanel>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+function HeroCaption() {
   const t = useTranslations("auth.hero");
 
+  return (
+    <div className="absolute bottom-6 left-6 max-w-md rounded-xl border border-border bg-background/80 px-5 py-4 backdrop-blur-md max-lg:hidden">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand">
+        <Layers className="size-3.5" />
+        {t("badge")}
+      </span>
+      <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+        {t("login.title")}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{t("login.body")}</p>
+    </div>
+  );
+}
+
+export function AuthCanvasHero() {
   const [{ Panel: MobilePanel }] = PANELS;
 
   return (
@@ -66,34 +104,8 @@ export function AuthCanvasHero() {
       <MockPanel className="absolute top-4 left-1/2 w-64 -translate-x-1/2 lg:hidden">
         <MobilePanel />
       </MockPanel>
-      <div className="absolute inset-0 max-lg:hidden">
-        {PANELS.map(({ id, Panel }, index) => (
-          <motion.div
-            key={id}
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 + index * 0.12 }}
-            className={cn(
-              "absolute max-w-72 motion-reduce:rotate-0",
-              CARD_POSITIONS[index],
-            )}
-          >
-            <MockPanel>
-              <Panel />
-            </MockPanel>
-          </motion.div>
-        ))}
-      </div>
-      <div className="absolute bottom-6 left-6 max-w-md rounded-xl border border-border bg-background/80 px-5 py-4 backdrop-blur-md max-lg:hidden">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand">
-          <Layers className="size-3.5" />
-          {t("badge")}
-        </span>
-        <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-          {t("login.title")}
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">{t("login.body")}</p>
-      </div>
+      <DesktopPanels />
+      <HeroCaption />
     </div>
   );
 }

@@ -21,6 +21,52 @@ function readOrigin(): string {
   return typeof window === "undefined" ? "" : window.location.origin;
 }
 
+type ConnectSnippet = ReturnType<typeof buildConnectSnippets>[number];
+
+interface SnippetPanelProps {
+  readonly snippet: ConnectSnippet;
+  readonly surface: McpCopySurface;
+}
+
+function SnippetPanel({ snippet, surface }: SnippetPanelProps) {
+  const t = useTranslations("settings.connect");
+  return (
+    <TabsContent value={snippet.client} className="flex flex-col gap-2">
+      {snippet.installLink !== null && (
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="self-start text-xs"
+        >
+          <a href={snippet.installLink.href}>
+            <ExternalLink aria-hidden="true" />
+            {t("addTo", { client: snippet.label })}
+          </a>
+        </Button>
+      )}
+      <p className="text-xs text-subtle">
+        {t(`instructions.${snippet.instruction.key}`, {
+          path: snippet.instruction.path,
+          alternative: snippet.instruction.isAlternative ? "yes" : "no",
+        })}
+      </p>
+      <CopyField
+        id={`connect-${snippet.client}`}
+        label={t("setup", { client: snippet.label })}
+        value={snippet.code}
+        copyLabel={t(`copy.${snippet.codeKind}`)}
+        copiedMessage={t(`copied.${snippet.codeKind}`)}
+        display="code"
+        autoFocus={false}
+        onCopy={() =>
+          track("mcp_command_copied", { client: snippet.client, surface })
+        }
+      />
+    </TabsContent>
+  );
+}
+
 export function ConnectInstructions({
   token,
   origin,
@@ -45,43 +91,11 @@ export function ConnectInstructions({
           ))}
         </TabsList>
         {snippets.map((snippet) => (
-          <TabsContent
+          <SnippetPanel
             key={snippet.client}
-            value={snippet.client}
-            className="flex flex-col gap-2"
-          >
-            {snippet.installLink !== null && (
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="self-start text-xs"
-              >
-                <a href={snippet.installLink.href}>
-                  <ExternalLink aria-hidden="true" />
-                  {t("addTo", { client: snippet.label })}
-                </a>
-              </Button>
-            )}
-            <p className="text-xs text-subtle">
-              {t(`instructions.${snippet.instruction.key}`, {
-                path: snippet.instruction.path,
-                alternative: snippet.instruction.isAlternative ? "yes" : "no",
-              })}
-            </p>
-            <CopyField
-              id={`connect-${snippet.client}`}
-              label={t("setup", { client: snippet.label })}
-              value={snippet.code}
-              copyLabel={t(`copy.${snippet.codeKind}`)}
-              copiedMessage={t(`copied.${snippet.codeKind}`)}
-              display="code"
-              autoFocus={false}
-              onCopy={() =>
-                track("mcp_command_copied", { client: snippet.client, surface })
-              }
-            />
-          </TabsContent>
+            snippet={snippet}
+            surface={surface}
+          />
         ))}
       </Tabs>
     </div>

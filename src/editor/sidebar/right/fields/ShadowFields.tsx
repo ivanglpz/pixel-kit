@@ -26,9 +26,9 @@ interface ShadowFieldsProps {
 
 const MAX_BLUR = 9999;
 
-export function ShadowFields({ values, onChange }: ShadowFieldsProps) {
+export function ShadowFields(props: ShadowFieldsProps) {
   const t = useTranslations("editor.inspector");
-  const { shadowOpacity } = values;
+  const { values, onChange } = props;
 
   return (
     <PropertySection title={t("shadow")}>
@@ -37,58 +37,75 @@ export function ShadowFields({ values, onChange }: ShadowFieldsProps) {
         value={values.shadowColor}
         onCommit={(shadowColor) => onChange({ shadowColor })}
       />
-      <PropertyRow>
-        <NumberInput
-          aria-label={t("shadowX")}
-          label="X"
-          value={values.shadowOffsetX}
-          min={null}
-          max={null}
-          step={1}
-          precision={DEFAULT_PRECISION}
-          unit={null}
-          disabledLabel={null}
-          onCommit={(shadowOffsetX) => onChange({ shadowOffsetX })}
-        />
-        <NumberInput
-          aria-label={t("shadowY")}
-          label="Y"
-          value={values.shadowOffsetY}
-          min={null}
-          max={null}
-          step={1}
-          precision={DEFAULT_PRECISION}
-          unit={null}
-          disabledLabel={null}
-          onCommit={(shadowOffsetY) => onChange({ shadowOffsetY })}
-        />
-      </PropertyRow>
-      <PropertyRow>
-        <NumberInput
-          aria-label={t("shadowBlur")}
-          label={<Droplet />}
-          value={values.shadowBlur}
-          min={0}
-          max={MAX_BLUR}
-          step={1}
-          precision={DEFAULT_PRECISION}
-          unit={null}
-          disabledLabel={null}
-          onCommit={(shadowBlur) => onChange({ shadowBlur })}
-        />
-        <NumberInput
-          aria-label={t("shadowOpacity")}
-          label={<Blend />}
-          value={shadowOpacity === MIXED ? MIXED : shadowOpacity * 100}
-          min={0}
-          max={100}
-          step={1}
-          precision={0}
-          unit="%"
-          disabledLabel={null}
-          onCommit={(percent) => onChange({ shadowOpacity: percent / 100 })}
-        />
-      </PropertyRow>
+      <ShadowOffsetRow {...props} />
+      <ShadowBlurRow {...props} />
     </PropertySection>
+  );
+}
+
+function ShadowOffsetRow({ values, onChange }: ShadowFieldsProps) {
+  const t = useTranslations("editor.inspector");
+
+  return (
+    <PropertyRow>
+      <NumberInput
+        aria-label={t("shadowX")}
+        label="X"
+        value={values.shadowOffsetX}
+        min={null}
+        max={null}
+        step={1}
+        precision={DEFAULT_PRECISION}
+        unit={null}
+        disabledLabel={null}
+        onCommit={(shadowOffsetX) => onChange({ shadowOffsetX })}
+      />
+      <NumberInput
+        aria-label={t("shadowY")}
+        label="Y"
+        value={values.shadowOffsetY}
+        min={null}
+        max={null}
+        step={1}
+        precision={DEFAULT_PRECISION}
+        unit={null}
+        disabledLabel={null}
+        onCommit={(shadowOffsetY) => onChange({ shadowOffsetY })}
+      />
+    </PropertyRow>
+  );
+}
+
+function ShadowBlurRow({ values, onChange }: ShadowFieldsProps) {
+  const t = useTranslations("editor.inspector");
+  const { shadowOpacity } = values;
+
+  return (
+    <PropertyRow>
+      <NumberInput
+        aria-label={t("shadowBlur")}
+        label={<Droplet />}
+        value={values.shadowBlur}
+        min={0}
+        max={MAX_BLUR}
+        step={1}
+        precision={DEFAULT_PRECISION}
+        unit={null}
+        disabledLabel={null}
+        onCommit={(shadowBlur) => onChange({ shadowBlur })}
+      />
+      <NumberInput
+        aria-label={t("shadowOpacity")}
+        label={<Blend />}
+        value={shadowOpacity === MIXED ? MIXED : shadowOpacity * 100}
+        min={0}
+        max={100}
+        step={1}
+        precision={0}
+        unit="%"
+        disabledLabel={null}
+        onCommit={(percent) => onChange({ shadowOpacity: percent / 100 })}
+      />
+    </PropertyRow>
   );
 }

@@ -5,55 +5,27 @@ import {
   resolvePosthogRegion,
 } from "./analytics";
 
+const config = (
+  token: string | undefined,
+  nodeEnv: string | undefined,
+  host: string | undefined = undefined,
+) => readAnalyticsConfig({ token, host, nodeEnv });
+
 describe("readAnalyticsConfig", () => {
   it("disables analytics when the token is missing or blank", () => {
-    expect(
-      readAnalyticsConfig({
-        token: undefined,
-        host: undefined,
-        nodeEnv: "production",
-      }),
-    ).toBeNull();
-    expect(
-      readAnalyticsConfig({
-        token: "   ",
-        host: undefined,
-        nodeEnv: "production",
-      }),
-    ).toBeNull();
+    expect(config(undefined, "production")).toBeNull();
+    expect(config("   ", "production")).toBeNull();
   });
 
   it("disables analytics outside production even with a token", () => {
-    expect(
-      readAnalyticsConfig({
-        token: "phc_abc",
-        host: undefined,
-        nodeEnv: "development",
-      }),
-    ).toBeNull();
-    expect(
-      readAnalyticsConfig({
-        token: "phc_abc",
-        host: undefined,
-        nodeEnv: "test",
-      }),
-    ).toBeNull();
-    expect(
-      readAnalyticsConfig({
-        token: "phc_abc",
-        host: undefined,
-        nodeEnv: undefined,
-      }),
-    ).toBeNull();
+    expect(config("phc_abc", "development")).toBeNull();
+    expect(config("phc_abc", "test")).toBeNull();
+    expect(config("phc_abc", undefined)).toBeNull();
   });
 
   it("enables analytics with the trimmed token and the host region", () => {
     expect(
-      readAnalyticsConfig({
-        token: " phc_abc ",
-        host: "https://eu.i.posthog.com",
-        nodeEnv: "production",
-      }),
+      config(" phc_abc ", "production", "https://eu.i.posthog.com"),
     ).toEqual({ token: "phc_abc", region: "eu" });
   });
 });

@@ -24,6 +24,40 @@ interface ConfirmDeleteDialogProps {
   readonly onDismiss: () => void;
 }
 
+interface DeleteFooterProps {
+  readonly cancelLabel: string;
+  readonly submitLabel: string;
+  readonly isPending: boolean;
+  readonly onConfirm: () => void;
+}
+
+function DeleteFooter({
+  cancelLabel,
+  submitLabel,
+  isPending,
+  onConfirm,
+}: DeleteFooterProps) {
+  return (
+    <AlertDialogFooter>
+      <AlertDialogCancel disabled={isPending}>{cancelLabel}</AlertDialogCancel>
+      <Button
+        type="button"
+        variant="destructive"
+        disabled={isPending}
+        onClick={onConfirm}
+      >
+        {isPending && (
+          <Loader2
+            aria-hidden="true"
+            className="animate-spin motion-reduce:animate-none"
+          />
+        )}
+        {submitLabel}
+      </Button>
+    </AlertDialogFooter>
+  );
+}
+
 export function ConfirmDeleteDialog({
   isOpen,
   title,
@@ -55,25 +89,12 @@ export function ConfirmDeleteDialog({
             {errorMessage}
           </Alert>
         )}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>
-            {cancelLabel}
-          </AlertDialogCancel>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={isPending}
-            onClick={onConfirm}
-          >
-            {isPending && (
-              <Loader2
-                aria-hidden="true"
-                className="animate-spin motion-reduce:animate-none"
-              />
-            )}
-            {submitLabel}
-          </Button>
-        </AlertDialogFooter>
+        <DeleteFooter
+          cancelLabel={cancelLabel}
+          submitLabel={submitLabel}
+          isPending={isPending}
+          onConfirm={onConfirm}
+        />
       </AlertDialogContent>
     </AlertDialog>
   );

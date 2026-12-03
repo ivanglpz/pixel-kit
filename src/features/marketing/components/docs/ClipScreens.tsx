@@ -60,10 +60,73 @@ function SettingsNav({ world }: ClipWorldProps) {
   );
 }
 
-function TokensSection({ world }: ClipWorldProps) {
+function TokenNameField({ world }: ClipWorldProps) {
   const t = useTranslations("settings.tokens");
 
-  const isCopied = world.copied === "token";
+  return (
+    <span
+      className={cn(
+        "absolute flex items-center rounded-[0.35em] border bg-card px-[0.6em]",
+        world.focus === "token" ? "border-brand" : "border-edge",
+      )}
+      style={centeredAt(UI.tokenName, 34, 6)}
+    >
+      {world.tokenName === "" ? (
+        <span className="truncate text-muted-foreground">
+          {t("namePlaceholder")}
+        </span>
+      ) : (
+        <span className="text-foreground">{world.tokenName}</span>
+      )}
+      {world.focus === "token" && <span className={CARET} />}
+    </span>
+  );
+}
+
+interface TokenRevealProps {
+  readonly token: string;
+  readonly isCopied: boolean;
+}
+
+function TokenReveal({ token, isCopied }: TokenRevealProps) {
+  const t = useTranslations("settings.tokens");
+
+  return (
+    <>
+      <span
+        className="absolute text-muted-foreground"
+        style={rectStyle({ x: 29, y: 42, w: 60, h: 4 })}
+      >
+        {t("copyNow")}
+      </span>
+      <span
+        className="absolute flex items-center truncate rounded-[0.35em] border border-edge bg-muted px-[0.6em] font-mono text-foreground"
+        style={rectStyle({ x: 29, y: 49, w: 47, h: 6 })}
+      >
+        {token}
+      </span>
+      <span
+        className={cn(
+          "absolute flex items-center justify-center gap-[0.4em] rounded-[0.35em] border font-medium",
+          isCopied
+            ? "border-brand text-brand"
+            : "border-edge bg-card text-foreground",
+        )}
+        style={centeredAt(UI.copyToken, 14, 6)}
+      >
+        {isCopied ? (
+          <Check className="size-[1em]" aria-hidden="true" />
+        ) : (
+          <Copy className="size-[1em]" aria-hidden="true" />
+        )}
+        {isCopied ? t("copied") : t("copy")}
+      </span>
+    </>
+  );
+}
+
+function TokensSection({ world }: ClipWorldProps) {
+  const t = useTranslations("settings.tokens");
 
   return (
     <>
@@ -79,22 +142,7 @@ function TokensSection({ world }: ClipWorldProps) {
       >
         {t("nameLabel")}
       </span>
-      <span
-        className={cn(
-          "absolute flex items-center rounded-[0.35em] border bg-card px-[0.6em]",
-          world.focus === "token" ? "border-brand" : "border-edge",
-        )}
-        style={centeredAt(UI.tokenName, 34, 6)}
-      >
-        {world.tokenName === "" ? (
-          <span className="truncate text-muted-foreground">
-            {t("namePlaceholder")}
-          </span>
-        ) : (
-          <span className="text-foreground">{world.tokenName}</span>
-        )}
-        {world.focus === "token" && <span className={CARET} />}
-      </span>
+      <TokenNameField world={world} />
       <span
         className="absolute flex items-center justify-center gap-[0.4em] rounded-[0.35em] bg-brand font-medium text-on-brand"
         style={centeredAt(UI.createToken, 14, 6)}
@@ -103,36 +151,7 @@ function TokensSection({ world }: ClipWorldProps) {
         {t("create")}
       </span>
       {world.token !== null && (
-        <>
-          <span
-            className="absolute text-muted-foreground"
-            style={rectStyle({ x: 29, y: 42, w: 60, h: 4 })}
-          >
-            {t("copyNow")}
-          </span>
-          <span
-            className="absolute flex items-center truncate rounded-[0.35em] border border-edge bg-muted px-[0.6em] font-mono text-foreground"
-            style={rectStyle({ x: 29, y: 49, w: 47, h: 6 })}
-          >
-            {world.token}
-          </span>
-          <span
-            className={cn(
-              "absolute flex items-center justify-center gap-[0.4em] rounded-[0.35em] border font-medium",
-              isCopied
-                ? "border-brand text-brand"
-                : "border-edge bg-card text-foreground",
-            )}
-            style={centeredAt(UI.copyToken, 14, 6)}
-          >
-            {isCopied ? (
-              <Check className="size-[1em]" aria-hidden="true" />
-            ) : (
-              <Copy className="size-[1em]" aria-hidden="true" />
-            )}
-            {isCopied ? t("copied") : t("copy")}
-          </span>
-        </>
+        <TokenReveal token={world.token} isCopied={world.copied === "token"} />
       )}
     </>
   );

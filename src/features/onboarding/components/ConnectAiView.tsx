@@ -62,51 +62,54 @@ function ConnectStep({
   );
 }
 
-function CreateTokenPanel({
-  client,
-  isPending,
-  error,
-  onCreate,
+function LimitReachedPanel({
+  limit,
   onManageTokens,
 }: {
-  readonly client: FeaturedConnectClient;
-  readonly isPending: boolean;
-  readonly error: CreateTokenError | null;
-  readonly onCreate: () => void;
+  readonly limit: number;
   readonly onManageTokens: () => void;
 }) {
   const t = useTranslations("onboarding.connect");
+  return (
+    <div role="alert" className="flex flex-col items-start gap-2">
+      <p className="text-xs">{t("limit", { limit })}</p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={onManageTokens}
+      >
+        <KeyRound aria-hidden="true" />
+        {t("manageTokens")}
+      </Button>
+    </div>
+  );
+}
 
-  if (error?.kind === "limit-reached") {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-2">
-        <p className="text-xs">{t("limit", { limit: error.limit })}</p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onManageTokens}
-        >
-          <KeyRound aria-hidden="true" />
-          {t("manageTokens")}
-        </Button>
-      </div>
-    );
-  }
+function FailedPanel({ onCreate }: { readonly onCreate: () => void }) {
+  const t = useTranslations("onboarding.connect");
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <p role="alert" className="text-xs">
+        {t("failed")}
+      </p>
+      <Button type="button" variant="outline" size="sm" onClick={onCreate}>
+        {t("retry")}
+      </Button>
+    </div>
+  );
+}
 
-  if (error?.kind === "failed") {
-    return (
-      <div className="flex flex-col items-start gap-2">
-        <p role="alert" className="text-xs">
-          {t("failed")}
-        </p>
-        <Button type="button" variant="outline" size="sm" onClick={onCreate}>
-          {t("retry")}
-        </Button>
-      </div>
-    );
-  }
-
+function IdlePanel({
+  client,
+  isPending,
+  onCreate,
+}: {
+  readonly client: FeaturedConnectClient;
+  readonly isPending: boolean;
+  readonly onCreate: () => void;
+}) {
+  const t = useTranslations("onboarding.connect");
   return (
     <div className="flex flex-col items-start gap-3">
       <p className="text-xs text-subtle">
@@ -128,6 +131,132 @@ function CreateTokenPanel({
   );
 }
 
+function CreateTokenPanel({
+  client,
+  isPending,
+  error,
+  onCreate,
+  onManageTokens,
+}: {
+  readonly client: FeaturedConnectClient;
+  readonly isPending: boolean;
+  readonly error: CreateTokenError | null;
+  readonly onCreate: () => void;
+  readonly onManageTokens: () => void;
+}) {
+  if (error?.kind === "limit-reached") {
+    return (
+      <LimitReachedPanel limit={error.limit} onManageTokens={onManageTokens} />
+    );
+  }
+
+  if (error?.kind === "failed") return <FailedPanel onCreate={onCreate} />;
+
+  return (
+    <IdlePanel client={client} isPending={isPending} onCreate={onCreate} />
+  );
+}
+
+function InstallLinkButton({
+  href,
+  label,
+}: {
+  readonly href: string;
+  readonly label: string;
+}) {
+  const t = useTranslations("settings.connect");
+  return (
+    <Button asChild variant="outline" size="sm" className="self-start">
+      <a href={href}>
+        <ExternalLink aria-hidden="true" />
+        {t("addTo", { client: label })}
+      </a>
+    </Button>
+  );
+}
+
+type ConnectSnippet = ReturnType<typeof buildConnectSnippet>;
+
+interface CommandCopyFieldProps {
+  readonly client: FeaturedConnectClient;
+  readonly label: string;
+  readonly code: string;
+  readonly codeKind: ConnectSnippet["codeKind"];
+}
+
+function CommandCopyField({
+  client,
+  label,
+  code,
+  codeKind,
+}: CommandCopyFieldProps) {
+  const t = useTranslations("settings.connect");
+  const tTokens = useTranslations("settings.tokens");
+
+  const handleCommandCopied = () =>
+    track("mcp_command_copied", { client, surface: "connect" });
+
+  return (
+    <>
+      <CopyField
+        id={`connect-ai-${client}`}
+        label={t("setup", { client: label })}
+        value={code}
+        copyLabel={t(`copy.${codeKind}`)}
+        copiedMessage={t(`copied.${codeKind}`)}
+        display="code"
+        autoFocus={false}
+        onCopy={handleCommandCopied}
+      />
+      <p className="flex items-center gap-2 text-2xs text-subtle">
+        <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+        {tTokens("copyNow")}
+      </p>
+    </>
+  );
+}
+
+interface ConnectRunStepProps {
+  readonly client: FeaturedConnectClient;
+  readonly origin: string;
+  readonly token: string;
+}
+
+function ConnectRunStep({ client, origin, token }: ConnectRunStepProps) {
+  const t = useTranslations("onboarding.connect");
+  const tSettings = useTranslations("settings.connect");
+
+  const snippet = buildConnectSnippet(origin, token, client);
+
+  return (
+    <ConnectStep
+      number={1}
+      title={snippet.codeKind === "command" ? t("stepRun") : t("stepRunCursor")}
+    >
+      {snippet.installLink !== null && (
+        <InstallLinkButton
+          href={snippet.installLink.href}
+          label={snippet.label}
+        />
+      )}
+      {snippet.codeKind === "config" && (
+        <p className="text-xs text-subtle">
+          {tSettings(`instructions.${snippet.instruction.key}`, {
+            path: snippet.instruction.path,
+            alternative: snippet.instruction.isAlternative ? "yes" : "no",
+          })}
+        </p>
+      )}
+      <CommandCopyField
+        client={client}
+        label={snippet.label}
+        code={snippet.code}
+        codeKind={snippet.codeKind}
+      />
+    </ConnectStep>
+  );
+}
+
 function ConnectSteps({
   client,
   connection,
@@ -138,53 +267,14 @@ function ConnectSteps({
   readonly origin: string;
 }) {
   const t = useTranslations("onboarding.connect");
-  const tSettings = useTranslations("settings.connect");
-  const tTokens = useTranslations("settings.tokens");
-
-  const snippet = buildConnectSnippet(origin, connection.token.token, client);
-
-  const handleCommandCopied = () =>
-    track("mcp_command_copied", { client, surface: "connect" });
 
   return (
     <>
-      <ConnectStep
-        number={1}
-        title={
-          snippet.codeKind === "command" ? t("stepRun") : t("stepRunCursor")
-        }
-      >
-        {snippet.installLink !== null && (
-          <Button asChild variant="outline" size="sm" className="self-start">
-            <a href={snippet.installLink.href}>
-              <ExternalLink aria-hidden="true" />
-              {tSettings("addTo", { client: snippet.label })}
-            </a>
-          </Button>
-        )}
-        {snippet.codeKind === "config" && (
-          <p className="text-xs text-subtle">
-            {tSettings(`instructions.${snippet.instruction.key}`, {
-              path: snippet.instruction.path,
-              alternative: snippet.instruction.isAlternative ? "yes" : "no",
-            })}
-          </p>
-        )}
-        <CopyField
-          id={`connect-ai-${client}`}
-          label={tSettings("setup", { client: snippet.label })}
-          value={snippet.code}
-          copyLabel={tSettings(`copy.${snippet.codeKind}`)}
-          copiedMessage={tSettings(`copied.${snippet.codeKind}`)}
-          display="code"
-          autoFocus={false}
-          onCopy={handleCommandCopied}
-        />
-        <p className="flex items-center gap-2 text-2xs text-subtle">
-          <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-          {tTokens("copyNow")}
-        </p>
-      </ConnectStep>
+      <ConnectRunStep
+        client={client}
+        origin={origin}
+        token={connection.token.token}
+      />
       <ConnectStep number={2} title={t("stepAsk")}>
         <CopyField
           id="connect-ai-prompt"
@@ -201,15 +291,25 @@ function ConnectSteps({
   );
 }
 
-export function ConnectAiView() {
+function ConnectAiHeader() {
   const t = useTranslations("onboarding.connect");
+  return (
+    <header className="flex items-start gap-3">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+        <Sparkles aria-hidden="true" className="size-4" />
+      </span>
+      <div className="flex flex-col gap-0.5">
+        <h1 className="text-base font-semibold">{t("title")}</h1>
+        <p className="text-xs text-subtle">{t("subtitle")}</p>
+      </div>
+    </header>
+  );
+}
+
+function useConnectToken(client: FeaturedConnectClient) {
   const locale = useLocale();
   const createToken = useCreateAccessToken("connect");
-
-  const [client, setClient] = useState<FeaturedConnectClient>("claude-code");
   const [connection, setConnection] = useState<CreatedConnection | null>(null);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [origin] = useState(readOrigin);
 
   const status = useTokenConnection(
     connection === null
@@ -226,55 +326,108 @@ export function ConnectAiView() {
     });
   };
 
-  const handleManageTokens = () => setIsSettingsOpen(true);
+  return { createToken, connection, status, handleCreate };
+}
+
+function useConnectAi() {
+  const [client, setClient] = useState<FeaturedConnectClient>("claude-code");
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [origin] = useState(readOrigin);
+  const token = useConnectToken(client);
 
   const handleSettingsOpenChange = (isOpen: boolean) => {
     setIsSettingsOpen(isOpen);
-    if (!isOpen) createToken.reset();
+    if (!isOpen) token.createToken.reset();
   };
 
+  return {
+    client,
+    setClient,
+    isSettingsOpen,
+    setIsSettingsOpen,
+    origin,
+    token,
+    handleSettingsOpenChange,
+  };
+}
+
+interface ConnectAiContentProps {
+  readonly client: FeaturedConnectClient;
+  readonly origin: string;
+  readonly connection: CreatedConnection | null;
+  readonly isPending: boolean;
+  readonly error: CreateTokenError | null;
+  readonly status: ReturnType<typeof useTokenConnection>;
+  readonly onClientChange: (client: FeaturedConnectClient) => void;
+  readonly onCreate: () => void;
+  readonly onManageTokens: () => void;
+}
+
+function ConnectAiContent({
+  client,
+  origin,
+  connection,
+  isPending,
+  error,
+  status,
+  onClientChange,
+  onCreate,
+  onManageTokens,
+}: ConnectAiContentProps) {
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-10">
+      <ConnectAiHeader />
+      <ConnectClientTabs client={client} onClientChange={onClientChange}>
+        {connection === null ? (
+          <CreateTokenPanel
+            client={client}
+            isPending={isPending}
+            error={error}
+            onCreate={onCreate}
+            onManageTokens={onManageTokens}
+          />
+        ) : (
+          <ConnectSteps
+            client={client}
+            connection={connection}
+            origin={origin}
+          />
+        )}
+      </ConnectClientTabs>
+      {status.kind !== "idle" && (
+        <>
+          <Separator />
+          <ConnectStatusNote status={status} />
+        </>
+      )}
+    </div>
+  );
+}
+
+export function ConnectAiView() {
+  const ai = useConnectAi();
+  const { connection, createToken, status } = ai.token;
+
+  const handleManageTokens = () => ai.setIsSettingsOpen(true);
   const handleSettingsCloseAutoFocus = (event: Event) => event.preventDefault();
 
   return (
     <div className="min-h-0 overflow-y-auto bg-bg">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-10">
-        <header className="flex items-start gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
-            <Sparkles aria-hidden="true" className="size-4" />
-          </span>
-          <div className="flex flex-col gap-0.5">
-            <h1 className="text-base font-semibold">{t("title")}</h1>
-            <p className="text-xs text-subtle">{t("subtitle")}</p>
-          </div>
-        </header>
-        <ConnectClientTabs client={client} onClientChange={setClient}>
-          {connection === null ? (
-            <CreateTokenPanel
-              client={client}
-              isPending={createToken.isPending}
-              error={createToken.error}
-              onCreate={handleCreate}
-              onManageTokens={handleManageTokens}
-            />
-          ) : (
-            <ConnectSteps
-              client={client}
-              connection={connection}
-              origin={origin}
-            />
-          )}
-        </ConnectClientTabs>
-        {status.kind !== "idle" && (
-          <>
-            <Separator />
-            <ConnectStatusNote status={status} />
-          </>
-        )}
-      </div>
+      <ConnectAiContent
+        client={ai.client}
+        origin={ai.origin}
+        connection={connection}
+        isPending={createToken.isPending}
+        error={createToken.error}
+        status={status}
+        onClientChange={ai.setClient}
+        onCreate={ai.token.handleCreate}
+        onManageTokens={handleManageTokens}
+      />
       <SettingsDialog
-        open={isSettingsOpen}
+        open={ai.isSettingsOpen}
         initialSection="tokens"
-        onOpenChange={handleSettingsOpenChange}
+        onOpenChange={ai.handleSettingsOpenChange}
         onCloseAutoFocus={handleSettingsCloseAutoFocus}
       />
     </div>

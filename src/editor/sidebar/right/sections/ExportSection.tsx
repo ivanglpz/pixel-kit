@@ -22,7 +22,6 @@ const EXPORT_FORMATS = [
 export function ExportSection() {
   const t = useTranslations("editor.inspector");
   const [format, setFormat] = useState<ExportFormat>(DEFAULT_EXPORT_FORMAT);
-
   const exportSelection = useExportSelection();
   const { runOrGate } = useAccountGate();
 
@@ -35,9 +34,6 @@ export function ExportSection() {
     value: option,
   }));
 
-  const handleExport = () =>
-    runOrGate("export", () => exportSelection.mutate(format));
-
   return (
     <PropertySection title={t("export")}>
       <PropertyRow>
@@ -48,21 +44,40 @@ export function ExportSection() {
           disabled={false}
           onChange={setFormat}
         />
-        <Button
-          type="button"
-          variant="secondary"
-          className="h-7 w-full text-xs"
-          disabled={exportSelection.isPending}
-          onClick={handleExport}
-        >
-          {exportSelection.isPending ? (
-            <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
-          ) : (
-            <Download className="size-3.5" />
-          )}
-          {exportSelection.isPending ? t("exporting") : t("export")}
-        </Button>
+        <ExportButton
+          isPending={exportSelection.isPending}
+          onExport={() =>
+            runOrGate("export", () => exportSelection.mutate(format))
+          }
+        />
       </PropertyRow>
     </PropertySection>
+  );
+}
+
+function ExportButton({
+  isPending,
+  onExport,
+}: {
+  readonly isPending: boolean;
+  readonly onExport: () => void;
+}) {
+  const t = useTranslations("editor.inspector");
+
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      className="h-7 w-full text-xs"
+      disabled={isPending}
+      onClick={onExport}
+    >
+      {isPending ? (
+        <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+      ) : (
+        <Download className="size-3.5" />
+      )}
+      {isPending ? t("exporting") : t("export")}
+    </Button>
   );
 }

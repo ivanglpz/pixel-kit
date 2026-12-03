@@ -38,6 +38,16 @@ interface DeleteAssetsDialogProps {
 
 type DeleteKind = "all" | "unused";
 
+type DeleteFlow = ReturnType<typeof useDeleteFlow>;
+
+interface DeleteCopy {
+  readonly title: string;
+  readonly description: string;
+  readonly confirm: string;
+  readonly forbidden: string;
+  readonly failed: string;
+}
+
 function findUsage(assetId: string, usages: readonly AssetUsage[]): AssetUsage {
   const usage = usages.find((candidate) => candidate.assetId === assetId);
   return usage === undefined ? { assetId, layerCount: 0, projects: [] } : usage;
@@ -57,60 +67,62 @@ function resolveUsages(
   });
 }
 
-export function DeleteAssetsDialog({
-  assets,
-  liveUsage,
-  canWrite,
-  onClose,
-  onDeleted,
-}: DeleteAssetsDialogProps) {
-  const t = useTranslations("assets.delete");
-  const assetUsage = useAssetUsage(assets.map((asset) => asset._id));
-  const deleteAssets = useDeleteAssets();
-
-  const [deleteKind, setDeleteKind] = useState<DeleteKind>("all");
-
-  const assetIds = assets.map((asset) => asset._id);
-
-  const isOpen = assets.length > 0;
-  const single = assets.length === 1 ? (assets[0] ?? null) : null;
-  const count = assets.length;
-  const copy =
-    single === null
-      ? {
-          title: t("titleMany", { count }),
-          description: t("descriptionMany"),
-          confirm: t("confirmMany", { count }),
-          forbidden: t("forbiddenMany"),
-          failed: t("failedMany"),
-        }
-      : {
-          title: t("titleOne", { name: single.name }),
-          description: t("descriptionOne", { project: single.project.name }),
-          confirm: t("confirmOne"),
-          forbidden: t("forbiddenOne"),
-          failed: t("failedOne"),
-        };
-  const usages = resolveUsages(assets, assetUsage.data, liveUsage);
+function resolveDeletePlan(
+  canWrite: boolean,
+  assetCount: number,
+  usages: readonly AssetUsage[] | null,
+) {
   const deleteState = resolveAssetDeleteState({ canWrite, usages });
   const unusedIds = deleteState.kind === "allowed" ? deleteState.unusedIds : [];
   const canDeleteUnused =
-    assets.length > 1 &&
+    assetCount > 1 &&
     deleteState.kind === "allowed" &&
     deleteState.usedIds.length > 0 &&
     unusedIds.length > 0;
-  const summary =
-    deleteAssets.data === undefined
-      ? null
-      : summarizeAssetDeletion(deleteAssets.data);
-  const isForbidden =
-    summary !== null && hasDeletionFailure(summary, "forbidden");
-  const isFailed =
-    deleteAssets.isError ||
-    (summary !== null && hasDeletionFailure(summary, "server"));
-  const isDeletingUnused = deleteAssets.isPending && deleteKind === "unused";
-  const isDeletingAll = deleteAssets.isPending && deleteKind === "all";
-  const canConfirm = deleteState.kind === "allowed" && !deleteAssets.isPending;
+  return { deleteState, unusedIds, canDeleteUnused };
+}
+
+function useDeleteCopy(assets: readonly AssetSummary[]): DeleteCopy {
+  const t = useTranslations("assets.delete");
+  const single = assets.length === 1 ? (assets[0] ?? null) : null;
+  const count = assets.length;
+  if (single === null) {
+    return {
+      title: t("titleMany", { count }),
+      description: t("descriptionMany"),
+      confirm: t("confirmMany", { count }),
+      forbidden: t("forbiddenMany"),
+      failed: t("failedMany"),
+    };
+  }
+  return {
+    title: t("titleOne", { name: single.name }),
+    description: t("descriptionOne", { project: single.project.name }),
+    confirm: t("confirmOne"),
+    forbidden: t("forbiddenOne"),
+    failed: t("failedOne"),
+  };
+}
+
+function useDeleteUsages(
+  assets: readonly AssetSummary[],
+  liveUsage: LiveAssetUsage | null,
+) {
+  const assetUsage = useAssetUsage(assets.map((asset) => asset._id));
+  const usages = resolveUsages(assets, assetUsage.data, liveUsage);
+
+  const retry = () => assetUsage.refetch();
+
+  return { usages, isError: assetUsage.isError, retry };
+}
+
+function useDeleteFlow(
+  onClose: () => void,
+  onDeleted: ((summary: AssetDeletionSummary) => void) | null,
+) {
+  const t = useTranslations("assets.delete");
+  const deleteAssets = useDeleteAssets();
+  const [deleteKind, setDeleteKind] = useState<DeleteKind>("all");
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen || deleteAssets.isPending) return;
@@ -142,78 +154,183 @@ export function DeleteAssetsDialog({
     });
   };
 
-  const handleDeleteAll = () => deleteIds("all", assetIds);
-  const handleDeleteUnused = () => deleteIds("unused", unusedIds);
-  const handleRetryUsage = () => assetUsage.refetch();
+  return { deleteAssets, deleteKind, deleteIds, handleOpenChange };
+}
+
+interface DeleteAssetsHeaderProps {
+  readonly title: string;
+  readonly description: string;
+}
+
+function DeleteAssetsHeader({ title, description }: DeleteAssetsHeaderProps) {
+  return (
+    <AlertDialogHeader>
+      <AlertDialogTitle title={title} className="max-w-full truncate text-base">
+        {title}
+      </AlertDialogTitle>
+      <AlertDialogDescription className="text-xs">
+        {description}
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+  );
+}
+
+interface DeleteAssetsMessagesProps {
+  readonly copy: DeleteCopy;
+  readonly deleteAssets: DeleteFlow["deleteAssets"];
+}
+
+function DeleteAssetsMessages({
+  copy,
+  deleteAssets,
+}: DeleteAssetsMessagesProps) {
+  const summary =
+    deleteAssets.data === undefined
+      ? null
+      : summarizeAssetDeletion(deleteAssets.data);
+  const isForbidden =
+    summary !== null && hasDeletionFailure(summary, "forbidden");
+  const isFailed =
+    deleteAssets.isError ||
+    (summary !== null && hasDeletionFailure(summary, "server"));
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
+    <>
+      {isForbidden && (
+        <Alert variant="destructive" className="py-2 text-xs">
+          {copy.forbidden}
+        </Alert>
+      )}
+      {isFailed && (
+        <Alert variant="destructive" className="py-2 text-xs">
+          {copy.failed}
+        </Alert>
+      )}
+    </>
+  );
+}
+
+interface DeleteActionButtonProps {
+  readonly variant: "outline" | "destructive";
+  readonly disabled: boolean;
+  readonly isLoading: boolean;
+  readonly label: string;
+  readonly onClick: () => void;
+}
+
+function DeleteActionButton({
+  variant,
+  disabled,
+  isLoading,
+  label,
+  onClick,
+}: DeleteActionButtonProps) {
+  const t = useTranslations("assets.delete");
+  return (
+    <Button
+      type="button"
+      variant={variant}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {isLoading && (
+        <Loader2
+          aria-hidden="true"
+          className="animate-spin motion-reduce:animate-none"
+        />
+      )}
+      {isLoading ? t("deleting") : label}
+    </Button>
+  );
+}
+
+interface DeleteAssetsFooterProps {
+  readonly assetIds: readonly string[];
+  readonly unusedIds: readonly string[];
+  readonly confirmLabel: string;
+  readonly isAllowed: boolean;
+  readonly canDeleteUnused: boolean;
+  readonly isPending: boolean;
+  readonly deleteKind: DeleteFlow["deleteKind"];
+  readonly onDelete: (kind: DeleteKind, ids: readonly string[]) => void;
+}
+
+function DeleteAssetsFooter({
+  assetIds,
+  unusedIds,
+  confirmLabel,
+  isAllowed,
+  canDeleteUnused,
+  isPending,
+  deleteKind,
+  onDelete,
+}: DeleteAssetsFooterProps) {
+  const t = useTranslations("assets.delete");
+  const canConfirm = isAllowed && !isPending;
+
+  const handleDeleteAll = () => onDelete("all", assetIds);
+  const handleDeleteUnused = () => onDelete("unused", unusedIds);
+
+  return (
+    <AlertDialogFooter>
+      <AlertDialogCancel disabled={isPending}>{t("cancel")}</AlertDialogCancel>
+      {canDeleteUnused && (
+        <DeleteActionButton
+          variant="outline"
+          disabled={!canConfirm}
+          isLoading={isPending && deleteKind === "unused"}
+          label={t("deleteUnused", { count: unusedIds.length })}
+          onClick={handleDeleteUnused}
+        />
+      )}
+      <DeleteActionButton
+        variant="destructive"
+        disabled={!canConfirm}
+        isLoading={isPending && deleteKind === "all"}
+        label={confirmLabel}
+        onClick={handleDeleteAll}
+      />
+    </AlertDialogFooter>
+  );
+}
+
+export function DeleteAssetsDialog({
+  assets,
+  liveUsage,
+  canWrite,
+  onClose,
+  onDeleted,
+}: DeleteAssetsDialogProps) {
+  const copy = useDeleteCopy(assets);
+  const usage = useDeleteUsages(assets, liveUsage);
+  const flow = useDeleteFlow(onClose, onDeleted);
+
+  const assetIds = assets.map((asset) => asset._id);
+  const plan = resolveDeletePlan(canWrite, assets.length, usage.usages);
+  const isOpen = assets.length > 0;
+
+  return (
+    <AlertDialog open={isOpen} onOpenChange={flow.handleOpenChange}>
       <AlertDialogContent className="border-edge bg-panel text-text">
-        <AlertDialogHeader>
-          <AlertDialogTitle
-            title={copy.title}
-            className="max-w-full truncate text-base"
-          >
-            {copy.title}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="text-xs">
-            {copy.description}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+        <DeleteAssetsHeader title={copy.title} description={copy.description} />
         <DeleteAssetsUsage
           assetCount={assets.length}
-          usages={usages}
+          usages={usage.usages}
           currentProjectId={liveUsage === null ? null : liveUsage.projectId}
-          isError={assetUsage.isError}
-          onRetry={handleRetryUsage}
+          isError={usage.isError}
+          onRetry={usage.retry}
         />
-        {isForbidden && (
-          <Alert variant="destructive" className="py-2 text-xs">
-            {copy.forbidden}
-          </Alert>
-        )}
-        {isFailed && (
-          <Alert variant="destructive" className="py-2 text-xs">
-            {copy.failed}
-          </Alert>
-        )}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteAssets.isPending}>
-            {t("cancel")}
-          </AlertDialogCancel>
-          {canDeleteUnused && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!canConfirm}
-              onClick={handleDeleteUnused}
-            >
-              {isDeletingUnused && (
-                <Loader2
-                  aria-hidden="true"
-                  className="animate-spin motion-reduce:animate-none"
-                />
-              )}
-              {isDeletingUnused
-                ? t("deleting")
-                : t("deleteUnused", { count: unusedIds.length })}
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={!canConfirm}
-            onClick={handleDeleteAll}
-          >
-            {isDeletingAll && (
-              <Loader2
-                aria-hidden="true"
-                className="animate-spin motion-reduce:animate-none"
-              />
-            )}
-            {isDeletingAll ? t("deleting") : copy.confirm}
-          </Button>
-        </AlertDialogFooter>
+        <DeleteAssetsMessages copy={copy} deleteAssets={flow.deleteAssets} />
+        <DeleteAssetsFooter
+          assetIds={assetIds}
+          unusedIds={plan.unusedIds}
+          confirmLabel={copy.confirm}
+          isAllowed={plan.deleteState.kind === "allowed"}
+          canDeleteUnused={plan.canDeleteUnused}
+          isPending={flow.deleteAssets.isPending}
+          deleteKind={flow.deleteKind}
+          onDelete={flow.deleteIds}
+        />
       </AlertDialogContent>
     </AlertDialog>
   );

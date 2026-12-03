@@ -403,13 +403,39 @@ function transformClip(): Script {
   };
 }
 
+function groupRowRect(index: number): SceneRect {
+  return { x: 32 + index * 13, y: 40, w: 11, h: 20 };
+}
+
+function addGroup(world: EditorWorld): EditorWorld {
+  return {
+    ...world,
+    layers: [
+      makeLayer(
+        "group",
+        "frame",
+        { x: 30, y: 36.8, w: 41, h: 26.4 },
+        { fill: NEUTRAL_FILL, isAutoLayout: true },
+      ),
+      ...world.layers,
+    ],
+    selection: ["group"],
+  };
+}
+
+function arrangeRow(world: EditorWorld, progress: number): EditorWorld {
+  return TRIO.reduce(
+    (next, layer, index) =>
+      updateLayer(
+        next,
+        layer.id,
+        lerpRect(rectOf(layer), groupRowRect(index), progress),
+      ),
+    world,
+  );
+}
+
 function groupClip(): Script {
-  const rowRect = (index: number): SceneRect => ({
-    x: 32 + index * 13,
-    y: 40,
-    w: 11,
-    h: 20,
-  });
   return {
     start: REST,
     world: withWorld({ layers: TRIO }),
@@ -418,30 +444,8 @@ function groupClip(): Script {
       move({ x: 25, y: 76 }),
       marqueeDrag({ x: 25, y: 76 }, { x: 75, y: 28 }),
       pause(10),
-      press(["Shift", "A"], (world) => ({
-        ...world,
-        layers: [
-          makeLayer(
-            "group",
-            "frame",
-            { x: 30, y: 36.8, w: 41, h: 26.4 },
-            { fill: NEUTRAL_FILL, isAutoLayout: true },
-          ),
-          ...world.layers,
-        ],
-        selection: ["group"],
-      })),
-      animate(20, (world, progress) =>
-        TRIO.reduce(
-          (next, layer, index) =>
-            updateLayer(
-              next,
-              layer.id,
-              lerpRect(rectOf(layer), rowRect(index), progress),
-            ),
-          world,
-        ),
-      ),
+      press(["Shift", "A"], addGroup),
+      animate(20, arrangeRow),
       move(REST),
       pause(HOLD_END),
     ],
@@ -546,6 +550,25 @@ function zoomTo(focus: ScenePoint, zoom: number) {
   };
 }
 
+function panDrag(
+  focus: ScenePoint,
+  zoomed: Readonly<ReturnType<typeof zoomTo>>,
+) {
+  return drag(
+    { x: focus.x - 10, y: focus.y - 6 },
+    (world: EditorWorld, progress: number) => ({
+      ...world,
+      camera: {
+        ...zoomed,
+        x: zoomed.x - 10 * progress,
+        y: zoomed.y + 14 - 6 * progress,
+      },
+    }),
+    DRAG_TICKS,
+    false,
+  );
+}
+
 function zoomPanClip(): Script {
   const focus = { x: 50, y: 64 };
   const zoomed = zoomTo(focus, 1.8);
@@ -567,19 +590,7 @@ function zoomPanClip(): Script {
         camera: { ...zoomed, y: zoomed.y + 14 * progress },
       })),
       press(["middleDrag"], keep, 50),
-      drag(
-        { x: focus.x - 10, y: focus.y - 6 },
-        (world, progress) => ({
-          ...world,
-          camera: {
-            ...zoomed,
-            x: zoomed.x - 10 * progress,
-            y: zoomed.y + 14 - 6 * progress,
-          },
-        }),
-        DRAG_TICKS,
-        false,
-      ),
+      panDrag(focus, zoomed),
       pause(10),
       press(["Shift", "1"], (world) => ({
         ...world,
@@ -765,45 +776,28 @@ function mcpTokenClip(): Script {
   };
 }
 
+const CLIP_BUILDERS: Readonly<Record<ClipId, (copy: ClipCopy) => Script>> = {
+  frame: frameClip,
+  text: textClip,
+  image: imageClip,
+  icon: iconClip,
+  draw: drawClip,
+  select: selectClip,
+  transform: transformClip,
+  group: groupClip,
+  duplicate: duplicateClip,
+  undo: undoClip,
+  tools: toolsClip,
+  "zoom-pan": zoomPanClip,
+  "variables-create": variablesCreateClip,
+  "variables-use": variablesUseClip,
+  "variables-combine": variablesCombineClip,
+  export: exportClip,
+  share: shareClip,
+  remix: remixClip,
+  "mcp-token": mcpTokenClip,
+};
+
 export function clipScript(id: ClipId, copy: ClipCopy): Script {
-  switch (id) {
-    case "frame":
-      return frameClip();
-    case "text":
-      return textClip(copy);
-    case "image":
-      return imageClip();
-    case "icon":
-      return iconClip();
-    case "draw":
-      return drawClip();
-    case "select":
-      return selectClip();
-    case "transform":
-      return transformClip();
-    case "group":
-      return groupClip();
-    case "duplicate":
-      return duplicateClip();
-    case "undo":
-      return undoClip();
-    case "tools":
-      return toolsClip();
-    case "zoom-pan":
-      return zoomPanClip();
-    case "variables-create":
-      return variablesCreateClip();
-    case "variables-use":
-      return variablesUseClip();
-    case "variables-combine":
-      return variablesCombineClip();
-    case "export":
-      return exportClip();
-    case "share":
-      return shareClip();
-    case "remix":
-      return remixClip();
-    case "mcp-token":
-      return mcpTokenClip();
-  }
+  return CLIP_BUILDERS[id](copy);
 }
