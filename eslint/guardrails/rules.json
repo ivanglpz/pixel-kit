@@ -598,7 +598,7 @@
       ]
     },
     "max-lines-per-function": {
-      "level": "warn",
+      "level": "error",
       "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
