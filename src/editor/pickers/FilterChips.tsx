@@ -32,7 +32,9 @@ export function FilterChips<Id extends string>({
     event.preventDefault();
     const current = options.findIndex((option) => option.id === activeId);
     const next = (current + step + options.length) % options.length;
-    onSelect(options[next].id);
+    const nextOption = options[next];
+    if (nextOption === undefined) return;
+    onSelect(nextOption.id);
     const chip = event.currentTarget.querySelector<HTMLElement>(
       `[data-chip-index="${next}"]`,
     );

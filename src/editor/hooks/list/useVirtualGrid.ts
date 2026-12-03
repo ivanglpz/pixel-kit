@@ -55,6 +55,7 @@ export function useVirtualGrid(
     if (container === null) return;
     const top = offsets[rowIndex];
     const bottom = offsets[rowIndex + 1];
+    if (top === undefined || bottom === undefined) return;
     if (top < container.scrollTop) {
       scrollTo(top);
       return;
@@ -73,6 +74,7 @@ export function useVirtualGrid(
     const container = containerRef.current;
     if (container === null) return;
     const observer = new ResizeObserver(([entry]) => {
+      if (entry === undefined) return;
       setSize({
         width: entry.contentRect.width,
         height: entry.contentRect.height,

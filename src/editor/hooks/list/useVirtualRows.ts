@@ -44,6 +44,7 @@ export function useVirtualRows(
     if (container === null) return;
 
     const observer = new ResizeObserver(([entry]) => {
+      if (entry === undefined) return;
       setVisibleCount(Math.ceil(entry.contentRect.height / rowHeight));
     });
     observer.observe(container);
