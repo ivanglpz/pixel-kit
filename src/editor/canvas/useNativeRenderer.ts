@@ -1,4 +1,10 @@
-import { useContext, useEffect, useState, type RefObject } from "react";
+import {
+  useContext,
+  useEffect,
+  useState,
+  type ContextType,
+  type RefObject,
+} from "react";
 import { CoreContext } from "../bridge/CoreContext";
 import {
   createRendererClient,
@@ -66,6 +72,48 @@ function resolveStatus(health: RendererHealth): NativeRendererStatus {
   return "ready";
 }
 
+type ActiveCore = NonNullable<ContextType<typeof CoreContext>>;
+
+function mountRenderer(
+  container: HTMLDivElement,
+  core: ActiveCore,
+  isWorkerAllowed: boolean,
+  isReadOnly: boolean,
+  onCrash: (reason: RendererCrashReason) => void,
+): () => void {
+  const content = createLayer(false);
+  const overlay = createLayer(true);
+  container.append(content, overlay);
+
+  const client = createRendererClient(
+    content,
+    overlay,
+    readSize(container.clientWidth, container.clientHeight),
+    isWorkerAllowed,
+    onCrash,
+  );
+
+  const stopCore = connectCore(core, client, isReadOnly);
+  const unpublishRenderer = publishRenderer(core, client);
+
+  const resizeToContainer = () =>
+    client.resize(readSize(container.clientWidth, container.clientHeight));
+
+  const observer = new ResizeObserver(resizeToContainer);
+  observer.observe(container);
+  const stopWatchingPixelRatio = watchPixelRatio(resizeToContainer);
+
+  return () => {
+    stopWatchingPixelRatio();
+    observer.disconnect();
+    stopCore();
+    unpublishRenderer();
+    client.dispose();
+    content.remove();
+    overlay.remove();
+  };
+}
+
 export function useNativeRenderer(
   containerRef: RefObject<HTMLDivElement | null>,
   isReadOnly: boolean,
@@ -87,38 +135,14 @@ export function useNativeRenderer(
     const container = containerRef.current;
     if (container === null || core === null || status !== "ready") return;
 
-    const content = createLayer(false);
-    const overlay = createLayer(true);
-    container.append(content, overlay);
-
-    const client = createRendererClient(
-      content,
-      overlay,
-      readSize(container.clientWidth, container.clientHeight),
+    return mountRenderer(
+      container,
+      core,
       health.isWorkerAllowed,
+      isReadOnly,
       (reason) =>
         setHealth((previous) => registerCrash(previous, reason, Date.now())),
     );
-
-    const stopCore = connectCore(core, client, isReadOnly);
-    const unpublishRenderer = publishRenderer(core, client);
-
-    const resizeToContainer = () =>
-      client.resize(readSize(container.clientWidth, container.clientHeight));
-
-    const observer = new ResizeObserver(resizeToContainer);
-    observer.observe(container);
-    const stopWatchingPixelRatio = watchPixelRatio(resizeToContainer);
-
-    return () => {
-      stopWatchingPixelRatio();
-      observer.disconnect();
-      stopCore();
-      unpublishRenderer();
-      client.dispose();
-      content.remove();
-      overlay.remove();
-    };
   }, [
     containerRef,
     core,
