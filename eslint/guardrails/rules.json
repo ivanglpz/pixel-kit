@@ -136,7 +136,19 @@
                 "UIEvent",
                 "FormEvent",
                 "ComponentProps",
-                "SyntheticEvent"
+                "SyntheticEvent",
+                "HTMLAttributes",
+                "ClassAttributes",
+                "DetailedHTMLProps",
+                "DOMAttributes",
+                "AriaAttributes",
+                "CSSProperties",
+                "ButtonHTMLAttributes",
+                "InputHTMLAttributes",
+                "TextareaHTMLAttributes",
+                "LabelHTMLAttributes",
+                "AllHTMLAttributes",
+                "HTMLProps"
               ]
             },
             {
@@ -167,7 +179,16 @@
                 "Types",
                 "ClientSession",
                 "FilterQuery",
-                "Document"
+                "Document",
+                "ObjectId",
+                "Model"
+              ]
+            },
+            {
+              "from": "file",
+              "path": "src/editor/renderer/draw/env.ts",
+              "name": [
+                "RasterContext"
               ]
             },
             {
@@ -199,6 +220,207 @@
               "package": "zod",
               "name": [
                 "ZodError"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-alert-dialog",
+              "name": [
+                "DialogProps",
+                "AlertDialogProps",
+                "DialogTriggerProps",
+                "AlertDialogTriggerProps",
+                "DialogPortalProps",
+                "AlertDialogPortalProps",
+                "DialogOverlayProps",
+                "AlertDialogOverlayProps",
+                "DialogContentProps",
+                "AlertDialogContentProps",
+                "DialogTitleProps",
+                "AlertDialogTitleProps",
+                "DialogDescriptionProps",
+                "AlertDialogDescriptionProps",
+                "DialogCloseProps",
+                "AlertDialogActionProps",
+                "AlertDialogCancelProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-context-menu",
+              "name": [
+                "ContextMenuProps",
+                "PrimitiveSpanProps",
+                "ContextMenuTriggerProps",
+                "MenuPortalProps",
+                "ContextMenuPortalProps",
+                "MenuContentProps",
+                "ContextMenuContentProps",
+                "MenuGroupProps",
+                "ContextMenuGroupProps",
+                "MenuLabelProps",
+                "ContextMenuLabelProps",
+                "MenuItemProps",
+                "ContextMenuItemProps",
+                "MenuCheckboxItemProps",
+                "ContextMenuCheckboxItemProps",
+                "MenuRadioGroupProps",
+                "ContextMenuRadioGroupProps",
+                "MenuRadioItemProps",
+                "ContextMenuRadioItemProps",
+                "MenuItemIndicatorProps",
+                "ContextMenuItemIndicatorProps",
+                "MenuSeparatorProps",
+                "ContextMenuSeparatorProps",
+                "MenuArrowProps",
+                "ContextMenuArrowProps",
+                "ContextMenuSubProps",
+                "MenuSubTriggerProps",
+                "ContextMenuSubTriggerProps",
+                "MenuSubContentProps",
+                "ContextMenuSubContentProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-dialog",
+              "name": [
+                "ScopedProps",
+                "DialogProps",
+                "PrimitiveButtonProps",
+                "DialogTriggerProps",
+                "PortalProps",
+                "DialogPortalProps",
+                "DialogOverlayProps",
+                "PrimitiveDivProps",
+                "DialogOverlayImplProps",
+                "DialogContentProps",
+                "DialogContentTypeProps",
+                "DismissableLayerProps",
+                "FocusScopeProps",
+                "DialogContentImplProps",
+                "DialogTitleProps",
+                "PrimitiveParagraphProps",
+                "DialogDescriptionProps",
+                "DialogCloseProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-dropdown-menu",
+              "name": [
+                "DropdownMenuProps",
+                "PrimitiveButtonProps",
+                "DropdownMenuTriggerProps",
+                "MenuPortalProps",
+                "DropdownMenuPortalProps",
+                "MenuContentProps",
+                "DropdownMenuContentProps",
+                "MenuGroupProps",
+                "DropdownMenuGroupProps",
+                "MenuLabelProps",
+                "DropdownMenuLabelProps",
+                "MenuItemProps",
+                "DropdownMenuItemProps",
+                "MenuCheckboxItemProps",
+                "DropdownMenuCheckboxItemProps",
+                "MenuRadioGroupProps",
+                "DropdownMenuRadioGroupProps",
+                "MenuRadioItemProps",
+                "DropdownMenuRadioItemProps",
+                "MenuItemIndicatorProps",
+                "DropdownMenuItemIndicatorProps",
+                "MenuSeparatorProps",
+                "DropdownMenuSeparatorProps",
+                "MenuArrowProps",
+                "DropdownMenuArrowProps",
+                "DropdownMenuSubProps",
+                "MenuSubTriggerProps",
+                "DropdownMenuSubTriggerProps",
+                "MenuSubContentProps",
+                "DropdownMenuSubContentProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-popover",
+              "name": [
+                "PopoverProps",
+                "PopperAnchorProps",
+                "PopoverAnchorProps",
+                "PrimitiveButtonProps",
+                "PopoverTriggerProps",
+                "PortalProps",
+                "PopoverPortalProps",
+                "PopoverContentProps",
+                "PopoverContentTypeProps",
+                "FocusScopeProps",
+                "DismissableLayerProps",
+                "PopperContentProps",
+                "PopoverContentImplProps",
+                "PopoverTitleProps",
+                "PrimitiveParagraphProps",
+                "PopoverDescriptionProps",
+                "PopoverCloseProps",
+                "PopperArrowProps",
+                "PopoverArrowProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-tabs",
+              "name": [
+                "RovingFocusGroupProps",
+                "PrimitiveDivProps",
+                "TabsProps",
+                "TabsListProps",
+                "PrimitiveButtonProps",
+                "TabsTriggerProps",
+                "TabsContentProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-tooltip",
+              "name": [
+                "TooltipProviderProps",
+                "TooltipProps",
+                "PrimitiveButtonProps",
+                "TooltipTriggerProps",
+                "PortalProps",
+                "TooltipPortalProps",
+                "TooltipContentProps",
+                "DismissableLayerProps",
+                "PopperContentProps",
+                "TooltipContentImplProps",
+                "PopperArrowProps",
+                "TooltipArrowProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-label",
+              "name": [
+                "PrimitiveLabelProps",
+                "LabelProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-separator",
+              "name": [
+                "PrimitiveDivProps",
+                "SeparatorProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-switch",
+              "name": [
+                "PrimitiveButtonProps",
+                "SwitchProps",
+                "PrimitiveSpanProps",
+                "SwitchThumbProps"
               ]
             }
           ]
