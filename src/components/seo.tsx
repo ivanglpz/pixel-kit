@@ -13,7 +13,6 @@ import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
   OG_LOCALES,
-  readOptionalEnv,
   serializeJsonLd,
   SITE_NAME,
   siteCardPath,
@@ -21,6 +20,7 @@ import {
   truncateDescription,
   type JsonLd,
   type SeoImage,
+  GOOGLE_VERIFICATION,
 } from "@/config/seo";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -43,10 +43,6 @@ const GA4_CONFIG = activeAnalytics(
 ).includes("ga4")
   ? readGa4Config(PUBLIC_ANALYTICS_ENV)
   : null;
-
-const GOOGLE_VERIFICATION = readOptionalEnv(
-  process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION,
-);
 
 const INDEX_ROBOTS =
   "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";

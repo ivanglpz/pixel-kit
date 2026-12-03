@@ -64,6 +64,8 @@ export function readSiteUrl(raw: string | undefined): string {
 
 export const SITE_URL = readSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
 
+export const IS_PRODUCTION = process.env.NODE_ENV === "production";
+
 export function readOptionalEnv(value: string | undefined): string | null {
   if (value === undefined) return null;
   const trimmed = value.trim();
@@ -386,3 +388,7 @@ export function buildRobotsTxt(siteUrl: string): string {
     "",
   ].join("\n");
 }
+
+export const GOOGLE_VERIFICATION = readOptionalEnv(
+  process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION,
+);

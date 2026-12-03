@@ -45,11 +45,15 @@ function resolveEditShortcut(
   if (input.shiftKey && key === "a") {
     return hasSelection ? { kind: "group" } : null;
   }
+  const tool = resolveToolKey(input, key);
+  return tool === undefined ? null : { kind: "setTool", tool };
+}
+
+function resolveToolKey(input: KeyInput, key: string): Tool | undefined {
   const isPlainKey = !input.shiftKey && !input.altKey;
-  const tool =
-    isPlainKey && Object.hasOwn(TOOL_KEYS, key) ? TOOL_KEYS[key] : undefined;
-  if (tool !== undefined) return { kind: "setTool", tool };
-  return null;
+  return isPlainKey && Object.hasOwn(TOOL_KEYS, key)
+    ? TOOL_KEYS[key]
+    : undefined;
 }
 
 function resolveHistoryShortcut(

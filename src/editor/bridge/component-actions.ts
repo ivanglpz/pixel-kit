@@ -95,7 +95,10 @@ export function addComponentVariant(
     newValue: labels.next(valueCount + 1),
   });
   if (result.kind !== "ok") return false;
-  const copyId = idMap[sourceId];
+  return selectCopy(core, idMap[sourceId]);
+}
+
+function selectCopy(core: EditorCore, copyId: string | undefined): boolean {
   if (copyId === undefined) return false;
   core.select([copyId]);
   return true;
