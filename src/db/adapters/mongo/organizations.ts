@@ -9,7 +9,7 @@ import type {
 import type { OrganizationsRepository } from "@/db/ports/repositories";
 import { Organization } from "./schemas/organizations";
 import { UserSchema } from "./schemas/users";
-import { sessionOptions, type MongoSession } from "./session";
+import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
 const DUPLICATE_KEY_ERROR_CODE = 11000;
 
@@ -151,7 +151,7 @@ export function createMongoOrganizations(
       readonly name: string;
       readonly ownerId: string;
     }): Promise<OrganizationRecord> {
-      const [created] = await Organization.create(
+      const created = await Organization.create(
         [
           {
             name: input.name,
@@ -162,7 +162,7 @@ export function createMongoOrganizations(
         ],
         sessionOptions(session),
       );
-      return toOrganizationRecord(created.toObject());
+      return toOrganizationRecord(firstCreated(created).toObject());
     },
 
     async findById(id: string): Promise<OrganizationRecord | null> {

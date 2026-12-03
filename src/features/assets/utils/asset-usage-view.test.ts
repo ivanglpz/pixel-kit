@@ -119,6 +119,12 @@ describe("resolveAssetDeleteState", () => {
   });
 });
 
+const secondUsage: AssetUsage = {
+  assetId: "a2",
+  layerCount: 4,
+  projects: [{ _id: "p1", name: "Landing", layerCount: 4 }],
+};
+
 describe("sumProjectUsage and summarizeSeveralAssetsUsage", () => {
   const usages: readonly AssetUsage[] = [
     {
@@ -129,11 +135,7 @@ describe("sumProjectUsage and summarizeSeveralAssetsUsage", () => {
         { _id: "p2", name: "Blog", layerCount: 3 },
       ],
     },
-    {
-      assetId: "a2",
-      layerCount: 4,
-      projects: [{ _id: "p1", name: "Landing", layerCount: 4 }],
-    },
+    secondUsage,
     unused,
   ];
 
@@ -152,7 +154,7 @@ describe("sumProjectUsage and summarizeSeveralAssetsUsage", () => {
       projectCount: 2,
       projectName: "Landing",
     });
-    expect(summarizeSeveralAssetsUsage([usages[1], unused])).toEqual({
+    expect(summarizeSeveralAssetsUsage([secondUsage, unused])).toEqual({
       kind: "used",
       usedCount: 1,
       layerCount: 4,

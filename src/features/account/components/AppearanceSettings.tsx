@@ -72,12 +72,16 @@ export function AppearanceSettings() {
     event: React.KeyboardEvent<HTMLButtonElement>,
     index: number,
   ) => {
-    if (!Object.hasOwn(ARROW_STEPS, event.key)) return;
+    const step = Object.hasOwn(ARROW_STEPS, event.key)
+      ? ARROW_STEPS[event.key]
+      : undefined;
+    if (step === undefined) return;
     event.preventDefault();
     const nextIndex =
-      (index + ARROW_STEPS[event.key] + THEME_OPTIONS.length) %
-      THEME_OPTIONS.length;
-    setTheme(THEME_OPTIONS[nextIndex]);
+      (index + step + THEME_OPTIONS.length) % THEME_OPTIONS.length;
+    const nextTheme = THEME_OPTIONS[nextIndex];
+    if (nextTheme === undefined) return;
+    setTheme(nextTheme);
     event.currentTarget.parentElement
       ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
       [nextIndex]?.focus();

@@ -55,8 +55,11 @@ export function countAssetReferences(
 ): readonly AssetReferenceCount[] {
   const countsBySrc = countLayersBySrc(rows);
   return assets.flatMap((asset) => {
-    if (!Object.hasOwn(countsBySrc, asset.url)) return [];
-    return Object.entries(countsBySrc[asset.url]).map(
+    const counts = Object.hasOwn(countsBySrc, asset.url)
+      ? countsBySrc[asset.url]
+      : undefined;
+    if (counts === undefined) return [];
+    return Object.entries(counts).map(
       ([projectId, layerCount]) => ({
         assetId: asset.assetId,
         projectId,
@@ -74,13 +77,16 @@ export function summarizeAssetUsage(
   return assetIds.map((assetId) => {
     const projects = references
       .filter((reference) => reference.assetId === assetId)
-      .map((reference) => ({
-        _id: reference.projectId,
-        name: Object.hasOwn(projectNames, reference.projectId)
+      .map((reference) => {
+        const knownName = Object.hasOwn(projectNames, reference.projectId)
           ? projectNames[reference.projectId]
-          : reference.projectId,
-        layerCount: reference.layerCount,
-      }));
+          : undefined;
+        return {
+          _id: reference.projectId,
+          name: knownName === undefined ? reference.projectId : knownName,
+          layerCount: reference.layerCount,
+        };
+      });
     return {
       assetId,
       layerCount: projects.reduce(

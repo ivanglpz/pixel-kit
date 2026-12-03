@@ -108,9 +108,12 @@ describe("wrapLines", () => {
       measureByLength,
     );
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toBe("One two");
-    expect(lines[1].endsWith("…")).toBe(true);
-    expect(measureByLength(lines[1])).toBeLessThanOrEqual(100);
+    const [first, last] = lines;
+    expect(first).toBe("One two");
+    expect(last?.endsWith("…")).toBe(true);
+    expect(last === undefined ? 0 : measureByLength(last)).toBeLessThanOrEqual(
+      100,
+    );
   });
 
   it("truncates a single word wider than the line", () => {

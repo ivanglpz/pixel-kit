@@ -1,4 +1,5 @@
-import mongoose, { Schema, type Types } from "mongoose";
+import { Schema, type Types } from "mongoose";
+import { registerModel } from "./registerModel";
 
 interface NodeSchemaType {
   projectId: Types.ObjectId;
@@ -30,5 +31,4 @@ const NodeSchema = new Schema(
 NodeSchema.index({ projectId: 1, nodeId: 1 }, { unique: true });
 NodeSchema.index({ projectId: 1, pageId: 1 });
 
-export const Node =
-  mongoose.models.nodes || mongoose.model<NodeSchemaType>("nodes", NodeSchema);
+export const Node = registerModel<NodeSchemaType>("nodes", () => NodeSchema);

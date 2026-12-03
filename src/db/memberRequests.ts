@@ -14,7 +14,10 @@ export interface MemberReply {
 }
 
 function fail(status: number, error: string, reason?: string): MemberReply {
-  return { status, body: { error, reason } };
+  return {
+    status,
+    body: reason === undefined ? { error } : { error, reason },
+  };
 }
 
 export async function changeMemberRole(

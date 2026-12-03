@@ -22,11 +22,13 @@ const DRAGGED_INDEX = 3;
 const DROP_AREA = { x: 266, y: 92, width: 178, height: 128 } as const;
 const DRAG_TIMES = [0, 0.3, 0.4, 0.65, 0.9, 1];
 
+const DRAGGED: Thumbnail = { x: 110, y: 134, fillClassName: "fill-chart-2" };
+
 const THUMBNAILS: readonly Thumbnail[] = [
   { x: 36, y: 72, fillClassName: "fill-chart-1" },
   { x: 110, y: 72, fillClassName: "fill-chart-4" },
   { x: 36, y: 134, fillClassName: "fill-chart-3" },
-  { x: 110, y: 134, fillClassName: "fill-chart-2" },
+  DRAGGED,
   { x: 36, y: 196, fillClassName: "fill-brand" },
   { x: 110, y: 196, fillClassName: "fill-chart-5" },
 ];
@@ -80,7 +82,7 @@ function AssetsIllustration() {
   const reduceMotion = useReducedMotion();
   const t = useTranslations("landing.workflow");
 
-  const dragged = THUMBNAILS[DRAGGED_INDEX];
+  const dragged = DRAGGED;
   const dropX = DROP_AREA.x + DROP_AREA.width / 2 - THUMB_WIDTH / 2 - dragged.x;
   const dropY =
     DROP_AREA.y + DROP_AREA.height / 2 - THUMB_HEIGHT / 2 - dragged.y;

@@ -21,6 +21,7 @@ export function readBearerToken(header: unknown): string | null {
   const match = AUTHORIZATION_PATTERN.exec(header.trim());
   if (match === null) return null;
   const [, scheme, token] = match;
+  if (scheme === undefined || token === undefined) return null;
   const isBearer = scheme.toLowerCase() === BEARER_SCHEME;
   return isBearer && ACCESS_TOKEN_PATTERN.test(token) ? token : null;
 }

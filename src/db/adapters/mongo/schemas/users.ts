@@ -1,7 +1,9 @@
-import mongoose, { Schema } from "mongoose";
+import type { Types } from "mongoose";
+import { Schema } from "mongoose";
+import { registerModel } from "./registerModel";
 
 type UserSchema = {
-  _id: string;
+  _id: Types.ObjectId;
   email: string;
   password: string | null;
   fullName: string;
@@ -61,5 +63,7 @@ NewUserSchema.index(
   },
 );
 
-export const UserSchema =
-  mongoose.models?.users || mongoose.model<UserSchema>("users", NewUserSchema);
+export const UserSchema = registerModel<UserSchema>(
+  "users",
+  () => NewUserSchema,
+);

@@ -16,7 +16,7 @@ import type { AssetsRepository } from "@/db/ports/repositories";
 import { Asset, type AssetDocument } from "./schemas/assets";
 import type { AssetSort, StorageObjectRef } from "@/domain/assets";
 import { escapeRegExp } from "@/utils/regex";
-import { sessionOptions, type MongoSession } from "./session";
+import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
 interface CountGroup {
   readonly _id: Types.ObjectId | string;
@@ -73,6 +73,12 @@ function toStoredAsset(input: NewAssetRecord) {
   };
 }
 
+function sumTotalBytes(
+  totals: readonly Readonly<{ totalBytes: number }>[],
+): number {
+  return totals.reduce((sum, group) => sum + group.totalBytes, 0);
+}
+
 function toCountRecord(group: CountGroup): AssetCountRecord {
   return { key: String(group._id), count: group.count };
 }
@@ -127,11 +133,11 @@ export function createMongoAssets(session: MongoSession): AssetsRepository {
 
   return {
     async insert(id: string, input: NewAssetRecord): Promise<AssetRecord> {
-      const [created] = await Asset.create(
+      const created = await Asset.create(
         [{ _id: toObjectId(id), ...toStoredAsset(input) }],
         sessionOptions(session),
       );
-      return toAssetRecord(created.toObject());
+      return toAssetRecord(firstCreated(created).toObject());
     },
 
     async insertMany(inputs: readonly NewAssetRecord[]): Promise<void> {
@@ -172,7 +178,7 @@ export function createMongoAssets(session: MongoSession): AssetsRepository {
       return {
         items: assets.map(toAssetRecord),
         total,
-        totalBytes: totals.length === 0 ? 0 : totals[0].totalBytes,
+        totalBytes: sumTotalBytes(totals),
       };
     },
 
