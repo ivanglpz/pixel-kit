@@ -20,11 +20,17 @@ export function CollaboratorCursor({
   className,
 }: CollaboratorCursorProps) {
   const pillWidth = 18 + name.length * 7.5;
+  const [startX] = path.x;
+  const [startY] = path.y;
 
   return (
     <motion.g
       className={className}
-      initial={{ x: path.x[0], y: path.y[0] }}
+      initial={
+        startX === undefined || startY === undefined
+          ? false
+          : { x: startX, y: startY }
+      }
       animate={{ x: path.x, y: path.y }}
       transition={{ duration, repeat: Infinity, ease: "easeInOut" }}
     >

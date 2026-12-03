@@ -1,5 +1,7 @@
 import type { Types } from "mongoose";
-import mongoose, { Schema } from "mongoose";
+import type mongoose from "mongoose";
+import { Schema } from "mongoose";
+import { registerModel } from "./registerModel";
 
 export interface AccessTokenDocument {
   readonly _id: Types.ObjectId;
@@ -29,5 +31,4 @@ const AccessTokenSchema = new Schema<AccessTokenDocument>({
 AccessTokenSchema.index({ userId: 1, revokedAt: 1 });
 
 export const AccessToken: mongoose.Model<AccessTokenDocument> =
-  mongoose.models.accesstokens ||
-  mongoose.model<AccessTokenDocument>("accesstokens", AccessTokenSchema);
+  registerModel<AccessTokenDocument>("accesstokens", AccessTokenSchema);

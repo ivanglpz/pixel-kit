@@ -1,5 +1,6 @@
 import type { Document, Types } from "mongoose";
-import mongoose, { Schema } from "mongoose";
+import { Schema } from "mongoose";
+import { registerModel } from "./registerModel";
 import type { Role } from "./organizations";
 import { ASSIGNABLE_ROLES } from "@/domain/organization-permissions";
 
@@ -9,7 +10,7 @@ export type InvitationStatus =
   | "rejected"
   | "cancelled";
 
-export interface IOrganizationInvitation extends Document {
+export interface IOrganizationInvitation extends Document<Types.ObjectId> {
   organization: Types.ObjectId;
   email: string;
   role: Role;
@@ -42,8 +43,7 @@ OrganizationInvitationSchema.index({ organization: 1 });
 OrganizationInvitationSchema.index({ organization: 1, email: 1, status: 1 });
 
 export const OrganizationInvitation =
-  mongoose.models.organizationinvitations ||
-  mongoose.model<IOrganizationInvitation>(
-    "organizationinvitations",
-    OrganizationInvitationSchema,
-  );
+  registerModel<IOrganizationInvitation>(
+  "organizationinvitations",
+  OrganizationInvitationSchema,
+);

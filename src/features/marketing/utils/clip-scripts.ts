@@ -113,21 +113,20 @@ const CARD_LAYERS: readonly ClipLayer[] = [
   ),
 ];
 
-const TRIO: readonly ClipLayer[] = [
-  makeLayer("a", "frame", { x: 28, y: 34, w: 12, h: 22 }),
-  makeLayer(
-    "b",
-    "frame",
-    { x: 44, y: 40, w: 12, h: 22 },
-    { fill: SWATCHES[1] },
-  ),
-  makeLayer(
-    "c",
-    "frame",
-    { x: 60, y: 32, w: 12, h: 22 },
-    { fill: SWATCHES[2] },
-  ),
-];
+const TRIO_A = makeLayer("a", "frame", { x: 28, y: 34, w: 12, h: 22 });
+const TRIO_B = makeLayer(
+  "b",
+  "frame",
+  { x: 44, y: 40, w: 12, h: 22 },
+  { fill: SWATCHES[1] },
+);
+const TRIO_C = makeLayer(
+  "c",
+  "frame",
+  { x: 60, y: 32, w: 12, h: 22 },
+  { fill: SWATCHES[2] },
+);
+const TRIO: readonly ClipLayer[] = [TRIO_A, TRIO_B, TRIO_C];
 
 function offset(rect: SceneRect, dx: number, dy: number): SceneRect {
   return { x: rect.x + dx, y: rect.y + dy, w: rect.w, h: rect.h };
@@ -287,13 +286,18 @@ function iconClip(): Script {
   };
 }
 
-const WAVE: readonly ScenePoint[] = Array.from({ length: 9 }, (_, index) => {
+function wavePoint(index: number): ScenePoint {
   const progress = index / 8;
   return {
     x: lerp(30, 70, progress),
     y: 56 - 16 * Math.sin(progress * Math.PI * 2),
   };
-});
+}
+
+const WAVE_START = wavePoint(0);
+const WAVE_REST: readonly ScenePoint[] = Array.from({ length: 8 }, (_, index) =>
+  wavePoint(index + 1),
+);
 
 function drawClip(): Script {
   return {
@@ -302,7 +306,7 @@ function drawClip(): Script {
     steps: [
       pause(10),
       press(["S"], (world) => ({ ...world, tool: "DRAW" })),
-      move(WAVE[0]),
+      move(WAVE_START),
       set((world) =>
         addLayer(
           world,
@@ -310,11 +314,11 @@ function drawClip(): Script {
             "path",
             "path",
             { x: 30, y: 40, w: 40, h: 32 },
-            { points: [WAVE[0]], fill: SWATCHES[0] },
+            { points: [WAVE_START], fill: SWATCHES[0] },
           ),
         ),
       ),
-      ...WAVE.slice(1).map((point) =>
+      ...WAVE_REST.map((point) =>
         drag(
           point,
           (world, _progress, cursor) => {
@@ -336,15 +340,14 @@ function drawClip(): Script {
 }
 
 function selectClip(): Script {
-  const [a, b] = TRIO;
   return {
     start: REST,
     world: withWorld({ layers: TRIO }),
     steps: [
       pause(10),
-      move(layerCenter(a)),
+      move(layerCenter(TRIO_A)),
       click((world) => ({ ...world, selection: ["a"] })),
-      move(layerCenter(b)),
+      move(layerCenter(TRIO_B)),
       press(["Shift", "click"]),
       click((world) => ({ ...world, selection: ["a", "b"] })),
       pause(14),
@@ -401,12 +404,12 @@ function transformClip(): Script {
 }
 
 function groupClip(): Script {
-  const row: readonly SceneRect[] = TRIO.map((_layer, index) => ({
+  const rowRect = (index: number): SceneRect => ({
     x: 32 + index * 13,
     y: 40,
     w: 11,
     h: 20,
-  }));
+  });
   return {
     start: REST,
     world: withWorld({ layers: TRIO }),
@@ -434,7 +437,7 @@ function groupClip(): Script {
             updateLayer(
               next,
               layer.id,
-              lerpRect(rectOf(layer), row[index], progress),
+              lerpRect(rectOf(layer), rowRect(index), progress),
             ),
           world,
         ),

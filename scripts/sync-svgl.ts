@@ -297,7 +297,10 @@ async function syncAll(
   logos: readonly ParsedLogo[],
 ): Promise<readonly SyncedLogo[]> {
   const ids = uniqueIds(logos.map((logo) => logo.title));
-  const entries = logos.map((logo, index) => ({ logo, id: ids[index] }));
+  const entries = logos.flatMap((logo, index) => {
+    const id = ids[index];
+    return id === undefined ? [] : [{ logo, id }];
+  });
   return batches(entries, DOWNLOAD_BATCH_SIZE).reduce<
     Promise<readonly SyncedLogo[]>
   >(async (previous, batch) => {

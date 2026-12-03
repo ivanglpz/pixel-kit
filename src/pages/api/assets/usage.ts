@@ -35,7 +35,8 @@ async function handler(
     );
     const readableIds = owners
       .filter(
-        (owner) => accessByOrganization[owner.organizationId].kind === "member",
+        (owner) =>
+          accessByOrganization[owner.organizationId]?.kind === "member",
       )
       .map((owner) => owner.assetId);
 

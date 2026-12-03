@@ -45,12 +45,14 @@ async function handler(
     );
     const decisions = assetIds.map((assetId) => {
       const owner = owners.find((candidate) => candidate.assetId === assetId);
+      const access =
+        owner === undefined
+          ? undefined
+          : accessByOrganization[owner.organizationId];
       return {
         assetId,
         decision:
-          owner === undefined
-            ? "not-found"
-            : decideAssetDeletion(accessByOrganization[owner.organizationId]),
+          access === undefined ? "not-found" : decideAssetDeletion(access),
       };
     });
 

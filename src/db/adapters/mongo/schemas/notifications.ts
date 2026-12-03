@@ -1,5 +1,6 @@
 import type { Document, Types } from "mongoose";
-import mongoose, { Schema } from "mongoose";
+import { Schema } from "mongoose";
+import { registerModel } from "./registerModel";
 
 export type NotificationType =
   | "organization_invite"
@@ -40,8 +41,7 @@ UserNotificationSchema.index({ user: 1, read: 1, createdAt: -1 });
 UserNotificationSchema.index({ referenceId: 1 });
 
 export const UserNotification =
-  mongoose.models.usernotifications ||
-  mongoose.model<IUserNotification>(
-    "usernotifications",
-    UserNotificationSchema,
-  );
+  registerModel<IUserNotification>(
+  "usernotifications",
+  UserNotificationSchema,
+);
