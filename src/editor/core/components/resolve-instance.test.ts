@@ -18,6 +18,7 @@ import {
 } from "@/editor/core/components/test-fixtures";
 import { MAX_INSTANCE_DEPTH } from "@/editor/core/components/types";
 import type { DocumentState } from "@/editor/core/document";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 const LABEL_VIRTUAL_ID = instanceChildId(INSTANCE_ID, LABEL_ID);
 
@@ -40,10 +41,18 @@ describe("resolveInstance", () => {
     );
 
     expect(resolved.status).toBe("ok");
-    expect(resolved.nodes[INSTANCE_ID].props.fillColor).toBe("#ff0000");
-    expect(resolved.nodes[INSTANCE_ID].props.x).toBe(300);
-    expect(resolved.nodes[LABEL_VIRTUAL_ID].props.text).toBe("Pay");
-    expect(resolved.nodes[LABEL_VIRTUAL_ID].overridden).toEqual(["text"]);
+    const resolvedInstance = expectDefined(
+      resolved.nodes[INSTANCE_ID],
+      "resolved instance",
+    );
+    const resolvedLabel = expectDefined(
+      resolved.nodes[LABEL_VIRTUAL_ID],
+      "resolved label",
+    );
+    expect(resolvedInstance.props.fillColor).toBe("#ff0000");
+    expect(resolvedInstance.props.x).toBe(300);
+    expect(resolvedLabel.props.text).toBe("Pay");
+    expect(resolvedLabel.overridden).toEqual(["text"]);
   });
 
   it("follows a component change and keeps the overrides", () => {
@@ -68,9 +77,17 @@ describe("resolveInstance", () => {
     const first = resolveIn(before);
     const second = resolveIn(after);
 
-    expect(first.nodes[LABEL_VIRTUAL_ID].props.fillColor).toBe("#ffffff");
-    expect(second.nodes[LABEL_VIRTUAL_ID].props.fillColor).toBe("#00ff00");
-    expect(second.nodes[LABEL_VIRTUAL_ID].props.text).toBe("Pay");
+    const firstLabel = expectDefined(
+      first.nodes[LABEL_VIRTUAL_ID],
+      "first label",
+    );
+    const secondLabel = expectDefined(
+      second.nodes[LABEL_VIRTUAL_ID],
+      "second label",
+    );
+    expect(firstLabel.props.fillColor).toBe("#ffffff");
+    expect(secondLabel.props.fillColor).toBe("#00ff00");
+    expect(secondLabel.props.text).toBe("Pay");
   });
 
   it("returns cycle for a component that contains an instance of itself", () => {
@@ -119,7 +136,9 @@ describe("resolveInstance", () => {
 
     const missing = resolveIn(doc);
     expect(missing.status).toBe("missing");
-    expect(missing.nodes[INSTANCE_ID].props.width).toBe(80);
+    expect(
+      expectDefined(missing.nodes[INSTANCE_ID], "missing instance").props.width,
+    ).toBe(80);
     expect(resolveIn(doc, "broken").status).toBe("missing");
     expect(resolveIn(doc).componentId).toBeNull();
   });

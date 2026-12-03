@@ -103,8 +103,7 @@ export function pageOf(doc: DocumentState, pageId: string): PageState {
 }
 
 export function nodeOf(page: PageState, nodeId: string): StoredNode {
-  if (!Object.hasOwn(page.nodes, nodeId)) {
-    throw new Error(`missing node ${nodeId}`);
-  }
-  return page.nodes[nodeId];
+  const node = page.nodes[nodeId];
+  if (node === undefined) throw new Error(`missing node ${nodeId}`);
+  return node;
 }
