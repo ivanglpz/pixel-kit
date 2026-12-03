@@ -160,7 +160,9 @@ describe("diffDocuments with pending pages", () => {
 
     expect(() => diffDocuments(saved, current)).toThrow(UnloadedBaselineError);
   });
+});
 
+describe("diffDocuments with pending pages", () => {
   it("keeps the saved rootIds of a page that is pending in the editor", () => {
     const saved = doc([loadedPage("home", [CARD, stored("b", null, [])])]);
     const current = doc([
@@ -192,7 +194,9 @@ describe("diffDocuments with pending pages", () => {
       },
     ]);
   });
+});
 
+describe("diffDocuments with pending pages", () => {
   it("still saves a rename of a pending page with its rootIds", () => {
     const saved = doc([pendingPage("home", ["card"])]);
     const renamed = reduceCommand(saved, {
@@ -297,7 +301,9 @@ describe("page rows on the wire", () => {
     ]);
     expect(index.currentPageId).toBe("first");
   });
+});
 
+describe("page rows on the wire", () => {
   it("reads one page of the wire as a hydration", () => {
     const wire = rowsToWireProject(
       {

@@ -22,7 +22,9 @@ function asString(value: unknown): string | null {
 
 function asStrings(value: unknown): readonly string[] | null {
   if (!Array.isArray(value)) return null;
-  const items = value.filter((item): item is string => typeof item === "string");
+  const items = value.filter(
+    (item): item is string => typeof item === "string",
+  );
   return items.length === value.length ? items : null;
 }
 
@@ -83,35 +85,73 @@ function readImageRef(value: unknown): ImageRef | null {
   return { src, name, width: value.width, height: value.height };
 }
 
+function readImageOverride(
+  path: string,
+  raw: unknown,
+): InstanceOverride | null {
+  const image = readImageRef(raw);
+  return image === null ? null : { path, prop: "image", value: image };
+}
+
+function readTextOverride(path: string, raw: unknown): InstanceOverride | null {
+  return typeof raw === "string" ? { path, prop: "text", value: raw } : null;
+}
+
+function readColorOverride(
+  path: string,
+  prop: "fillColor" | "strokeColor",
+  raw: unknown,
+): InstanceOverride | null {
+  return typeof raw === "string" ? { path, prop, value: raw } : null;
+}
+
+function readVisibleOverride(
+  path: string,
+  raw: unknown,
+): InstanceOverride | null {
+  return typeof raw === "boolean"
+    ? { path, prop: "visible", value: raw }
+    : null;
+}
+
+function readSizeOverride(
+  path: string,
+  prop: "width" | "height",
+  raw: unknown,
+): InstanceOverride | null {
+  return path === "" && typeof raw === "number" && Number.isFinite(raw)
+    ? { path: "", prop, value: raw }
+    : null;
+}
+
+function readOverrideValue(
+  path: string,
+  prop: unknown,
+  raw: unknown,
+): InstanceOverride | null {
+  switch (prop) {
+    case "text":
+      return readTextOverride(path, raw);
+    case "image":
+      return readImageOverride(path, raw);
+    case "fillColor":
+    case "strokeColor":
+      return readColorOverride(path, prop, raw);
+    case "visible":
+      return readVisibleOverride(path, raw);
+    case "width":
+    case "height":
+      return readSizeOverride(path, prop, raw);
+    default:
+      return null;
+  }
+}
+
 function readOverride(value: unknown): InstanceOverride | null {
   if (!isRecord(value)) return null;
   const path = asString(value.path);
   if (path === null) return null;
-  const raw = value.value;
-  switch (value.prop) {
-    case "text":
-      return typeof raw === "string" ? { path, prop: "text", value: raw } : null;
-    case "image": {
-      const image = readImageRef(raw);
-      return image === null ? null : { path, prop: "image", value: image };
-    }
-    case "fillColor":
-    case "strokeColor":
-      return typeof raw === "string"
-        ? { path, prop: value.prop, value: raw }
-        : null;
-    case "visible":
-      return typeof raw === "boolean"
-        ? { path, prop: "visible", value: raw }
-        : null;
-    case "width":
-    case "height":
-      return path === "" && typeof raw === "number" && Number.isFinite(raw)
-        ? { path: "", prop: value.prop, value: raw }
-        : null;
-    default:
-      return null;
-  }
+  return readOverrideValue(path, value.prop, value.value);
 }
 
 export function readInstanceRef(value: unknown): InstanceRef | null {

@@ -138,11 +138,11 @@ describe("prependAssetToPages", () => {
     const data = { pages: [page([asset("a")])], pageParams: [0] };
     const next = prependAssetToPages(data, asset("new", { sizeBytes: 50 }));
 
-    expect(ids(next.pages[0].items)).toEqual(["new", "a"]);
-    expect(next.pages[0].total).toBe(2);
-    expect(next.pages[0].totalBytes).toBe(1050);
+    expect(next.pages.map((entry) => ids(entry.items))).toEqual([["new", "a"]]);
+    expect(next.pages.map((entry) => entry.total)).toEqual([2]);
+    expect(next.pages.map((entry) => entry.totalBytes)).toEqual([1050]);
     expect(next.pageParams).toBe(data.pageParams);
-    expect(ids(data.pages[0].items)).toEqual(["a"]);
+    expect(data.pages.map((entry) => ids(entry.items))).toEqual([["a"]]);
   });
 
   it("does not duplicate an asset that is already listed", () => {

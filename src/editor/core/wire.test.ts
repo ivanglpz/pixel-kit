@@ -124,7 +124,9 @@ describe("rowsToWireProject + wireToDocument", () => {
     expect(loaded.doc.currentPageId).toBe("p1");
     expect(loaded.doc).toEqual(oldPathDocument(ROWS, "nope"));
   });
+});
 
+describe("rowsToWireProject + wireToDocument", () => {
   it("sends only the props that differ from the stored defaults", () => {
     const wire = rowsToWireProject(ROWS, "p1");
     const icon = expectDefined(wire.pages[0], "first page").nodes.find(

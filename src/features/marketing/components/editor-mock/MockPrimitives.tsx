@@ -173,7 +173,7 @@ export function MockToolbar({ activeTool }: MockToolbarProps) {
     <div className="flex h-full w-10 flex-col items-center gap-1 border-r border-edge bg-panel py-2">
       {TOOL_BUTTONS.map((button, index) => (
         <span key={button.tool} className="contents">
-          {index > 0 && TOOL_BUTTONS[index - 1].group !== button.group && (
+          {index > 0 && TOOL_BUTTONS[index - 1]?.group !== button.group && (
             <span className="my-1 h-px w-5 bg-edge" />
           )}
           <span

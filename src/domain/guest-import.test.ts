@@ -93,7 +93,7 @@ describe("parseGuestImportBody", () => {
 
     expect(parsed.kind).toBe("valid");
     if (parsed.kind !== "valid") return;
-    expect(parsed.body.doc.pages[0].rootIds).toEqual(["card"]);
+    expect(parsed.body.doc.pages[0]?.rootIds).toEqual(["card"]);
     expect(parsed.body.droppedCount).toBe(1);
   });
 
@@ -103,7 +103,7 @@ describe("parseGuestImportBody", () => {
     expect(parsed.kind).toBe("valid");
     if (parsed.kind !== "valid") return;
     expect(parsed.body.doc.schemaVersion).toBe(3);
-    expect(parsed.body.doc.pages[0].rootIds).toEqual(["card"]);
+    expect(parsed.body.doc.pages[0]?.rootIds).toEqual(["card"]);
     expect(parsed.body.droppedCount).toBe(0);
   });
 });

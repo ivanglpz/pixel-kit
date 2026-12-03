@@ -17,7 +17,7 @@ export async function findReadableAssetUsage(
   );
   const readableIds = owners
     .filter(
-      (owner) => accessByOrganization[owner.organizationId].kind === "member",
+      (owner) => accessByOrganization[owner.organizationId]?.kind === "member",
     )
     .map((owner) => owner.assetId);
   return findAssetUsage(readableIds);
@@ -34,12 +34,14 @@ export async function deleteAssetsForUser(
   );
   const decisions = assetIds.map((assetId) => {
     const owner = owners.find((candidate) => candidate.assetId === assetId);
+    const access =
+      owner === undefined
+        ? undefined
+        : accessByOrganization[owner.organizationId];
     return {
       assetId,
       decision:
-        owner === undefined
-          ? "not-found"
-          : decideAssetDeletion(accessByOrganization[owner.organizationId]),
+        access === undefined ? "not-found" : decideAssetDeletion(access),
     };
   });
 

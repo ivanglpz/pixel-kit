@@ -41,7 +41,9 @@ describe("parseNodeSpec", () => {
       ),
     ).toMatchObject({ kind: "invalid", path: "node.children" });
   });
+});
 
+describe("parseNodeSpec", () => {
   it("fills what is missing with the default props", () => {
     const result = parseNodeSpec(
       {
@@ -79,7 +81,9 @@ describe("parseNodeSpec", () => {
       path: "node.icon",
     });
   });
+});
 
+describe("parseNodeSpec", () => {
   it("[B1] uses fillColor as the color of an ICON", () => {
     const result = parseNodeSpec(
       {

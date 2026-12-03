@@ -178,6 +178,12 @@ describe("projectJsonLd", () => {
 });
 
 describe("organization gallery", () => {
+  const firstProject = {
+    id: SHARE.id,
+    name: "Landing page",
+    previewUrl: SHARE.previewUrl,
+    updatedAt: SHARE.updatedAt,
+  };
   const gallery = {
     name: "Acme",
     slug: "acme",
@@ -185,14 +191,7 @@ describe("organization gallery", () => {
     websiteUrl: "https://acme.studio/",
     projectCount: 30,
     nextCursor: null,
-    projects: [
-      {
-        id: SHARE.id,
-        name: "Landing page",
-        previewUrl: SHARE.previewUrl,
-        updatedAt: SHARE.updatedAt,
-      },
-    ],
+    projects: [firstProject],
   };
 
   it("changes the card version when the profile or the first designs change", () => {
@@ -211,7 +210,7 @@ describe("organization gallery", () => {
       organizationCardVersion({
         ...gallery,
         projects: [
-          { ...gallery.projects[0], previewUrl: "https://cdn.example/new.png" },
+          { ...firstProject, previewUrl: "https://cdn.example/new.png" },
         ],
       }),
     ).not.toBe(base);
@@ -219,10 +218,10 @@ describe("organization gallery", () => {
 
   it("ignores designs beyond the four shown on the card", () => {
     const four = Array.from({ length: 4 }, (_, index) => ({
-      ...gallery.projects[0],
+      ...firstProject,
       id: `${index}`,
     }));
-    const fifth = { ...gallery.projects[0], id: "5", name: "Fifth" };
+    const fifth = { ...firstProject, id: "5", name: "Fifth" };
     expect(organizationCardVersion({ ...gallery, projects: four })).toBe(
       organizationCardVersion({ ...gallery, projects: [...four, fifth] }),
     );

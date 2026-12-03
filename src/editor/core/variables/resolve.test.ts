@@ -115,7 +115,9 @@ describe("syncBindings", () => {
     expect(result.doc).toBe(doc);
     expect(result.changed).toEqual([]);
   });
+});
 
+describe("syncBindings", () => {
   it("writes fontFamily, fontSize and fontWeight together for a text style", () => {
     const title = makeNode(
       "title",

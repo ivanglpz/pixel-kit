@@ -272,13 +272,19 @@ function parentInverse(page: PageState, node: StoredNode): Matrix {
   return invertMatrix(getWorldMatrix(page, node.parentId)) ?? IDENTITY_MATRIX;
 }
 
-function resizeCommand(
+interface ResizedBox {
+  readonly width: number;
+  readonly height: number;
+  readonly relative: Matrix;
+}
+
+function resizeNodeBox(
   page: PageState,
   node: StoredNode,
   box: TransformBox,
   boxInverse: Matrix,
   rect: ResizeRect,
-): Command {
+): ResizedBox {
   const scaleX = box.width > 0 ? (rect.x.end - rect.x.start) / box.width : 1;
   const scaleY = box.height > 0 ? (rect.y.end - rect.y.start) / box.height : 1;
   const { width, height } = node.props;
@@ -295,18 +301,32 @@ function resizeCommand(
   const center = transformPoint(relative, width / 2, height / 2);
   const centerX = rect.x.start + center.x * scaleX;
   const centerY = rect.y.start + center.y * scaleY;
-  const nextRelative: Matrix = [
-    cos,
-    sin,
-    -sin,
-    cos,
-    centerX - (cos * nextWidth - sin * nextHeight) / 2,
-    centerY - (sin * nextWidth + cos * nextHeight) / 2,
-  ];
+  return {
+    width: nextWidth,
+    height: nextHeight,
+    relative: [
+      cos,
+      sin,
+      -sin,
+      cos,
+      centerX - (cos * nextWidth - sin * nextHeight) / 2,
+      centerY - (sin * nextWidth + cos * nextHeight) / 2,
+    ],
+  };
+}
+
+function resizeCommand(
+  page: PageState,
+  node: StoredNode,
+  box: TransformBox,
+  boxInverse: Matrix,
+  rect: ResizeRect,
+): Command {
+  const resized = resizeNodeBox(page, node, box, boxInverse, rect);
   const local = placementOf(
     multiplyMatrix(
       parentInverse(page, node),
-      multiplyMatrix(box.world, nextRelative),
+      multiplyMatrix(box.world, resized.relative),
     ),
   );
   return {
@@ -316,8 +336,8 @@ function resizeCommand(
     props: {
       x: local.x,
       y: local.y,
-      width: roundPlacement(nextWidth),
-      height: roundPlacement(nextHeight),
+      width: roundPlacement(resized.width),
+      height: roundPlacement(resized.height),
     },
   };
 }

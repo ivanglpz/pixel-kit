@@ -7,7 +7,7 @@ import type {
 } from "@/db/ports/records";
 import type { InvitationsRepository } from "@/db/ports/repositories";
 import { OrganizationInvitation } from "./schemas/invitations";
-import { sessionOptions, type MongoSession } from "./session";
+import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
 interface StoredInvitation {
   readonly _id: Types.ObjectId;
@@ -36,7 +36,7 @@ export function createMongoInvitations(
 ): InvitationsRepository {
   return {
     async create(input: NewInvitationRecord): Promise<InvitationRecord> {
-      const [created] = await OrganizationInvitation.create(
+      const created = await OrganizationInvitation.create(
         [
           {
             organization: new Types.ObjectId(input.organizationId),
@@ -50,7 +50,7 @@ export function createMongoInvitations(
         ],
         sessionOptions(session),
       );
-      return toInvitationRecord(created.toObject());
+      return toInvitationRecord(firstCreated(created).toObject());
     },
 
     async findById(id: string): Promise<InvitationRecord | null> {

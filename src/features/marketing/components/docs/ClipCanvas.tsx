@@ -180,8 +180,11 @@ const HANDLE =
 function Selection({ world }: ClipWorldProps) {
   const bounds = selectionBounds(world);
   if (bounds === null || world.focus === "text") return null;
+  const [selectedId] = world.selection;
   const single =
-    world.selection.length === 1 ? findLayer(world, world.selection[0]) : null;
+    world.selection.length === 1 && selectedId !== undefined
+      ? findLayer(world, selectedId)
+      : null;
   const rotation = single === null ? 0 : single.rotation;
   return (
     <span

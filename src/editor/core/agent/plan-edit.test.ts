@@ -89,7 +89,9 @@ describe("planAgentEdit", () => {
       }),
     );
   });
+});
 
+describe("planAgentEdit", () => {
   it("deleting a frame deletes its whole subtree", () => {
     const plan = planAgentEdit(SAVED, [
       { kind: "deleteNodes", pageId: "home", nodeIds: ["card"] },

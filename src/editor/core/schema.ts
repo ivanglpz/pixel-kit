@@ -135,7 +135,25 @@ function readKind(value: unknown): NodeKind | null {
   return NODE_KINDS.find((kind) => kind === value) ?? null;
 }
 
-export function parseNodeProps(state: JsonRecord): NodeProps {
+type GeometryProps = Pick<
+  NodeProps,
+  | "label"
+  | "isComponent"
+  | "sourceShapeId"
+  | "x"
+  | "y"
+  | "copyX"
+  | "copyY"
+  | "offsetX"
+  | "offsetY"
+  | "offsetCopyX"
+  | "offsetCopyY"
+  | "rotation"
+  | "width"
+  | "height"
+>;
+
+function parseGeometryProps(state: JsonRecord): GeometryProps {
   const d = DEFAULT_NODE_PROPS;
   return {
     label: readString(state.label, d.label),
@@ -152,6 +170,27 @@ export function parseNodeProps(state: JsonRecord): NodeProps {
     rotation: readNumber(state.rotation, d.rotation),
     width: readNumber(state.width, d.width),
     height: readNumber(state.height, d.height),
+  };
+}
+
+type PaintProps = Pick<
+  NodeProps,
+  | "points"
+  | "image"
+  | "visible"
+  | "isLocked"
+  | "opacity"
+  | "fillColor"
+  | "strokeColor"
+  | "strokeWidth"
+  | "lineCap"
+  | "lineJoin"
+  | "dash"
+>;
+
+function parsePaintProps(state: JsonRecord): PaintProps {
+  const d = DEFAULT_NODE_PROPS;
+  return {
     points: readPoints(state.points),
     image: readImage(state.image),
     visible: readBoolean(state.visible, d.visible),
@@ -163,11 +202,44 @@ export function parseNodeProps(state: JsonRecord): NodeProps {
     lineCap: readOneOf(state.lineCap, LINE_CAPS, d.lineCap),
     lineJoin: readOneOf(state.lineJoin, LINE_JOINS, d.lineJoin),
     dash: readNumber(state.dash, d.dash),
+  };
+}
+
+type ShadowProps = Pick<
+  NodeProps,
+  | "shadowColor"
+  | "shadowBlur"
+  | "shadowOffsetX"
+  | "shadowOffsetY"
+  | "shadowOpacity"
+>;
+
+function parseShadowProps(state: JsonRecord): ShadowProps {
+  const d = DEFAULT_NODE_PROPS;
+  return {
     shadowColor: readString(state.shadowColor, d.shadowColor),
     shadowBlur: readNumber(state.shadowBlur, d.shadowBlur),
     shadowOffsetX: readNumber(state.shadowOffsetX, d.shadowOffsetX),
     shadowOffsetY: readNumber(state.shadowOffsetY, d.shadowOffsetY),
     shadowOpacity: readNumber(state.shadowOpacity, d.shadowOpacity),
+  };
+}
+
+type TextProps = Pick<
+  NodeProps,
+  | "text"
+  | "fontFamily"
+  | "fontSize"
+  | "fontStyle"
+  | "fontWeight"
+  | "textDecoration"
+  | "align"
+  | "verticalAlign"
+>;
+
+function parseTextProps(state: JsonRecord): TextProps {
+  const d = DEFAULT_NODE_PROPS;
+  return {
     text: readString(state.text, d.text),
     fontFamily: readString(state.fontFamily, d.fontFamily),
     fontSize: readNumber(state.fontSize, d.fontSize),
@@ -180,6 +252,24 @@ export function parseNodeProps(state: JsonRecord): NodeProps {
       VERTICAL_ALIGNS,
       d.verticalAlign,
     ),
+  };
+}
+
+type LayoutProps = Pick<
+  NodeProps,
+  | "isLayout"
+  | "flexDirection"
+  | "justifyContent"
+  | "alignItems"
+  | "flexWrap"
+  | "gap"
+  | "fillContainerWidth"
+  | "fillContainerHeight"
+>;
+
+function parseLayoutProps(state: JsonRecord): LayoutProps {
+  const d = DEFAULT_NODE_PROPS;
+  return {
     isLayout: readBoolean(state.isLayout, d.isLayout),
     flexDirection: readOneOf(
       state.flexDirection,
@@ -202,6 +292,22 @@ export function parseNodeProps(state: JsonRecord): NodeProps {
       state.fillContainerHeight,
       d.fillContainerHeight,
     ),
+  };
+}
+
+type RadiusProps = Pick<
+  NodeProps,
+  | "borderRadius"
+  | "isAllBorderRadius"
+  | "borderTopLeftRadius"
+  | "borderTopRightRadius"
+  | "borderBottomRightRadius"
+  | "borderBottomLeftRadius"
+>;
+
+function parseRadiusProps(state: JsonRecord): RadiusProps {
+  const d = DEFAULT_NODE_PROPS;
+  return {
     borderRadius: readNumber(state.borderRadius, d.borderRadius),
     isAllBorderRadius: readBoolean(
       state.isAllBorderRadius,
@@ -223,6 +329,29 @@ export function parseNodeProps(state: JsonRecord): NodeProps {
       state.borderBottomLeftRadius,
       d.borderBottomLeftRadius,
     ),
+  };
+}
+
+type SpacingProps = Pick<
+  NodeProps,
+  | "minWidth"
+  | "minHeight"
+  | "maxWidth"
+  | "maxHeight"
+  | "isAllPadding"
+  | "paddingTop"
+  | "paddingRight"
+  | "paddingBottom"
+  | "paddingLeft"
+  | "padding"
+  | "bindings"
+  | "component"
+  | "instance"
+>;
+
+function parseSpacingProps(state: JsonRecord): SpacingProps {
+  const d = DEFAULT_NODE_PROPS;
+  return {
     minWidth: readNumber(state.minWidth, d.minWidth),
     minHeight: readNumber(state.minHeight, d.minHeight),
     maxWidth: readNumber(state.maxWidth, d.maxWidth),
@@ -239,34 +368,40 @@ export function parseNodeProps(state: JsonRecord): NodeProps {
   };
 }
 
+export function parseNodeProps(state: JsonRecord): NodeProps {
+  return {
+    ...parseGeometryProps(state),
+    ...parsePaintProps(state),
+    ...parseShadowProps(state),
+    ...parseTextProps(state),
+    ...parseLayoutProps(state),
+    ...parseRadiusProps(state),
+    ...parseSpacingProps(state),
+  };
+}
+
+function droppedNode(
+  path: string,
+  id: string | null,
+  reason: DroppedReason,
+): ParsedNode {
+  return { node: null, dropped: [{ path, id, reason }] };
+}
+
 function parseNode(
   raw: unknown,
   parentId: string | null,
   path: string,
 ): ParsedNode {
-  if (!isRecord(raw)) {
-    return {
-      node: null,
-      dropped: [{ path, id: null, reason: "not-an-object" }],
-    };
-  }
+  if (!isRecord(raw)) return droppedNode(path, null, "not-an-object");
   const state = raw.state;
   if (!isRecord(state)) {
-    return {
-      node: null,
-      dropped: [
-        { path, id: readNullableString(raw.id), reason: "missing-state" },
-      ],
-    };
+    return droppedNode(path, readNullableString(raw.id), "missing-state");
   }
   const id = readNullableString(state.id) ?? readNullableString(raw.id);
-  if (id === null) {
-    return { node: null, dropped: [{ path, id: null, reason: "missing-id" }] };
-  }
+  if (id === null) return droppedNode(path, null, "missing-id");
   const kind = readKind(state.tool);
-  if (kind === null) {
-    return { node: null, dropped: [{ path, id, reason: "unknown-tool" }] };
-  }
+  if (kind === null) return droppedNode(path, id, "unknown-tool");
 
   const rawChildren = Array.isArray(state.children) ? state.children : [];
   const parsedChildren = rawChildren.map((child, index) =>

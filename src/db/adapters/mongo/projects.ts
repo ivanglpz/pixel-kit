@@ -18,7 +18,7 @@ import { Organization } from "./schemas/organizations";
 import { Project } from "./schemas/projects";
 import { UserSchema } from "./schemas/users";
 import { escapeRegExp } from "@/utils/regex";
-import { sessionOptions, type MongoSession } from "./session";
+import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
 const PROJECT_FIELDS =
   "name organization createdBy previewUrl version rev lastChangeId storage schemaVersion currentPageId mode isPublic guestImportId createdAt updatedAt";
@@ -204,11 +204,11 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
 
   return {
     async create(input: NewProjectRecord): Promise<ProjectRecord> {
-      const [created] = await Project.create(
+      const created = await Project.create(
         [toStoredInput(input)],
         sessionOptions(session),
       );
-      return toProjectRecord(created.toObject());
+      return toProjectRecord(firstCreated(created).toObject());
     },
 
     findById,

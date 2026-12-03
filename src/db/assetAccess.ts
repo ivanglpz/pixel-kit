@@ -59,9 +59,10 @@ export async function findAssetAccess(
   const accessById = await findAssetAccessByOrganization(userId, [
     organizationId,
   ]);
-  return Object.hasOwn(accessById, organizationId)
+  const access = Object.hasOwn(accessById, organizationId)
     ? accessById[organizationId]
-    : { kind: "not-found" };
+    : undefined;
+  return access === undefined ? { kind: "not-found" } : access;
 }
 
 export async function findProjectAssetAccess(
