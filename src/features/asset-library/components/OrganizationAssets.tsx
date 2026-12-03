@@ -109,21 +109,23 @@ function useAssetDeletion(
   };
 }
 
+function isShortcutBlocked(event: KeyboardEvent): boolean {
+  return (
+    event.defaultPrevented ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey ||
+    isDialogOpen()
+  );
+}
+
 function useAssetShortcuts(
   searchRef: RefObject<HTMLInputElement | null>,
   isSelectionMode: boolean,
   onClearSelection: () => void,
 ) {
   const handleShortcut = (event: KeyboardEvent) => {
-    if (
-      event.defaultPrevented ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      isDialogOpen()
-    ) {
-      return;
-    }
+    if (isShortcutBlocked(event)) return;
     if (event.key === "Escape" && isSelectionMode) {
       event.preventDefault();
       onClearSelection();

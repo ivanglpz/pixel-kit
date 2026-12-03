@@ -14,6 +14,13 @@ interface ProfileAvatarProps {
   readonly previewUrl: string | null;
 }
 
+function isUsablePhoto(
+  photoUrl: string | null,
+  failedPhotoUrl: string | null,
+): photoUrl is string {
+  return photoUrl !== null && photoUrl !== "" && photoUrl !== failedPhotoUrl;
+}
+
 export function ProfileAvatar({ size, previewUrl }: ProfileAvatarProps) {
   const user = useUser();
 
@@ -35,7 +42,7 @@ export function ProfileAvatar({ size, previewUrl }: ProfileAvatarProps) {
     );
   }
 
-  if (photoUrl !== null && photoUrl !== "" && photoUrl !== failedPhotoUrl) {
+  if (isUsablePhoto(photoUrl, failedPhotoUrl)) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- remote avatar of any origin
       <img

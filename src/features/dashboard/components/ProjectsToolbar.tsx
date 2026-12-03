@@ -40,6 +40,12 @@ function isDialogOpen(): boolean {
 
 type DashboardPrefs = ReturnType<typeof useDashboardPrefs>;
 
+function hasModifierKey(event: KeyboardEvent): boolean {
+  return (
+    event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey
+  );
+}
+
 function useToolbarShortcuts({
   searchRef,
   canCreate,
@@ -50,14 +56,7 @@ function useToolbarShortcuts({
   readonly onCreate: () => void;
 }) {
   const handleShortcut = (event: KeyboardEvent) => {
-    if (
-      event.defaultPrevented ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey
-    ) {
-      return;
-    }
+    if (hasModifierKey(event)) return;
     if (isTypingTarget(event.target) || isDialogOpen()) return;
     if (event.key === "/") {
       event.preventDefault();
