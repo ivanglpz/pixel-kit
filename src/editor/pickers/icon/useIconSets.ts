@@ -49,6 +49,7 @@ export function useIconSets(
   return new Map(
     catalogs.map((catalog, index): [string, IconSetState] => {
       const query = queries[index];
+      if (query === undefined) return [catalog.id, { kind: "loading" }];
       if (query.data !== undefined) {
         return [catalog.id, { kind: "ready", set: query.data }];
       }

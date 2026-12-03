@@ -114,7 +114,7 @@ export function AssetsPanel() {
   const pages = projectAssets.data?.pages ?? [];
   const loadedAssets = sortAssets(mergeAssetPages(pages), assetSort);
   const visibleAssets = filterAssets(loadedAssets, query);
-  const total = pages.length === 0 ? null : pages[0].total;
+  const total = pages[0]?.total ?? null;
   const status = resolveAssetListStatus({
     isPending: projectAssets.isPending,
     isError: projectAssets.isError,

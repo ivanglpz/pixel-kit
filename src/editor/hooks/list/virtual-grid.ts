@@ -158,7 +158,9 @@ export function rowOffsets(
 ): readonly number[] {
   const offsets = new Float64Array(rows.length + 1);
   rows.forEach((row, index) => {
-    offsets[index + 1] = offsets[index] + rowHeight(row, cellRowHeight);
+    const previous = offsets.at(index);
+    if (previous === undefined) return;
+    offsets[index + 1] = previous + rowHeight(row, cellRowHeight);
   });
   return Array.from(offsets);
 }
@@ -169,9 +171,9 @@ export function rowAt(offsets: readonly number[], y: number): number {
   const search = (low: number, high: number): number => {
     if (low >= high) return low;
     const middle = Math.ceil((low + high) / 2);
-    return offsets[middle] <= y
-      ? search(middle, high)
-      : search(low, middle - 1);
+    const offset = offsets[middle];
+    if (offset === undefined) return low;
+    return offset <= y ? search(middle, high) : search(low, middle - 1);
   };
   return search(0, rowCount - 1);
 }
@@ -242,7 +244,9 @@ function verticalMove(
   if (target < 0) return { kind: "exit-top" };
   const clamped = Math.min(target, cellRows.length - 1);
   if (clamped === current) return { kind: "none" };
-  return { kind: "index", index: cellAtColumn(cellRows[clamped], column) };
+  const targetRow = cellRows[clamped];
+  if (targetRow === undefined) return { kind: "none" };
+  return { kind: "index", index: cellAtColumn(targetRow, column) };
 }
 
 export function moveFocus(
@@ -255,6 +259,7 @@ export function moveFocus(
   const current = cellRows.findIndex((row) => containsIndex(row, index));
   if (current === -1) return { kind: "none" };
   const row = cellRows[current];
+  if (row === undefined) return { kind: "none" };
   const column = index - row.firstIndex;
   const total = itemCount(rows);
   switch (key) {
@@ -296,7 +301,7 @@ export function itemAt(
 ): PickerItem | null {
   const row = rows.find((candidate) => containsIndex(candidate, index));
   if (row === undefined || !isCellsRow(row)) return null;
-  return row.items[index - row.firstIndex];
+  return row.items[index - row.firstIndex] ?? null;
 }
 
 export function rowCatalogIds(rows: readonly PickerRow[]): readonly string[] {

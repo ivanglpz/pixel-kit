@@ -67,8 +67,11 @@ function GroupHeader({ row }: { row: HeaderRow }) {
 function visibleStickyHeader(grid: VirtualGrid): HeaderRow | null {
   if (grid.stickyRow === null) return null;
   const row = grid.rows[grid.stickyRow];
-  if (row.kind !== "header") return null;
-  return grid.scrollTop > grid.offsets[grid.stickyRow] ? row : null;
+  const top = grid.offsets[grid.stickyRow];
+  if (row === undefined || top === undefined || row.kind !== "header") {
+    return null;
+  }
+  return grid.scrollTop > top ? row : null;
 }
 
 function isSelectedItem(
@@ -108,11 +111,17 @@ export function IconGrid({
   const stickyHeader = visibleStickyHeader(grid);
   const visibleRows = grid.rows
     .slice(grid.start, grid.end)
-    .map((row, offset) => ({ row, rowIndex: grid.start + offset }));
+    .flatMap((row, offset) => {
+      const rowIndex = grid.start + offset;
+      const top = grid.offsets[rowIndex];
+      const bottom = grid.offsets[rowIndex + 1];
+      if (top === undefined || bottom === undefined) return [];
+      return [{ row, rowIndex, top, height: bottom - top }];
+    });
 
   const renderCells = (row: CellsRow, rowIndex: number) => {
     const previous = grid.rows[rowIndex - 1];
-    const isFirstRow = previous.kind === "header";
+    const isFirstRow = previous?.kind === "header";
     const groupState = sets.get(row.groupId);
     if (groupState !== undefined && groupState.kind === "error") {
       if (!isFirstRow) return null;
@@ -206,14 +215,11 @@ export function IconGrid({
             className="relative"
             style={{ height: grid.totalHeight }}
           >
-            {visibleRows.map(({ row, rowIndex }) => (
+            {visibleRows.map(({ row, rowIndex, top, height }) => (
               <div
                 key={rowIndex}
                 className="absolute inset-x-0"
-                style={{
-                  top: grid.offsets[rowIndex],
-                  height: grid.offsets[rowIndex + 1] - grid.offsets[rowIndex],
-                }}
+                style={{ top, height }}
               >
                 {renderRow(row, rowIndex)}
               </div>

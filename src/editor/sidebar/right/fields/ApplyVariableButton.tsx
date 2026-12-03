@@ -24,10 +24,11 @@ export function ApplyVariableButton({ targets }: ApplyVariableButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [chosen, setChosen] = useState<BindableProp | null>(null);
 
-  const target = targets.length === 1 ? targets[0] : chosen;
+  const singleTarget = targets.length === 1 ? targets[0] : undefined;
+  const target = singleTarget ?? chosen;
   const label =
-    targets.length === 1
-      ? t("applyTo", { target: tProps(targets[0]).toLowerCase() })
+    singleTarget !== undefined
+      ? t("applyTo", { target: tProps(singleTarget).toLowerCase() })
       : t("apply");
 
   const handleOpenChange = (open: boolean) => {

@@ -45,10 +45,9 @@ export function AppBar() {
     removeTab(projectId);
     editorSessions.close(projectId);
     if (selectedId !== projectId) return;
+    const [nextTab] = remainingTabs;
     void router.push(
-      remainingTabs.length > 0
-        ? buildProjectHref(remainingTabs[0]._id)
-        : buildHomeHref(),
+      nextTab !== undefined ? buildProjectHref(nextTab._id) : buildHomeHref(),
     );
   };
 

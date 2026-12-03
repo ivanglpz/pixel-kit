@@ -175,7 +175,11 @@ function resolveImportState({
   if (summary.kind === "partial") {
     const failed = toFailedProjects(summary, local.records);
     const [only] = failed;
-    if (local.records.length === 1 && failed.length === 1) {
+    if (
+      local.records.length === 1 &&
+      only !== undefined &&
+      failed.length === 1
+    ) {
       return { kind: "error", failure: only.reason };
     }
     return { kind: "partial", failed };

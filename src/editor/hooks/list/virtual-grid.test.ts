@@ -46,8 +46,8 @@ describe("buildPickerRows", () => {
   it("keeps a last incomplete row and no see all when everything fits", () => {
     const rows = buildPickerRows([group("tabler", 6, 6)], 4, "grouped");
     expect(rows.map((row) => row.kind)).toEqual(["header", "cells", "cells"]);
-    const last = rows[2];
-    expect(last.kind === "cells" ? last.items.length : null).toBe(2);
+    const last = rows.at(2);
+    expect(last?.kind === "cells" ? last.items.length : null).toBe(2);
   });
 
   it("shows every item in single mode", () => {

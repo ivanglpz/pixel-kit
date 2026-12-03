@@ -63,7 +63,7 @@ export function Toolbar() {
     >
       {TOOL_BUTTONS.map((button, index) => {
         const startsGroup =
-          index > 0 && TOOL_BUTTONS[index - 1].group !== button.group;
+          index > 0 && TOOL_BUTTONS[index - 1]?.group !== button.group;
 
         return (
           <Fragment key={button.tool}>

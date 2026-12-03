@@ -124,6 +124,6 @@ export function combinePageDocuments(
   return {
     ...first,
     pages,
-    currentPageId: hasCurrent ? currentPageId : pages[0].id,
+    currentPageId: hasCurrent ? currentPageId : (pages[0]?.id ?? null),
   };
 }

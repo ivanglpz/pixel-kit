@@ -124,5 +124,7 @@ export function moveFontFocus(
     Home: 0,
     End: last,
   };
-  return { kind: "index", index: indices[targets[key]] };
+  const index = indices[targets[key]];
+  if (index === undefined) return { kind: "none" };
+  return { kind: "index", index };
 }
