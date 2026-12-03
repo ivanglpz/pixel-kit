@@ -60,10 +60,10 @@ const DOC: DocumentState = {
 };
 
 function sequentialIds(): () => string {
-  const counter = { value: 0 };
+  const counter = { current: 0 };
   return () => {
-    counter.value += 1;
-    return `id-${counter.value}`;
+    counter.current += 1;
+    return `id-${counter.current}`;
   };
 }
 

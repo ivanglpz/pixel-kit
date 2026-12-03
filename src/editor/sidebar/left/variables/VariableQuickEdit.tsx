@@ -20,7 +20,8 @@ function handleNameKeyDown(
   event: KeyboardEvent<HTMLInputElement>,
   name: string,
 ) {
-  if (event.key === "Escape") event.currentTarget.value = name;
+  if (event.key === "Escape")
+    Object.assign(event.currentTarget, { value: name });
   if (event.key === "Enter") event.currentTarget.blur();
 }
 

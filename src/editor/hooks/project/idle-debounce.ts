@@ -25,24 +25,32 @@ export function createIdleDebounce(
   task: () => void,
   delayMs: number,
 ): IdleDebounce {
-  const cell: IdleDebounceCell = { timer: null, cancelIdle: NO_CANCEL };
+  const cell: { current: IdleDebounceCell } = {
+    current: { timer: null, cancelIdle: NO_CANCEL },
+  };
 
   const cancel = () => {
-    if (cell.timer !== null) clearTimeout(cell.timer);
-    cell.timer = null;
-    cell.cancelIdle();
-    cell.cancelIdle = NO_CANCEL;
+    if (cell.current.timer !== null) clearTimeout(cell.current.timer);
+    cell.current = { ...cell.current, timer: null };
+    cell.current.cancelIdle();
+    cell.current = { ...cell.current, cancelIdle: NO_CANCEL };
   };
 
   const schedule = () => {
     cancel();
-    cell.timer = setTimeout(() => {
-      cell.timer = null;
-      cell.cancelIdle = runWhenIdle(() => {
-        cell.cancelIdle = NO_CANCEL;
-        task();
-      });
-    }, delayMs);
+    cell.current = {
+      ...cell.current,
+      timer: setTimeout(() => {
+        cell.current = {
+          ...cell.current,
+          timer: null,
+          cancelIdle: runWhenIdle(() => {
+            cell.current = { ...cell.current, cancelIdle: NO_CANCEL };
+            task();
+          }),
+        };
+      }, delayMs),
+    };
   };
 
   return { schedule, cancel };

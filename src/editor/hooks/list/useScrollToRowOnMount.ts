@@ -10,7 +10,7 @@ export function useScrollToRowOnMount(
     if (container === null || index === null) return;
     const centered =
       index * rowHeight - (container.clientHeight - rowHeight) / 2;
-    container.scrollTop = Math.max(0, centered);
+    container.scrollTo({ top: Math.max(0, centered) });
   });
 
   useEffect(() => {

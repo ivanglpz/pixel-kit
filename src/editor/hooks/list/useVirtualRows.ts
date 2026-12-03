@@ -31,11 +31,11 @@ export function useVirtualRows(
     const top = index * rowHeight;
     const bottom = top + rowHeight;
     if (top < container.scrollTop) {
-      container.scrollTop = top;
+      container.scrollTo({ top });
       return;
     }
     if (bottom > container.scrollTop + container.clientHeight) {
-      container.scrollTop = bottom - container.clientHeight;
+      container.scrollTo({ top: bottom - container.clientHeight });
     }
   };
 

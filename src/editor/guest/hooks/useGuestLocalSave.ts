@@ -68,10 +68,10 @@ export function useGuestLocalSave(
         });
     };
     const debounce = createIdleDebounce(save, GUEST_LOCAL_SAVE_DELAY_MS);
-    const editTracking = { isTracked: false };
+    const editTracking = { current: false };
     const handleDocChange = () => {
-      if (!editTracking.isTracked && core.hasUnsavedChanges()) {
-        editTracking.isTracked = true;
+      if (!editTracking.current && core.hasUnsavedChanges()) {
+        editTracking.current = true;
         reportFirstEdit();
       }
       debounce.schedule();

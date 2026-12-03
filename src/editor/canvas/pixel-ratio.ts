@@ -1,9 +1,5 @@
-interface WatchCell {
-  stop: () => void;
-}
-
 export function watchPixelRatio(onChange: () => void): () => void {
-  const cell: WatchCell = { stop: () => undefined };
+  const cell: { current: () => void } = { current: () => undefined };
 
   const arm = () => {
     const query = window.matchMedia(
@@ -14,9 +10,9 @@ export function watchPixelRatio(onChange: () => void): () => void {
       arm();
     };
     query.addEventListener("change", handleChange, { once: true });
-    cell.stop = () => query.removeEventListener("change", handleChange);
+    cell.current = () => query.removeEventListener("change", handleChange);
   };
 
   arm();
-  return () => cell.stop();
+  return () => cell.current();
 }
