@@ -135,83 +135,102 @@ async function writeInChunks(
   );
 }
 
+function readRows(session: MongoSession) {
+  return async (projectId: string, scope: RowScope): Promise<ProjectRows> => {
+    const filter = rowFilter(new Types.ObjectId(projectId), scope);
+    const [rawPages, rawNodes] = await Promise.all([
+      Page.find(filter, ROW_PROJECTION).session(session).lean(),
+      Node.find(filter, ROW_PROJECTION).session(session).lean(),
+    ]);
+    return {
+      pages: keepParsed(rawPages, parsePageRow, "page"),
+      nodes: keepParsed(rawNodes, parseNodeRow, "node"),
+    };
+  };
+}
+
+function findNodePageIds(session: MongoSession) {
+  return async (
+    projectId: string,
+    nodeIds: readonly string[],
+  ): Promise<readonly string[]> => {
+    if (nodeIds.length === 0) return [];
+    const pageIds: unknown[] = await Node.distinct("pageId", {
+      projectId: new Types.ObjectId(projectId),
+      nodeId: { $in: [...nodeIds] },
+    }).session(session);
+    return pageIds.filter((pageId) => typeof pageId === "string");
+  };
+}
+
+function listPages(session: MongoSession) {
+  return async (projectId: string): Promise<readonly PageRow[]> => {
+    const rawPages = await Page.find(
+      { projectId: new Types.ObjectId(projectId) },
+      ROW_PROJECTION,
+    )
+      .session(session)
+      .lean();
+    return keepParsed(rawPages, parsePageRow, "page");
+  };
+}
+
+function applyOps(session: MongoSession) {
+  return async (
+    projectId: string,
+    ops: readonly ProjectOp[],
+  ): Promise<void> => {
+    const objectId = new Types.ObjectId(projectId);
+    await writeInChunks(
+      (group) => Page.bulkWrite([...group], sessionOptions(session)),
+      toPageWrites(objectId, ops),
+    );
+    await writeInChunks(
+      (group) => Node.bulkWrite([...group], sessionOptions(session)),
+      toNodeWrites(objectId, ops),
+    );
+  };
+}
+
+function listImageLayers(session: MongoSession) {
+  return async (
+    projectIds: readonly string[],
+  ): Promise<readonly ImageLayerRecord[]> => {
+    if (projectIds.length === 0) return [];
+    const nodes = await Node.find({
+      projectId: { $in: projectIds.map((id) => new Types.ObjectId(id)) },
+      kind: IMAGE_LAYER_KIND,
+    })
+      .session(session)
+      .select({ projectId: 1, kind: 1, "props.image.src": 1 })
+      .lean<StoredImageNode[]>();
+    return nodes.map((node) => ({
+      projectId: node.projectId.toString(),
+      kind: node.kind,
+      src: readImageSrc(node),
+    }));
+  };
+}
+
+function removeForProjects(session: MongoSession) {
+  return async (projectIds: readonly string[]): Promise<void> => {
+    const filter = {
+      projectId: { $in: projectIds.map((id) => new Types.ObjectId(id)) },
+    };
+    await Page.deleteMany(filter, sessionOptions(session));
+    await Node.deleteMany(filter, sessionOptions(session));
+  };
+}
+
 export function createMongoDocuments(
   session: MongoSession,
 ): DocumentRepository {
   return {
-    async readRows(projectId: string, scope: RowScope): Promise<ProjectRows> {
-      const filter = rowFilter(new Types.ObjectId(projectId), scope);
-      const [rawPages, rawNodes] = await Promise.all([
-        Page.find(filter, ROW_PROJECTION).session(session).lean(),
-        Node.find(filter, ROW_PROJECTION).session(session).lean(),
-      ]);
-      return {
-        pages: keepParsed(rawPages, parsePageRow, "page"),
-        nodes: keepParsed(rawNodes, parseNodeRow, "node"),
-      };
-    },
-
-    async findNodePageIds(
-      projectId: string,
-      nodeIds: readonly string[],
-    ): Promise<readonly string[]> {
-      if (nodeIds.length === 0) return [];
-      const pageIds: unknown[] = await Node.distinct("pageId", {
-        projectId: new Types.ObjectId(projectId),
-        nodeId: { $in: [...nodeIds] },
-      }).session(session);
-      return pageIds.filter((pageId) => typeof pageId === "string");
-    },
-
-    async listPages(projectId: string): Promise<readonly PageRow[]> {
-      const rawPages = await Page.find(
-        { projectId: new Types.ObjectId(projectId) },
-        ROW_PROJECTION,
-      )
-        .session(session)
-        .lean();
-      return keepParsed(rawPages, parsePageRow, "page");
-    },
-
-    async applyOps(
-      projectId: string,
-      ops: readonly ProjectOp[],
-    ): Promise<void> {
-      const objectId = new Types.ObjectId(projectId);
-      await writeInChunks(
-        (group) => Page.bulkWrite([...group], sessionOptions(session)),
-        toPageWrites(objectId, ops),
-      );
-      await writeInChunks(
-        (group) => Node.bulkWrite([...group], sessionOptions(session)),
-        toNodeWrites(objectId, ops),
-      );
-    },
-
-    async listImageLayers(
-      projectIds: readonly string[],
-    ): Promise<readonly ImageLayerRecord[]> {
-      if (projectIds.length === 0) return [];
-      const nodes = await Node.find({
-        projectId: { $in: projectIds.map((id) => new Types.ObjectId(id)) },
-        kind: IMAGE_LAYER_KIND,
-      })
-        .session(session)
-        .select({ projectId: 1, kind: 1, "props.image.src": 1 })
-        .lean<StoredImageNode[]>();
-      return nodes.map((node) => ({
-        projectId: node.projectId.toString(),
-        kind: node.kind,
-        src: readImageSrc(node),
-      }));
-    },
-
-    async deleteForProjects(projectIds: readonly string[]): Promise<void> {
-      const filter = {
-        projectId: { $in: projectIds.map((id) => new Types.ObjectId(id)) },
-      };
-      await Page.deleteMany(filter, sessionOptions(session));
-      await Node.deleteMany(filter, sessionOptions(session));
-    },
+    readRows: readRows(session),
+    findNodePageIds: findNodePageIds(session),
+    listPages: listPages(session),
+    applyOps: applyOps(session),
+    listImageLayers: listImageLayers(session),
+    deleteForProjects: removeForProjects(session),
   };
 }
