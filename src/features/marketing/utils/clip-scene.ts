@@ -168,6 +168,70 @@ interface PlayState<W> {
   readonly world: W;
 }
 
+function applyClick<W>(
+  state: PlayState<W>,
+  step: Extract<ClipStep<W>, { readonly kind: "click" }>,
+  start: number,
+  elapsed: number,
+): PlayState<W> {
+  return {
+    ...state,
+    isPressed: elapsed < PRESS_TICKS,
+    clickedAt: start,
+    zoomAt: step.zoom ? state.cursor : state.zoomAt,
+    zoomUntil: step.zoom ? start + ZOOM_HOLD : state.zoomUntil,
+    world: step.update(state.world),
+  };
+}
+
+function applyDrag<W>(
+  state: PlayState<W>,
+  step: Extract<ClipStep<W>, { readonly kind: "drag" }>,
+  start: number,
+  elapsed: number,
+): PlayState<W> {
+  const ticks = stepTicks(step);
+  const progress = ticks === 0 ? 1 : elapsed / ticks;
+  const cursor = lerpPoint(state.cursor, step.to, ease(progress));
+  return {
+    ...state,
+    isPressed: elapsed < ticks,
+    cursor,
+    zoomAt: step.zoom ? lerpPoint(state.cursor, step.to, 0.5) : state.zoomAt,
+    zoomUntil: step.zoom ? start + ticks + ZOOM_HOLD : state.zoomUntil,
+    world: step.update(state.world, ease(progress), cursor),
+  };
+}
+
+function applyKeys<W>(
+  state: PlayState<W>,
+  step: Extract<ClipStep<W>, { readonly kind: "keys" }>,
+  start: number,
+): PlayState<W> {
+  return {
+    ...state,
+    isPressed: false,
+    keys: step.keys,
+    keysUntil: start + step.hold,
+    world: step.update(state.world),
+  };
+}
+
+function applyType<W>(
+  state: PlayState<W>,
+  step: Extract<ClipStep<W>, { readonly kind: "type" }>,
+  elapsed: number,
+): PlayState<W> {
+  return {
+    ...state,
+    isPressed: false,
+    world: step.update(
+      state.world,
+      step.text.slice(0, Math.ceil(elapsed / TICKS_PER_CHAR)),
+    ),
+  };
+}
+
 function applyStep<W>(
   state: PlayState<W>,
   step: ClipStep<W>,
@@ -187,44 +251,13 @@ function applyStep<W>(
         cursor: lerpPoint(state.cursor, step.to, ease(progress)),
       };
     case "click":
-      return {
-        ...state,
-        isPressed: elapsed < PRESS_TICKS,
-        clickedAt: start,
-        zoomAt: step.zoom ? state.cursor : state.zoomAt,
-        zoomUntil: step.zoom ? start + ZOOM_HOLD : state.zoomUntil,
-        world: step.update(state.world),
-      };
-    case "drag": {
-      const cursor = lerpPoint(state.cursor, step.to, ease(progress));
-      return {
-        ...state,
-        isPressed: elapsed < ticks,
-        cursor,
-        zoomAt: step.zoom
-          ? lerpPoint(state.cursor, step.to, 0.5)
-          : state.zoomAt,
-        zoomUntil: step.zoom ? start + ticks + ZOOM_HOLD : state.zoomUntil,
-        world: step.update(state.world, ease(progress), cursor),
-      };
-    }
+      return applyClick(state, step, start, elapsed);
+    case "drag":
+      return applyDrag(state, step, start, elapsed);
     case "keys":
-      return {
-        ...state,
-        isPressed: false,
-        keys: step.keys,
-        keysUntil: start + step.hold,
-        world: step.update(state.world),
-      };
+      return applyKeys(state, step, start);
     case "type":
-      return {
-        ...state,
-        isPressed: false,
-        world: step.update(
-          state.world,
-          step.text.slice(0, Math.ceil(elapsed / TICKS_PER_CHAR)),
-        ),
-      };
+      return applyType(state, step, elapsed);
     case "animate":
       return {
         ...state,
@@ -234,11 +267,8 @@ function applyStep<W>(
   }
 }
 
-export function sceneFrame<W>(
-  script: ClipScript<W>,
-  tick: number,
-): ClipFrame<W> {
-  const initial: PlayState<W> = {
+function initialPlayState<W>(script: ClipScript<W>): PlayState<W> {
+  return {
     cursor: script.start,
     isPressed: false,
     clickedAt: null,
@@ -248,6 +278,9 @@ export function sceneFrame<W>(
     keysUntil: 0,
     world: script.world,
   };
+}
+
+function playUntil<W>(script: ClipScript<W>, tick: number): PlayState<W> {
   const { state } = script.steps.reduce(
     (acc, step) => {
       if (acc.time >= tick) return acc;
@@ -258,8 +291,16 @@ export function sceneFrame<W>(
         time: acc.time + ticks,
       };
     },
-    { state: initial, time: 0 },
+    { state: initialPlayState(script), time: 0 },
   );
+  return state;
+}
+
+export function sceneFrame<W>(
+  script: ClipScript<W>,
+  tick: number,
+): ClipFrame<W> {
+  const state = playUntil(script, tick);
   const isDone = tick >= sceneLength(script.steps);
   const rippleAge = state.clickedAt === null ? null : tick - state.clickedAt;
   return {

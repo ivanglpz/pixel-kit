@@ -25,8 +25,54 @@ const INVITEE = {
 
 const PROJECTS = ["projectMarketing", "projectMobile", "projectBrand"] as const;
 
-function OrganizationCard() {
+function MemberRow({ member }: { readonly member: Member }) {
+  const t = useTranslations("landing.teams");
+
+  return (
+    <li className="flex items-center gap-2.5">
+      <span
+        className={cn(
+          "flex size-7 items-center justify-center rounded-full text-xs font-semibold text-white",
+          member.avatarClassName,
+        )}
+      >
+        {member.initial}
+      </span>
+      <span className="flex-1 text-sm text-foreground">{member.name}</span>
+      <span className="rounded-md bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">
+        {t(member.role)}
+      </span>
+    </li>
+  );
+}
+
+function InviteeRow() {
   const reduceMotion = useReducedMotion();
+  const t = useTranslations("landing.teams");
+
+  return (
+    <motion.li
+      className="flex items-center gap-2.5"
+      initial={{ opacity: 1 }}
+      animate={reduceMotion ? { opacity: 1 } : { opacity: [1, 1, 0, 0, 1] }}
+      transition={{
+        duration: 6,
+        repeat: Infinity,
+        times: [0, 0.55, 0.65, 0.85, 1],
+      }}
+    >
+      <span className="flex size-7 items-center justify-center rounded-full bg-chart-3 text-xs font-semibold text-white">
+        {INVITEE.initial}
+      </span>
+      <span className="flex-1 text-sm text-foreground">{INVITEE.name}</span>
+      <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-2xs font-medium text-brand">
+        {t("joined")}
+      </span>
+    </motion.li>
+  );
+}
+
+function OrganizationCard() {
   const t = useTranslations("landing.teams");
 
   return (
@@ -46,41 +92,9 @@ function OrganizationCard() {
       </div>
       <ul className="mt-4 flex flex-col gap-2">
         {MEMBERS.map((member) => (
-          <li key={member.name} className="flex items-center gap-2.5">
-            <span
-              className={cn(
-                "flex size-7 items-center justify-center rounded-full text-xs font-semibold text-white",
-                member.avatarClassName,
-              )}
-            >
-              {member.initial}
-            </span>
-            <span className="flex-1 text-sm text-foreground">
-              {member.name}
-            </span>
-            <span className="rounded-md bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">
-              {t(member.role)}
-            </span>
-          </li>
+          <MemberRow key={member.name} member={member} />
         ))}
-        <motion.li
-          className="flex items-center gap-2.5"
-          initial={{ opacity: 1 }}
-          animate={reduceMotion ? { opacity: 1 } : { opacity: [1, 1, 0, 0, 1] }}
-          transition={{
-            duration: 6,
-            repeat: Infinity,
-            times: [0, 0.55, 0.65, 0.85, 1],
-          }}
-        >
-          <span className="flex size-7 items-center justify-center rounded-full bg-chart-3 text-xs font-semibold text-white">
-            {INVITEE.initial}
-          </span>
-          <span className="flex-1 text-sm text-foreground">{INVITEE.name}</span>
-          <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-2xs font-medium text-brand">
-            {t("joined")}
-          </span>
-        </motion.li>
+        <InviteeRow />
       </ul>
     </div>
   );

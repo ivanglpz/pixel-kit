@@ -99,8 +99,31 @@ function AppBar() {
   );
 }
 
-function LeftSidebar() {
+function PagesList() {
   const t = useTranslations("landing.mock");
+  const tEditor = useTranslations("editorMock");
+
+  return (
+    <div className="border-b border-edge">
+      <MockSectionHeader title={tEditor("pages")} />
+      <div className="flex flex-col gap-px px-2 pb-2">
+        {PAGES.map((page, index) => (
+          <span
+            key={page}
+            className={cn(
+              "flex h-7 items-center rounded-md px-2 text-xs text-text",
+              index === 0 && "bg-selected",
+            )}
+          >
+            {t(page)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LeftSidebar() {
   const tEditor = useTranslations("editorMock");
 
   return (
@@ -109,22 +132,7 @@ function LeftSidebar() {
         tabs={SIDEBAR_TABS.map((tab) => tEditor(`tabs.${tab}`))}
         active={tEditor("tabs.layers")}
       />
-      <div className="border-b border-edge">
-        <MockSectionHeader title={tEditor("pages")} />
-        <div className="flex flex-col gap-px px-2 pb-2">
-          {PAGES.map((page, index) => (
-            <span
-              key={page}
-              className={cn(
-                "flex h-7 items-center rounded-md px-2 text-xs text-text",
-                index === 0 && "bg-selected",
-              )}
-            >
-              {t(page)}
-            </span>
-          ))}
-        </div>
-      </div>
+      <PagesList />
       <MockSectionHeader title={tEditor("layers")} />
       <div className="flex flex-col gap-px px-2">
         {LAYERS.map((layer) => (
@@ -142,10 +150,64 @@ function LeftSidebar() {
   );
 }
 
+function BrandRow() {
+  return (
+    <div className="flex items-center gap-1.5">
+      <Coffee className="size-3.5" style={{ color: DESIGN_COLORS.primary }} />
+      <span
+        className="text-2xs font-semibold"
+        style={{ color: DESIGN_COLORS.text }}
+      >
+        {BRAND_NAME}
+      </span>
+      <span className="ml-auto flex gap-1.5">
+        <span
+          className="h-1 w-5 rounded-full opacity-20"
+          style={{ backgroundColor: DESIGN_COLORS.text }}
+        />
+        <span
+          className="h-1 w-5 rounded-full opacity-20"
+          style={{ backgroundColor: DESIGN_COLORS.text }}
+        />
+      </span>
+    </div>
+  );
+}
+
+function SelectedHeadline() {
+  const t = useTranslations("landing.mock");
+  const headlineStyle = useCatalogFontStyle(HEADLINE_FONT, 1);
+
+  return (
+    <div className="relative outline-1 outline-brand">
+      <p
+        className="text-xl leading-tight sm:text-2xl"
+        style={{
+          color: DESIGN_COLORS.text,
+          fontFamily: headlineStyle.style.fontFamily,
+        }}
+      >
+        {t("headline")}
+      </p>
+      {HANDLE_POSITIONS.map((position) => (
+        <span
+          key={position}
+          className={cn(
+            "absolute size-2 border border-brand bg-white",
+            position,
+          )}
+        />
+      ))}
+      <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 rounded-sm bg-brand px-1 text-2xs text-on-brand tabular-nums">
+        {FRAME_SIZE}
+      </span>
+    </div>
+  );
+}
+
 function CanvasFrame() {
   const t = useTranslations("landing.mock");
   const tEditor = useTranslations("editorMock");
-  const headlineStyle = useCatalogFontStyle(HEADLINE_FONT, 1);
 
   return (
     <div className="absolute top-1/2 left-1/2 w-[min(78%,24rem)] -translate-x-1/2 -translate-y-1/2">
@@ -154,51 +216,8 @@ function CanvasFrame() {
         className="flex flex-col gap-3 p-4 shadow-sm sm:gap-4 sm:p-5"
         style={{ backgroundColor: DESIGN_COLORS.surface }}
       >
-        <div className="flex items-center gap-1.5">
-          <Coffee
-            className="size-3.5"
-            style={{ color: DESIGN_COLORS.primary }}
-          />
-          <span
-            className="text-2xs font-semibold"
-            style={{ color: DESIGN_COLORS.text }}
-          >
-            {BRAND_NAME}
-          </span>
-          <span className="ml-auto flex gap-1.5">
-            <span
-              className="h-1 w-5 rounded-full opacity-20"
-              style={{ backgroundColor: DESIGN_COLORS.text }}
-            />
-            <span
-              className="h-1 w-5 rounded-full opacity-20"
-              style={{ backgroundColor: DESIGN_COLORS.text }}
-            />
-          </span>
-        </div>
-        <div className="relative outline-1 outline-brand">
-          <p
-            className="text-xl leading-tight sm:text-2xl"
-            style={{
-              color: DESIGN_COLORS.text,
-              fontFamily: headlineStyle.style.fontFamily,
-            }}
-          >
-            {t("headline")}
-          </p>
-          {HANDLE_POSITIONS.map((position) => (
-            <span
-              key={position}
-              className={cn(
-                "absolute size-2 border border-brand bg-white",
-                position,
-              )}
-            />
-          ))}
-          <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 rounded-sm bg-brand px-1 text-2xs text-on-brand tabular-nums">
-            {FRAME_SIZE}
-          </span>
-        </div>
+        <BrandRow />
+        <SelectedHeadline />
         <p
           className="mt-3 text-2xs sm:text-xs"
           style={{ color: DESIGN_COLORS.muted }}
