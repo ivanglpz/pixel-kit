@@ -35,7 +35,9 @@ export interface RemixProjectState {
   readonly status: RemixStatus;
 }
 
-function readProjectId(value: string | string[] | undefined): string | null {
+function readProjectId(
+  value: string | readonly string[] | undefined,
+): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 

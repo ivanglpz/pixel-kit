@@ -3,9 +3,9 @@ import { CoreProvider } from "./CoreProvider";
 import { editorSessions } from "./registry";
 
 interface ActiveCoreProviderProps {
-  projectId: string | null;
-  fallback: ReactNode;
-  children: ReactNode;
+  readonly projectId: string | null;
+  readonly fallback: ReactNode;
+  readonly children: ReactNode;
 }
 
 function readActiveCore(projectId: string | null) {

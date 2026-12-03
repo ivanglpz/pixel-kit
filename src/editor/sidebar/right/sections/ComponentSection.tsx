@@ -50,7 +50,7 @@ export function ComponentSection() {
   return null;
 }
 
-function InstancePanel({ panel }: { panel: PanelOf<"instance"> }) {
+function InstancePanel({ panel }: { readonly panel: PanelOf<"instance"> }) {
   const t = useTranslations("editor.components.instance");
   const tProps = useTranslations("editor.components.props");
   const actions = useComponentActions();
@@ -216,7 +216,7 @@ function InstancePanel({ panel }: { panel: PanelOf<"instance"> }) {
   );
 }
 
-function BrokenInstancePanel({ panel }: { panel: PanelOf<"broken"> }) {
+function BrokenInstancePanel({ panel }: { readonly panel: PanelOf<"broken"> }) {
   const t = useTranslations("editor.components.instance");
   const actions = useComponentActions();
 
@@ -260,7 +260,11 @@ function BrokenInstancePanel({ panel }: { panel: PanelOf<"broken"> }) {
   );
 }
 
-function InstanceChildPanel({ panel }: { panel: PanelOf<"instance-child"> }) {
+function InstanceChildPanel({
+  panel,
+}: {
+  readonly panel: PanelOf<"instance-child">;
+}) {
   const t = useTranslations("editor.components.instance");
   const actions = useComponentActions();
   const { select } = useCoreActions();
@@ -295,7 +299,11 @@ function InstanceChildPanel({ panel }: { panel: PanelOf<"instance-child"> }) {
   );
 }
 
-function MainComponentPanel({ panel }: { panel: PanelOf<"component"> }) {
+function MainComponentPanel({
+  panel,
+}: {
+  readonly panel: PanelOf<"component">;
+}) {
   const t = useTranslations("editor.components.component");
   const tComponents = useTranslations("editor.components");
   const actions = useComponentActions();

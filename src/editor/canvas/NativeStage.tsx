@@ -12,8 +12,8 @@ import { useTranslations } from "next-intl";
 const CURSOR_TOPICS = ["tool", "interaction"] as const;
 
 interface NativeStageProps {
-  isPanDraggable: boolean;
-  canEdit: boolean;
+  readonly isPanDraggable: boolean;
+  readonly canEdit: boolean;
 }
 
 export function NativeStage({ isPanDraggable, canEdit }: NativeStageProps) {

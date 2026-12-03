@@ -8,11 +8,11 @@ import type { IconVariant, PreviewTheme } from "@/editor/icon-catalogs/types";
 import { cn } from "@/lib/utils";
 
 interface IconPreviewProps {
-  set: LoadedIconSet;
-  name: string;
-  variant: IconVariant;
-  theme: PreviewTheme;
-  className: string;
+  readonly set: LoadedIconSet;
+  readonly name: string;
+  readonly variant: IconVariant;
+  readonly theme: PreviewTheme;
+  readonly className: string;
 }
 
 export function IconPreview({

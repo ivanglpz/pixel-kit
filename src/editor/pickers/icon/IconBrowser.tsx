@@ -58,9 +58,9 @@ import { PickerFooter } from "./PickerFooter";
 import { useTranslations } from "next-intl";
 
 interface IconBrowserProps {
-  selectedIcon: ParsedIconName | null;
-  onPick: IconPickHandler;
-  onClose: () => void;
+  readonly selectedIcon: ParsedIconName | null;
+  readonly onPick: IconPickHandler;
+  readonly onClose: () => void;
 }
 
 type BrowserStatus =
@@ -157,7 +157,7 @@ function filterCatalogIds(filter: CatalogFilter): readonly string[] {
   return filter.kind === "catalog" ? [filter.catalogId] : [];
 }
 
-function CenteredState({ children }: { children: ReactNode }) {
+function CenteredState({ children }: { readonly children: ReactNode }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-subtle">
       {children}

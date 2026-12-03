@@ -30,11 +30,11 @@ export type StrokeValues = {
 };
 
 interface StrokeFieldsProps {
-  values: StrokeValues;
-  onChange: (patch: Partial<NodeProps>) => void;
-  widthStep: number;
-  hasDash: boolean;
-  canBindColor: boolean;
+  readonly values: StrokeValues;
+  readonly onChange: (patch: Partial<NodeProps>) => void;
+  readonly widthStep: number;
+  readonly hasDash: boolean;
+  readonly canBindColor: boolean;
 }
 
 const MAX_STROKE = 9999;

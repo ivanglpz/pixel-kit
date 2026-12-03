@@ -7,10 +7,10 @@ export interface FilterChipOption<Id extends string> {
 }
 
 interface FilterChipsProps<Id extends string> {
-  "aria-label": string;
-  options: readonly FilterChipOption<Id>[];
-  activeId: Id | null;
-  onSelect: (id: Id | null) => void;
+  readonly "aria-label": string;
+  readonly options: readonly FilterChipOption<Id>[];
+  readonly activeId: Id | null;
+  readonly onSelect: (id: Id | null) => void;
 }
 
 const NEXT_KEYS: ReadonlyMap<string, number> = new Map([

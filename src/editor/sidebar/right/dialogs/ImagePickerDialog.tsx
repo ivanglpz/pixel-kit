@@ -42,9 +42,9 @@ import { useTranslations } from "next-intl";
 const PICKER_SORT = "newest";
 
 interface ImagePickerDialogProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onPick: (image: ImageRef) => void;
+  readonly isOpen: boolean;
+  readonly onClose: () => void;
+  readonly onPick: (image: ImageRef) => void;
 }
 
 export function ImagePickerDialog({

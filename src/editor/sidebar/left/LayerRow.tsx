@@ -31,24 +31,24 @@ import { DeleteComponentDialog } from "./components/DeleteComponentDialog";
 import { LayerComponentMenuItems } from "./components/LayerComponentMenuItems";
 
 interface LayerRowProps {
-  nodeId: string;
-  depth: number;
-  hasChildren: boolean;
-  isExpanded: boolean;
-  isLockedByParent: boolean;
-  isHiddenByParent: boolean;
-  isDragging: boolean;
-  onToggleExpand: (nodeId: string, isExpanded: boolean) => void;
-  onDragStart: (nodeId: string, event: React.PointerEvent) => void;
+  readonly nodeId: string;
+  readonly depth: number;
+  readonly hasChildren: boolean;
+  readonly isExpanded: boolean;
+  readonly isLockedByParent: boolean;
+  readonly isHiddenByParent: boolean;
+  readonly isDragging: boolean;
+  readonly onToggleExpand: (nodeId: string, isExpanded: boolean) => void;
+  readonly onDragStart: (nodeId: string, event: React.PointerEvent) => void;
 }
 
 interface LayerToggleProps {
-  label: string;
-  isActive: boolean;
-  isInherited: boolean;
-  activeIcon: ReactNode;
-  idleIcon: ReactNode;
-  onToggle: () => void;
+  readonly label: string;
+  readonly isActive: boolean;
+  readonly isInherited: boolean;
+  readonly activeIcon: ReactNode;
+  readonly idleIcon: ReactNode;
+  readonly onToggle: () => void;
 }
 
 export function LayerRow({
@@ -334,8 +334,8 @@ function LayerIcon({
   role,
   fallback,
 }: {
-  role: LayerComponentRole;
-  fallback: ReactNode;
+  readonly role: LayerComponentRole;
+  readonly fallback: ReactNode;
 }) {
   if (role === "component") {
     return <Lucide.Component className="text-brand" />;

@@ -6,10 +6,10 @@ import { NumberInput } from "../../primitives/NumberInput";
 import { useTranslations } from "next-intl";
 
 interface LiveBoundInputProps {
-  bound: Exclude<LiveBoundsKey, "rotation">;
-  label: string;
-  "aria-label": string;
-  isFilled: boolean;
+  readonly bound: Exclude<LiveBoundsKey, "rotation">;
+  readonly label: string;
+  readonly "aria-label": string;
+  readonly isFilled: boolean;
 }
 
 export function LiveBoundInput({

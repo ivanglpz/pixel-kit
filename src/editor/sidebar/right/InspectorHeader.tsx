@@ -19,7 +19,7 @@ import type { InspectorMode } from "../../utils/inspector";
 import { useTranslations } from "next-intl";
 
 interface InspectorHeaderProps {
-  mode: InspectorMode;
+  readonly mode: InspectorMode;
 }
 
 interface Headings {

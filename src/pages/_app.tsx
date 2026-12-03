@@ -23,7 +23,7 @@ export type NextPageWithLayout<P = object, IP = P> = NextPage<P, IP> & {
 };
 
 type AppPropsWithLayout = AppProps & {
-  Component: NextPageWithLayout;
+  readonly Component: NextPageWithLayout;
 };
 const queryClient = new QueryClient();
 

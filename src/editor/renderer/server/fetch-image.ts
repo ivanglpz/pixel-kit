@@ -33,7 +33,7 @@ const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
   lookup(
     hostname,
     { family: options.family, hints: options.hints, all: true },
-    (error, addresses: LookupAddress[]) => {
+    (error, addresses: readonly LookupAddress[]) => {
       if (error !== null) {
         callback(error, "", 0);
         return;
@@ -46,7 +46,7 @@ const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
         return;
       }
       if (options.all === true) {
-        callback(null, addresses);
+        callback(null, [...addresses]);
         return;
       }
       callback(null, addresses[0].address, addresses[0].family);

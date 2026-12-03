@@ -15,9 +15,9 @@ import {
 import { useTranslations } from "next-intl";
 
 interface ColorInputProps {
-  "aria-label": string;
-  value: MaybeMixed<string>;
-  onCommit: (value: string) => void;
+  readonly "aria-label": string;
+  readonly value: MaybeMixed<string>;
+  readonly onCommit: (value: string) => void;
 }
 
 export const TRANSPARENT_SWATCH =

@@ -12,7 +12,10 @@ export interface RendererTransport {
     overlay: HTMLCanvasElement,
     size: RendererSize,
   ) => void;
-  readonly post: (message: ToWorkerMessage, transfer?: Transferable[]) => void;
+  readonly post: (
+    message: ToWorkerMessage,
+    transfer?: readonly Transferable[],
+  ) => void;
   readonly close: () => void;
 }
 
@@ -44,8 +47,10 @@ export function createWorkerTransport(
     onCrash();
   });
 
-  const post = (message: ToWorkerMessage, transfer: Transferable[] = []) =>
-    worker.postMessage(message, transfer);
+  const post = (
+    message: ToWorkerMessage,
+    transfer: readonly Transferable[] = [],
+  ) => worker.postMessage(message, [...transfer]);
 
   const start = (
     content: HTMLCanvasElement,
