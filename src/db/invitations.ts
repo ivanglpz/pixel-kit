@@ -97,6 +97,39 @@ async function readInvitationFor(
     : { kind: "invalid" };
 }
 
+async function findInviteConflict(
+  db: Repositories,
+  organizationId: string,
+  email: string,
+  invitedUserId: string | null,
+  now: Date,
+): Promise<"already-member" | "already-invited" | null> {
+  if (
+    invitedUserId !== null &&
+    (await findMembership(invitedUserId, organizationId)) !== null
+  ) {
+    return "already-member";
+  }
+  if (await db.invitations.hasPending(organizationId, email, now)) {
+    return "already-invited";
+  }
+  return null;
+}
+
+function notifyInvited(
+  userId: string,
+  membership: Membership,
+  role: AssignableRole,
+  referenceId: string,
+): Promise<void> {
+  return notifyUser({
+    userId,
+    type: "organization_invite",
+    message: `You have been invited to join the organization "${membership.organizationName}" as ${ROLE_LABELS[role]}.`,
+    referenceId,
+  });
+}
+
 export async function createInvitation({
   membership,
   email,
@@ -111,15 +144,14 @@ export async function createInvitation({
   const db = await getDatabase();
   const { organizationId } = membership;
   const invitedUser = await db.users.findByEmail(email);
-  if (
-    invitedUser !== null &&
-    (await findMembership(invitedUser.id, organizationId)) !== null
-  ) {
-    return { kind: "conflict", reason: "already-member" };
-  }
-  if (await db.invitations.hasPending(organizationId, email, now)) {
-    return { kind: "conflict", reason: "already-invited" };
-  }
+  const conflict = await findInviteConflict(
+    db,
+    organizationId,
+    email,
+    invitedUser === null ? null : invitedUser.id,
+    now,
+  );
+  if (conflict !== null) return { kind: "conflict", reason: conflict };
   await db.invitations.cancelExpired(organizationId, email, now);
   const created = await db.invitations.create({
     organizationId,
@@ -130,12 +162,7 @@ export async function createInvitation({
     expiresAt: computeInvitationExpiry(now),
   });
   if (invitedUser !== null) {
-    await notifyUser({
-      userId: invitedUser.id,
-      type: "organization_invite",
-      message: `You have been invited to join the organization "${membership.organizationName}" as ${ROLE_LABELS[role]}.`,
-      referenceId: created.id,
-    });
+    await notifyInvited(invitedUser.id, membership, role, created.id);
   }
   const names = await db.users.findPublicNames([created.invitedById]);
   return {

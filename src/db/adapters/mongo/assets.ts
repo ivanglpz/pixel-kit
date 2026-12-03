@@ -114,167 +114,203 @@ function pageMatch(query: AssetPageQuery): FilterQuery<AssetDocument> {
   };
 }
 
-export function createMongoAssets(session: MongoSession): AssetsRepository {
-  function countBy(field: string, match: FilterQuery<AssetDocument>) {
-    return Asset.aggregate<CountGroup>([
-      { $match: match },
-      { $group: { _id: `$${field}`, count: { $sum: 1 } } },
-    ]).session(session);
-  }
+function countBy(
+  session: MongoSession,
+  field: string,
+  match: FilterQuery<AssetDocument>,
+) {
+  return Asset.aggregate<CountGroup>([
+    { $match: match },
+    { $group: { _id: `$${field}`, count: { $sum: 1 } } },
+  ]).session(session);
+}
 
-  async function findMany(
-    filter: FilterQuery<AssetDocument>,
-  ): Promise<readonly AssetRecord[]> {
-    const assets = await Asset.find(filter)
+async function findMany(
+  session: MongoSession,
+  filter: FilterQuery<AssetDocument>,
+): Promise<readonly AssetRecord[]> {
+  const assets = await Asset.find(filter)
+    .session(session)
+    .lean<AssetDocument[]>();
+  return assets.map(toAssetRecord);
+}
+
+function insertAsset(session: MongoSession) {
+  return async (id: string, input: NewAssetRecord): Promise<AssetRecord> => {
+    const created = await Asset.create(
+      [{ _id: toObjectId(id), ...toStoredAsset(input) }],
+      sessionOptions(session),
+    );
+    return toAssetRecord(firstCreated(created).toObject());
+  };
+}
+
+function insertManyAssets(session: MongoSession) {
+  return async (inputs: readonly NewAssetRecord[]): Promise<void> => {
+    if (inputs.length === 0) return;
+    await Asset.insertMany(inputs.map(toStoredAsset), sessionOptions(session));
+  };
+}
+
+function upsertThumbnail(session: MongoSession) {
+  return async (input: ThumbnailAssetRecord): Promise<void> => {
+    const { projectId, purpose, ...fields } = toStoredAsset({
+      ...input,
+      purpose: "thumbnail",
+    });
+    await Asset.findOneAndUpdate(
+      { projectId, purpose },
+      { $set: fields },
+      { upsert: true, new: true, ...sessionOptions(session) },
+    );
+  };
+}
+
+function listPage(session: MongoSession) {
+  return async (query: AssetPageQuery): Promise<AssetPageRecord> => {
+    const match = pageMatch(query);
+    const [total, totals, assets] = await Promise.all([
+      Asset.countDocuments(match).session(session),
+      Asset.aggregate<{ totalBytes: number }>([
+        { $match: match },
+        { $group: { _id: null, totalBytes: { $sum: "$sizeBytes" } } },
+      ]).session(session),
+      Asset.find(match)
+        .session(session)
+        .sort(SORT_ORDERS[query.sort])
+        .skip(query.offset)
+        .limit(query.limit)
+        .lean<AssetDocument[]>(),
+    ]);
+    return {
+      items: assets.map(toAssetRecord),
+      total,
+      totalBytes: sumTotalBytes(totals),
+    };
+  };
+}
+
+function listInScope(session: MongoSession) {
+  return (scope: AssetScopeQuery): Promise<readonly AssetRecord[]> =>
+    findMany(session, scopeMatch(scope));
+}
+
+function facets(session: MongoSession) {
+  return async (scope: AssetScopeQuery): Promise<AssetFacetsRecord> => {
+    const match = scopeMatch(scope);
+    const [byProject, byUploader, byMimeType, total] = await Promise.all([
+      countBy(session, "projectId", match),
+      countBy(session, "uploadedBy", match),
+      countBy(session, "mimeType", match),
+      Asset.countDocuments(match).session(session),
+    ]);
+    return {
+      byProject: byProject.map(toCountRecord),
+      byUploader: byUploader.map(toCountRecord),
+      byMimeType: byMimeType.map(toCountRecord),
+      total,
+    };
+  };
+}
+
+function findUploads(session: MongoSession) {
+  return (ids: readonly string[]): Promise<readonly AssetRecord[]> =>
+    findMany(session, { _id: { $in: ids.map(toObjectId) }, purpose: "upload" });
+}
+
+function listByProject(session: MongoSession) {
+  return (projectId: string): Promise<readonly AssetRecord[]> =>
+    findMany(session, { projectId: toObjectId(projectId) });
+}
+
+function findRemixSources(session: MongoSession) {
+  return (query: RemixSourcesQuery): Promise<readonly AssetRecord[]> =>
+    findMany(session, {
+      $or: [
+        { projectId: toObjectId(query.projectId), purpose: "thumbnail" },
+        {
+          organizationId: toObjectId(query.organizationId),
+          purpose: "upload",
+          url: { $in: [...query.urls] },
+        },
+      ],
+    });
+}
+
+function searchAssets(session: MongoSession) {
+  return async (query: AssetSearchQuery): Promise<readonly AssetRecord[]> => {
+    const assets = await Asset.find({
+      ...scopeMatch({
+        organizationId: query.organizationId,
+        projectId: null,
+      }),
+      ...(query.nameContains === null
+        ? {}
+        : {
+            name: { $regex: escapeRegExp(query.nameContains), $options: "i" },
+          }),
+    })
       .session(session)
+      .sort(SORT_ORDERS.newest)
+      .limit(query.limit)
       .lean<AssetDocument[]>();
     return assets.map(toAssetRecord);
-  }
+  };
+}
 
+function findStorageObjectsInUse(session: MongoSession) {
+  return async (
+    refs: readonly StorageObjectRef[],
+  ): Promise<readonly StorageObjectRef[]> => {
+    if (refs.length === 0) return [];
+    const rows = await Asset.find({
+      $or: refs.map((ref) => ({
+        provider: ref.provider,
+        storageKey: ref.storageKey,
+      })),
+    })
+      .session(session)
+      .select("provider storageKey")
+      .lean<Pick<AssetDocument, "provider" | "storageKey">[]>();
+    return rows.map((row) => ({
+      provider: row.provider,
+      storageKey: row.storageKey,
+    }));
+  };
+}
+
+function removeMany(session: MongoSession) {
+  return async (ids: readonly string[]): Promise<void> => {
+    await Asset.deleteMany(
+      { _id: { $in: ids.map(toObjectId) } },
+      sessionOptions(session),
+    );
+  };
+}
+
+function removeByProject(session: MongoSession) {
+  return async (projectId: string): Promise<void> => {
+    await Asset.deleteMany(
+      { projectId: toObjectId(projectId) },
+      sessionOptions(session),
+    );
+  };
+}
+
+export function createMongoAssets(session: MongoSession): AssetsRepository {
   return {
-    async insert(id: string, input: NewAssetRecord): Promise<AssetRecord> {
-      const created = await Asset.create(
-        [{ _id: toObjectId(id), ...toStoredAsset(input) }],
-        sessionOptions(session),
-      );
-      return toAssetRecord(firstCreated(created).toObject());
-    },
-
-    async insertMany(inputs: readonly NewAssetRecord[]): Promise<void> {
-      if (inputs.length === 0) return;
-      await Asset.insertMany(
-        inputs.map(toStoredAsset),
-        sessionOptions(session),
-      );
-    },
-
-    async upsertThumbnail(input: ThumbnailAssetRecord): Promise<void> {
-      const { projectId, purpose, ...fields } = toStoredAsset({
-        ...input,
-        purpose: "thumbnail",
-      });
-      await Asset.findOneAndUpdate(
-        { projectId, purpose },
-        { $set: fields },
-        { upsert: true, new: true, ...sessionOptions(session) },
-      );
-    },
-
-    async listPage(query: AssetPageQuery): Promise<AssetPageRecord> {
-      const match = pageMatch(query);
-      const [total, totals, assets] = await Promise.all([
-        Asset.countDocuments(match).session(session),
-        Asset.aggregate<{ totalBytes: number }>([
-          { $match: match },
-          { $group: { _id: null, totalBytes: { $sum: "$sizeBytes" } } },
-        ]).session(session),
-        Asset.find(match)
-          .session(session)
-          .sort(SORT_ORDERS[query.sort])
-          .skip(query.offset)
-          .limit(query.limit)
-          .lean<AssetDocument[]>(),
-      ]);
-      return {
-        items: assets.map(toAssetRecord),
-        total,
-        totalBytes: sumTotalBytes(totals),
-      };
-    },
-
-    listInScope(scope: AssetScopeQuery): Promise<readonly AssetRecord[]> {
-      return findMany(scopeMatch(scope));
-    },
-
-    async facets(scope: AssetScopeQuery): Promise<AssetFacetsRecord> {
-      const match = scopeMatch(scope);
-      const [byProject, byUploader, byMimeType, total] = await Promise.all([
-        countBy("projectId", match),
-        countBy("uploadedBy", match),
-        countBy("mimeType", match),
-        Asset.countDocuments(match).session(session),
-      ]);
-      return {
-        byProject: byProject.map(toCountRecord),
-        byUploader: byUploader.map(toCountRecord),
-        byMimeType: byMimeType.map(toCountRecord),
-        total,
-      };
-    },
-
-    findUploads(ids: readonly string[]): Promise<readonly AssetRecord[]> {
-      return findMany({ _id: { $in: ids.map(toObjectId) }, purpose: "upload" });
-    },
-
-    listByProject(projectId: string): Promise<readonly AssetRecord[]> {
-      return findMany({ projectId: toObjectId(projectId) });
-    },
-
-    findRemixSources(
-      query: RemixSourcesQuery,
-    ): Promise<readonly AssetRecord[]> {
-      return findMany({
-        $or: [
-          { projectId: toObjectId(query.projectId), purpose: "thumbnail" },
-          {
-            organizationId: toObjectId(query.organizationId),
-            purpose: "upload",
-            url: { $in: [...query.urls] },
-          },
-        ],
-      });
-    },
-
-    async search(query: AssetSearchQuery): Promise<readonly AssetRecord[]> {
-      const assets = await Asset.find({
-        ...scopeMatch({
-          organizationId: query.organizationId,
-          projectId: null,
-        }),
-        ...(query.nameContains === null
-          ? {}
-          : {
-              name: { $regex: escapeRegExp(query.nameContains), $options: "i" },
-            }),
-      })
-        .session(session)
-        .sort(SORT_ORDERS.newest)
-        .limit(query.limit)
-        .lean<AssetDocument[]>();
-      return assets.map(toAssetRecord);
-    },
-
-    async findStorageObjectsInUse(
-      refs: readonly StorageObjectRef[],
-    ): Promise<readonly StorageObjectRef[]> {
-      if (refs.length === 0) return [];
-      const rows = await Asset.find({
-        $or: refs.map((ref) => ({
-          provider: ref.provider,
-          storageKey: ref.storageKey,
-        })),
-      })
-        .session(session)
-        .select("provider storageKey")
-        .lean<Pick<AssetDocument, "provider" | "storageKey">[]>();
-      return rows.map((row) => ({
-        provider: row.provider,
-        storageKey: row.storageKey,
-      }));
-    },
-
-    async deleteMany(ids: readonly string[]): Promise<void> {
-      await Asset.deleteMany(
-        { _id: { $in: ids.map(toObjectId) } },
-        sessionOptions(session),
-      );
-    },
-
-    async deleteByProject(projectId: string): Promise<void> {
-      await Asset.deleteMany(
-        { projectId: toObjectId(projectId) },
-        sessionOptions(session),
-      );
-    },
+    insert: insertAsset(session),
+    insertMany: insertManyAssets(session),
+    upsertThumbnail: upsertThumbnail(session),
+    listPage: listPage(session),
+    listInScope: listInScope(session),
+    facets: facets(session),
+    findUploads: findUploads(session),
+    listByProject: listByProject(session),
+    findRemixSources: findRemixSources(session),
+    search: searchAssets(session),
+    findStorageObjectsInUse: findStorageObjectsInUse(session),
+    deleteMany: removeMany(session),
+    deleteByProject: removeByProject(session),
   };
 }
