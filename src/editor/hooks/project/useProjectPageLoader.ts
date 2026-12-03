@@ -1,6 +1,6 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { ProjectPageMovedError } from "@/editor/services/project-document";
 import { reportError } from "@/utils/report-error";
@@ -229,29 +229,30 @@ function toLoadStatus(
   return hasFailed ? "error" : "loading";
 }
 
-export function useProjectPageLoader(
+function hasPageFailed(
+  failures: LoadFailures | null,
   projectId: string | null,
-): ProjectPageLoad {
-  const t = useTranslations("editor.toasts");
-  const queryClient = useQueryClient();
-  const core = useCore();
-  const currentPageId = useCoreSelector("doc", selectCurrentPageId);
-  const isCurrentPagePending = useCoreSelector(
-    "doc",
-    selectIsCurrentPagePending,
-  );
-  const [attempt, setAttempt] = useState(0);
-  const [failures, setFailures] = useState<LoadFailures | null>(null);
-
-  const hasFailed =
+  attempt: number,
+  currentPageId: string | null,
+): boolean {
+  return (
     failures !== null &&
     failures.projectId === projectId &&
     failures.attempt === attempt &&
     currentPageId !== null &&
-    failures.pageIds.includes(currentPageId);
-  const status = toLoadStatus(isCurrentPagePending, hasFailed);
+    failures.pageIds.includes(currentPageId)
+  );
+}
 
-  const retry = () => setAttempt((previous) => previous + 1);
+function useLoadPendingPages(
+  projectId: string | null,
+  currentPageId: string | null,
+  attempt: number,
+  setFailures: Dispatch<SetStateAction<LoadFailures | null>>,
+) {
+  const t = useTranslations("editor.toasts");
+  const queryClient = useQueryClient();
+  const core = useCore();
 
   useEffect(() => {
     if (projectId === null) return;
@@ -271,7 +272,26 @@ export function useProjectPageLoader(
       [],
     );
     return () => controller.abort();
-  }, [queryClient, projectId, core, currentPageId, attempt, t]);
+  }, [queryClient, projectId, core, currentPageId, attempt, t, setFailures]);
+}
+
+export function useProjectPageLoader(
+  projectId: string | null,
+): ProjectPageLoad {
+  const currentPageId = useCoreSelector("doc", selectCurrentPageId);
+  const isCurrentPagePending = useCoreSelector(
+    "doc",
+    selectIsCurrentPagePending,
+  );
+  const [attempt, setAttempt] = useState(0);
+  const [failures, setFailures] = useState<LoadFailures | null>(null);
+
+  const hasFailed = hasPageFailed(failures, projectId, attempt, currentPageId);
+  const status = toLoadStatus(isCurrentPagePending, hasFailed);
+
+  const retry = () => setAttempt((previous) => previous + 1);
+
+  useLoadPendingPages(projectId, currentPageId, attempt, setFailures);
 
   return { status, retry };
 }

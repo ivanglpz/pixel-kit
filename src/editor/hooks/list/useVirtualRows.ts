@@ -9,35 +9,27 @@ interface VirtualRows {
   scrollToIndex: (index: number) => void;
 }
 
-export function useVirtualRows(
-  containerRef: RefObject<HTMLDivElement | null>,
-  rowCount: number,
+function revealRow(
+  container: HTMLDivElement,
+  index: number,
   rowHeight: number,
-  overscan: number,
-): VirtualRows {
-  const [firstVisible, setFirstVisible] = useState(0);
+) {
+  const top = index * rowHeight;
+  const bottom = top + rowHeight;
+  if (top < container.scrollTop) {
+    container.scrollTo({ top });
+    return;
+  }
+  if (bottom > container.scrollTop + container.clientHeight) {
+    container.scrollTo({ top: bottom - container.clientHeight });
+  }
+}
+
+function useVisibleCount(
+  containerRef: RefObject<HTMLDivElement | null>,
+  rowHeight: number,
+): number {
   const [visibleCount, setVisibleCount] = useState(0);
-
-  const lastStart = Math.max(0, rowCount - visibleCount - overscan);
-  const start = Math.min(Math.max(0, firstVisible - overscan), lastStart);
-
-  const handleScroll = (event: UIEvent<HTMLDivElement>) => {
-    setFirstVisible(Math.floor(event.currentTarget.scrollTop / rowHeight));
-  };
-
-  const scrollToIndex = (index: number) => {
-    const container = containerRef.current;
-    if (container === null) return;
-    const top = index * rowHeight;
-    const bottom = top + rowHeight;
-    if (top < container.scrollTop) {
-      container.scrollTo({ top });
-      return;
-    }
-    if (bottom > container.scrollTop + container.clientHeight) {
-      container.scrollTo({ top: bottom - container.clientHeight });
-    }
-  };
 
   useEffect(() => {
     const container = containerRef.current;
@@ -51,6 +43,31 @@ export function useVirtualRows(
 
     return () => observer.disconnect();
   }, [containerRef, rowHeight]);
+
+  return visibleCount;
+}
+
+export function useVirtualRows(
+  containerRef: RefObject<HTMLDivElement | null>,
+  rowCount: number,
+  rowHeight: number,
+  overscan: number,
+): VirtualRows {
+  const [firstVisible, setFirstVisible] = useState(0);
+  const visibleCount = useVisibleCount(containerRef, rowHeight);
+
+  const lastStart = Math.max(0, rowCount - visibleCount - overscan);
+  const start = Math.min(Math.max(0, firstVisible - overscan), lastStart);
+
+  const handleScroll = (event: UIEvent<HTMLDivElement>) => {
+    setFirstVisible(Math.floor(event.currentTarget.scrollTop / rowHeight));
+  };
+
+  const scrollToIndex = (index: number) => {
+    const container = containerRef.current;
+    if (container === null) return;
+    revealRow(container, index, rowHeight);
+  };
 
   return {
     start,

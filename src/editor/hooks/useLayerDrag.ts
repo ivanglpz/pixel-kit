@@ -32,47 +32,21 @@ function autoScrollStep(container: HTMLElement, clientY: number): number {
   return 0;
 }
 
-export function useLayerDrag(
-  rows: readonly FlatLayer[],
-  containerRef: RefObject<HTMLDivElement | null>,
-  onDrop: (nodeId: string, index: number) => void,
-): LayerDrag {
-  const [drag, setDrag] = useState<DragState | null>(null);
-  const clientYRef = useRef(0);
+function movedDrag(current: DragState | null, pointerY: number) {
+  return current === null || current.pointerY === pointerY
+    ? current
+    : { ...current, pointerY };
+}
 
-  const drop =
-    drag === null ? null : findLayerDrop(rows, drag.nodeId, drag.pointerY);
-  const isDragging = drag !== null;
-
-  const startDrag = (nodeId: string, event: ReactPointerEvent) => {
-    const container = containerRef.current;
-    if (event.button !== PRIMARY_BUTTON || container === null) return;
-    event.preventDefault();
-    event.stopPropagation();
-    clientYRef.current = event.clientY;
-    setDrag({ nodeId, pointerY: contentY(container, event.clientY) });
-  };
-
-  const handleFrame = useEffectEvent(() => {
-    const container = containerRef.current;
-    if (container === null) return;
-    container.scrollBy({
-      top: autoScrollStep(container, clientYRef.current),
-    });
-    const pointerY = contentY(container, clientYRef.current);
-    setDrag((current) =>
-      current === null || current.pointerY === pointerY
-        ? current
-        : { ...current, pointerY },
-    );
-  });
-
-  const handleEnd = useEffectEvent((shouldDrop: boolean) => {
-    if (shouldDrop && drag !== null && drop !== null && !drop.isCurrent) {
-      onDrop(drag.nodeId, drop.index);
-    }
-    setDrag(null);
-  });
+function useDragLoop(
+  isDragging: boolean,
+  onMove: (clientY: number) => void,
+  onFrame: () => void,
+  onEnd: (shouldDrop: boolean) => void,
+) {
+  const handleMove = useEffectEvent(onMove);
+  const handleFrame = useEffectEvent(onFrame);
+  const handleEnd = useEffectEvent(onEnd);
 
   useEffect(() => {
     if (!isDragging) return;
@@ -85,7 +59,7 @@ export function useLayerDrag(
     state.current = requestAnimationFrame(tick);
 
     const handlePointerMove = (event: PointerEvent) => {
-      clientYRef.current = event.clientY;
+      handleMove(event.clientY);
     };
     const handlePointerUp = () => handleEnd(true);
     const handlePointerCancel = () => handleEnd(false);
@@ -101,6 +75,50 @@ export function useLayerDrag(
       window.removeEventListener("pointercancel", handlePointerCancel);
     };
   }, [isDragging]);
+}
+
+export function useLayerDrag(
+  rows: readonly FlatLayer[],
+  containerRef: RefObject<HTMLDivElement | null>,
+  onDrop: (nodeId: string, index: number) => void,
+): LayerDrag {
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const clientYRef = useRef(0);
+
+  const drop =
+    drag === null ? null : findLayerDrop(rows, drag.nodeId, drag.pointerY);
+
+  const startDrag = (nodeId: string, event: ReactPointerEvent) => {
+    const container = containerRef.current;
+    if (event.button !== PRIMARY_BUTTON || container === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    clientYRef.current = event.clientY;
+    setDrag({ nodeId, pointerY: contentY(container, event.clientY) });
+  };
+
+  const handleFrame = () => {
+    const container = containerRef.current;
+    if (container === null) return;
+    container.scrollBy({
+      top: autoScrollStep(container, clientYRef.current),
+    });
+    const pointerY = contentY(container, clientYRef.current);
+    setDrag((current) => movedDrag(current, pointerY));
+  };
+
+  const handleEnd = (shouldDrop: boolean) => {
+    if (shouldDrop && drag !== null && drop !== null && !drop.isCurrent) {
+      onDrop(drag.nodeId, drop.index);
+    }
+    setDrag(null);
+  };
+
+  const handleMove = (clientY: number) => {
+    clientYRef.current = clientY;
+  };
+
+  useDragLoop(drag !== null, handleMove, handleFrame, handleEnd);
 
   return { draggedId: drag?.nodeId ?? null, drop, startDrag };
 }

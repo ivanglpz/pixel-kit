@@ -1,4 +1,10 @@
-import { useEffect, useState, type PointerEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type Dispatch,
+  type PointerEvent,
+  type SetStateAction,
+} from "react";
 import { clampNumber, roundTo } from "../utils/format-number";
 import { scrubValue } from "../utils/scrub";
 
@@ -30,48 +36,26 @@ interface UseScrub {
   readonly handlers: ScrubHandlers;
 }
 
-export function useScrub({
-  value,
-  step,
-  precision,
-  min,
-  max,
-  onCommit,
-}: UseScrubOptions): UseScrub {
-  const [session, setSession] = useState<ScrubSession | null>(null);
+type SetSession = Dispatch<SetStateAction<ScrubSession | null>>;
 
-  const isScrubbing = session !== null;
+function movedSession(
+  session: ScrubSession,
+  event: PointerEvent<HTMLElement>,
+  { step, min, max }: Pick<UseScrubOptions, "step" | "min" | "max">,
+): ScrubSession {
+  const raw = clampNumber(
+    scrubValue(session.raw, event.clientX - session.lastX, {
+      step,
+      shiftKey: event.shiftKey,
+      altKey: event.altKey,
+    }),
+    min,
+    max,
+  );
+  return { ...session, raw, lastX: event.clientX };
+}
 
-  const handlePointerDown = (event: PointerEvent<HTMLElement>) => {
-    if (value === null || event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setSession({ origin: value, raw: value, lastX: event.clientX });
-  };
-
-  const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (session === null) return;
-    const raw = clampNumber(
-      scrubValue(session.raw, event.clientX - session.lastX, {
-        step,
-        shiftKey: event.shiftKey,
-        altKey: event.altKey,
-      }),
-      min,
-      max,
-    );
-    setSession({ ...session, raw, lastX: event.clientX });
-  };
-
-  const handlePointerUp = (event: PointerEvent<HTMLElement>) => {
-    if (session === null) return;
-    event.currentTarget.releasePointerCapture(event.pointerId);
-    setSession(null);
-    const committed = roundTo(session.raw, precision);
-    if (committed !== session.origin) onCommit(committed);
-  };
-
-  const handleScrubEnd = () => setSession(null);
-
+function useCancelOnEscape(isScrubbing: boolean, setSession: SetSession) {
   useEffect(() => {
     if (!isScrubbing) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -83,7 +67,44 @@ export function useScrub({
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     return () =>
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
-  }, [isScrubbing]);
+  }, [isScrubbing, setSession]);
+}
+
+function commitScrub(
+  event: PointerEvent<HTMLElement>,
+  session: ScrubSession,
+  { precision, onCommit }: Pick<UseScrubOptions, "precision" | "onCommit">,
+) {
+  event.currentTarget.releasePointerCapture(event.pointerId);
+  const committed = roundTo(session.raw, precision);
+  if (committed !== session.origin) onCommit(committed);
+}
+
+export function useScrub(options: UseScrubOptions): UseScrub {
+  const [session, setSession] = useState<ScrubSession | null>(null);
+
+  const { value, step, precision, min, max, onCommit } = options;
+
+  const handlePointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (value === null || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setSession({ origin: value, raw: value, lastX: event.clientX });
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
+    if (session === null) return;
+    setSession(movedSession(session, event, { step, min, max }));
+  };
+
+  const handlePointerUp = (event: PointerEvent<HTMLElement>) => {
+    if (session === null) return;
+    setSession(null);
+    commitScrub(event, session, { precision, onCommit });
+  };
+
+  const handleScrubEnd = () => setSession(null);
+
+  useCancelOnEscape(session !== null, setSession);
 
   return {
     scrubbedValue: session === null ? null : roundTo(session.raw, precision),

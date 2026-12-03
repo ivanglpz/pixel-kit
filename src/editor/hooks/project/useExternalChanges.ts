@@ -140,60 +140,55 @@ function useExternalStatus(
   return { decision, pendingChoice, failedChoice, isOpen };
 }
 
-export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
+async function fetchLatest(
+  queryClient: QueryClient,
+  { projectId, core, mode }: LoadLatestVariables,
+): Promise<LoadLatestResult> {
+  const detail = await loadProjectDetail(projectId, null);
+  if (editorSessions.get(projectId) !== core) return "skipped";
+  if (mode === "auto" && core.hasUnsavedChanges()) return "skipped";
+  storeDetail(queryClient, projectId, detail);
+  const view = carryViewState(core.getSnapshot(), detail.doc);
+  const nextCore = editorSessions.replace(projectId, view.doc);
+  nextCore?.select(view.selectedIds);
+  return "loaded";
+}
+
+function useLoadLatest(saveChanges: SaveChanges) {
   const t = useTranslations("editor.toasts");
   const queryClient = useQueryClient();
-  const core = useCore();
-  const projectId = useRouteProjectId();
-  const project = useProject(projectId);
-  const revision = useProjectRevision(projectId);
 
-  const hasUnsavedChanges = useCoreSelector(
-    "doc",
-    (snapshot) => snapshot.doc.version !== snapshot.doc.savedVersion,
-  );
-
-  const loadLatest = useMutation({
-    mutationFn: async ({
-      projectId: id,
-      core: localCore,
-      mode,
-    }: LoadLatestVariables): Promise<LoadLatestResult> => {
-      const detail = await loadProjectDetail(id, null);
-      if (editorSessions.get(id) !== localCore) return "skipped";
-      if (mode === "auto" && localCore.hasUnsavedChanges()) return "skipped";
-      storeDetail(queryClient, id, detail);
-      const view = carryViewState(localCore.getSnapshot(), detail.doc);
-      const nextCore = editorSessions.replace(id, view.doc);
-      nextCore?.select(view.selectedIds);
-      return "loaded";
-    },
+  return useMutation({
+    mutationFn: (variables: LoadLatestVariables) =>
+      fetchLatest(queryClient, variables),
     onSuccess: (result, { mode }) => {
       if (result === "skipped") return;
       saveChanges.reset();
       if (mode === "auto") {
-        toast(t("externalUpdated"), {
-          id: EXTERNAL_UPDATE_TOAST_ID,
-        });
+        toast(t("externalUpdated"), { id: EXTERNAL_UPDATE_TOAST_ID });
       }
     },
     onError: (_error, { mode }) => {
       if (mode !== "auto") return;
-      toast.error(t("externalLoadFailed"), {
-        id: EXTERNAL_UPDATE_TOAST_ID,
-      });
+      toast.error(t("externalLoadFailed"), { id: EXTERNAL_UPDATE_TOAST_ID });
     },
   });
+}
 
-  const keepMine = useMutation({
-    mutationFn: async ({
-      projectId: id,
-      core: localCore,
-    }: KeepMineVariables) => {
-      storeDetail(queryClient, id, await loadProjectDetail(id, null));
+function useKeepMine(saveChanges: SaveChanges) {
+  const t = useTranslations("editor.toasts");
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ projectId, core }: KeepMineVariables) => {
+      storeDetail(
+        queryClient,
+        projectId,
+        await loadProjectDetail(projectId, null),
+      );
       await saveChanges.mutateAsync({
-        projectId: id,
-        core: localCore,
+        projectId,
+        core,
         notifiesFailure: false,
       });
     },
@@ -201,23 +196,94 @@ export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
       toast.success(t("versionSaved"));
     },
   });
+}
 
-  const { decision, pendingChoice, failedChoice, isOpen } = useExternalStatus(
+type LoadLatestMutation = ReturnType<typeof useLoadLatest>;
+type KeepMineMutation = ReturnType<typeof useKeepMine>;
+
+function isChoiceLoad(mutation: LoadLatestMutation, isFlag: boolean): boolean {
+  return (
+    isFlag &&
+    mutation.variables !== undefined &&
+    mutation.variables.mode === "choice"
+  );
+}
+
+function toStatusInput(
+  saveChanges: SaveChanges,
+  loadLatest: LoadLatestMutation,
+  keepMine: KeepMineMutation,
+  revisions: {
+    readonly remoteRev: number | null;
+    readonly localRev: number | null;
+    readonly hasUnsavedChanges: boolean;
+  },
+): ExternalStatusInput {
+  return {
+    ...revisions,
+    isSaving: saveChanges.isPending,
+    hasConflict: saveChanges.error instanceof ProjectConflictError,
+    isKeeping: keepMine.isPending,
+    hasKeepFailed: keepMine.isError,
+    isLoadingByChoice: isChoiceLoad(loadLatest, loadLatest.isPending),
+    hasLoadFailedByChoice: isChoiceLoad(loadLatest, loadLatest.isError),
+  };
+}
+
+function useReloadOnRemoteChange(
+  projectId: string | null,
+  core: EditorCore,
+  decision: RemoteRevisionDecision,
+  isOpen: boolean,
+  loadLatest: LoadLatestMutation,
+  revision: {
+    readonly data: number | undefined;
+    readonly dataUpdatedAt: number;
+  },
+) {
+  const reloadOnce = useEffectEvent((id: string) => {
+    if (isOpen || loadLatest.isPending) return;
+    loadLatest.mutate({ projectId: id, core, mode: "auto" });
+  });
+
+  useEffect(() => {
+    if (projectId === null || decision !== "reload") return;
+    reloadOnce(projectId);
+  }, [projectId, decision, revision.data, revision.dataUpdatedAt]);
+}
+
+function useExternalState(
+  saveChanges: SaveChanges,
+  loadLatest: LoadLatestMutation,
+  keepMine: KeepMineMutation,
+) {
+  const projectId = useRouteProjectId();
+  const project = useProject(projectId);
+  const revision = useProjectRevision(projectId);
+  const hasUnsavedChanges = useCoreSelector(
+    "doc",
+    (snapshot) => snapshot.doc.version !== snapshot.doc.savedVersion,
+  );
+  const status = useExternalStatus(
     projectId,
-    {
+    toStatusInput(saveChanges, loadLatest, keepMine, {
       remoteRev: revision.data ?? null,
       localRev: project.data === undefined ? null : project.data.summary.rev,
       hasUnsavedChanges,
-      isSaving: saveChanges.isPending,
-      hasConflict: saveChanges.error instanceof ProjectConflictError,
-      isKeeping: keepMine.isPending,
-      hasKeepFailed: keepMine.isError,
-      isLoadingByChoice:
-        loadLatest.isPending && loadLatest.variables.mode === "choice",
-      hasLoadFailedByChoice:
-        loadLatest.isError && loadLatest.variables.mode === "choice",
-    },
+    }),
   );
+  const projectName =
+    project.data === undefined ? null : project.data.summary.name;
+
+  return { projectId, projectName, revision, ...status };
+}
+
+export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
+  const core = useCore();
+  const loadLatest = useLoadLatest(saveChanges);
+  const keepMine = useKeepMine(saveChanges);
+  const state = useExternalState(saveChanges, loadLatest, keepMine);
+  const { projectId, pendingChoice, isOpen } = state;
 
   const handleKeepMine = () => {
     if (projectId === null || pendingChoice !== null) return;
@@ -231,15 +297,14 @@ export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
     loadLatest.mutate({ projectId, core, mode: "choice" });
   };
 
-  const reloadOnce = useEffectEvent((id: string) => {
-    if (isOpen || loadLatest.isPending) return;
-    loadLatest.mutate({ projectId: id, core, mode: "auto" });
-  });
-
-  useEffect(() => {
-    if (projectId === null || decision !== "reload") return;
-    reloadOnce(projectId);
-  }, [projectId, decision, revision.data, revision.dataUpdatedAt]);
+  useReloadOnRemoteChange(
+    projectId,
+    core,
+    state.decision,
+    isOpen,
+    loadLatest,
+    state.revision,
+  );
 
   useEffect(() => {
     if (isOpen) toast.dismiss(SAVE_TOAST_ID);
@@ -249,10 +314,9 @@ export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
     isPaused: isOpen || loadLatest.isPending || keepMine.isPending,
     dialog: {
       isOpen,
-      projectName:
-        project.data === undefined ? null : project.data.summary.name,
+      projectName: state.projectName,
       pendingChoice,
-      failedChoice,
+      failedChoice: state.failedChoice,
       onKeepMine: handleKeepMine,
       onLoadNew: handleLoadNew,
     },
