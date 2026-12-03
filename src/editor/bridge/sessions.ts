@@ -45,10 +45,20 @@ type Restoration =
   | { readonly kind: "failed"; readonly reason: InvalidReason };
 
 interface RegistryCell {
-  live: readonly LiveSession[];
-  suspended: Readonly<Record<string, SuspendedSession>>;
-  snapshot: SessionsSnapshot;
-  listeners: readonly Listener[];
+  readonly live: readonly LiveSession[];
+  readonly suspended: Readonly<Record<string, SuspendedSession>>;
+  readonly snapshot: SessionsSnapshot;
+  readonly listeners: readonly Listener[];
+}
+
+interface OpenOutcome {
+  readonly state: RegistryCell | null;
+  readonly result: OpenResult;
+}
+
+interface ReplaceOutcome {
+  readonly state: RegistryCell;
+  readonly core: EditorCore;
 }
 
 function toSnapshot(
@@ -82,132 +92,185 @@ function withoutKey<Value>(
   );
 }
 
-export function createSessionRegistry(limit: number): SessionRegistry {
-  const cell: { current: RegistryCell } = {
-    current: {
-      live: [],
-      suspended: {},
-      snapshot: { activeId: null, liveIds: [] },
-      listeners: [],
+function findLive(
+  live: readonly LiveSession[],
+  projectId: string,
+): LiveSession | null {
+  return live.find((session) => session.projectId === projectId) ?? null;
+}
+
+function publishedState(
+  state: RegistryCell,
+  live: readonly LiveSession[],
+  activeId: string | null,
+): RegistryCell {
+  return { ...state, live, snapshot: toSnapshot(live, activeId) };
+}
+
+function restoreFor(
+  state: RegistryCell,
+  projectId: string,
+  existing: LiveSession | null,
+  initial: DocumentState,
+): Restoration {
+  if (existing !== null) return { kind: "restored", doc: initial };
+  const suspended = Object.hasOwn(state.suspended, projectId)
+    ? (state.suspended[projectId] ?? null)
+    : null;
+  return restoreDocument(suspended, initial);
+}
+
+function suspendEvicted(
+  suspended: Readonly<Record<string, SuspendedSession>>,
+  projectId: string,
+  evicted: readonly LiveSession[],
+): Readonly<Record<string, SuspendedSession>> {
+  return {
+    ...withoutKey(suspended, projectId),
+    ...Object.fromEntries(
+      evicted.map((candidate) => [
+        candidate.projectId,
+        {
+          json: candidate.core.serialize(),
+          hasUnsavedChanges: candidate.core.hasUnsavedChanges(),
+        },
+      ]),
+    ),
+  };
+}
+
+function openedState(
+  state: RegistryCell,
+  projectId: string,
+  initial: DocumentState,
+  limit: number,
+): OpenOutcome {
+  const existing = findLive(state.live, projectId);
+  const restoration = restoreFor(state, projectId, existing, initial);
+  if (restoration.kind === "failed") {
+    return {
+      state: null,
+      result: { kind: "restore-failed", reason: restoration.reason },
+    };
+  }
+
+  const session: LiveSession = existing ?? {
+    projectId,
+    core: createEditorCore(restoration.doc),
+  };
+  const others = state.live.filter(
+    (candidate) => candidate.projectId !== projectId,
+  );
+  const overflow = Math.max(others.length + 1 - limit, 0);
+  const evicted = others.slice(0, overflow);
+  const suspended = suspendEvicted(state.suspended, projectId, evicted);
+
+  return {
+    state: publishedState(
+      { ...state, suspended },
+      [...others.slice(overflow), session],
+      projectId,
+    ),
+    result: {
+      kind: existing === null ? "created" : "reused",
+      core: session.core,
     },
   };
+}
 
-  const publish = (live: readonly LiveSession[], activeId: string | null) => {
-    cell.current = { ...cell.current, live: live };
-    cell.current = { ...cell.current, snapshot: toSnapshot(live, activeId) };
-    cell.current.listeners.forEach((listener) => listener());
+function closedState(state: RegistryCell, projectId: string): RegistryCell {
+  const remaining = state.live.filter(
+    (session) => session.projectId !== projectId,
+  );
+  const activeId =
+    state.snapshot.activeId === projectId
+      ? (remaining.at(-1)?.projectId ?? null)
+      : state.snapshot.activeId;
+  return publishedState(
+    { ...state, suspended: withoutKey(state.suspended, projectId) },
+    remaining,
+    activeId,
+  );
+}
+
+function replacedState(
+  state: RegistryCell,
+  projectId: string,
+  doc: DocumentState,
+): ReplaceOutcome | null {
+  if (findLive(state.live, projectId) === null) return null;
+  const core = createEditorCore(doc);
+  const live = state.live.map((session) =>
+    session.projectId === projectId ? { projectId, core } : session,
+  );
+  return {
+    state: publishedState(state, live, state.snapshot.activeId),
+    core,
+  };
+}
+
+function clearedState(state: RegistryCell): RegistryCell {
+  return publishedState({ ...state, suspended: {} }, [], null);
+}
+
+const EMPTY_CELL: RegistryCell = {
+  live: [],
+  suspended: {},
+  snapshot: { activeId: null, liveIds: [] },
+  listeners: [],
+};
+
+function listenerAdded(state: RegistryCell, listener: Listener): RegistryCell {
+  return { ...state, listeners: [...state.listeners, listener] };
+}
+
+function listenerRemoved(
+  state: RegistryCell,
+  listener: Listener,
+): RegistryCell {
+  return {
+    ...state,
+    listeners: state.listeners.filter((candidate) => candidate !== listener),
+  };
+}
+
+export function createSessionRegistry(limit: number): SessionRegistry {
+  const cell: { current: RegistryCell } = { current: EMPTY_CELL };
+
+  const publish = (next: RegistryCell) => {
+    cell.current = next;
+    next.listeners.forEach((listener) => listener());
   };
 
   const open = (projectId: string, initial: DocumentState): OpenResult => {
-    const existing =
-      cell.current.live.find((session) => session.projectId === projectId) ??
-      null;
-    const restoration: Restoration =
-      existing === null
-        ? restoreDocument(
-            Object.hasOwn(cell.current.suspended, projectId)
-              ? (cell.current.suspended[projectId] ?? null)
-              : null,
-            initial,
-          )
-        : { kind: "restored", doc: initial };
-    if (restoration.kind === "failed") {
-      return { kind: "restore-failed", reason: restoration.reason };
-    }
-
-    const session: LiveSession = existing ?? {
-      projectId,
-      core: createEditorCore(restoration.doc),
-    };
-
-    const others = cell.current.live.filter(
-      (candidate) => candidate.projectId !== projectId,
-    );
-    const overflow = Math.max(others.length + 1 - limit, 0);
-    const evicted = others.slice(0, overflow);
-
-    cell.current = {
-      ...cell.current,
-      suspended: {
-        ...withoutKey(cell.current.suspended, projectId),
-        ...Object.fromEntries(
-          evicted.map((candidate) => [
-            candidate.projectId,
-            {
-              json: candidate.core.serialize(),
-              hasUnsavedChanges: candidate.core.hasUnsavedChanges(),
-            },
-          ]),
-        ),
-      },
-    };
-    publish([...others.slice(overflow), session], projectId);
-    return {
-      kind: existing === null ? "created" : "reused",
-      core: session.core,
-    };
+    const outcome = openedState(cell.current, projectId, initial, limit);
+    if (outcome.state !== null) publish(outcome.state);
+    return outcome.result;
   };
 
-  const close = (projectId: string) => {
-    const remaining = cell.current.live.filter(
-      (session) => session.projectId !== projectId,
-    );
-    cell.current = {
-      ...cell.current,
-      suspended: withoutKey(cell.current.suspended, projectId),
-    };
-    const activeId =
-      cell.current.snapshot.activeId === projectId
-        ? (remaining.at(-1)?.projectId ?? null)
-        : cell.current.snapshot.activeId;
-    publish(remaining, activeId);
-  };
+  const close = (projectId: string) =>
+    publish(closedState(cell.current, projectId));
 
   const replace = (projectId: string, doc: DocumentState) => {
-    if (!cell.current.live.some((session) => session.projectId === projectId)) {
-      return null;
-    }
-    const core = createEditorCore(doc);
-    publish(
-      cell.current.live.map((session) =>
-        session.projectId === projectId ? { projectId, core } : session,
-      ),
-      cell.current.snapshot.activeId,
-    );
-    return core;
+    const outcome = replacedState(cell.current, projectId, doc);
+    if (outcome === null) return null;
+    publish(outcome.state);
+    return outcome.core;
   };
 
-  const clear = () => {
-    cell.current = { ...cell.current, suspended: {} };
-    publish([], null);
-  };
+  const clear = () => publish(clearedState(cell.current));
 
   const get = (projectId: string): EditorCore | null =>
-    cell.current.live.find((session) => session.projectId === projectId)
-      ?.core ?? null;
+    findLive(cell.current.live, projectId)?.core ?? null;
+
+  const getSnapshot = () => cell.current.snapshot;
 
   const subscribe = (listener: Listener) => {
-    cell.current = {
-      ...cell.current,
-      listeners: [...cell.current.listeners, listener],
-    };
+    cell.current = listenerAdded(cell.current, listener);
     return () => {
-      cell.current = {
-        ...cell.current,
-        listeners: cell.current.listeners.filter(
-          (candidate) => candidate !== listener,
-        ),
-      };
+      cell.current = listenerRemoved(cell.current, listener);
     };
   };
 
-  return {
-    open,
-    close,
-    replace,
-    get,
-    clear,
-    getSnapshot: () => cell.current.snapshot,
-    subscribe,
-  };
+  return { open, close, replace, get, clear, getSnapshot, subscribe };
 }

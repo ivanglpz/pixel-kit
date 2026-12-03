@@ -229,6 +229,21 @@ function toLoadStatus(
   return hasFailed ? "error" : "loading";
 }
 
+function hasPageFailed(
+  failures: LoadFailures | null,
+  projectId: string | null,
+  attempt: number,
+  pageId: string | null,
+): boolean {
+  return (
+    failures !== null &&
+    failures.projectId === projectId &&
+    failures.attempt === attempt &&
+    pageId !== null &&
+    failures.pageIds.includes(pageId)
+  );
+}
+
 export function useProjectPageLoader(
   projectId: string | null,
 ): ProjectPageLoad {
@@ -243,13 +258,10 @@ export function useProjectPageLoader(
   const [attempt, setAttempt] = useState(0);
   const [failures, setFailures] = useState<LoadFailures | null>(null);
 
-  const hasFailed =
-    failures !== null &&
-    failures.projectId === projectId &&
-    failures.attempt === attempt &&
-    currentPageId !== null &&
-    failures.pageIds.includes(currentPageId);
-  const status = toLoadStatus(isCurrentPagePending, hasFailed);
+  const status = toLoadStatus(
+    isCurrentPagePending,
+    hasPageFailed(failures, projectId, attempt, currentPageId),
+  );
 
   const retry = () => setAttempt((previous) => previous + 1);
 

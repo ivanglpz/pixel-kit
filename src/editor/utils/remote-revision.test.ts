@@ -89,7 +89,9 @@ describe("isExternalChangeDialogOpen", () => {
       false,
     );
   });
+});
 
+describe("isExternalChangeDialogOpen while open", () => {
   it("stays open after a conflict when the changes are undone", () => {
     expect(
       isExternalChangeDialogOpen({

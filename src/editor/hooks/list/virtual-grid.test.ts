@@ -49,7 +49,9 @@ describe("buildPickerRows", () => {
     const last = rows.at(2);
     expect(last?.kind === "cells" ? last.items.length : null).toBe(2);
   });
+});
 
+describe("buildPickerRows across groups and columns", () => {
   it("shows every item in single mode", () => {
     const rows = buildPickerRows([group("ph", 10, 10)], 4, "single");
     expect(rows.filter((row) => row.kind === "cells")).toHaveLength(3);

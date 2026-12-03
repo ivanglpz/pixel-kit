@@ -26,11 +26,11 @@ function hasAnyUnsavedChanges(): boolean {
     );
 }
 
-export function useAutosave(saveChanges: SaveChanges, isPaused: boolean) {
-  const queryClient = useQueryClient();
-  const core = useCore();
-  const projectId = useRouteProjectId();
-
+function useAutosaveState(
+  saveChanges: SaveChanges,
+  projectId: string | null,
+  isPaused: boolean,
+) {
   const hasUnsavedChanges = useCoreSelector(
     "doc",
     (snapshot) => snapshot.doc.version !== snapshot.doc.savedVersion,
@@ -50,13 +50,23 @@ export function useAutosave(saveChanges: SaveChanges, isPaused: boolean) {
   const delay = saveChanges.isError
     ? AUTOSAVE_RETRY_DELAY_MS
     : AUTOSAVE_DELAY_MS;
-  const { mutate } = saveChanges;
+
+  return { canSave, hasConflict, delay };
+}
+
+function useFlushOnLeave(
+  mutate: SaveChanges["mutate"],
+  projectId: string | null,
+  core: EditorCore,
+  isBlocked: boolean,
+) {
+  const queryClient = useQueryClient();
 
   const flushPending = useEffectEvent(
     (leftId: string, leftCore: EditorCore) => {
       const liveCore = editorSessions.get(leftId);
       if (liveCore !== null && liveCore !== leftCore) return;
-      if (!leftCore.hasUnsavedChanges() || hasConflict || isPaused) return;
+      if (!leftCore.hasUnsavedChanges() || isBlocked) return;
       const saved = queryClient.getQueryData<ProjectDetail>([
         PROJECT_QUERY_KEY,
         leftId,
@@ -70,7 +80,9 @@ export function useAutosave(saveChanges: SaveChanges, isPaused: boolean) {
     if (projectId === null) return;
     return () => flushPending(projectId, core);
   }, [projectId, core]);
+}
 
+function useBeforeUnloadWarning() {
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       if (hasAnyUnsavedChanges()) event.preventDefault();
@@ -78,9 +90,17 @@ export function useAutosave(saveChanges: SaveChanges, isPaused: boolean) {
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, []);
+}
 
+function useScheduledSave(
+  mutate: SaveChanges["mutate"],
+  canSave: boolean,
+  projectId: string | null,
+  core: EditorCore,
+  delay: number,
+) {
   useEffect(() => {
-    if (!canSave) return;
+    if (!canSave || projectId === null) return;
     const debounce = createIdleDebounce(
       () => mutate({ projectId, core, notifiesFailure: true }),
       delay,
@@ -94,7 +114,7 @@ export function useAutosave(saveChanges: SaveChanges, isPaused: boolean) {
   }, [canSave, projectId, core, delay, mutate]);
 
   useEffect(() => {
-    if (!canSave) return;
+    if (!canSave || projectId === null) return;
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden")
         mutate({ projectId, core, notifiesFailure: true });
@@ -103,4 +123,18 @@ export function useAutosave(saveChanges: SaveChanges, isPaused: boolean) {
     return () =>
       document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, [canSave, projectId, core, mutate]);
+}
+
+export function useAutosave(saveChanges: SaveChanges, isPaused: boolean) {
+  const core = useCore();
+  const projectId = useRouteProjectId();
+  const { canSave, hasConflict, delay } = useAutosaveState(
+    saveChanges,
+    projectId,
+    isPaused,
+  );
+
+  useFlushOnLeave(saveChanges.mutate, projectId, core, hasConflict || isPaused);
+  useBeforeUnloadWarning();
+  useScheduledSave(saveChanges.mutate, canSave, projectId, core, delay);
 }

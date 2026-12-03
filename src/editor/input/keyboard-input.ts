@@ -49,93 +49,104 @@ function hasTextSelection(): boolean {
   return selection !== null && selection.toString() !== "";
 }
 
-export function attachKeyboardInput(
+function viewSizeOf(container: HTMLElement) {
+  return { width: container.clientWidth, height: container.clientHeight };
+}
+
+function viewCenterOf(container: HTMLElement, core: EditorCore): Point {
+  const page = getCurrentPage(core.getSnapshot().doc);
+  const size = viewSizeOf(container);
+  if (page === null) return { x: 0, y: 0 };
+  return screenToWorld(page.viewport, {
+    x: size.width / 2,
+    y: size.height / 2,
+  });
+}
+
+function runComponentShortcut(
+  event: KeyboardEvent,
+  options: KeyboardOptions,
+): boolean {
+  const { components } = options;
+  const isCombo =
+    (event.metaKey || event.ctrlKey) && event.altKey && !event.shiftKey;
+  if (components === null || options.isReadOnly || !isCombo) return false;
+  if (event.code === "KeyK") {
+    components.createComponent();
+    return true;
+  }
+  if (event.code === "KeyB") {
+    components.detachInstance();
+    return true;
+  }
+  return false;
+}
+
+function createKeyDownHandler(
   container: HTMLElement,
-  core: EditorCore,
   controller: InputController,
   options: KeyboardOptions,
-): () => void {
-  const viewSize = () => ({
-    width: container.clientWidth,
-    height: container.clientHeight,
-  });
-
-  const viewCenter = (): Point => {
-    const page = getCurrentPage(core.getSnapshot().doc);
-    const size = viewSize();
-    if (page === null) return { x: 0, y: 0 };
-    return screenToWorld(page.viewport, {
-      x: size.width / 2,
-      y: size.height / 2,
-    });
-  };
-
-  const runComponentShortcut = (event: KeyboardEvent): boolean => {
-    const { components } = options;
-    const isCombo =
-      (event.metaKey || event.ctrlKey) && event.altKey && !event.shiftKey;
-    if (components === null || options.isReadOnly || !isCombo) return false;
-    if (event.code === "KeyK") {
-      components.createComponent();
-      return true;
-    }
-    if (event.code === "KeyB") {
-      components.detachInstance();
-      return true;
-    }
-    return false;
-  };
-
-  const handleKeyDown = (event: KeyboardEvent) => {
+): (event: KeyboardEvent) => void {
+  return (event) => {
     if (isIgnoredTarget(event.target) || event.isComposing) return;
-    if (runComponentShortcut(event)) {
+    if (runComponentShortcut(event, options)) {
       event.preventDefault();
       return;
     }
     controller.setModifiers(event.shiftKey, event.altKey);
-    if (controller.keyDown(toKeyInput(event), viewSize())) {
+    if (controller.keyDown(toKeyInput(event), viewSizeOf(container))) {
       event.preventDefault();
     }
   };
+}
 
-  const handleKeyUp = (event: KeyboardEvent) => {
+function createKeyUpHandler(
+  controller: InputController,
+): (event: KeyboardEvent) => void {
+  return (event) => {
     if (isIgnoredTarget(event.target) || event.isComposing) return;
     controller.setModifiers(event.shiftKey, event.altKey);
   };
+}
 
-  const writeClipboard = (event: ClipboardEvent, token: string | null) => {
-    if (token === null || event.clipboardData === null) return;
-    event.clipboardData.setData("text/plain", token);
-    event.preventDefault();
-  };
+function writeClipboard(event: ClipboardEvent, token: string | null) {
+  if (token === null || event.clipboardData === null) return;
+  event.clipboardData.setData("text/plain", token);
+  event.preventDefault();
+}
 
-  const handleCopy = (event: ClipboardEvent) => {
+function createCopyHandler(
+  readToken: () => string | null,
+): (event: ClipboardEvent) => void {
+  return (event) => {
     if (isIgnoredTarget(event.target) || hasTextSelection()) return;
-    writeClipboard(event, controller.copy());
+    writeClipboard(event, readToken());
   };
+}
 
-  const handleCut = (event: ClipboardEvent) => {
-    if (isIgnoredTarget(event.target) || hasTextSelection()) return;
-    writeClipboard(event, controller.cut());
-  };
+function insertText(controller: InputController, text: string, at: Point) {
+  const id = createId();
+  const svg = parsePastedSvg(text);
+  controller.insertNodes([
+    svg === null
+      ? buildPastedText(id, text, at)
+      : buildPastedSvg(id, { ...svg, name: `svg ${id.slice(0, 2)}` }, at),
+  ]);
+}
 
-  const insertText = (text: string, at: Point) => {
-    const id = createId();
-    const svg = parsePastedSvg(text);
-    controller.insertNodes([
-      svg === null
-        ? buildPastedText(id, text, at)
-        : buildPastedSvg(id, { ...svg, name: `svg ${id.slice(0, 2)}` }, at),
-    ]);
-  };
-
-  const handlePaste = (event: ClipboardEvent) => {
+function createPasteHandler(
+  container: HTMLElement,
+  core: EditorCore,
+  controller: InputController,
+  options: KeyboardOptions,
+): (event: ClipboardEvent) => void {
+  return (event) => {
     const { clipboardData } = event;
     if (isIgnoredTarget(event.target) || clipboardData === null) return;
     const files = [...clipboardData.files];
     if (files.length > 0) {
       event.preventDefault();
-      options.uploadImages?.(files, viewCenter());
+      options.uploadImages?.(files, viewCenterOf(container, core));
       return;
     }
     const text = clipboardData.getData("text").trim();
@@ -147,8 +158,21 @@ export function attachKeyboardInput(
     }
     if (core.getSnapshot().selectedIds.length > 0) return;
     event.preventDefault();
-    insertText(text, viewCenter());
+    insertText(controller, text, viewCenterOf(container, core));
   };
+}
+
+export function attachKeyboardInput(
+  container: HTMLElement,
+  core: EditorCore,
+  controller: InputController,
+  options: KeyboardOptions,
+): () => void {
+  const handleKeyDown = createKeyDownHandler(container, controller, options);
+  const handleKeyUp = createKeyUpHandler(controller);
+  const handleCopy = createCopyHandler(() => controller.copy());
+  const handleCut = createCopyHandler(() => controller.cut());
+  const handlePaste = createPasteHandler(container, core, controller, options);
 
   document.addEventListener("keydown", handleKeyDown);
   document.addEventListener("keyup", handleKeyUp);

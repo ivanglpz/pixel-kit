@@ -26,6 +26,24 @@ interface SaveThumbnailVariables {
   readonly core: EditorCore;
 }
 
+function captureThumbnail(
+  core: EditorCore,
+  rootIds: readonly string[],
+  background: string,
+): Promise<Blob> {
+  return rasterizeActive(core, {
+    rootIds,
+    margin: THUMBNAIL_MARGIN,
+    size: {
+      kind: "fit",
+      width: THUMBNAIL_WIDTH,
+      height: THUMBNAIL_HEIGHT,
+      maxZoom: THUMBNAIL_MAX_ZOOM,
+      background,
+    },
+  });
+}
+
 export function useSaveThumbnail() {
   const queryClient = useQueryClient();
 
@@ -37,17 +55,7 @@ export function useSaveThumbnail() {
       const rootIds = selectThumbnailRoots(page);
       if (rootIds.length === 0) return null;
 
-      const blob = await rasterizeActive(core, {
-        rootIds,
-        margin: THUMBNAIL_MARGIN,
-        size: {
-          kind: "fit",
-          width: THUMBNAIL_WIDTH,
-          height: THUMBNAIL_HEIGHT,
-          maxZoom: THUMBNAIL_MAX_ZOOM,
-          background: page.color,
-        },
-      });
+      const blob = await captureThumbnail(core, rootIds, page.color);
       const uploaded = await uploadProjectThumbnail({
         projectId,
         file: await optimizeImageFile({

@@ -31,13 +31,44 @@ function isAcceptedDrag(
   );
 }
 
+function acceptedTransfer(
+  event: DragEvent,
+  acceptsComponents: boolean,
+): DataTransfer | null {
+  const { dataTransfer } = event;
+  return isAcceptedDrag(dataTransfer, acceptsComponents) ? dataTransfer : null;
+}
+
+function dispatchDrop(
+  dataTransfer: DataTransfer,
+  options: DropOptions,
+  at: Point,
+) {
+  const { insertComponent } = options;
+  const componentId =
+    insertComponent === null
+      ? null
+      : parseComponentDragPayload(dataTransfer.getData(COMPONENT_DRAG_MIME));
+  if (insertComponent !== null && componentId !== null) {
+    insertComponent(componentId, at);
+    return;
+  }
+  const payload = dataTransfer.getData(ASSET_DRAG_MIME);
+  if (payload !== "") {
+    const image = parseAssetDragPayload(payload);
+    if (image !== null) options.insertImage(image, at);
+    return;
+  }
+  const files = [...dataTransfer.files];
+  if (files.length > 0) options.uploadFiles(files, at);
+}
+
 export function attachDropInput(
   container: HTMLElement,
   core: EditorCore,
   options: DropOptions,
 ): () => void {
-  const { insertComponent } = options;
-  const acceptsComponents = insertComponent !== null;
+  const acceptsComponents = options.insertComponent !== null;
 
   const toWorldPoint = (event: DragEvent): Point | null => {
     const page = getCurrentPage(core.getSnapshot().doc);
@@ -46,39 +77,18 @@ export function attachDropInput(
   };
 
   const handleDragOver = (event: DragEvent) => {
-    if (!isAcceptedDrag(event.dataTransfer, acceptsComponents)) return;
+    const dataTransfer = acceptedTransfer(event, acceptsComponents);
+    if (dataTransfer === null) return;
     event.preventDefault();
-    if (event.dataTransfer !== null)
-      Object.assign(event.dataTransfer, { dropEffect: "copy" });
+    Object.assign(dataTransfer, { dropEffect: "copy" });
   };
 
   const handleDrop = (event: DragEvent) => {
-    const { dataTransfer } = event;
-    if (
-      dataTransfer === null ||
-      !isAcceptedDrag(dataTransfer, acceptsComponents)
-    ) {
-      return;
-    }
+    const dataTransfer = acceptedTransfer(event, acceptsComponents);
+    if (dataTransfer === null) return;
     event.preventDefault();
     const at = toWorldPoint(event);
-    if (at === null) return;
-    const componentId =
-      insertComponent === null
-        ? null
-        : parseComponentDragPayload(dataTransfer.getData(COMPONENT_DRAG_MIME));
-    if (insertComponent !== null && componentId !== null) {
-      insertComponent(componentId, at);
-      return;
-    }
-    const payload = dataTransfer.getData(ASSET_DRAG_MIME);
-    if (payload !== "") {
-      const image = parseAssetDragPayload(payload);
-      if (image !== null) options.insertImage(image, at);
-      return;
-    }
-    const files = [...dataTransfer.files];
-    if (files.length > 0) options.uploadFiles(files, at);
+    if (at !== null) dispatchDrop(dataTransfer, options, at);
   };
 
   container.addEventListener("dragover", handleDragOver);

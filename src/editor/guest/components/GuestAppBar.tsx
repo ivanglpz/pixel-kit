@@ -21,6 +21,40 @@ export interface GuestAppBarProps {
   readonly onCloseTab: (projectId: string) => void;
 }
 
+function ShareButton() {
+  const t = useTranslations("editor.guest");
+  const { requestAccount } = useAccountGate();
+
+  const handleShare = () => requestAccount("share");
+
+  return (
+    <IconButton aria-label={t("appBar.share")} onClick={handleShare}>
+      <Share2 />
+    </IconButton>
+  );
+}
+
+interface AppBarEndProps {
+  readonly status: StorageStatus | null;
+}
+
+function AppBarEnd({ status }: AppBarEndProps) {
+  const t = useTranslations("editor.guest");
+  const { requestAccount } = useAccountGate();
+
+  const handleSave = () => requestAccount("save");
+
+  return (
+    <div className="ml-auto flex shrink-0 items-center gap-2">
+      {status !== null && <GuestStorageStatus status={status} />}
+      <Button size="sm" onClick={handleSave}>
+        {t("storage.signUp")}
+      </Button>
+      <GuestSettingsMenu />
+    </div>
+  );
+}
+
 export function GuestAppBar({
   tabs,
   activeId,
@@ -31,10 +65,6 @@ export function GuestAppBar({
   onCloseTab,
 }: GuestAppBarProps) {
   const t = useTranslations("editor.guest");
-  const { requestAccount } = useAccountGate();
-
-  const handleShare = () => requestAccount("share");
-  const handleSave = () => requestAccount("save");
 
   return (
     <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge bg-panel px-2">
@@ -58,16 +88,8 @@ export function GuestAppBar({
           <Plus />
         )}
       </IconButton>
-      <IconButton aria-label={t("appBar.share")} onClick={handleShare}>
-        <Share2 />
-      </IconButton>
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        {status !== null && <GuestStorageStatus status={status} />}
-        <Button size="sm" onClick={handleSave}>
-          {t("storage.signUp")}
-        </Button>
-        <GuestSettingsMenu />
-      </div>
+      <ShareButton />
+      <AppBarEnd status={status} />
     </header>
   );
 }

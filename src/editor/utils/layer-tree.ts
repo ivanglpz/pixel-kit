@@ -1,5 +1,5 @@
 import { isTombstone } from "../core/components/tombstone";
-import { getNode, type PageState } from "../core/document";
+import { getNode, type PageState, type StoredNode } from "../core/document";
 
 export const LAYER_ROW_HEIGHT = 28;
 export const LAYER_INDENT_PX = 12;
@@ -50,6 +50,27 @@ export function selectionAncestorIds(
   return selectedIds.flatMap((selectedId) => ancestorIdsOf(page, selectedId));
 }
 
+function shownChildIds(page: PageState, node: StoredNode): readonly string[] {
+  return node.children.filter((childId) => {
+    const child = getNode(page, childId);
+    return child !== null && !isTombstone(child);
+  });
+}
+
+function inheritanceForChildren(
+  node: StoredNode,
+  inherited: Inheritance,
+): Inheritance {
+  return {
+    depth: inherited.depth + 1,
+    isLockedByParent:
+      inherited.isLockedByParent ||
+      node.props.isLocked ||
+      node.kind === "INSTANCE",
+    isHiddenByParent: inherited.isHiddenByParent || !node.props.visible,
+  };
+}
+
 export function flattenLayers(
   page: PageState,
   collapsedIds: readonly string[],
@@ -62,10 +83,7 @@ export function flattenLayers(
     const node = getNode(page, nodeId);
     if (node === null || isTombstone(node)) return [];
 
-    const shownChildren = node.children.filter((childId) => {
-      const child = getNode(page, childId);
-      return child !== null && !isTombstone(child);
-    });
+    const shownChildren = shownChildIds(page, node);
     const hasChildren = shownChildren.length > 0;
     const isExpanded =
       hasChildren &&
@@ -81,14 +99,7 @@ export function flattenLayers(
     };
     if (!isExpanded) return [row];
 
-    const childInheritance: Inheritance = {
-      depth: inherited.depth + 1,
-      isLockedByParent:
-        inherited.isLockedByParent ||
-        node.props.isLocked ||
-        node.kind === "INSTANCE",
-      isHiddenByParent: inherited.isHiddenByParent || !node.props.visible,
-    };
+    const childInheritance = inheritanceForChildren(node, inherited);
     return [
       row,
       ...shownChildren.flatMap((childId) => visit(childId, childInheritance)),

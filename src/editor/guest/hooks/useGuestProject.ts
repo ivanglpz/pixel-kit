@@ -36,6 +36,34 @@ function openGuestSession(projectId: string, doc: DocumentState) {
   }
 }
 
+interface LoadHandlers {
+  readonly onMissing: () => void;
+  readonly onReady: (storage: GuestStorageStatus) => void;
+  readonly onError: () => void;
+}
+
+function loadGuestProject(
+  projectId: string,
+  signal: AbortSignal,
+  handlers: LoadHandlers,
+) {
+  guestProjectsStore
+    .get(projectId)
+    .then((stored) => {
+      if (signal.aborted) return;
+      const read = readGuestRecord(stored.value);
+      if (read === null) {
+        handlers.onMissing();
+        return;
+      }
+      openGuestSession(projectId, detachVariableBindings(read.doc));
+      handlers.onReady(stored.kind === "ok" ? "saved" : "unavailable");
+    })
+    .catch(() => {
+      if (!signal.aborted) handlers.onError();
+    });
+}
+
 export function useGuestProject(projectId: string) {
   const router = useRouter();
   const t = useTranslations("editor.guest");
@@ -67,27 +95,13 @@ export function useGuestProject(projectId: string) {
     void router.replace(buildGuestHref(), undefined, { shallow: true });
   });
 
-  const failProject = useEffectEvent((failedId: string) =>
-    setCell({ projectId: failedId, state: { kind: "error" } }),
-  );
-
   useEffect(() => {
     const controller = new AbortController();
-    guestProjectsStore
-      .get(projectId)
-      .then((stored) => {
-        if (controller.signal.aborted) return;
-        const read = readGuestRecord(stored.value);
-        if (read === null) {
-          leaveMissing();
-          return;
-        }
-        openGuestSession(projectId, detachVariableBindings(read.doc));
-        showProject(projectId, stored.kind === "ok" ? "saved" : "unavailable");
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) failProject(projectId);
-      });
+    loadGuestProject(projectId, controller.signal, {
+      onMissing: () => leaveMissing(),
+      onReady: (storage) => showProject(projectId, storage),
+      onError: () => setCell({ projectId, state: { kind: "error" } }),
+    });
     return () => controller.abort();
   }, [projectId, attempt]);
 

@@ -113,61 +113,30 @@ interface ExternalStatus {
   readonly isOpen: boolean;
 }
 
-function useExternalStatus(
-  projectId: string | null,
-  input: ExternalStatusInput,
-): ExternalStatus {
-  const [openProjectId, setOpenProjectId] = useState<string | null>(null);
-  const decision = decideRemoteRevision(input);
-  const pendingChoice = pendingChoiceOf(
-    input.isKeeping,
-    input.isLoadingByChoice,
-  );
-  const failedChoice = failedChoiceOf(
-    input.hasKeepFailed,
-    input.hasLoadFailedByChoice,
-  );
-  const isOpen = isExternalChangeDialogOpen({
-    wasOpen: openProjectId !== null && openProjectId === projectId,
-    decision,
-    hasConflict: input.hasConflict,
-    hasUnsavedChanges: input.hasUnsavedChanges,
-    isChoicePending: pendingChoice !== null,
-    hasChoiceFailed: failedChoice !== null,
-  });
-  const nextOpenProjectId = isOpen ? projectId : null;
-  if (nextOpenProjectId !== openProjectId) setOpenProjectId(nextOpenProjectId);
-  return { decision, pendingChoice, failedChoice, isOpen };
+type LoadLatest = ReturnType<typeof useLoadLatest>;
+type KeepMine = ReturnType<typeof useKeepMine>;
+
+async function loadLatestDetail(
+  queryClient: QueryClient,
+  { projectId, core, mode }: LoadLatestVariables,
+): Promise<LoadLatestResult> {
+  const detail = await loadProjectDetail(projectId, null);
+  if (editorSessions.get(projectId) !== core) return "skipped";
+  if (mode === "auto" && core.hasUnsavedChanges()) return "skipped";
+  storeDetail(queryClient, projectId, detail);
+  const view = carryViewState(core.getSnapshot(), detail.doc);
+  const nextCore = editorSessions.replace(projectId, view.doc);
+  nextCore?.select(view.selectedIds);
+  return "loaded";
 }
 
-export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
+function useLoadLatest(saveChanges: SaveChanges) {
   const t = useTranslations("editor.toasts");
   const queryClient = useQueryClient();
-  const core = useCore();
-  const projectId = useRouteProjectId();
-  const project = useProject(projectId);
-  const revision = useProjectRevision(projectId);
 
-  const hasUnsavedChanges = useCoreSelector(
-    "doc",
-    (snapshot) => snapshot.doc.version !== snapshot.doc.savedVersion,
-  );
-
-  const loadLatest = useMutation({
-    mutationFn: async ({
-      projectId: id,
-      core: localCore,
-      mode,
-    }: LoadLatestVariables): Promise<LoadLatestResult> => {
-      const detail = await loadProjectDetail(id, null);
-      if (editorSessions.get(id) !== localCore) return "skipped";
-      if (mode === "auto" && localCore.hasUnsavedChanges()) return "skipped";
-      storeDetail(queryClient, id, detail);
-      const view = carryViewState(localCore.getSnapshot(), detail.doc);
-      const nextCore = editorSessions.replace(id, view.doc);
-      nextCore?.select(view.selectedIds);
-      return "loaded";
-    },
+  return useMutation({
+    mutationFn: (variables: LoadLatestVariables) =>
+      loadLatestDetail(queryClient, variables),
     onSuccess: (result, { mode }) => {
       if (result === "skipped") return;
       saveChanges.reset();
@@ -184,16 +153,22 @@ export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
       });
     },
   });
+}
 
-  const keepMine = useMutation({
-    mutationFn: async ({
-      projectId: id,
-      core: localCore,
-    }: KeepMineVariables) => {
-      storeDetail(queryClient, id, await loadProjectDetail(id, null));
+function useKeepMine(saveChanges: SaveChanges) {
+  const t = useTranslations("editor.toasts");
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ projectId, core }: KeepMineVariables) => {
+      storeDetail(
+        queryClient,
+        projectId,
+        await loadProjectDetail(projectId, null),
+      );
       await saveChanges.mutateAsync({
-        projectId: id,
-        core: localCore,
+        projectId,
+        core,
         notifiesFailure: false,
       });
     },
@@ -201,9 +176,47 @@ export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
       toast.success(t("versionSaved"));
     },
   });
+}
 
-  const { decision, pendingChoice, failedChoice, isOpen } = useExternalStatus(
-    projectId,
+function deriveStatus(
+  input: ExternalStatusInput,
+  wasOpen: boolean,
+): ExternalStatus {
+  const decision = decideRemoteRevision(input);
+  const pendingChoice = pendingChoiceOf(
+    input.isKeeping,
+    input.isLoadingByChoice,
+  );
+  const failedChoice = failedChoiceOf(
+    input.hasKeepFailed,
+    input.hasLoadFailedByChoice,
+  );
+  const isOpen = isExternalChangeDialogOpen({
+    wasOpen,
+    decision,
+    hasConflict: input.hasConflict,
+    hasUnsavedChanges: input.hasUnsavedChanges,
+    isChoicePending: pendingChoice !== null,
+    hasChoiceFailed: failedChoice !== null,
+  });
+  return { decision, pendingChoice, failedChoice, isOpen };
+}
+
+function useExternalStatus(
+  projectId: string | null,
+  saveChanges: SaveChanges,
+  loadLatest: LoadLatest,
+  keepMine: KeepMine,
+): ExternalStatus {
+  const project = useProject(projectId);
+  const revision = useProjectRevision(projectId);
+  const hasUnsavedChanges = useCoreSelector(
+    "doc",
+    (snapshot) => snapshot.doc.version !== snapshot.doc.savedVersion,
+  );
+  const [openProjectId, setOpenProjectId] = useState<string | null>(null);
+
+  const status = deriveStatus(
     {
       remoteRev: revision.data ?? null,
       localRev: project.data === undefined ? null : project.data.summary.rev,
@@ -217,42 +230,71 @@ export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
       hasLoadFailedByChoice:
         loadLatest.isError && loadLatest.variables.mode === "choice",
     },
+    openProjectId !== null && openProjectId === projectId,
+  );
+  const nextOpenProjectId = status.isOpen ? projectId : null;
+  if (nextOpenProjectId !== openProjectId) setOpenProjectId(nextOpenProjectId);
+  return status;
+}
+
+function useAutoReload(
+  projectId: string | null,
+  core: EditorCore,
+  status: ExternalStatus,
+  loadLatest: LoadLatest,
+) {
+  const revision = useProjectRevision(projectId);
+
+  const reloadOnce = useEffectEvent((id: string) => {
+    if (status.isOpen || loadLatest.isPending) return;
+    loadLatest.mutate({ projectId: id, core, mode: "auto" });
+  });
+
+  useEffect(() => {
+    if (projectId === null || status.decision !== "reload") return;
+    reloadOnce(projectId);
+  }, [projectId, status.decision, revision.data, revision.dataUpdatedAt]);
+}
+
+export function useExternalChanges(saveChanges: SaveChanges): ExternalChanges {
+  const core = useCore();
+  const projectId = useRouteProjectId();
+  const project = useProject(projectId);
+  const loadLatest = useLoadLatest(saveChanges);
+  const keepMine = useKeepMine(saveChanges);
+  const status = useExternalStatus(
+    projectId,
+    saveChanges,
+    loadLatest,
+    keepMine,
   );
 
   const handleKeepMine = () => {
-    if (projectId === null || pendingChoice !== null) return;
+    if (projectId === null || status.pendingChoice !== null) return;
     loadLatest.reset();
     keepMine.mutate({ projectId, core });
   };
 
   const handleLoadNew = () => {
-    if (projectId === null || pendingChoice !== null) return;
+    if (projectId === null || status.pendingChoice !== null) return;
     keepMine.reset();
     loadLatest.mutate({ projectId, core, mode: "choice" });
   };
 
-  const reloadOnce = useEffectEvent((id: string) => {
-    if (isOpen || loadLatest.isPending) return;
-    loadLatest.mutate({ projectId: id, core, mode: "auto" });
-  });
+  useAutoReload(projectId, core, status, loadLatest);
 
   useEffect(() => {
-    if (projectId === null || decision !== "reload") return;
-    reloadOnce(projectId);
-  }, [projectId, decision, revision.data, revision.dataUpdatedAt]);
-
-  useEffect(() => {
-    if (isOpen) toast.dismiss(SAVE_TOAST_ID);
-  }, [isOpen]);
+    if (status.isOpen) toast.dismiss(SAVE_TOAST_ID);
+  }, [status.isOpen]);
 
   return {
-    isPaused: isOpen || loadLatest.isPending || keepMine.isPending,
+    isPaused: status.isOpen || loadLatest.isPending || keepMine.isPending,
     dialog: {
-      isOpen,
+      isOpen: status.isOpen,
       projectName:
         project.data === undefined ? null : project.data.summary.name,
-      pendingChoice,
-      failedChoice,
+      pendingChoice: status.pendingChoice,
+      failedChoice: status.failedChoice,
       onKeepMine: handleKeepMine,
       onLoadNew: handleLoadNew,
     },

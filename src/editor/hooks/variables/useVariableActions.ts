@@ -1,5 +1,4 @@
 import { toast } from "sonner";
-import type { VariableSubmitResult } from "@/features/variables";
 import {
   buildDeleteVariableOps,
   buildDuplicateVariableOps,
@@ -18,19 +17,63 @@ import {
 import { useEditorVariables } from "./useEditorVariables";
 import { useTranslations } from "next-intl";
 
-export function useVariableActions() {
-  const t = useTranslations("editor.variables");
-  const { collection, changes } = useEditorVariables();
+type VariableOpsBuilder = Parameters<
+  ReturnType<typeof useEditorVariables>["changes"]["submit"]
+>[0];
 
-  const isSent = (result: VariableSubmitResult): boolean => {
+type SubmitOps = (build: VariableOpsBuilder) => boolean;
+
+function useSubmitOps(): SubmitOps {
+  const t = useTranslations("editor.variables");
+  const { changes } = useEditorVariables();
+
+  return (build) => {
+    const result = changes.submit(build);
     if (result.kind === "sent") return true;
     toast.error(t(`failures.${result.reason}`));
     return false;
   };
+}
+
+function useVariableRowActions(submitOps: SubmitOps) {
+  const t = useTranslations("editor.variables");
+
+  const duplicate = (variable: Variable) => {
+    submitOps(buildDuplicateVariableOps(variable));
+  };
+
+  const remove = (variableId: string) => {
+    if (submitOps(buildDeleteVariableOps(variableId))) {
+      toast.success(t("deleted"));
+    }
+  };
+
+  const setValue = (
+    variableId: string,
+    modeId: string,
+    value: VariableValue,
+  ) => {
+    submitOps(buildVariableValueOps(variableId, modeId, value));
+  };
+
+  const renameMode = (modeId: string, raw: string) => {
+    const name = raw.trim();
+    if (name === "") return;
+    submitOps(buildRenameModeOps(modeId, name));
+  };
+
+  return { duplicate, remove, setValue, renameMode };
+}
+
+export function useVariableActions() {
+  const t = useTranslations("editor.variables");
+  const { collection } = useEditorVariables();
+  const submitOps = useSubmitOps();
+  const rowActions = useVariableRowActions(submitOps);
 
   const create = (type: VariableType, folder: string | null): string | null => {
     const plan = planCreateVariable(type, folder);
-    if (!isSent(changes.submit(plan.build))) return null;
+    if (!submitOps(plan.build)) return null;
     toast.success(t("created"));
     return plan.id;
   };
@@ -46,32 +89,8 @@ export function useVariableActions() {
       return;
     }
     if (check.name === variable.name) return;
-    isSent(changes.submit(buildRenameVariableOps(variable.id, check.name)));
+    submitOps(buildRenameVariableOps(variable.id, check.name));
   };
 
-  const duplicate = (variable: Variable) => {
-    isSent(changes.submit(buildDuplicateVariableOps(variable)));
-  };
-
-  const remove = (variableId: string) => {
-    if (isSent(changes.submit(buildDeleteVariableOps(variableId)))) {
-      toast.success(t("deleted"));
-    }
-  };
-
-  const setValue = (
-    variableId: string,
-    modeId: string,
-    value: VariableValue,
-  ) => {
-    isSent(changes.submit(buildVariableValueOps(variableId, modeId, value)));
-  };
-
-  const renameMode = (modeId: string, raw: string) => {
-    const name = raw.trim();
-    if (name === "") return;
-    isSent(changes.submit(buildRenameModeOps(modeId, name)));
-  };
-
-  return { create, rename, duplicate, remove, setValue, renameMode };
+  return { create, rename, ...rowActions };
 }

@@ -45,11 +45,10 @@ interface SaveChangesResult {
 
 export type SaveChanges = ReturnType<typeof useSaveChanges>;
 
-export function useSaveChanges() {
-  const t = useTranslations("editor.toasts");
+function useSetRev() {
   const queryClient = useQueryClient();
 
-  const setRev = (projectId: string, rev: number) => {
+  return (projectId: string, rev: number) => {
     queryClient.setQueryData<ProjectDetail>(
       [PROJECT_QUERY_KEY, projectId],
       (previous) =>
@@ -62,6 +61,88 @@ export function useSaveChanges() {
       (previous) => (previous === undefined ? rev : Math.max(previous, rev)),
     );
   };
+}
+
+function useApplySaved() {
+  const queryClient = useQueryClient();
+
+  return (
+    projectId: string,
+    core: EditorCore,
+    { doc, rev }: SaveChangesResult,
+  ) => {
+    queryClient.setQueryData<ProjectDetail>(
+      [PROJECT_QUERY_KEY, projectId],
+      (previous) =>
+        previous === undefined
+          ? previous
+          : {
+              ...previous,
+              summary: { ...previous.summary, rev },
+              doc: carryHydratedPages(markSaved(doc), previous.doc),
+            },
+    );
+    if (core.getSnapshot().doc.version === doc.version) core.markSaved();
+    toast.dismiss(SAVE_TOAST_ID);
+  };
+}
+
+function sendGroups(
+  projectId: string,
+  startRev: number,
+  currentPageId: string | null,
+  groups: readonly ProjectChanges["ops"][],
+  setRev: (projectId: string, rev: number) => void,
+): Promise<number> {
+  return groups.reduce<Promise<number>>(
+    (previous, group) =>
+      previous.then(async (baseRev) => {
+        const pending = { baseRev, currentPageId, ops: group };
+        const result = await saveProjectChanges(projectId, {
+          ...pending,
+          changeId: await computeChangeId(pending),
+        });
+        setRev(projectId, result.rev);
+        return result.rev;
+      }),
+    Promise.resolve(startRev),
+  );
+}
+
+async function persistChanges(
+  projectId: string,
+  savedDoc: DocumentState,
+  savedRev: number,
+  doc: DocumentState,
+  setRev: (projectId: string, rev: number) => void,
+): Promise<SaveChangesResult> {
+  const ops = diffDocuments(savedDoc, doc);
+  const hasPageChange = doc.currentPageId !== savedDoc.currentPageId;
+  if (ops.length === 0 && !hasPageChange) return { doc, rev: savedRev };
+
+  const groups = ops.length === 0 ? [ops] : chunk(ops, MAX_OPS_PER_REQUEST);
+  const rev = await sendGroups(
+    projectId,
+    savedRev,
+    doc.currentPageId,
+    groups,
+    setRev,
+  );
+  return { doc, rev };
+}
+
+function isSilentFailure(error: Error): boolean {
+  return (
+    error instanceof ProjectConflictError ||
+    error instanceof UnloadedBaselineError
+  );
+}
+
+export function useSaveChanges() {
+  const t = useTranslations("editor.toasts");
+  const queryClient = useQueryClient();
+  const setRev = useSetRev();
+  const applySaved = useApplySaved();
 
   return useMutation({
     scope: { id: SAVE_CHANGES_SCOPE },
@@ -74,60 +155,20 @@ export function useSaveChanges() {
         projectId,
       ]);
       if (saved === undefined) throw new Error("The project isn't loaded");
-
       const doc = core.getSnapshot().doc;
-      const ops = diffDocuments(saved.doc, doc);
-      const hasPageChange = doc.currentPageId !== saved.doc.currentPageId;
-      if (ops.length === 0 && !hasPageChange) {
-        return { doc, rev: saved.summary.rev };
-      }
-
-      const groups = ops.length === 0 ? [ops] : chunk(ops, MAX_OPS_PER_REQUEST);
-      const rev = await groups.reduce<Promise<number>>(
-        (previous, group) =>
-          previous.then(async (baseRev) => {
-            const pending = {
-              baseRev,
-              currentPageId: doc.currentPageId,
-              ops: group,
-            };
-            const result = await saveProjectChanges(projectId, {
-              ...pending,
-              changeId: await computeChangeId(pending),
-            });
-            setRev(projectId, result.rev);
-            return result.rev;
-          }),
-        Promise.resolve(saved.summary.rev),
+      return persistChanges(
+        projectId,
+        saved.doc,
+        saved.summary.rev,
+        doc,
+        setRev,
       );
-      return { doc, rev };
     },
-    onSuccess: ({ doc, rev }, { projectId, core }) => {
-      queryClient.setQueryData<ProjectDetail>(
-        [PROJECT_QUERY_KEY, projectId],
-        (previous) =>
-          previous === undefined
-            ? previous
-            : {
-                ...previous,
-                summary: { ...previous.summary, rev },
-                doc: carryHydratedPages(markSaved(doc), previous.doc),
-              },
-      );
-      if (core.getSnapshot().doc.version === doc.version) core.markSaved();
-      toast.dismiss(SAVE_TOAST_ID);
-    },
+    onSuccess: (result, { projectId, core }) =>
+      applySaved(projectId, core, result),
     onError: (error, { notifiesFailure }) => {
-      if (
-        !notifiesFailure ||
-        error instanceof ProjectConflictError ||
-        error instanceof UnloadedBaselineError
-      ) {
-        return;
-      }
-      toast.error(t("saveFailed"), {
-        id: SAVE_TOAST_ID,
-      });
+      if (!notifiesFailure || isSilentFailure(error)) return;
+      toast.error(t("saveFailed"), { id: SAVE_TOAST_ID });
     },
   });
 }

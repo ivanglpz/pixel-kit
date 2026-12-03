@@ -28,8 +28,37 @@ interface PublicViewProps {
   readonly initialIndex: PublicProjectIndex | null;
 }
 
-export function PublicView({ initialIndex }: PublicViewProps) {
+function ProjectLoadError({ onRetry }: { readonly onRetry: () => void }) {
   const t = useTranslations("editor.load");
+
+  return (
+    <main
+      role="alert"
+      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
+    >
+      <p className="text-sm">{t("error")}</p>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        {t("retry")}
+      </Button>
+    </main>
+  );
+}
+
+function ProjectLoading() {
+  const t = useTranslations("editor.load");
+
+  return (
+    <main
+      role="status"
+      aria-label={t("loading")}
+      className="flex min-h-0 flex-1 items-center justify-center"
+    >
+      <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
+    </main>
+  );
+}
+
+export function PublicView({ initialIndex }: PublicViewProps) {
   const projectId = useRouteProjectId();
   const project = usePublicProjectIndex(projectId, initialIndex);
 
@@ -62,25 +91,9 @@ export function PublicView({ initialIndex }: PublicViewProps) {
         />
       )}
       {status === "error" && (
-        <main
-          role="alert"
-          className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
-        >
-          <p className="text-sm">{t("error")}</p>
-          <Button variant="outline" size="sm" onClick={() => project.refetch()}>
-            {t("retry")}
-          </Button>
-        </main>
+        <ProjectLoadError onRetry={() => project.refetch()} />
       )}
-      {status === "loading" && (
-        <main
-          role="status"
-          aria-label={t("loading")}
-          className="flex min-h-0 flex-1 items-center justify-center"
-        >
-          <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
-        </main>
-      )}
+      {status === "loading" && <ProjectLoading />}
     </div>
   );
 }

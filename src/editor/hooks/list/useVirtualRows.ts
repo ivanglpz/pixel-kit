@@ -9,6 +9,28 @@ interface VirtualRows {
   scrollToIndex: (index: number) => void;
 }
 
+function useVisibleCount(
+  containerRef: RefObject<HTMLDivElement | null>,
+  rowHeight: number,
+): number {
+  const [visibleCount, setVisibleCount] = useState(0);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container === null) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry === undefined) return;
+      setVisibleCount(Math.ceil(entry.contentRect.height / rowHeight));
+    });
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, [containerRef, rowHeight]);
+
+  return visibleCount;
+}
+
 export function useVirtualRows(
   containerRef: RefObject<HTMLDivElement | null>,
   rowCount: number,
@@ -16,7 +38,7 @@ export function useVirtualRows(
   overscan: number,
 ): VirtualRows {
   const [firstVisible, setFirstVisible] = useState(0);
-  const [visibleCount, setVisibleCount] = useState(0);
+  const visibleCount = useVisibleCount(containerRef, rowHeight);
 
   const lastStart = Math.max(0, rowCount - visibleCount - overscan);
   const start = Math.min(Math.max(0, firstVisible - overscan), lastStart);
@@ -38,19 +60,6 @@ export function useVirtualRows(
       container.scrollTo({ top: bottom - container.clientHeight });
     }
   };
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (container === null) return;
-
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry === undefined) return;
-      setVisibleCount(Math.ceil(entry.contentRect.height / rowHeight));
-    });
-    observer.observe(container);
-
-    return () => observer.disconnect();
-  }, [containerRef, rowHeight]);
 
   return {
     start,

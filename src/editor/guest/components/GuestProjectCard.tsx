@@ -30,13 +30,111 @@ interface GuestProjectCardProps {
   readonly onDelete: (project: GuestProjectSummary) => void;
 }
 
+interface CardActionsProps {
+  readonly onStartRename: () => void;
+  readonly onDelete: () => void;
+}
+
+function CardDropdown({ onStartRename, onDelete }: CardActionsProps) {
+  const t = useTranslations("editor.guest.projects");
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton
+          aria-label={t("menu")}
+          className="absolute top-2 right-2 bg-panel/80 opacity-0 backdrop-blur-sm group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 data-[state=open]:opacity-100"
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem className={ITEM_CLASS} onSelect={onStartRename}>
+          <Pencil aria-hidden="true" />
+          {t("rename")}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          variant="destructive"
+          className={ITEM_CLASS}
+          onSelect={onDelete}
+        >
+          <Trash2 aria-hidden="true" />
+          {t("delete")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function CardContextItems({ onStartRename, onDelete }: CardActionsProps) {
+  const t = useTranslations("editor.guest.projects");
+
+  return (
+    <ContextMenuContent className="w-52">
+      <ContextMenuItem className={ITEM_CLASS} onSelect={onStartRename}>
+        <Pencil aria-hidden="true" />
+        {t("rename")}
+      </ContextMenuItem>
+      <ContextMenuSeparator />
+      <ContextMenuItem
+        variant="destructive"
+        className={ITEM_CLASS}
+        onSelect={onDelete}
+      >
+        <Trash2 aria-hidden="true" />
+        {t("delete")}
+      </ContextMenuItem>
+    </ContextMenuContent>
+  );
+}
+
+interface CardContentProps extends CardActionsProps {
+  readonly project: GuestProjectSummary;
+  readonly now: Date;
+  readonly isRenaming: boolean;
+  readonly onRename: (name: string) => void;
+  readonly onEndRename: () => void;
+}
+
+function CardContent({
+  project,
+  now,
+  isRenaming,
+  onRename,
+  onEndRename,
+  onStartRename,
+  onDelete,
+}: CardContentProps) {
+  const t = useTranslations("editor.guest.projects");
+
+  return (
+    <>
+      <ProjectCardFrame
+        href={buildGuestProjectHref(project.id, "direct")}
+        isShallow
+        previewUrl={NO_PREVIEW}
+        name={project.name}
+        displayName={project.name}
+        nameLabel={t("nameLabel")}
+        updatedAt={new Date(project.updatedAt).toISOString()}
+        now={now}
+        isRenaming={isRenaming}
+        onRename={onRename}
+        onEndRename={onEndRename}
+        onOpen={null}
+      />
+      <CardDropdown onStartRename={onStartRename} onDelete={onDelete} />
+    </>
+  );
+}
+
 export function GuestProjectCard({
   project,
   now,
   onRename,
   onDelete,
 }: GuestProjectCardProps) {
-  const t = useTranslations("editor.guest.projects");
   const [isRenaming, setIsRenaming] = useState(false);
 
   const handleStartRename = () => setIsRenaming(true);
@@ -48,65 +146,21 @@ export function GuestProjectCard({
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <div className="group relative min-w-0">
-          <ProjectCardFrame
-            href={buildGuestProjectHref(project.id, "direct")}
-            isShallow
-            previewUrl={NO_PREVIEW}
-            name={project.name}
-            displayName={project.name}
-            nameLabel={t("nameLabel")}
-            updatedAt={new Date(project.updatedAt).toISOString()}
+          <CardContent
+            project={project}
             now={now}
             isRenaming={isRenaming}
             onRename={handleRename}
             onEndRename={handleEndRename}
-            onOpen={null}
+            onStartRename={handleStartRename}
+            onDelete={handleDelete}
           />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <IconButton
-                aria-label={t("menu")}
-                className="absolute top-2 right-2 bg-panel/80 opacity-0 backdrop-blur-sm group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 data-[state=open]:opacity-100"
-              >
-                <MoreHorizontal aria-hidden="true" />
-              </IconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem
-                className={ITEM_CLASS}
-                onSelect={handleStartRename}
-              >
-                <Pencil aria-hidden="true" />
-                {t("rename")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                className={ITEM_CLASS}
-                onSelect={handleDelete}
-              >
-                <Trash2 aria-hidden="true" />
-                {t("delete")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent className="w-52">
-        <ContextMenuItem className={ITEM_CLASS} onSelect={handleStartRename}>
-          <Pencil aria-hidden="true" />
-          {t("rename")}
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem
-          variant="destructive"
-          className={ITEM_CLASS}
-          onSelect={handleDelete}
-        >
-          <Trash2 aria-hidden="true" />
-          {t("delete")}
-        </ContextMenuItem>
-      </ContextMenuContent>
+      <CardContextItems
+        onStartRename={handleStartRename}
+        onDelete={handleDelete}
+      />
     </ContextMenu>
   );
 }

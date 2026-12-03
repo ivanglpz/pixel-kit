@@ -32,6 +32,58 @@ function autoScrollStep(container: HTMLElement, clientY: number): number {
   return 0;
 }
 
+function followPointer(container: HTMLElement, clientY: number): number {
+  container.scrollBy({ top: autoScrollStep(container, clientY) });
+  return contentY(container, clientY);
+}
+
+function withPointerY(
+  current: DragState | null,
+  pointerY: number,
+): DragState | null {
+  if (current === null || current.pointerY === pointerY) return current;
+  return { ...current, pointerY };
+}
+
+function attachDragListeners(
+  onPointerY: (clientY: number) => void,
+  onFrame: () => void,
+  onEnd: (shouldDrop: boolean) => void,
+): () => void {
+  const state = { current: 0 };
+  const tick = () => {
+    onFrame();
+    state.current = requestAnimationFrame(tick);
+  };
+  state.current = requestAnimationFrame(tick);
+
+  const handlePointerMove = (event: PointerEvent) => {
+    onPointerY(event.clientY);
+  };
+  const handlePointerUp = () => onEnd(true);
+  const handlePointerCancel = () => onEnd(false);
+
+  window.addEventListener("pointermove", handlePointerMove);
+  window.addEventListener("pointerup", handlePointerUp);
+  window.addEventListener("pointercancel", handlePointerCancel);
+
+  return () => {
+    cancelAnimationFrame(state.current);
+    window.removeEventListener("pointermove", handlePointerMove);
+    window.removeEventListener("pointerup", handlePointerUp);
+    window.removeEventListener("pointercancel", handlePointerCancel);
+  };
+}
+
+function dropOn(
+  drag: DragState | null,
+  drop: LayerDrop | null,
+  onDrop: (nodeId: string, index: number) => void,
+) {
+  if (drag === null || drop === null || drop.isCurrent) return;
+  onDrop(drag.nodeId, drop.index);
+}
+
 export function useLayerDrag(
   rows: readonly FlatLayer[],
   containerRef: RefObject<HTMLDivElement | null>,
@@ -56,50 +108,24 @@ export function useLayerDrag(
   const handleFrame = useEffectEvent(() => {
     const container = containerRef.current;
     if (container === null) return;
-    container.scrollBy({
-      top: autoScrollStep(container, clientYRef.current),
-    });
-    const pointerY = contentY(container, clientYRef.current);
-    setDrag((current) =>
-      current === null || current.pointerY === pointerY
-        ? current
-        : { ...current, pointerY },
-    );
+    const pointerY = followPointer(container, clientYRef.current);
+    setDrag((current) => withPointerY(current, pointerY));
   });
 
   const handleEnd = useEffectEvent((shouldDrop: boolean) => {
-    if (shouldDrop && drag !== null && drop !== null && !drop.isCurrent) {
-      onDrop(drag.nodeId, drop.index);
-    }
+    if (shouldDrop) dropOn(drag, drop, onDrop);
     setDrag(null);
   });
 
   useEffect(() => {
     if (!isDragging) return;
-
-    const state = { current: 0 };
-    const tick = () => {
-      handleFrame();
-      state.current = requestAnimationFrame(tick);
-    };
-    state.current = requestAnimationFrame(tick);
-
-    const handlePointerMove = (event: PointerEvent) => {
-      clientYRef.current = event.clientY;
-    };
-    const handlePointerUp = () => handleEnd(true);
-    const handlePointerCancel = () => handleEnd(false);
-
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
-    window.addEventListener("pointercancel", handlePointerCancel);
-
-    return () => {
-      cancelAnimationFrame(state.current);
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-      window.removeEventListener("pointercancel", handlePointerCancel);
-    };
+    return attachDragListeners(
+      (clientY) => {
+        clientYRef.current = clientY;
+      },
+      () => handleFrame(),
+      (shouldDrop) => handleEnd(shouldDrop),
+    );
   }, [isDragging]);
 
   return { draggedId: drag?.nodeId ?? null, drop, startDrag };

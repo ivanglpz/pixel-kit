@@ -33,7 +33,9 @@ describe("resolveGuestRoute", () => {
       entry: "gallery",
     });
   });
+});
 
+describe("resolveGuestRoute fallback", () => {
   it("shows the list for nothing or an invalid id", () => {
     expect(resolveGuestRoute(undefined, undefined, undefined)).toEqual({
       kind: "list",

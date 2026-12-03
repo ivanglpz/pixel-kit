@@ -70,7 +70,9 @@ describe("searchIconIndex", () => {
       { catalogId: "tabler", total: 1, names: ["arrow-up"] },
     ]);
   });
+});
 
+describe("searchIconIndex filters", () => {
   it("respects the logos tab", () => {
     const groups = searchIconIndex(
       INDEX,

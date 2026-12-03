@@ -17,32 +17,15 @@ interface ProjectTabProps {
   readonly onCloseOthers: ((projectId: string) => void) | null;
 }
 
-export function ProjectTab({
-  tab,
-  isSelected,
-  isClosing,
-  onClose,
-  onCloseOthers,
-}: ProjectTabProps) {
+function useShareActions(tab: ProjectTabData) {
   const project = useProject(tab._id);
-  const renameProject = useRenameProject();
   const setProjectVisibility = useSetProjectVisibility();
   const { copy } = useCopyToClipboard();
   const tToasts = useTranslations("toasts");
-  const hasUnsavedChanges = useHasUnsavedChanges(tab._id);
   const { runOrGate } = useAccountGate();
 
   const summary = project.data?.summary ?? null;
   const isPublic = summary?.isPublic ?? tab.isPublic;
-  const savedName = summary?.name ?? null;
-  const name = renameProject.isPending
-    ? renameProject.variables.name
-    : savedName;
-
-  const handleRename = (nextName: string) => {
-    if (summary === null) return;
-    renameProject.mutate({ _id: tab._id, name: nextName });
-  };
 
   const handleTogglePublic = () => {
     if (summary === null) return;
@@ -59,6 +42,52 @@ export function ProjectTab({
       ),
     );
 
+  return {
+    isPublic,
+    canEdit: summary !== null,
+    handleTogglePublic,
+    handleCopyLink,
+  };
+}
+
+function useProjectTabState(tab: ProjectTabData) {
+  const project = useProject(tab._id);
+  const renameProject = useRenameProject();
+  const hasUnsavedChanges = useHasUnsavedChanges(tab._id);
+  const share = useShareActions(tab);
+
+  const summary = project.data?.summary ?? null;
+  const savedName = summary?.name ?? null;
+  const name = renameProject.isPending
+    ? renameProject.variables.name
+    : savedName;
+
+  const handleRename = (nextName: string) => {
+    if (summary === null) return;
+    renameProject.mutate({ _id: tab._id, name: nextName });
+  };
+
+  return {
+    name,
+    isPublic: share.isPublic,
+    canEdit: share.canEdit,
+    isNameLoading: name === null && project.isPending,
+    hasUnsavedChanges,
+    handleRename,
+    handleTogglePublic: share.handleTogglePublic,
+    handleCopyLink: share.handleCopyLink,
+  };
+}
+
+export function ProjectTab({
+  tab,
+  isSelected,
+  isClosing,
+  onClose,
+  onCloseOthers,
+}: ProjectTabProps) {
+  const state = useProjectTabState(tab);
+
   const handleClose = () => onClose(tab._id);
 
   return (
@@ -66,16 +95,16 @@ export function ProjectTab({
       href={buildProjectHref(tab._id)}
       isShallow={false}
       mode={tab.mode}
-      name={name}
-      isNameLoading={name === null && project.isPending}
+      name={state.name}
+      isNameLoading={state.isNameLoading}
       isSelected={isSelected}
       isClosing={isClosing}
-      isPublic={isPublic}
-      canEdit={summary !== null}
-      hasUnsavedChanges={hasUnsavedChanges}
-      onRename={handleRename}
-      onTogglePublic={handleTogglePublic}
-      onCopyLink={handleCopyLink}
+      isPublic={state.isPublic}
+      canEdit={state.canEdit}
+      hasUnsavedChanges={state.hasUnsavedChanges}
+      onRename={state.handleRename}
+      onTogglePublic={state.handleTogglePublic}
+      onCopyLink={state.handleCopyLink}
       onClose={handleClose}
       onCloseOthers={
         onCloseOthers === null ? null : () => onCloseOthers(tab._id)

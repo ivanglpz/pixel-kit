@@ -1,9 +1,10 @@
-import { useState, type KeyboardEvent } from "react";
+import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import { useCore } from "../bridge/CoreContext";
 import { selectCurrentPage, selectEditingTextId } from "../bridge/selectors";
 import { useCoreSelector } from "../bridge/useCoreSelector";
 import { useNode } from "../bridge/useNode";
+import type { StoredNode } from "../core/document";
 import type { VerticalAlign } from "../core/types";
 import { commitTextEdit, resolveScreenMatrix } from "../bridge/pure-core";
 import {
@@ -26,8 +27,63 @@ interface TextEditorFieldProps {
   readonly nodeId: string;
 }
 
-function TextEditorField({ nodeId }: TextEditorFieldProps) {
+interface TextEditorTextareaProps {
+  readonly node: StoredNode;
+  readonly text: string;
+  readonly onChange: (text: string) => void;
+  readonly onBlur: () => void;
+  readonly onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
+}
+
+function frameStyle(
+  node: StoredNode,
+  matrix: readonly number[],
+): CSSProperties {
+  return {
+    transform: `matrix(${matrix.join(",")})`,
+    width: node.props.width,
+    height: node.props.height,
+  };
+}
+
+function textareaStyle(node: StoredNode): CSSProperties {
+  return {
+    color: node.props.fillColor,
+    caretColor: node.props.fillColor,
+    opacity: node.props.opacity,
+    fontFamily: fontFamilyStack(node.props.fontFamily),
+    fontSize: node.props.fontSize,
+    fontWeight: cssFontWeight(node.props.fontFamily, node.props.fontWeight),
+    lineHeight: LINE_HEIGHT,
+    textAlign: node.props.align,
+  };
+}
+
+function TextEditorTextarea({
+  node,
+  text,
+  onChange,
+  onBlur,
+  onKeyDown,
+}: TextEditorTextareaProps) {
   const t = useTranslations("editor.canvas");
+
+  return (
+    <textarea
+      autoFocus
+      aria-label={t("editText")}
+      className="m-0 max-h-full w-full resize-none overflow-hidden whitespace-pre-wrap break-words border-0 bg-transparent p-0 outline-none field-sizing-content"
+      style={textareaStyle(node)}
+      value={text}
+      onChange={(event) => onChange(event.target.value)}
+      onFocus={(event) => event.currentTarget.select()}
+      onBlur={onBlur}
+      onKeyDown={onKeyDown}
+    />
+  );
+}
+
+function TextEditorField({ nodeId }: TextEditorFieldProps) {
   const core = useCore();
 
   const node = useNode(nodeId);
@@ -59,32 +115,12 @@ function TextEditorField({ nodeId }: TextEditorFieldProps) {
         "absolute left-0 top-0 flex origin-top-left",
         VERTICAL_ALIGN_CLASSES[node.props.verticalAlign],
       )}
-      style={{
-        transform: `matrix(${matrix.join(",")})`,
-        width: node.props.width,
-        height: node.props.height,
-      }}
+      style={frameStyle(node, matrix)}
     >
-      <textarea
-        autoFocus
-        aria-label={t("editText")}
-        className="m-0 max-h-full w-full resize-none overflow-hidden whitespace-pre-wrap break-words border-0 bg-transparent p-0 outline-none field-sizing-content"
-        style={{
-          color: node.props.fillColor,
-          caretColor: node.props.fillColor,
-          opacity: node.props.opacity,
-          fontFamily: fontFamilyStack(node.props.fontFamily),
-          fontSize: node.props.fontSize,
-          fontWeight: cssFontWeight(
-            node.props.fontFamily,
-            node.props.fontWeight,
-          ),
-          lineHeight: LINE_HEIGHT,
-          textAlign: node.props.align,
-        }}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onFocus={(event) => event.currentTarget.select()}
+      <TextEditorTextarea
+        node={node}
+        text={text}
+        onChange={setText}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
       />
