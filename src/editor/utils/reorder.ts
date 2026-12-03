@@ -28,9 +28,11 @@ export function findMovedItem(
   if (firstDifference === -1) return null;
 
   const movedId =
-    [nextIds[firstDifference], previousIds[firstDifference]].find((id) =>
-      isSameOrder(without(previousIds, id), without(nextIds, id)),
-    ) ?? null;
+    [nextIds[firstDifference], previousIds[firstDifference]]
+      .flatMap((id) => (id === undefined ? [] : [id]))
+      .find((id) =>
+        isSameOrder(without(previousIds, id), without(nextIds, id)),
+      ) ?? null;
   if (movedId === null) return null;
 
   return { id: movedId, index: nextIds.indexOf(movedId) };

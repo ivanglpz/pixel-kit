@@ -83,6 +83,7 @@ function readJpegAt(
   if (segmentsLeft === 0 || offset + 4 > bytes.length) return UNKNOWN;
   if (bytes[offset] !== 0xff) return UNKNOWN;
   const marker = bytes[offset + 1];
+  if (marker === undefined) return UNKNOWN;
   if (marker === 0xff) return readJpegAt(bytes, offset + 1, segmentsLeft - 1);
   if (JPEG_STANDALONE_MARKERS.includes(marker)) {
     return readJpegAt(bytes, offset + 2, segmentsLeft - 1);
@@ -103,7 +104,7 @@ function attributeOf(tag: string, name: string): string | null {
   const match = new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, "i").exec(
     tag,
   );
-  return match === null ? null : match[1];
+  return match?.[1] ?? null;
 }
 
 type SvgValue<T> =
@@ -135,7 +136,14 @@ function svgViewBoxSize(tag: string): SvgValue<ImageSize> {
     .map(Number);
   if (values.length !== 4 || values.some(Number.isNaN)) return INVALID;
   const [, , width, height] = values;
-  if (!isPositiveSize(width) || !isPositiveSize(height)) return INVALID;
+  if (
+    width === undefined ||
+    height === undefined ||
+    !isPositiveSize(width) ||
+    !isPositiveSize(height)
+  ) {
+    return INVALID;
+  }
   return { kind: "valid", value: { width, height } };
 }
 

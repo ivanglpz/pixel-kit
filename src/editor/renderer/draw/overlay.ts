@@ -103,17 +103,19 @@ function drawStrokePath(
   view: Matrix,
 ) {
   if (stroke.points.length < 2) return;
-  const points = stroke.points.flatMap((value, index) =>
-    index % 2 === 0
-      ? [applyMatrix(view, { x: value, y: stroke.points[index + 1] })]
-      : [],
-  );
+  const points = stroke.points.flatMap((value, index) => {
+    const y = stroke.points[index + 1];
+    return index % 2 === 0 && y !== undefined
+      ? [applyMatrix(view, { x: value, y })]
+      : [];
+  });
   ctx.beginPath();
   points.forEach((point, index) => {
     if (index === 0) ctx.moveTo(point.x, point.y);
     else ctx.lineTo(point.x, point.y);
   });
-  if (points.length === 1) ctx.lineTo(points[0].x, points[0].y);
+  const [only] = points;
+  if (points.length === 1 && only !== undefined) ctx.lineTo(only.x, only.y);
   ctx.setLineDash([]);
   ctx.strokeStyle = stroke.color;
   ctx.lineWidth = stroke.width * view[0];

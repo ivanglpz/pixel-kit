@@ -41,7 +41,8 @@ const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
       const blocked = addresses.find(
         (entry) => !isPublicAddress(entry.address),
       );
-      if (addresses.length === 0 || blocked !== undefined) {
+      const [first] = addresses;
+      if (first === undefined || blocked !== undefined) {
         callback(new Error(`${hostname} resolves to a private address`), "", 0);
         return;
       }
@@ -49,7 +50,7 @@ const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
         callback(null, addresses);
         return;
       }
-      callback(null, addresses[0].address, addresses[0].family);
+      callback(null, first.address, first.family);
     },
   );
 };

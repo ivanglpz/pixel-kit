@@ -57,7 +57,9 @@ function readPixelDimension(value: string | null): number | null {
   if (value === null) return null;
   const match = PIXEL_DIMENSION.exec(value);
   if (match === null) return null;
-  const size = Number.parseFloat(match[1]);
+  const digits = match[1];
+  if (digits === undefined) return null;
+  const size = Number.parseFloat(digits);
   return Number.isFinite(size) && size > 0 ? size : null;
 }
 
@@ -68,6 +70,7 @@ function readViewBoxSize(viewBox: string | null): SvgSize | null {
     return null;
   }
   const [, , width, height] = parts;
+  if (width === undefined || height === undefined) return null;
   return width > 0 && height > 0 ? { width, height } : null;
 }
 

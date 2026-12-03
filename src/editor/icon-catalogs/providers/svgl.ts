@@ -117,7 +117,7 @@ export function pickSvglVariant(
   const preferred = VARIANT_PREFERENCE[theme].find((kind) =>
     kinds.includes(kind),
   );
-  return preferred ?? kinds[0];
+  return preferred ?? kinds[0] ?? "default";
 }
 
 export function buildSvglSvg(

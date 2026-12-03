@@ -94,7 +94,7 @@ function decodeDataImage(src: string): ImageDownload {
   if (bytes.length > DOWNLOAD_LIMITS.maxBytes) {
     return { kind: "failed", reason: "data URL is larger than the limit" };
   }
-  return { kind: "ok", bytes, contentType: meta.split(";")[0] };
+  return { kind: "ok", bytes, contentType: meta.split(";")[0] ?? null };
 }
 
 function readBytes(src: string): Promise<ImageDownload> {
@@ -240,7 +240,7 @@ function createStaticImages(loaded: readonly LoadedSource[]): DrawImages {
     loaded.map(({ key, decoded }) => [key, toEntry(decoded)]),
   );
   const peek = (key: string): DrawImageEntry | null =>
-    Object.hasOwn(entries, key) ? entries[key] : null;
+    Object.hasOwn(entries, key) ? (entries[key] ?? null) : null;
   return {
     request: (src) => peek(src) ?? { kind: "error" },
     peek,
