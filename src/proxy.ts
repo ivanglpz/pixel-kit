@@ -13,10 +13,7 @@ const SESSION_COOKIE = "accessToken";
 const sessionKey = (): Uint8Array => new TextEncoder().encode(jwtSecret());
 
 const redirectTo = (request: NextRequest, pathname: string): NextResponse => {
-  const url = request.nextUrl.clone();
-  url.pathname = pathname;
-  url.search = "";
-  return NextResponse.redirect(url);
+  return NextResponse.redirect(new URL(pathname, request.nextUrl.origin));
 };
 
 const redirectToHome = (request: NextRequest): NextResponse => {

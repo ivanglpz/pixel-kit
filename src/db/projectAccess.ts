@@ -21,21 +21,15 @@ interface GrantedProjectAccess {
 class AllowedProjectAccess implements GrantedProjectAccess {
   readonly #brand = "allowed-project-access";
   readonly kind = "allowed";
-  readonly userId: string;
-  readonly projectId: string;
-  readonly projectName: string;
-  readonly organizationId: string;
-  readonly role: OrganizationRole;
-  readonly canEdit: boolean;
 
-  constructor(granted: GrantedProjectAccess) {
-    this.userId = granted.userId;
-    this.projectId = granted.projectId;
-    this.projectName = granted.projectName;
-    this.organizationId = granted.organizationId;
-    this.role = granted.role;
-    this.canEdit = granted.canEdit;
-  }
+  constructor(
+    readonly userId: string,
+    readonly projectId: string,
+    readonly projectName: string,
+    readonly organizationId: string,
+    readonly role: OrganizationRole,
+    readonly canEdit: boolean,
+  ) {}
 }
 
 export type { AllowedProjectAccess };
@@ -71,12 +65,12 @@ export async function authorizeProject(
   if (permission === "edit" && !canEdit) {
     return { kind: "forbidden", role: membership.role };
   }
-  return new AllowedProjectAccess({
+  return new AllowedProjectAccess(
     userId,
-    projectId: project.id,
-    projectName: project.name,
-    organizationId: membership.organizationId,
-    role: membership.role,
+    project.id,
+    project.name,
+    membership.organizationId,
+    membership.role,
     canEdit,
-  });
+  );
 }
