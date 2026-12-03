@@ -6,6 +6,7 @@ import {
   LIGHT_MODE_ID,
   ORGANIZATION_ID,
 } from "@/editor/core/variables/test-fixtures";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 function rawCollection(variables: readonly unknown[]): unknown {
   return {
@@ -66,7 +67,9 @@ describe("parseVariableCollection", () => {
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
     expect(result.collection.variables).toEqual([]);
-    expect(result.dropped[0].reason).toBe("invalid-value");
+    expect(expectDefined(result.dropped[0], "dropped variable").reason).toBe(
+      "invalid-value",
+    );
   });
 
   it("requires a value for every mode", () => {
@@ -85,7 +88,9 @@ describe("parseVariableCollection", () => {
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
     expect(result.collection.variables).toEqual([]);
-    expect(result.dropped[0].reason).toBe("missing-mode-value");
+    expect(expectDefined(result.dropped[0], "dropped variable").reason).toBe(
+      "missing-mode-value",
+    );
   });
 
   it("normalizes colors to lowercase long hex", () => {

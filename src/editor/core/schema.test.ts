@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parsePageRow } from "@/editor/core/records";
 import { parseNodeProps, parseProjectDocument } from "@/editor/core/schema";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 function v2Project(state: Readonly<Record<string, unknown>>): unknown {
   return {
@@ -32,10 +33,11 @@ describe("parseProjectDocument", () => {
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
     expect(result.project.schemaVersion).toBe(3);
-    const page = result.project.pages[0];
+    const page = expectDefined(result.project.pages[0], "first page");
+    const root = expectDefined(page.roots[0], "first root");
     expect(page.variableModeId).toBeNull();
-    expect(page.roots[0].props.bindings).toEqual([]);
-    expect(page.roots[0].props.fillColor).toBe("#ff0000");
+    expect(root.props.bindings).toEqual([]);
+    expect(root.props.fillColor).toBe("#ff0000");
   });
 
   it("drops a binding with an unknown prop or an empty id without dropping the node", () => {
@@ -52,7 +54,8 @@ describe("parseProjectDocument", () => {
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
     expect(result.dropped).toEqual([]);
-    expect(result.project.pages[0].roots[0].props.bindings).toEqual([
+    const page = expectDefined(result.project.pages[0], "first page");
+    expect(expectDefined(page.roots[0], "first root").props.bindings).toEqual([
       { prop: "fillColor", variableId: "lime" },
     ]);
   });

@@ -18,6 +18,7 @@ import {
   type HistoryStep,
   type Patch,
 } from "@/editor/core/history";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 const PAGE_ID = "page-1";
 
@@ -86,7 +87,7 @@ describe("history", () => {
     expect(canRedo(undone.history, PAGE_ID)).toBe(true);
 
     const redone = stepOf(redo(undone.history, undone.doc, PAGE_ID));
-    expect(pageOf(redone.doc).nodes.a.props.x).toBe(0);
+    expect(expectDefined(pageOf(redone.doc).nodes.a, "node a").props.x).toBe(0);
     expect(pageOf(redone.doc).rootIds).toEqual(["a"]);
   });
 
@@ -95,7 +96,7 @@ describe("history", () => {
     const history = recordPatch(createHistory(), addPatch(withNode, moved));
 
     const undone = stepOf(undo(history, moved, PAGE_ID));
-    expect(pageOf(undone.doc).nodes.a.props.x).toBe(0);
+    expect(expectDefined(pageOf(undone.doc).nodes.a, "node a").props.x).toBe(0);
   });
 
   it("does not mutate the document or the history it receives", () => {
@@ -121,7 +122,9 @@ describe("history", () => {
         recordPatch(history, patch),
       createHistory(),
     );
-    expect(full.pages[PAGE_ID].undo).toHaveLength(MAX_HISTORY_ENTRIES);
+    expect(
+      expectDefined(full.pages[PAGE_ID], "page history").undo,
+    ).toHaveLength(MAX_HISTORY_ENTRIES);
   });
 
   it("returns null with nothing to undo or redo", () => {

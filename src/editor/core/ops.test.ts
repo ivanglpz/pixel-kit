@@ -20,6 +20,7 @@ import { applyOpsToRows, diffDocuments } from "@/editor/core/ops";
 import { createEditorCore } from "@/editor/core/session";
 import { documentToRows, type ProjectRows } from "@/editor/core/records";
 import type { NodeProps } from "@/editor/core/types";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 function stored(
   id: string,
@@ -62,7 +63,7 @@ function doc(pages: readonly PageState[]): DocumentState {
   return {
     schemaVersion: 1,
     pages,
-    currentPageId: pages[0].id,
+    currentPageId: expectDefined(pages[0], "first page").id,
     version: 0,
     savedVersion: 0,
     dirty: [],
@@ -140,8 +141,8 @@ describe("diffDocuments with component instances", () => {
     });
 
     const ops = diffDocuments(saved, core.getSnapshot().doc);
-    expect(ops.map((op) => (op.kind === "upsertNode" ? op.node.nodeId : op.kind))).toEqual([
-      LABEL_ID,
-    ]);
+    expect(
+      ops.map((op) => (op.kind === "upsertNode" ? op.node.nodeId : op.kind)),
+    ).toEqual([LABEL_ID]);
   });
 });

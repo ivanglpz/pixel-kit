@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseNodeSpec } from "@/editor/core/agent/node-spec";
 import { DEFAULT_NODE_PROPS } from "@/editor/core/factory";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 describe("parseNodeSpec", () => {
   it("rejects an unknown kind", () => {
@@ -59,10 +60,9 @@ describe("parseNodeSpec", () => {
       isLayout: true,
       label: "Hero",
     });
-    expect(result.draft.children[0].props.text).toBe("Title");
-    expect(result.draft.children[0].props.fontSize).toBe(
-      DEFAULT_NODE_PROPS.fontSize,
-    );
+    const title = expectDefined(result.draft.children[0], "title child");
+    expect(title.props.text).toBe("Title");
+    expect(title.props.fontSize).toBe(DEFAULT_NODE_PROPS.fontSize);
   });
 
   it("rejects an IMAGE without assetId and an ICON without icon", () => {

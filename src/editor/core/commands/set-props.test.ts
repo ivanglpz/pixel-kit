@@ -11,6 +11,7 @@ import {
   makePage,
   makeVariable,
 } from "@/editor/core/variables/test-fixtures";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 const LIME = makeVariable("lime", "brand/lime", "color", {
   [LIGHT_MODE_ID]: color("#a3e635"),
@@ -46,7 +47,10 @@ describe("setProps", () => {
 
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
-    const props = result.doc.pages[0].nodes.card.props;
+    const props = expectDefined(
+      expectDefined(result.doc.pages[0], "first page").nodes.card,
+      "card",
+    ).props;
     expect(props.fillColor).toBe("#000000");
     expect(props.bindings).toEqual([{ prop: "gap", variableId: "gap" }]);
   });

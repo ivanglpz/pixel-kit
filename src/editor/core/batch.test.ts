@@ -4,6 +4,7 @@ import { applyCommands } from "@/editor/core/batch";
 import type { DocumentState, PageState } from "@/editor/core/document";
 import { DEFAULT_NODE_PROPS } from "@/editor/core/factory";
 import type { NodeProps, NodeTree } from "@/editor/core/types";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 const PAGE: PageState = {
   id: "page-1",
@@ -78,10 +79,11 @@ describe("applyCommands", () => {
     ]);
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
-    const page = result.doc.pages[0];
-    expect(page.nodes.a.props.x).toBe(20);
-    expect(page.nodes.b.props.x).toBe(80);
-    expect(page.nodes.b.props.y).toBe(20);
+    const page = expectDefined(result.doc.pages[0], "first page");
+    expect(expectDefined(page.nodes.a, "node a").props.x).toBe(20);
+    const b = expectDefined(page.nodes.b, "node b");
+    expect(b.props.x).toBe(80);
+    expect(b.props.y).toBe(20);
   });
 
   it("reports the index of the rejected command and keeps the doc", () => {
@@ -101,6 +103,6 @@ describe("applyCommands", () => {
       index: 2,
       reason: "unknown-page",
     });
-    expect(DOC.pages[0].nodes).toEqual({});
+    expect(expectDefined(DOC.pages[0], "first page").nodes).toEqual({});
   });
 });

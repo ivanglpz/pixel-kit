@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DocumentState } from "@/editor/core/document";
 import { detachVariableBindings } from "@/editor/core/variables/detach";
 import {
   color,
@@ -10,6 +11,7 @@ import {
   makePage,
   makeVariable,
 } from "@/editor/core/variables/test-fixtures";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 const LIME = makeVariable("lime", "brand/lime", "color", {
   [LIGHT_MODE_ID]: color("#a3e635"),
@@ -28,10 +30,14 @@ function remixSource() {
   );
 }
 
+function firstPage(doc: DocumentState) {
+  return expectDefined(doc.pages[0], "first page");
+}
+
 describe("detachVariableBindings", () => {
   it("drops every binding and keeps the resolved value the node shows", () => {
     const detached = detachVariableBindings(remixSource());
-    const card = detached.pages[0].nodes.card;
+    const card = expectDefined(firstPage(detached).nodes.card, "card");
 
     expect(card.props.bindings).toEqual([]);
     expect(card.props.fillColor).toBe("#65a30d");
@@ -40,7 +46,7 @@ describe("detachVariableBindings", () => {
   it("clears the page variable mode and the source organization variables", () => {
     const detached = detachVariableBindings(remixSource());
 
-    expect(detached.pages[0].variableModeId).toBeNull();
+    expect(firstPage(detached).variableModeId).toBeNull();
     expect(detached.variables.collections).toEqual([]);
   });
 
@@ -48,16 +54,22 @@ describe("detachVariableBindings", () => {
     const source = remixSource();
     const detached = detachVariableBindings(source);
 
-    expect(detached.pages[0].rootIds).toEqual(["card"]);
-    expect(detached.pages[0].nodes.card.children).toEqual(["title"]);
-    expect(detached.pages[0].nodes.title).toBe(source.pages[0].nodes.title);
+    const detachedPage = firstPage(detached);
+    expect(detachedPage.rootIds).toEqual(["card"]);
+    expect(expectDefined(detachedPage.nodes.card, "card").children).toEqual([
+      "title",
+    ]);
+    expect(detachedPage.nodes.title).toBe(firstPage(source).nodes.title);
   });
 
   it("does not mutate the source document", () => {
     const source = remixSource();
     detachVariableBindings(source);
 
-    expect(source.pages[0].nodes.card.props.bindings).toHaveLength(1);
-    expect(source.pages[0].variableModeId).toBe(DARK_MODE_ID);
+    const sourcePage = firstPage(source);
+    expect(
+      expectDefined(sourcePage.nodes.card, "card").props.bindings,
+    ).toHaveLength(1);
+    expect(sourcePage.variableModeId).toBe(DARK_MODE_ID);
   });
 });

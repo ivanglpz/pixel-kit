@@ -90,10 +90,12 @@ export function makeDoc(
   pages: readonly PageState[],
   collections: readonly VariableCollection[],
 ): DocumentState {
+  const [firstPage] = pages;
+  if (firstPage === undefined) throw new Error("makeDoc needs a page");
   return {
     schemaVersion: 3,
     pages,
-    currentPageId: pages[0].id,
+    currentPageId: firstPage.id,
     version: 0,
     savedVersion: 0,
     dirty: [],

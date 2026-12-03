@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DocumentState } from "@/editor/core/document";
 import { createEditorCore } from "@/editor/core/session";
 import { reduceCommand } from "@/editor/core/reducer";
 import {
@@ -11,6 +12,7 @@ import {
   makePage,
   makeVariable,
 } from "@/editor/core/variables/test-fixtures";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 const LIME = makeVariable("lime", "brand/lime", "color", {
   [LIGHT_MODE_ID]: color("#a3e635"),
@@ -26,6 +28,11 @@ function docWith(props: Parameters<typeof makeNode>[3]) {
   );
 }
 
+function cardProps(doc: DocumentState) {
+  const page = expectDefined(doc.pages[0], "first page");
+  return expectDefined(page.nodes.card, "card").props;
+}
+
 describe("bindVariable", () => {
   it("writes the binding and the resolved literal in a single patch", () => {
     const core = createEditorCore(docWith({ fillColor: "#ffffff" }));
@@ -37,14 +44,14 @@ describe("bindVariable", () => {
       prop: "fillColor",
       variableId: "lime",
     });
-    const bound = core.getSnapshot().doc.pages[0].nodes.card.props;
+    const bound = cardProps(core.getSnapshot().doc);
 
     expect(result.kind).toBe("ok");
     expect(bound.fillColor).toBe("#a3e635");
     expect(bound.bindings).toEqual([{ prop: "fillColor", variableId: "lime" }]);
 
     core.undo();
-    const restored = core.getSnapshot().doc.pages[0].nodes.card.props;
+    const restored = cardProps(core.getSnapshot().doc);
     expect(restored.fillColor).toBe("#ffffff");
     expect(restored.bindings).toEqual([]);
     expect(core.canUndo()).toBe(false);
@@ -66,7 +73,7 @@ describe("bindVariable", () => {
 
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
-    const props = result.doc.pages[0].nodes.card.props;
+    const props = cardProps(result.doc);
     expect(props.bindings).toEqual([]);
     expect(props.fillColor).toBe("#a3e635");
   });

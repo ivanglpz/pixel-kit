@@ -16,6 +16,7 @@ import {
   makeVariable,
 } from "@/editor/core/variables/test-fixtures";
 import type { Variable } from "@/editor/core/variables/types";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 const LIME = makeVariable("lime", "brand/lime", "color", {
   [LIGHT_MODE_ID]: color("#a3e635"),
@@ -92,10 +93,12 @@ describe("syncBindings", () => {
     );
 
     const result = syncBindings(doc, "page", null);
-    const page = result.doc.pages[0];
+    const page = expectDefined(result.doc.pages[0], "first page");
 
     expect(result.changed).toEqual(["stale"]);
-    expect(page.nodes.stale.props.fillColor).toBe("#a3e635");
+    expect(expectDefined(page.nodes.stale, "stale node").props.fillColor).toBe(
+      "#a3e635",
+    );
     expect(page.nodes.fresh).toBe(fresh);
     expect(page.nodes.plain).toBe(plain);
   });
@@ -128,8 +131,11 @@ describe("syncBindings", () => {
     );
     const doc = makeDoc([makePage("page", [title])], [COLLECTION]);
 
-    const props = syncBindings(doc, "page", ["title"]).doc.pages[0].nodes.title
-      .props;
+    const synced = syncBindings(doc, "page", ["title"]).doc;
+    const props = expectDefined(
+      expectDefined(synced.pages[0], "first page").nodes.title,
+      "title node",
+    ).props;
 
     expect([props.fontFamily, props.fontSize, props.fontWeight]).toEqual([
       "Inter",
