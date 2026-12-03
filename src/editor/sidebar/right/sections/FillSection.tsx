@@ -17,19 +17,69 @@ import { ApplyVariableButton } from "../fields/ApplyVariableButton";
 import { VariableBoundField } from "../fields/VariableBoundField";
 import { useTranslations } from "next-intl";
 
+type FillKind = ReturnType<typeof inspectorSectionsFor>["fill"];
+
 const FILL_TARGETS = ["fillColor"] as const;
 
 export function FillSection() {
   const t = useTranslations("editor.inspector");
-  const tProps = useTranslations("editor.props");
-  const updateSelected = useUpdateSelected();
-
   const [isImageDialogOpen, setIsImageDialogOpen] = useState(false);
+  const { fill } = inspectorSectionsFor(useSelectedKinds());
 
-  const kinds = useSelectedKinds();
-  const fillColor = useSelectedValue("fillColor");
+  return (
+    <PropertySection
+      title={t("fill")}
+      actions={
+        <FillActions
+          fill={fill}
+          onChooseImage={() => setIsImageDialogOpen(true)}
+        />
+      }
+    >
+      <FillContent
+        fill={fill}
+        isImageDialogOpen={isImageDialogOpen}
+        onCloseImage={() => setIsImageDialogOpen(false)}
+      />
+    </PropertySection>
+  );
+}
 
-  const { fill } = inspectorSectionsFor(kinds);
+function FillActions({
+  fill,
+  onChooseImage,
+}: {
+  readonly fill: FillKind;
+  readonly onChooseImage: () => void;
+}) {
+  const t = useTranslations("editor.inspector");
+
+  return (
+    <>
+      {fill === "image" ? (
+        <IconButton
+          aria-label={t("chooseImage")}
+          size="icon-xs"
+          onClick={onChooseImage}
+        >
+          <ImageIcon />
+        </IconButton>
+      ) : null}
+      {fill !== "icon" ? <ApplyVariableButton targets={FILL_TARGETS} /> : null}
+    </>
+  );
+}
+
+function FillContent({
+  fill,
+  isImageDialogOpen,
+  onCloseImage,
+}: {
+  readonly fill: FillKind;
+  readonly isImageDialogOpen: boolean;
+  readonly onCloseImage: () => void;
+}) {
+  const updateSelected = useUpdateSelected();
 
   const handlePickIcon = (svg: SanitizedSvg, name: string) => {
     updateSelected({
@@ -43,42 +93,32 @@ export function FillSection() {
   };
 
   return (
-    <PropertySection
-      title={t("fill")}
-      actions={
-        <>
-          {fill === "image" ? (
-            <IconButton
-              aria-label={t("chooseImage")}
-              size="icon-xs"
-              onClick={() => setIsImageDialogOpen(true)}
-            >
-              <ImageIcon />
-            </IconButton>
-          ) : null}
-          {fill !== "icon" ? (
-            <ApplyVariableButton targets={FILL_TARGETS} />
-          ) : null}
-        </>
-      }
-    >
+    <>
       {fill === "icon" ? <IconPickerPopover onPick={handlePickIcon} /> : null}
       {fill === "image" ? (
         <ImagePickerDialog
           isOpen={isImageDialogOpen}
-          onClose={() => setIsImageDialogOpen(false)}
+          onClose={onCloseImage}
           onPick={(image) => updateSelected({ image })}
         />
       ) : null}
-      {fill !== "icon" ? (
-        <VariableBoundField prop="fillColor">
-          <ColorInput
-            aria-label={tProps("fillColor")}
-            value={fillColor}
-            onCommit={(next) => updateSelected({ fillColor: next })}
-          />
-        </VariableBoundField>
-      ) : null}
-    </PropertySection>
+      {fill !== "icon" ? <FillColorField /> : null}
+    </>
+  );
+}
+
+function FillColorField() {
+  const tProps = useTranslations("editor.props");
+  const updateSelected = useUpdateSelected();
+  const fillColor = useSelectedValue("fillColor");
+
+  return (
+    <VariableBoundField prop="fillColor">
+      <ColorInput
+        aria-label={tProps("fillColor")}
+        value={fillColor}
+        onCommit={(next) => updateSelected({ fillColor: next })}
+      />
+    </VariableBoundField>
   );
 }

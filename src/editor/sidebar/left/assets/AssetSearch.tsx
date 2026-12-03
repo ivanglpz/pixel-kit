@@ -11,14 +11,10 @@ interface AssetSearchProps {
   readonly onQueryChange: (query: string) => void;
 }
 
-export function AssetSearch({
-  label,
-  query,
-  isDisabled,
-  onQueryChange,
-}: AssetSearchProps) {
+export function AssetSearch(props: AssetSearchProps) {
   const t = useTranslations("editor.search");
   const inputRef = useRef<HTMLInputElement>(null);
+  const { label, query, isDisabled, onQueryChange } = props;
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) =>
     onQueryChange(event.target.value);

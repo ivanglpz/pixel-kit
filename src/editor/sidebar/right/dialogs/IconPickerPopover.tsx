@@ -27,13 +27,20 @@ interface IconPickerPopoverProps {
   readonly onPick: IconPickHandler;
 }
 
+type ParsedIcon = ReturnType<typeof parseIconName>;
+type IconCatalog = ReturnType<typeof findCatalog>;
+
+interface IconSelection {
+  readonly iconSrc: string | null;
+  readonly icon: ParsedIcon | null;
+  readonly catalog: IconCatalog | null;
+}
+
 function isFilledInput(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && target.value !== "";
 }
 
-export function IconPickerPopover({ onPick }: IconPickerPopoverProps) {
-  const t = useTranslations("editor.icons");
-  const [isOpen, setIsOpen] = useState(false);
+function useIconSelection(): IconSelection {
   const src = useSelectedImageField("src");
   const storedName = useSelectedImageField("name");
 
@@ -44,13 +51,24 @@ export function IconPickerPopover({ onPick }: IconPickerPopoverProps) {
     icon === null || icon.catalogId === null
       ? null
       : findCatalog(icon.catalogId);
-  const label =
-    icon === null
-      ? t("choose")
-      : t(catalog === null ? "change" : "changeFrom", {
-          name: icon.name,
-          catalog: catalog === null ? "" : catalog.name,
-        });
+  return { iconSrc, icon, catalog };
+}
+
+function useIconTriggerLabel(selection: IconSelection): string {
+  const t = useTranslations("editor.icons");
+  const { icon, catalog } = selection;
+  if (icon === null) return t("choose");
+  return t(catalog === null ? "change" : "changeFrom", {
+    name: icon.name,
+    catalog: catalog === null ? "" : catalog.name,
+  });
+}
+
+export function IconPickerPopover({ onPick }: IconPickerPopoverProps) {
+  const t = useTranslations("editor.icons");
+  const [isOpen, setIsOpen] = useState(false);
+  const selection = useIconSelection();
+  const label = useIconTriggerLabel(selection);
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -60,26 +78,7 @@ export function IconPickerPopover({ onPick }: IconPickerPopoverProps) {
           aria-label={label}
           className="flex h-8 w-full min-w-0 items-center gap-2 rounded-md bg-field px-2 text-left text-xs outline-none transition-colors duration-100 hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none"
         >
-          {iconSrc === null ? null : (
-            <img
-              src={iconSrc}
-              alt=""
-              aria-hidden
-              className="size-4 shrink-0 object-contain"
-            />
-          )}
-          {icon === null ? (
-            <span className="min-w-0 flex-1 truncate text-subtle">
-              {t("choose")}
-            </span>
-          ) : (
-            <span title={icon.name} className="min-w-0 flex-1 truncate">
-              {icon.name}
-            </span>
-          )}
-          {catalog === null ? null : (
-            <span className="shrink-0 text-2xs text-faint">{catalog.name}</span>
-          )}
+          <IconTriggerContent selection={selection} />
           <Replace aria-hidden className="size-3.5 shrink-0 text-subtle" />
         </button>
       </PopoverTrigger>
@@ -96,11 +95,45 @@ export function IconPickerPopover({ onPick }: IconPickerPopoverProps) {
         className="h-[520px] max-h-[calc(100vh-32px)] w-[360px] overflow-hidden p-0"
       >
         <IconBrowser
-          selectedIcon={icon}
+          selectedIcon={selection.icon}
           onPick={onPick}
           onClose={() => setIsOpen(false)}
         />
       </PopoverContent>
     </Popover>
+  );
+}
+
+function IconTriggerContent({
+  selection,
+}: {
+  readonly selection: IconSelection;
+}) {
+  const t = useTranslations("editor.icons");
+  const { iconSrc, icon, catalog } = selection;
+
+  return (
+    <>
+      {iconSrc === null ? null : (
+        <img
+          src={iconSrc}
+          alt=""
+          aria-hidden
+          className="size-4 shrink-0 object-contain"
+        />
+      )}
+      {icon === null ? (
+        <span className="min-w-0 flex-1 truncate text-subtle">
+          {t("choose")}
+        </span>
+      ) : (
+        <span title={icon.name} className="min-w-0 flex-1 truncate">
+          {icon.name}
+        </span>
+      )}
+      {catalog === null ? null : (
+        <span className="shrink-0 text-2xs text-faint">{catalog.name}</span>
+      )}
+    </>
   );
 }

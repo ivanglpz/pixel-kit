@@ -49,27 +49,9 @@ function resolveStrokeStyle(values: StrokeValues): StrokeStyle | null {
   return strokeStyleOf(values.lineJoin, values.lineCap);
 }
 
-export function StrokeFields({
-  values,
-  onChange,
-  widthStep,
-  hasDash,
-  canBindColor,
-}: StrokeFieldsProps) {
+export function StrokeFields(props: StrokeFieldsProps) {
   const t = useTranslations("editor.inspector");
-  const tProps = useTranslations("editor.props");
-
-  const styleOptions = STYLE_OPTIONS.map((option) => ({
-    ...option,
-    label: t(`strokeStyles.${option.value}`),
-  }));
-  const colorInput = (
-    <ColorInput
-      aria-label={tProps("strokeColor")}
-      value={values.strokeColor}
-      onCommit={(strokeColor) => onChange({ strokeColor })}
-    />
-  );
+  const { values, onChange, canBindColor, hasDash } = props;
 
   return (
     <PropertySection
@@ -78,31 +60,8 @@ export function StrokeFields({
         canBindColor ? <ApplyVariableButton targets={STROKE_TARGETS} /> : null
       }
     >
-      {canBindColor ? (
-        <VariableBoundField prop="strokeColor">{colorInput}</VariableBoundField>
-      ) : (
-        colorInput
-      )}
-      <PropertyRow>
-        <NumberInput
-          aria-label={t("strokeWidth")}
-          label={<Minus />}
-          value={values.strokeWidth}
-          min={0}
-          max={MAX_STROKE}
-          step={widthStep}
-          precision={DEFAULT_PRECISION}
-          unit={null}
-          disabledLabel={null}
-          onCommit={(strokeWidth) => onChange({ strokeWidth })}
-        />
-        <SegmentedControl
-          aria-label={t("strokeStyle")}
-          value={resolveStrokeStyle(values)}
-          options={styleOptions}
-          onChange={(style) => onChange(strokeCapsOf(style))}
-        />
-      </PropertyRow>
+      <StrokeColorField {...props} />
+      <StrokeWidthRow {...props} />
       {hasDash ? (
         <PropertyRow>
           <NumberInput
@@ -120,5 +79,56 @@ export function StrokeFields({
         </PropertyRow>
       ) : null}
     </PropertySection>
+  );
+}
+
+function StrokeColorField({
+  values,
+  onChange,
+  canBindColor,
+}: StrokeFieldsProps) {
+  const tProps = useTranslations("editor.props");
+  const colorInput = (
+    <ColorInput
+      aria-label={tProps("strokeColor")}
+      value={values.strokeColor}
+      onCommit={(strokeColor) => onChange({ strokeColor })}
+    />
+  );
+
+  if (!canBindColor) return colorInput;
+  return (
+    <VariableBoundField prop="strokeColor">{colorInput}</VariableBoundField>
+  );
+}
+
+function StrokeWidthRow({ values, onChange, widthStep }: StrokeFieldsProps) {
+  const t = useTranslations("editor.inspector");
+  const styleOptions = STYLE_OPTIONS.map((option) => ({
+    ...option,
+    label: t(`strokeStyles.${option.value}`),
+  }));
+
+  return (
+    <PropertyRow>
+      <NumberInput
+        aria-label={t("strokeWidth")}
+        label={<Minus />}
+        value={values.strokeWidth}
+        min={0}
+        max={MAX_STROKE}
+        step={widthStep}
+        precision={DEFAULT_PRECISION}
+        unit={null}
+        disabledLabel={null}
+        onCommit={(strokeWidth) => onChange({ strokeWidth })}
+      />
+      <SegmentedControl
+        aria-label={t("strokeStyle")}
+        value={resolveStrokeStyle(values)}
+        options={styleOptions}
+        onChange={(style) => onChange(strokeCapsOf(style))}
+      />
+    </PropertyRow>
   );
 }

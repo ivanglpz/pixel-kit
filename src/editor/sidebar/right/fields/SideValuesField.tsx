@@ -63,47 +63,55 @@ function UniformSideInput({ uniform, sides, min, max }: UniformSideInputProps) {
   );
 }
 
-export function SideValuesField({
-  modeKey,
-  modeLabel,
-  uniform,
-  sides,
-  min,
-  max,
-}: SideValuesFieldProps) {
+function SideInputs(
+  props: UniformSideInputProps & { readonly isIndividual: boolean },
+) {
   const tProps = useTranslations("editor.props");
-  const updateSelected = useUpdateSelected();
+  const { uniform, sides, min, max, isIndividual } = props;
 
-  const isIndividual = useSelectedValue(modeKey) === true;
+  if (!isIndividual) {
+    return (
+      <div className="col-span-2">
+        <VariableBoundField prop={uniform.propKey}>
+          <UniformSideInput
+            uniform={uniform}
+            sides={sides}
+            min={min}
+            max={max}
+          />
+        </VariableBoundField>
+      </div>
+    );
+  }
+  return sides.map((side) => (
+    <VariableBoundField key={side.propKey} prop={side.propKey}>
+      <SelectedNumberInput
+        propKey={side.propKey}
+        label={side.label}
+        aria-label={tProps(side.propKey)}
+        min={min}
+        max={max}
+        step={1}
+        precision={DEFAULT_PRECISION}
+      />
+    </VariableBoundField>
+  ));
+}
+
+export function SideValuesField(props: SideValuesFieldProps) {
+  const updateSelected = useUpdateSelected();
+  const isIndividual = useSelectedValue(props.modeKey) === true;
+  const { modeKey, modeLabel, uniform, sides, min, max } = props;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1.75rem] gap-2">
-      {isIndividual ? (
-        sides.map((side) => (
-          <VariableBoundField key={side.propKey} prop={side.propKey}>
-            <SelectedNumberInput
-              propKey={side.propKey}
-              label={side.label}
-              aria-label={tProps(side.propKey)}
-              min={min}
-              max={max}
-              step={1}
-              precision={DEFAULT_PRECISION}
-            />
-          </VariableBoundField>
-        ))
-      ) : (
-        <div className="col-span-2">
-          <VariableBoundField prop={uniform.propKey}>
-            <UniformSideInput
-              uniform={uniform}
-              sides={sides}
-              min={min}
-              max={max}
-            />
-          </VariableBoundField>
-        </div>
-      )}
+      <SideInputs
+        uniform={uniform}
+        sides={sides}
+        min={min}
+        max={max}
+        isIndividual={isIndividual}
+      />
       <div className="col-start-3 row-start-1">
         <IconButton
           aria-label={modeLabel}

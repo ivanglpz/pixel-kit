@@ -97,27 +97,32 @@ function WrapToggle() {
   );
 }
 
-export function LayoutSection() {
-  const t = useTranslations("editor.inspector");
-  const tProps = useTranslations("editor.props");
-  const updateSelected = useUpdateSelected();
-
-  const isLayout = useSelectedValue("isLayout") === true;
-  const isIndividualPadding = useSelectedValue("isAllPadding") === true;
-
-  const spacingTargets: readonly BindableProp[] = [
+function spacingTargetsFor(isIndividualPadding: boolean) {
+  const targets: readonly BindableProp[] = [
     "gap",
     ...(isIndividualPadding
       ? PADDING_SIDES.map((side) => side.propKey)
       : [PADDING_UNIFORM.propKey]),
   ];
+  return targets;
+}
+
+export function LayoutSection() {
+  const t = useTranslations("editor.inspector");
+  const updateSelected = useUpdateSelected();
+  const isLayout = useSelectedValue("isLayout") === true;
+  const isIndividualPadding = useSelectedValue("isAllPadding") === true;
 
   return (
     <PropertySection
       title={t("layout")}
       actions={
         <>
-          {isLayout ? <ApplyVariableButton targets={spacingTargets} /> : null}
+          {isLayout ? (
+            <ApplyVariableButton
+              targets={spacingTargetsFor(isIndividualPadding)}
+            />
+          ) : null}
           <IconButton
             aria-label={isLayout ? t("removeAutoLayout") : t("addAutoLayout")}
             size="icon-xs"
@@ -128,40 +133,47 @@ export function LayoutSection() {
         </>
       }
     >
-      {isLayout ? (
-        <>
-          <PropertyRow>
-            <DirectionControl />
-            <div>
-              <WrapToggle />
-            </div>
-          </PropertyRow>
-          <PropertyRow>
-            <LayoutAlignmentGrid />
-            <div>
-              <VariableBoundField prop="gap">
-                <SelectedNumberInput
-                  propKey="gap"
-                  label={<Columns />}
-                  aria-label={tProps("gap")}
-                  min={0}
-                  max={MAX_SPACING}
-                  step={1}
-                  precision={DEFAULT_PRECISION}
-                />
-              </VariableBoundField>
-            </div>
-          </PropertyRow>
-          <SideValuesField
-            modeKey="isAllPadding"
-            modeLabel={t("individualPadding")}
-            uniform={PADDING_UNIFORM}
-            sides={PADDING_SIDES}
-            min={0}
-            max={MAX_SPACING}
-          />
-        </>
-      ) : null}
+      {isLayout ? <LayoutControls /> : null}
     </PropertySection>
+  );
+}
+
+function LayoutControls() {
+  const t = useTranslations("editor.inspector");
+  const tProps = useTranslations("editor.props");
+
+  return (
+    <>
+      <PropertyRow>
+        <DirectionControl />
+        <div>
+          <WrapToggle />
+        </div>
+      </PropertyRow>
+      <PropertyRow>
+        <LayoutAlignmentGrid />
+        <div>
+          <VariableBoundField prop="gap">
+            <SelectedNumberInput
+              propKey="gap"
+              label={<Columns />}
+              aria-label={tProps("gap")}
+              min={0}
+              max={MAX_SPACING}
+              step={1}
+              precision={DEFAULT_PRECISION}
+            />
+          </VariableBoundField>
+        </div>
+      </PropertyRow>
+      <SideValuesField
+        modeKey="isAllPadding"
+        modeLabel={t("individualPadding")}
+        uniform={PADDING_UNIFORM}
+        sides={PADDING_SIDES}
+        min={0}
+        max={MAX_SPACING}
+      />
+    </>
   );
 }
