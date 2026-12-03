@@ -85,41 +85,10 @@ function propertiesOf(
   return args.length === 0 ? null : args[0];
 }
 
-export function createAnalyticsClient(
-  loadAdapters: LoadAnalyticsAdapters,
+function buildClientPort(
+  initAnalytics: () => Promise<void>,
+  send: (call: AnalyticsCall) => void,
 ): AnalyticsClient {
-  const cell: ClientCell = {
-    state: { kind: "idle" },
-    ready: Promise.resolve(),
-  };
-
-  const send = (call: AnalyticsCall): void => {
-    if (cell.state.kind === "loading") {
-      cell.state = { kind: "loading", pending: [...cell.state.pending, call] };
-      return;
-    }
-    if (cell.state.kind === "ready") deliverCall(cell.state.adapters, call);
-  };
-
-  const finishLoading = (adapters: readonly AnalyticsClientAdapter[]) => {
-    const started = startAdapters(adapters);
-    const pending = cell.state.kind === "loading" ? cell.state.pending : [];
-    cell.state = { kind: "ready", adapters: started };
-    pending.forEach((call) => deliverCall(started, call));
-  };
-
-  const initAnalytics = (): Promise<void> => {
-    if (cell.state.kind !== "idle") return cell.ready;
-    cell.state = { kind: "loading", pending: [] };
-    cell.ready = loadAdapters()
-      .catch((error: unknown) => {
-        reportError("Analytics adapters failed to load:", error);
-        return [];
-      })
-      .then(finishLoading);
-    return cell.ready;
-  };
-
   return {
     initAnalytics,
     track: (event, ...args) =>
@@ -140,6 +109,58 @@ export function createAnalyticsClient(
         deliver: (adapter) => adapter.pageview(path),
       }),
   };
+}
+
+function loadSafely(
+  loadAdapters: LoadAnalyticsAdapters,
+): Promise<readonly AnalyticsClientAdapter[]> {
+  return loadAdapters().catch((error: unknown) => {
+    reportError("Analytics adapters failed to load:", error);
+    return [];
+  });
+}
+
+export function createAnalyticsClient(
+  loadAdapters: LoadAnalyticsAdapters,
+): AnalyticsClient {
+  const cell: { current: ClientCell } = {
+    current: { state: { kind: "idle" }, ready: Promise.resolve() },
+  };
+
+  const send = (call: AnalyticsCall): void => {
+    if (cell.current.state.kind === "loading") {
+      cell.current = {
+        ...cell.current,
+        state: {
+          kind: "loading",
+          pending: [...cell.current.state.pending, call],
+        },
+      };
+      return;
+    }
+    if (cell.current.state.kind === "ready")
+      deliverCall(cell.current.state.adapters, call);
+  };
+
+  const finishLoading = (adapters: readonly AnalyticsClientAdapter[]) => {
+    const started = startAdapters(adapters);
+    const pending =
+      cell.current.state.kind === "loading" ? cell.current.state.pending : [];
+    cell.current = {
+      ...cell.current,
+      state: { kind: "ready", adapters: started },
+    };
+    pending.forEach((call) => deliverCall(started, call));
+  };
+
+  const initAnalytics = (): Promise<void> => {
+    if (cell.current.state.kind !== "idle") return cell.current.ready;
+    const ready = loadSafely(loadAdapters).then(finishLoading);
+    cell.current = { state: { kind: "loading", pending: [] }, ready };
+    return ready;
+  };
+
+  return buildClientPort(initAnalytics, send);
 }
 
 const CONFIG = activeAnalytics(resolveAnalytics(PUBLIC_ANALYTICS_ENV)).includes(

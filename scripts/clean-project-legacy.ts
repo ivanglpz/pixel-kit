@@ -248,12 +248,14 @@ async function runArchive(isApply: boolean): Promise<boolean> {
 function decodePreview(dataUrl: string): PreviewImage | null {
   const match = DATA_IMAGE_PATTERN.exec(dataUrl);
   if (match === null) return null;
-  const bytes = Buffer.from(dataUrl.slice(match[0].length), "base64");
+  const [prefix, subtype] = match;
+  if (prefix === undefined || subtype === undefined) return null;
+  const bytes = Buffer.from(dataUrl.slice(prefix.length), "base64");
   return bytes.length === 0
     ? null
     : {
         bytes,
-        extension: match[1] === "jpeg" ? "jpg" : match[1].replace("+xml", ""),
+        extension: subtype === "jpeg" ? "jpg" : subtype.replace("+xml", ""),
       };
 }
 

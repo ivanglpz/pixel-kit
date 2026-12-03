@@ -53,7 +53,7 @@ export interface RasterContext {
   fillRect(x: number, y: number, width: number, height: number): void;
   fillText(text: string, x: number, y: number): void;
   measureText(text: string): { readonly width: number };
-  setLineDash(segments: number[]): void;
+  setLineDash(segments: readonly number[]): void;
   drawImage(
     image: CanvasImageSource | DrawableImage,
     dx: number,

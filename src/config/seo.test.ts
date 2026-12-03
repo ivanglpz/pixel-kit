@@ -177,30 +177,33 @@ describe("projectJsonLd", () => {
   });
 });
 
-describe("organization gallery", () => {
-  const gallery = {
-    name: "Acme",
-    slug: "acme",
-    description: "Product studio",
-    websiteUrl: "https://acme.studio/",
-    projectCount: 30,
-    nextCursor: null,
-    projects: [
-      {
-        id: SHARE.id,
-        name: "Landing page",
-        previewUrl: SHARE.previewUrl,
-        updatedAt: SHARE.updatedAt,
-      },
-    ],
-  };
+const firstProject = {
+  id: SHARE.id,
+  name: "Landing page",
+  previewUrl: SHARE.previewUrl,
+  updatedAt: SHARE.updatedAt,
+};
+const gallery = {
+  name: "Acme",
+  slug: "acme",
+  description: "Product studio",
+  websiteUrl: "https://acme.studio/",
+  projectCount: 30,
+  nextCursor: null,
+  projects: [firstProject],
+};
 
+describe("organization card", () => {
   it("changes the card version when the profile or the first designs change", () => {
     const base = organizationCardVersion(gallery);
     expect(organizationCardVersion({ ...gallery })).toBe(base);
     expect(organizationCardVersion({ ...gallery, name: "Other" })).not.toBe(
       base,
     );
+  });
+
+  it("changes the card version when the description, count or previews change", () => {
+    const base = organizationCardVersion(gallery);
     expect(
       organizationCardVersion({ ...gallery, description: "Other" }),
     ).not.toBe(base);
@@ -211,7 +214,7 @@ describe("organization gallery", () => {
       organizationCardVersion({
         ...gallery,
         projects: [
-          { ...gallery.projects[0], previewUrl: "https://cdn.example/new.png" },
+          { ...firstProject, previewUrl: "https://cdn.example/new.png" },
         ],
       }),
     ).not.toBe(base);
@@ -219,15 +222,17 @@ describe("organization gallery", () => {
 
   it("ignores designs beyond the four shown on the card", () => {
     const four = Array.from({ length: 4 }, (_, index) => ({
-      ...gallery.projects[0],
+      ...firstProject,
       id: `${index}`,
     }));
-    const fifth = { ...gallery.projects[0], id: "5", name: "Fifth" };
+    const fifth = { ...firstProject, id: "5", name: "Fifth" };
     expect(organizationCardVersion({ ...gallery, projects: four })).toBe(
       organizationCardVersion({ ...gallery, projects: [...four, fifth] }),
     );
   });
+});
 
+describe("organization paths", () => {
   it("points at the organization card endpoint with version and locale", () => {
     expect(organizationCardPath(gallery, "es")).toBe(
       `/api/og/organization/acme?v=${organizationCardVersion(gallery)}&locale=es`,
@@ -237,7 +242,9 @@ describe("organization gallery", () => {
   it("builds the public gallery path", () => {
     expect(organizationGalleryPath("acme-studio")).toBe("/o/acme-studio");
   });
+});
 
+describe("organization gallery json-ld", () => {
   it("describes the gallery as a collection of its public designs", () => {
     expect(
       organizationGalleryJsonLd({
@@ -268,7 +275,9 @@ describe("organization gallery", () => {
       },
     });
   });
+});
 
+describe("organization links", () => {
   it("links a public design to the gallery of its organization", () => {
     expect(
       projectJsonLd({

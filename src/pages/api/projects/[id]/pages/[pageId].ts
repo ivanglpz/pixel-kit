@@ -1,84 +1,35 @@
-import type { NextApiRequest, NextApiResponse } from "next";
-import { withAuth } from "@/db/middleware/auth";
-import { authorizeProject } from "@/db/projectAccess";
-import {
-  findProjectPage,
-  readProjectRevision,
-  sendVerifiedProjectPage,
-} from "@/db/projectPages";
+import { authedRoute } from "@/db/middleware/route";
+import { sendVerifiedProjectPage } from "@/db/projectPages";
+import { readPrivateProjectPage } from "@/db/projectPagesRequest";
 import type { WirePagePayload } from "@/editor/document";
 import { PRIVATE_NO_STORE_CACHE_CONTROL } from "@/utils/cache-control";
-import { isEntityId } from "@/domain/ids";
-import { parseRevParam } from "@/domain/public-project";
 import { createServerTiming } from "@/utils/server-timing";
 
-type ResponseData =
-  | { data: WirePagePayload }
-  | { error: string; rev: number }
-  | { error: string };
+type PageFailure = { error: string; rev?: number };
 
-async function handler(
-  req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>,
-) {
-  if (req.method !== "GET") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
-  const { id, pageId, rev } = req.query;
-  if (typeof id !== "string" || typeof pageId !== "string") {
-    return res
-      .status(400)
-      .json({ error: "Missing or invalid page parameters" });
-  }
-  const expectedRev = parseRevParam(rev);
-  if (expectedRev === null) {
-    return res.status(400).json({ error: "Missing or invalid rev" });
-  }
-  if (!isEntityId(id)) {
-    return res.status(404).json({ error: "Project not found" });
-  }
-
-  res.setHeader("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
-  const timing = createServerTiming(res);
-  try {
-    const access = await timing.measure("auth", () =>
-      authorizeProject(req.userId, id, "view"),
+export default authedRoute<{ data: WirePagePayload }, PageFailure>({
+  method: "GET",
+  action: "fetching the project page",
+  failures: {
+    methodNotAllowed: { error: "Method not allowed" },
+    serverError: { error: "Internal Server Error" },
+  },
+  handle: async (req, res) => {
+    res.setHeader("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
+    const reply = await readPrivateProjectPage(
+      req.userId,
+      { id: req.query.id, pageId: req.query.pageId, rev: req.query.rev },
+      createServerTiming(res),
     );
-    if (access.kind === "not-found") {
-      return res.status(404).json({ error: "Project not found" });
-    }
-    if (access.kind === "forbidden") {
+    if (reply.kind === "fail") {
       return res
-        .status(403)
-        .json({ error: "Not authorized to view this project" });
+        .status(reply.status)
+        .json(
+          reply.rev === undefined
+            ? { error: reply.error }
+            : { error: reply.error, rev: reply.rev },
+        );
     }
-
-    const read = await findProjectPage(
-      "private",
-      access.projectId,
-      pageId,
-      expectedRev,
-      () => readProjectRevision(access.projectId),
-      timing,
-    );
-    if (read.kind === "moved") {
-      return res
-        .status(409)
-        .json({ error: "The project has a newer revision", rev: read.rev });
-    }
-    if (read.kind === "not-found") {
-      return res.status(404).json({ error: "Page not found" });
-    }
-    if (read.kind === "unreadable") {
-      console.error("The project page couldn't be read (not-nodes-storage)");
-      return res.status(500).json({ error: "Internal Server Error" });
-    }
-    return sendVerifiedProjectPage(res, read.page);
-  } catch (error) {
-    console.error("Error while fetching the project page:", error);
-    return res.status(500).json({ error: "Internal Server Error" });
-  }
-}
-
-export default withAuth(handler);
+    return sendVerifiedProjectPage(res, reply.page);
+  },
+});

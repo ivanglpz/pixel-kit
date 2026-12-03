@@ -72,7 +72,10 @@ function layoutChildren(
 function layoutNode(page: PageState, node: NodeRecord): readonly NodeRecord[] {
   const before = getChildren(page, node);
   const after = layoutChildren(page, node);
-  const moved = after.filter((child, index) => hasMoved(before[index], child));
+  const moved = after.filter((child, index) => {
+    const prior = before[index];
+    return prior !== undefined && hasMoved(prior, child);
+  });
   return [...moved, ...after.flatMap((child) => layoutNode(page, child))];
 }
 

@@ -107,7 +107,9 @@ describe("toCompactTree", () => {
     });
     expect(tree?.cutBy).toBeNull();
   });
+});
 
+describe("toCompactTree", () => {
   it("cuts the tree at depth and marks the cut nodes with childCount", () => {
     const tree = toCompactTree(
       PAGE,
@@ -143,7 +145,9 @@ describe("toCompactTree", () => {
     expect(tree?.nodes.map((node) => node.id)).toEqual(["root", "card"]);
     expect(tree?.cutBy).toBe("maxNodes");
   });
+});
 
+describe("toCompactTree", () => {
   it("cuts the tree when the rows pass the character budget", () => {
     const tree = toCompactTree(
       PAGE,
@@ -160,7 +164,9 @@ describe("toCompactTree", () => {
     expect(tree?.nodes.length).toBeGreaterThan(0);
     expect(tree?.cutBy).toBe("maxChars");
   });
+});
 
+describe("toCompactTree", () => {
   it("shortens long text and marks the cut", () => {
     const longText = "a".repeat(MAX_TREE_TEXT_LENGTH + 50);
     const page: PageState = {
@@ -188,7 +194,9 @@ describe("toCompactTree", () => {
       },
     ]);
   });
+});
 
+describe("toCompactTree", () => {
   it("returns null for an unknown root", () => {
     expect(
       toCompactTree(

@@ -171,7 +171,8 @@ function requireApplied(outcome: VariableChangeOutcome) {
 
 async function ensureCollection(organizationId: string) {
   const index = await loadVariableIndex(organizationId);
-  if (index.collections.length > 0) return index.collections[0];
+  const [existing] = index.collections;
+  if (existing !== undefined) return existing;
   return requireApplied(await applyVariableChanges(organizationId, null, []));
 }
 
@@ -180,16 +181,17 @@ function fillMissingModes(
   defaultModeId: string,
   values: ModeValues,
 ): ModeValues {
-  const given = Object.values(values);
-  if (given.length === 0) return values;
-  const fallback = Object.hasOwn(values, defaultModeId)
+  const [firstGiven] = Object.values(values);
+  if (firstGiven === undefined) return values;
+  const defaultValue = Object.hasOwn(values, defaultModeId)
     ? values[defaultModeId]
-    : given[0];
+    : undefined;
+  const fallback = defaultValue === undefined ? firstGiven : defaultValue;
   return Object.fromEntries(
-    modes.map((mode) => [
-      mode.id,
-      Object.hasOwn(values, mode.id) ? values[mode.id] : fallback,
-    ]),
+    modes.map((mode) => {
+      const own = Object.hasOwn(values, mode.id) ? values[mode.id] : undefined;
+      return [mode.id, own === undefined ? fallback : own];
+    }),
   );
 }
 

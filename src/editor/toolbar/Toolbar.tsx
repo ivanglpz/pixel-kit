@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import type { FocusEvent, KeyboardEvent } from "react";
+import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Separator } from "@/components/ui/separator";
 import { selectTool } from "../bridge/selectors";
@@ -21,17 +21,8 @@ function resolveNextIndex(
   return null;
 }
 
-export function Toolbar() {
-  const t = useTranslations("editor.tools");
-  const { setTool } = useCoreActions();
-
-  const [focusedTool, setFocusedTool] = useState<Tool | null>(null);
-
-  const activeTool = useCoreSelector("tool", selectTool);
-
-  const tabStopTool = focusedTool ?? activeTool;
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+function createToolbarKeyDown(tabStopTool: Tool) {
+  return (event: KeyboardEvent<HTMLElement>) => {
     const buttons = event.currentTarget.querySelectorAll("button");
     const currentIndex = TOOL_BUTTONS.findIndex(
       (button) => button.tool === tabStopTool,
@@ -46,6 +37,55 @@ export function Toolbar() {
     event.preventDefault();
     buttons[nextIndex]?.focus();
   };
+}
+
+interface ToolButtonProps {
+  readonly tool: Tool;
+  readonly shortcut: string;
+  readonly icon: ReactNode;
+  readonly isActive: boolean;
+  readonly isTabStop: boolean;
+  readonly onFocusTool: (tool: Tool) => void;
+  readonly onSelectTool: (tool: Tool) => void;
+}
+
+function ToolButton({
+  tool,
+  shortcut,
+  icon,
+  isActive,
+  isTabStop,
+  onFocusTool,
+  onSelectTool,
+}: ToolButtonProps) {
+  const t = useTranslations("editor.tools");
+
+  return (
+    <IconButton
+      aria-label={t(tool)}
+      shortcut={shortcut}
+      tooltipSide="right"
+      size="icon-md"
+      pressed={isActive}
+      tabIndex={isTabStop ? 0 : -1}
+      onFocus={() => onFocusTool(tool)}
+      onClick={() => onSelectTool(tool)}
+    >
+      {icon}
+    </IconButton>
+  );
+}
+
+export function Toolbar() {
+  const t = useTranslations("editor.tools");
+  const { setTool } = useCoreActions();
+
+  const [focusedTool, setFocusedTool] = useState<Tool | null>(null);
+
+  const activeTool = useCoreSelector("tool", selectTool);
+
+  const tabStopTool = focusedTool ?? activeTool;
+  const handleKeyDown = createToolbarKeyDown(tabStopTool);
 
   const handleBlur = (event: FocusEvent<HTMLElement>) => {
     if (event.currentTarget.contains(event.relatedTarget)) return;
@@ -63,23 +103,18 @@ export function Toolbar() {
     >
       {TOOL_BUTTONS.map((button, index) => {
         const startsGroup =
-          index > 0 && TOOL_BUTTONS[index - 1].group !== button.group;
+          index > 0 && TOOL_BUTTONS[index - 1]?.group !== button.group;
 
         return (
           <Fragment key={button.tool}>
             {startsGroup && <Separator className="my-1 w-5 bg-edge" />}
-            <IconButton
-              aria-label={t(button.tool)}
-              shortcut={button.shortcut}
-              tooltipSide="right"
-              size="icon-md"
-              pressed={button.tool === activeTool}
-              tabIndex={button.tool === tabStopTool ? 0 : -1}
-              onFocus={() => setFocusedTool(button.tool)}
-              onClick={() => setTool(button.tool)}
-            >
-              {button.icon}
-            </IconButton>
+            <ToolButton
+              {...button}
+              isActive={button.tool === activeTool}
+              isTabStop={button.tool === tabStopTool}
+              onFocusTool={setFocusedTool}
+              onSelectTool={setTool}
+            />
           </Fragment>
         );
       })}

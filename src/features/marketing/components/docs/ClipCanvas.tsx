@@ -86,6 +86,28 @@ interface LayerProps {
   readonly world: EditorWorld;
 }
 
+function TextBody({
+  layer,
+  fill,
+  isEditing,
+}: {
+  readonly layer: ClipLayer;
+  readonly fill: string;
+  readonly isEditing: boolean;
+}) {
+  return (
+    <span
+      className="flex size-full items-center font-semibold whitespace-nowrap"
+      style={{ color: fill, fontSize: `${layer.h * TEXT_SCALE}cqw` }}
+    >
+      {layer.text}
+      {isEditing && (
+        <span className="ml-[0.05em] inline-block h-[1em] w-[0.06em] animate-pulse bg-brand" />
+      )}
+    </span>
+  );
+}
+
 function LayerBody({ layer, world }: LayerProps) {
   const fill = resolveFill(world, layer);
   const isEditing =
@@ -102,17 +124,7 @@ function LayerBody({ layer, world }: LayerProps) {
         />
       );
     case "text":
-      return (
-        <span
-          className="flex size-full items-center font-semibold whitespace-nowrap"
-          style={{ color: fill, fontSize: `${layer.h * TEXT_SCALE}cqw` }}
-        >
-          {layer.text}
-          {isEditing && (
-            <span className="ml-[0.05em] inline-block h-[1em] w-[0.06em] animate-pulse bg-brand" />
-          )}
-        </span>
-      );
+      return <TextBody layer={layer} fill={fill} isEditing={isEditing} />;
     case "image":
       return (
         <span
@@ -180,8 +192,11 @@ const HANDLE =
 function Selection({ world }: ClipWorldProps) {
   const bounds = selectionBounds(world);
   if (bounds === null || world.focus === "text") return null;
+  const [selectedId] = world.selection;
   const single =
-    world.selection.length === 1 ? findLayer(world, world.selection[0]) : null;
+    world.selection.length === 1 && selectedId !== undefined
+      ? findLayer(world, selectedId)
+      : null;
   const rotation = single === null ? 0 : single.rotation;
   return (
     <span

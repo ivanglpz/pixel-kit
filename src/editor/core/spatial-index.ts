@@ -1,4 +1,4 @@
-import { getNode, type PageState } from "./document";
+import { getNode, type PageState, type StoredNode } from "./document";
 import { effectiveRotation } from "./tree";
 import type { NodeKind, Point } from "./types";
 
@@ -109,6 +109,54 @@ function computeBounds(matrix: Matrix, width: number, height: number): Rect {
   };
 }
 
+function entryOf(
+  node: StoredNode,
+  matrix: Matrix,
+  isLocked: boolean,
+  context: BuildContext,
+): UnorderedEntry {
+  return {
+    id: node.id,
+    kind: node.kind,
+    depth: context.depth,
+    ancestorIds: context.ancestorIds,
+    isHittable: !isLocked,
+    isMirror: node.props.sourceShapeId !== null,
+    width: node.props.width,
+    height: node.props.height,
+    bounds: computeBounds(matrix, node.props.width, node.props.height),
+    inverse: invert(matrix),
+  };
+}
+
+function buildNodeEntries(
+  page: PageState,
+  node: StoredNode,
+  context: BuildContext,
+): readonly UnorderedEntry[] {
+  const matrix = multiply(
+    context.matrix,
+    createLocalMatrix(
+      node.props.x,
+      node.props.y,
+      effectiveRotation(page, node),
+    ),
+  );
+  const isLocked = context.isLocked || node.props.isLocked;
+  return [
+    entryOf(node, matrix, isLocked, context),
+    ...buildEntries(page, node.children, {
+      matrix,
+      depth: context.depth + 1,
+      ancestorIds: [...context.ancestorIds, node.id],
+      isLocked:
+        isLocked ||
+        node.props.sourceShapeId !== null ||
+        node.kind === "INSTANCE",
+    }),
+  ];
+}
+
 function buildEntries(
   page: PageState,
   ids: readonly string[],
@@ -116,41 +164,9 @@ function buildEntries(
 ): readonly UnorderedEntry[] {
   return ids.flatMap((id) => {
     const node = getNode(page, id);
-    if (node === null || !node.props.visible) return [];
-
-    const matrix = multiply(
-      context.matrix,
-      createLocalMatrix(
-        node.props.x,
-        node.props.y,
-        effectiveRotation(page, node),
-      ),
-    );
-    const isLocked = context.isLocked || node.props.isLocked;
-    const entry: UnorderedEntry = {
-      id,
-      kind: node.kind,
-      depth: context.depth,
-      ancestorIds: context.ancestorIds,
-      isHittable: !isLocked,
-      isMirror: node.props.sourceShapeId !== null,
-      width: node.props.width,
-      height: node.props.height,
-      bounds: computeBounds(matrix, node.props.width, node.props.height),
-      inverse: invert(matrix),
-    };
-    return [
-      entry,
-      ...buildEntries(page, node.children, {
-        matrix,
-        depth: context.depth + 1,
-        ancestorIds: [...context.ancestorIds, id],
-        isLocked:
-          isLocked ||
-          node.props.sourceShapeId !== null ||
-          node.kind === "INSTANCE",
-      }),
-    ];
+    return node === null || !node.props.visible
+      ? []
+      : buildNodeEntries(page, node, context);
   });
 }
 
@@ -197,7 +213,7 @@ export function buildSpatialIndex(page: PageState): SpatialIndex {
 }
 
 function getEntry(index: SpatialIndex, id: string): SpatialEntry | null {
-  return Object.hasOwn(index.byId, id) ? index.byId[id] : null;
+  return Object.hasOwn(index.byId, id) ? (index.byId[id] ?? null) : null;
 }
 
 function getCandidates(
@@ -205,7 +221,7 @@ function getCandidates(
   rect: Rect,
 ): readonly SpatialEntry[] {
   const ids = toCellKeys(rect).flatMap((key) =>
-    Object.hasOwn(index.cells, key) ? index.cells[key] : [],
+    Object.hasOwn(index.cells, key) ? (index.cells[key] ?? []) : [],
   );
   const unique: Readonly<Record<string, true>> = Object.fromEntries(
     ids.map((id): [string, true] => [id, true]),

@@ -26,41 +26,47 @@ interface SaveThumbnailVariables {
   readonly core: EditorCore;
 }
 
+async function captureThumbnail(
+  projectId: string,
+  core: EditorCore,
+): Promise<string | null> {
+  const page = getCurrentPage(core.getSnapshot().doc);
+  if (page === null || isPagePending(page)) return null;
+  const rootIds = selectThumbnailRoots(page);
+  if (rootIds.length === 0) return null;
+
+  const blob = await rasterizeActive(core, {
+    rootIds,
+    margin: THUMBNAIL_MARGIN,
+    size: {
+      kind: "fit",
+      width: THUMBNAIL_WIDTH,
+      height: THUMBNAIL_HEIGHT,
+      maxZoom: THUMBNAIL_MAX_ZOOM,
+      background: page.color,
+    },
+  });
+  const uploaded = await uploadProjectThumbnail({
+    projectId,
+    file: await optimizeImageFile({
+      file: new File([blob], "preview.png", { type: blob.type }),
+      maxSide: IMAGE_MAX_SIDE_PX,
+      maxBytes: null,
+      acceptedTypes: ASSET_MIME_TYPES,
+    }),
+  });
+
+  await updateProject({ _id: projectId, previewUrl: uploaded.url });
+  return uploaded.url;
+}
+
 export function useSaveThumbnail() {
   const queryClient = useQueryClient();
 
   return useMutation({
     scope: { id: "project-thumbnail" },
-    mutationFn: async ({ projectId, core }: SaveThumbnailVariables) => {
-      const page = getCurrentPage(core.getSnapshot().doc);
-      if (page === null || isPagePending(page)) return null;
-      const rootIds = selectThumbnailRoots(page);
-      if (rootIds.length === 0) return null;
-
-      const blob = await rasterizeActive(core, {
-        rootIds,
-        margin: THUMBNAIL_MARGIN,
-        size: {
-          kind: "fit",
-          width: THUMBNAIL_WIDTH,
-          height: THUMBNAIL_HEIGHT,
-          maxZoom: THUMBNAIL_MAX_ZOOM,
-          background: page.color,
-        },
-      });
-      const uploaded = await uploadProjectThumbnail({
-        projectId,
-        file: await optimizeImageFile({
-          file: new File([blob], "preview.png", { type: blob.type }),
-          maxSide: IMAGE_MAX_SIDE_PX,
-          maxBytes: null,
-          acceptedTypes: ASSET_MIME_TYPES,
-        }),
-      });
-
-      await updateProject({ _id: projectId, previewUrl: uploaded.url });
-      return uploaded.url;
-    },
+    mutationFn: ({ projectId, core }: SaveThumbnailVariables) =>
+      captureThumbnail(projectId, core),
     onSuccess: (previewUrl) => {
       if (previewUrl === null) return;
       void queryClient.invalidateQueries({

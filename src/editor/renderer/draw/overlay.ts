@@ -103,17 +103,19 @@ function drawStrokePath(
   view: Matrix,
 ) {
   if (stroke.points.length < 2) return;
-  const points = stroke.points.flatMap((value, index) =>
-    index % 2 === 0
-      ? [applyMatrix(view, { x: value, y: stroke.points[index + 1] })]
-      : [],
-  );
+  const points = stroke.points.flatMap((value, index) => {
+    const y = stroke.points[index + 1];
+    return index % 2 === 0 && y !== undefined
+      ? [applyMatrix(view, { x: value, y })]
+      : [];
+  });
   ctx.beginPath();
   points.forEach((point, index) => {
     if (index === 0) ctx.moveTo(point.x, point.y);
     else ctx.lineTo(point.x, point.y);
   });
-  if (points.length === 1) ctx.lineTo(points[0].x, points[0].y);
+  const [only] = points;
+  if (points.length === 1 && only !== undefined) ctx.lineTo(only.x, only.y);
   ctx.setLineDash([]);
   ctx.strokeStyle = stroke.color;
   ctx.lineWidth = stroke.width * view[0];
@@ -162,6 +164,24 @@ function paintHandle(
   ctx.stroke();
 }
 
+function drawRotateStem(
+  ctx: SurfaceContext,
+  matrix: Matrix,
+  origin: Point,
+  target: Point,
+  dpr: number,
+) {
+  const from = applyMatrix(matrix, origin);
+  const to = applyMatrix(matrix, target);
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.strokeStyle = PRIMARY;
+  ctx.lineWidth = LINE_WIDTH * dpr;
+  ctx.setLineDash([]);
+  ctx.stroke();
+}
+
 function drawTransformer(
   ctx: SurfaceContext,
   transformer: OverlayTransformer,
@@ -183,15 +203,7 @@ function drawTransformer(
   const anchors = handleAnchors(width, height, transformer.canRotate, scale);
   const rotate = anchors.find((anchor) => anchor.handle === "rotate");
   if (rotate !== undefined) {
-    const from = applyMatrix(matrix, { x: width / 2, y: 0 });
-    const to = applyMatrix(matrix, rotate);
-    ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(to.x, to.y);
-    ctx.strokeStyle = PRIMARY;
-    ctx.lineWidth = LINE_WIDTH * dpr;
-    ctx.setLineDash([]);
-    ctx.stroke();
+    drawRotateStem(ctx, matrix, { x: width / 2, y: 0 }, rotate, dpr);
   }
   anchors.forEach((anchor) =>
     paintHandle(

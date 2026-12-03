@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- previews are local object URLs, which next/image can't optimize */
 import { IconButton } from "@/components/ui/icon-button";
 import { summarizeUploadQueue } from "@/features/assets";
 import type {
@@ -8,6 +7,7 @@ import type {
 } from "@/features/assets";
 import { AlertCircle, RotateCw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { RemoteImage } from "@/components/RemoteImage";
 
 interface UploadQueueProps {
   readonly uploads: AssetUploadsSnapshot;
@@ -22,47 +22,90 @@ interface UploadRowProps {
   readonly onDismiss: (uploadId: string) => void;
 }
 
+type FailedUploadStatus = Extract<
+  UploadQueueItem["status"],
+  { readonly kind: "failed" }
+>;
+
 function UploadRowStatus({ item, onRetry, onDismiss }: UploadRowProps) {
   const t = useTranslations("assets.uploads");
   const { status, file } = item;
+
   if (status.kind === "waiting") {
     return <span className="text-2xs text-faint">{t("waiting")}</span>;
   }
-  if (status.kind === "optimizing") {
-    return (
-      <span className="flex items-center gap-1.5 text-2xs text-subtle">
-        {t("optimizing")}
-        <span
-          aria-hidden="true"
-          className="h-1 w-8 animate-pulse rounded-full bg-brand/60 motion-reduce:animate-none"
-        />
-      </span>
-    );
-  }
+  if (status.kind === "optimizing") return <UploadOptimizing />;
   if (status.kind === "uploading") {
-    return (
-      <div
-        role="progressbar"
-        aria-label={t("uploadingFile", { name: file.name })}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={status.progress}
-        aria-valuetext={`${status.progress}%`}
-        className="h-1 w-16 overflow-hidden rounded-full bg-field"
-      >
-        <div
-          className="h-full rounded-full bg-brand"
-          style={{ width: `${status.progress}%` }}
-        />
-      </div>
-    );
+    return <UploadProgress name={file.name} progress={status.progress} />;
   }
+  return (
+    <UploadFailed
+      item={item}
+      reason={status.reason}
+      onRetry={onRetry}
+      onDismiss={onDismiss}
+    />
+  );
+}
+
+function UploadOptimizing() {
+  const t = useTranslations("assets.uploads");
+
+  return (
+    <span className="flex items-center gap-1.5 text-2xs text-subtle">
+      {t("optimizing")}
+      <span
+        aria-hidden="true"
+        className="h-1 w-8 animate-pulse rounded-full bg-brand/60 motion-reduce:animate-none"
+      />
+    </span>
+  );
+}
+
+function UploadProgress({
+  name,
+  progress,
+}: {
+  readonly name: string;
+  readonly progress: number;
+}) {
+  const t = useTranslations("assets.uploads");
+
+  return (
+    <div
+      role="progressbar"
+      aria-label={t("uploadingFile", { name })}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={progress}
+      aria-valuetext={`${progress}%`}
+      className="h-1 w-16 overflow-hidden rounded-full bg-field"
+    >
+      <div
+        className="h-full rounded-full bg-brand"
+        style={{ width: `${progress}%` }}
+      />
+    </div>
+  );
+}
+
+function UploadFailed({
+  item,
+  reason,
+  onRetry,
+  onDismiss,
+}: Omit<UploadRowProps, "previewUrl"> & {
+  readonly reason: FailedUploadStatus["reason"];
+}) {
+  const t = useTranslations("assets.uploads");
+  const { file } = item;
+
   return (
     <span className="flex items-center gap-0.5">
       <AlertCircle aria-hidden="true" className="size-3.5 text-destructive" />
       <span className="text-2xs text-destructive">{t("failed")}</span>
-      <span className="sr-only">{t(`failures.${status.reason}`)}</span>
-      {status.reason !== "unsupported-type" && (
+      <span className="sr-only">{t(`failures.${reason}`)}</span>
+      {reason !== "unsupported-type" && (
         <IconButton
           aria-label={t("retryFile", { name: file.name })}
           size="icon-xs"
@@ -100,7 +143,7 @@ function UploadRow(props: UploadRowProps) {
           className="size-6 shrink-0 rounded-sm bg-field"
         />
       ) : (
-        <img
+        <RemoteImage
           src={previewUrl}
           alt=""
           className="size-6 shrink-0 rounded-sm bg-field object-cover"

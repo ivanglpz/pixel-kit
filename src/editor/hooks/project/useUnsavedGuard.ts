@@ -1,9 +1,9 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { editorSessions } from "@/editor/bridge/registry";
 import type { EditorCore } from "@/editor/core/session";
 import { PROJECT_QUERY_KEY, type ProjectDetail } from "./useProject";
-import { useSaveChanges } from "./useSaveChanges";
+import { useSaveChanges, type SaveChanges } from "./useSaveChanges";
 
 interface DirtySession {
   readonly projectId: string;
@@ -26,36 +26,34 @@ function findDirtySessions(projectIds: readonly string[]): DirtySession[] {
   });
 }
 
+function isReadable(queryClient: QueryClient, projectId: string): boolean {
+  const detail = queryClient.getQueryData<ProjectDetail>([
+    PROJECT_QUERY_KEY,
+    projectId,
+  ]);
+  return detail === undefined || detail.droppedCount === 0;
+}
+
+function saveAll(
+  mutateAsync: SaveChanges["mutateAsync"],
+  sessions: readonly DirtySession[],
+): Promise<boolean> {
+  return sessions
+    .reduce<Promise<unknown>>(
+      (previous, session) =>
+        previous.then(() => mutateAsync({ ...session, notifiesFailure: true })),
+      Promise.resolve(),
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
 export function useUnsavedGuard() {
   const queryClient = useQueryClient();
-
   const [state, setState] = useState<GuardState>(IDLE);
-
-  const saveChanges = useSaveChanges();
-
-  const { mutateAsync } = saveChanges;
-
-  const isReadable = (projectId: string) => {
-    const detail = queryClient.getQueryData<ProjectDetail>([
-      PROJECT_QUERY_KEY,
-      projectId,
-    ]);
-    return detail === undefined || detail.droppedCount === 0;
-  };
-
-  const saveAll = (sessions: readonly DirtySession[]) =>
-    sessions
-      .reduce<Promise<unknown>>(
-        (previous, session) =>
-          previous.then(() =>
-            mutateAsync({ ...session, notifiesFailure: true }),
-          ),
-        Promise.resolve(),
-      )
-      .then(
-        () => true,
-        () => false,
-      );
+  const { mutateAsync } = useSaveChanges();
 
   const guard = async (projectIds: readonly string[], proceed: () => void) => {
     const dirty = findDirtySessions(projectIds);
@@ -65,8 +63,8 @@ export function useUnsavedGuard() {
     }
     setState({ kind: "saving" });
     const isSaved =
-      dirty.every(({ projectId }) => isReadable(projectId)) &&
-      (await saveAll(dirty));
+      dirty.every(({ projectId }) => isReadable(queryClient, projectId)) &&
+      (await saveAll(mutateAsync, dirty));
     if (isSaved) {
       setState(IDLE);
       proceed();

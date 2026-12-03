@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DocumentState } from "@/editor/core/document";
 import { createEditorCore } from "@/editor/core/session";
 import { buildVariableIndex } from "@/editor/core/variables/resolve";
 import {
@@ -11,6 +12,12 @@ import {
   makePage,
   makeVariable,
 } from "@/editor/core/variables/test-fixtures";
+import { expectDefined } from "@/editor/core/test-helpers";
+
+function cardOf(doc: DocumentState) {
+  const page = expectDefined(doc.pages[0], "first page");
+  return expectDefined(page.nodes.card, "card");
+}
 
 function palette(lime: string, ink: string) {
   return makeCollection([
@@ -43,7 +50,7 @@ describe("createEditorCore", () => {
 
     core.setVariables(buildVariableIndex([palette("#84cc16", "#111111")]));
     const afterSync = core.getSnapshot().doc;
-    expect(afterSync.pages[0].nodes.card.props.fillColor).toBe("#84cc16");
+    expect(cardOf(afterSync).props.fillColor).toBe("#84cc16");
     expect(afterSync.dirty).toContain("card");
 
     core.dispatch({
@@ -52,12 +59,16 @@ describe("createEditorCore", () => {
       modeId: DARK_MODE_ID,
     });
     const afterMode = core.getSnapshot().doc;
-    expect(afterMode.pages[0].variableModeId).toBe(DARK_MODE_ID);
-    expect(afterMode.pages[0].nodes.card.props.fillColor).toBe("#65a30d");
+    expect(expectDefined(afterMode.pages[0], "first page").variableModeId).toBe(
+      DARK_MODE_ID,
+    );
+    expect(cardOf(afterMode).props.fillColor).toBe("#65a30d");
     expect(core.hasUnsavedChanges()).toBe(true);
     expect(core.canUndo()).toBe(false);
   });
+});
 
+describe("createEditorCore", () => {
   it("re-resolves the literal with the new value when undoing a bindVariable after the variable changed", () => {
     const core = createEditorCore(
       makeDoc(
@@ -76,7 +87,7 @@ describe("createEditorCore", () => {
     core.setVariables(buildVariableIndex([palette("#84cc16", "#111111")]));
     core.undo();
 
-    const props = core.getSnapshot().doc.pages[0].nodes.card.props;
+    const props = cardOf(core.getSnapshot().doc).props;
     expect(props.bindings).toEqual([{ prop: "fillColor", variableId: "lime" }]);
     expect(props.fillColor).toBe("#84cc16");
   });

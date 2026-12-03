@@ -80,7 +80,9 @@ describe("readImageHeader", () => {
       size: { width: 100, height: 50 },
     });
   });
+});
 
+describe("readImageHeader SVG", () => {
   it("reads an SVG size from width and height, or from the viewBox", () => {
     expect(
       readImageHeader(svg('<svg xmlns="x" width="120" height="40px"></svg>')),
@@ -106,7 +108,9 @@ describe("readImageHeader", () => {
       size: { width: 100, height: 100 },
     });
   });
+});
 
+describe("readImageHeader unknown", () => {
   it("returns unknown for SVG sizes it cannot measure in px", () => {
     const unmeasurable = [
       '<svg width="100in" height="10"></svg>',
@@ -151,7 +155,9 @@ describe("checkImageBytes", () => {
       ),
     ).toEqual({ kind: "ok", size: { width: 400, height: 100 } });
   });
+});
 
+describe("checkImageBytes limits", () => {
   it("rejects an image wider or taller than the limit", () => {
     expect(checkImageBytes("image/png", png(4097, 10), MAX_SIDE).kind).toBe(
       "failed",
@@ -181,7 +187,9 @@ describe("checkImageBytes", () => {
       ).kind,
     ).toBe("failed");
   });
+});
 
+describe("checkImageBytes SVG", () => {
   it("rejects an SVG with width or height in units other than px", () => {
     expect(
       checkImageBytes(
@@ -212,7 +220,9 @@ describe("checkImageBytes", () => {
       ).kind,
     ).toBe("ok");
   });
+});
 
+describe("checkImageBytes types", () => {
   it("rejects a content type that is not an image", () => {
     expect(checkImageBytes("text/html", png(10, 10), MAX_SIDE).kind).toBe(
       "failed",

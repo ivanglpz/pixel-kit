@@ -3,10 +3,10 @@ import { useDraftValue } from "./useDraftValue";
 import { useTranslations } from "next-intl";
 
 interface TextAreaInputProps {
-  "aria-label": string;
-  value: MaybeMixed<string>;
-  onCommit: (value: string) => void;
-  rows: number;
+  readonly "aria-label": string;
+  readonly value: MaybeMixed<string>;
+  readonly onCommit: (value: string) => void;
+  readonly rows: number;
 }
 
 export function TextAreaInput({

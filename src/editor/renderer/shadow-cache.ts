@@ -1,4 +1,5 @@
 import type { RenderNode } from "../core/scene";
+import { createCell, type Cell } from "./cell";
 import { releaseSurface, type Surface } from "./surface";
 
 export interface ShadowSprite {
@@ -21,9 +22,13 @@ export interface ShadowCache {
 }
 
 interface CacheCell {
-  sprites: Readonly<Record<string, ShadowSprite>>;
-  generation: number;
+  readonly sprites: Readonly<Record<string, ShadowSprite>>;
+  readonly generation: number;
 }
+
+type CacheRef = Cell<CacheCell>;
+
+type SpriteEntry = readonly [string, ShadowSprite];
 
 const MAX_BYTES = 64 * 1024 * 1024;
 const BYTES_PER_PIXEL = 4;
@@ -61,80 +66,112 @@ function spriteBytes(sprite: ShadowSprite): number {
   return sprite.canvas.width * sprite.canvas.height * BYTES_PER_PIXEL;
 }
 
-export function createShadowCache(): ShadowCache {
-  const cell: CacheCell = { sprites: {}, generation: 0 };
+function spriteOf(ref: CacheRef, id: string): ShadowSprite | undefined {
+  const { sprites } = ref.get();
+  return Object.hasOwn(sprites, id) ? sprites[id] : undefined;
+}
 
-  const get = (node: RenderNode, scale: number): ShadowSprite | null => {
-    if (!Object.hasOwn(cell.sprites, node.id)) return null;
-    const sprite = cell.sprites[node.id];
-    return hasSameShadowLook(sprite.node, node) && sprite.scale === scale
-      ? sprite
-      : null;
+function getSprite(
+  ref: CacheRef,
+  node: RenderNode,
+  scale: number,
+): ShadowSprite | null {
+  const sprite = spriteOf(ref, node.id);
+  if (sprite === undefined) return null;
+  return hasSameShadowLook(sprite.node, node) && sprite.scale === scale
+    ? sprite
+    : null;
+}
+
+function putSprite(
+  ref: CacheRef,
+  node: RenderNode,
+  scale: number,
+  canvas: Surface,
+): ShadowSprite {
+  const sprite: ShadowSprite = {
+    node,
+    scale,
+    canvas,
+    lastUsed: ref.get().generation,
   };
+  const previous = spriteOf(ref, node.id);
+  if (previous !== undefined) releaseSurface(previous.canvas);
+  ref.update((current) => ({
+    ...current,
+    sprites: { ...current.sprites, [node.id]: sprite },
+  }));
+  return sprite;
+}
 
-  const put = (node: RenderNode, scale: number, canvas: Surface) => {
-    const sprite: ShadowSprite = {
-      node,
-      scale,
-      canvas,
-      lastUsed: cell.generation,
-    };
-    if (Object.hasOwn(cell.sprites, node.id)) {
-      releaseSurface(cell.sprites[node.id].canvas);
-    }
-    cell.sprites = { ...cell.sprites, [node.id]: sprite };
-    return sprite;
-  };
-
-  const touch = (nodeIds: readonly string[]) => {
-    cell.sprites = {
-      ...cell.sprites,
+function touchSprites(ref: CacheRef, nodeIds: readonly string[]) {
+  ref.update((current) => ({
+    ...current,
+    sprites: {
+      ...current.sprites,
       ...Object.fromEntries(
-        nodeIds.flatMap((id) =>
-          Object.hasOwn(cell.sprites, id)
-            ? [[id, { ...cell.sprites[id], lastUsed: cell.generation }]]
-            : [],
-        ),
+        nodeIds.flatMap((id) => {
+          const sprite = spriteOf(ref, id);
+          return sprite === undefined
+            ? []
+            : [[id, { ...sprite, lastUsed: current.generation }]];
+        }),
       ),
-    };
-  };
+    },
+  }));
+}
 
-  const endFrame = () => {
-    cell.generation = cell.generation + 1;
-    const entries = Object.entries(cell.sprites);
-    const total = entries.reduce(
-      (sum, [, sprite]) => sum + spriteBytes(sprite),
-      0,
-    );
-    if (total <= MAX_BYTES) return;
-    const kept = entries
-      .toSorted(([, left], [, right]) => right.lastUsed - left.lastUsed)
-      .reduce<{
-        readonly entries: readonly (readonly [string, ShadowSprite])[];
-        readonly bytes: number;
-      }>(
-        (state, entry) =>
-          state.bytes + spriteBytes(entry[1]) > MAX_BYTES
-            ? state
-            : {
-                entries: [...state.entries, entry],
-                bytes: state.bytes + spriteBytes(entry[1]),
-              },
-        { entries: [], bytes: 0 },
-      );
-    const keptIds = kept.entries.map(([id]) => id);
-    entries
-      .filter(([id]) => !keptIds.includes(id))
-      .forEach(([, sprite]) => releaseSurface(sprite.canvas));
-    cell.sprites = Object.fromEntries(kept.entries);
-  };
+function keptWithinBudget(entries: readonly SpriteEntry[]) {
+  return entries
+    .toSorted(([, left], [, right]) => right.lastUsed - left.lastUsed)
+    .reduce<{
+      readonly entries: readonly SpriteEntry[];
+      readonly bytes: number;
+    }>(
+      (state, entry) =>
+        state.bytes + spriteBytes(entry[1]) > MAX_BYTES
+          ? state
+          : {
+              entries: [...state.entries, entry],
+              bytes: state.bytes + spriteBytes(entry[1]),
+            },
+      { entries: [], bytes: 0 },
+    ).entries;
+}
 
-  const clear = () => {
-    Object.values(cell.sprites).forEach((sprite) =>
-      releaseSurface(sprite.canvas),
-    );
-    cell.sprites = {};
-  };
+function endSpriteFrame(ref: CacheRef) {
+  ref.update((current) => ({ ...current, generation: current.generation + 1 }));
+  const entries = Object.entries(ref.get().sprites);
+  const total = entries.reduce(
+    (sum, [, sprite]) => sum + spriteBytes(sprite),
+    0,
+  );
+  if (total <= MAX_BYTES) return;
+  const kept = keptWithinBudget(entries);
+  const keptIds = kept.map(([id]) => id);
+  entries
+    .filter(([id]) => !keptIds.includes(id))
+    .forEach(([, sprite]) => releaseSurface(sprite.canvas));
+  ref.update((current) => ({
+    ...current,
+    sprites: Object.fromEntries(kept),
+  }));
+}
 
-  return { get, put, touch, endFrame, clear };
+function clearSprites(ref: CacheRef) {
+  Object.values(ref.get().sprites).forEach((sprite) =>
+    releaseSurface(sprite.canvas),
+  );
+  ref.update((current) => ({ ...current, sprites: {} }));
+}
+
+export function createShadowCache(): ShadowCache {
+  const ref = createCell<CacheCell>({ sprites: {}, generation: 0 });
+  return {
+    get: (node, scale) => getSprite(ref, node, scale),
+    put: (node, scale, canvas) => putSprite(ref, node, scale, canvas),
+    touch: (nodeIds) => touchSprites(ref, nodeIds),
+    endFrame: () => endSpriteFrame(ref),
+    clear: () => clearSprites(ref),
+  };
 }

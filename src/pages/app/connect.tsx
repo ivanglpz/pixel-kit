@@ -3,5 +3,4 @@ import type { NextPageWithLayout } from "../_app";
 
 const Connect: NextPageWithLayout = () => <ConnectAiView />;
 
-Connect.layout = "App";
-export default Connect;
+export default Object.assign(Connect, { layout: "App" as const });

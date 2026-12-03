@@ -7,12 +7,13 @@ import {
   findComponentSet,
   findVariant,
   freshComponentIndex,
+  type ComponentEntry,
   type ComponentIndex,
 } from "../components/index-components";
 import { isOverridableOn, overridesAt } from "../components/overrides";
 import { planPropsEdit } from "../components/plan-props-edit";
 import { resolvedChild, resolveInstance } from "../components/resolve-instance";
-import type { PageRole, VariantValue } from "../components/types";
+import type { NodeAddress, PageRole, VariantValue } from "../components/types";
 import { getNode, getPage, type DocumentState } from "../document";
 import { DEFAULT_PAGE_COLOR } from "../factory";
 import { collectSubtreeIds, topLevelIds } from "../tree";
@@ -218,9 +219,10 @@ function resolveId(
 ): Resolved<string> {
   if (!target.startsWith(REF_PREFIX)) return { kind: "ok", value: target };
   const name = target.slice(REF_PREFIX.length);
-  return Object.hasOwn(refs, name)
-    ? { kind: "ok", value: refs[name] }
-    : fail("unknown-ref", target);
+  const ref = Object.hasOwn(refs, name) ? refs[name] : undefined;
+  return ref === undefined
+    ? fail("unknown-ref", target)
+    : { kind: "ok", value: ref };
 }
 
 function resolveIds(
@@ -274,15 +276,21 @@ function lookupSource(
   resources: AgentResources,
 ): Resolved<ImageRef | null> {
   if (draft.image !== null) {
-    return Object.hasOwn(resources.images, draft.image.assetId)
-      ? { kind: "ok", value: resources.images[draft.image.assetId] }
-      : fail("missing-image", draft.image.assetId);
+    const image = Object.hasOwn(resources.images, draft.image.assetId)
+      ? resources.images[draft.image.assetId]
+      : undefined;
+    return image === undefined
+      ? fail("missing-image", draft.image.assetId)
+      : { kind: "ok", value: image };
   }
   if (draft.icon !== null) {
     const key = iconSourceKey(draft.icon);
-    return Object.hasOwn(resources.icons, key)
-      ? { kind: "ok", value: resources.icons[key] }
-      : fail("missing-icon", key);
+    const icon = Object.hasOwn(resources.icons, key)
+      ? resources.icons[key]
+      : undefined;
+    return icon === undefined
+      ? fail("missing-icon", key)
+      : { kind: "ok", value: icon };
   }
   return { kind: "ok", value: null };
 }
@@ -362,12 +370,9 @@ function treeBindCommands(
   return draft.children.reduce<Resolved<readonly Command[]>>(
     (built, child, index) => {
       if (built.kind === "error") return built;
-      const nested = treeBindCommands(
-        context,
-        pageId,
-        child,
-        tree.children[index],
-      );
+      const childTree = tree.children[index];
+      if (childTree === undefined) return built;
+      const nested = treeBindCommands(context, pageId, child, childTree);
       return nested.kind === "ok"
         ? { kind: "ok", value: [...built.value, ...nested.value] }
         : nested;
@@ -477,6 +482,18 @@ function planNodeIds(
   return build(pageId.value, nodeIds.value);
 }
 
+function planNodeId(
+  context: Context,
+  target: string,
+  build: (pageId: string, nodeId: string) => PlanResult,
+): PlanResult {
+  const pageId = resolvePageId(context);
+  if (pageId.kind === "error") return pageId;
+  const nodeId = resolveId(context.state.refs, target);
+  if (nodeId.kind === "error") return nodeId;
+  return build(pageId.value, nodeId.value);
+}
+
 function planReparent(
   context: Context,
   operation: Extract<AgentOperation, { kind: "reparent" }>,
@@ -500,6 +517,60 @@ function planReparent(
   );
 }
 
+function duplicateRefs(
+  refNames: readonly string[],
+  nodeIds: readonly string[],
+  idMap: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> {
+  return Object.fromEntries(
+    refNames.flatMap((name, index) => {
+      const sourceId = nodeIds[index];
+      const copyId =
+        sourceId !== undefined && Object.hasOwn(idMap, sourceId)
+          ? idMap[sourceId]
+          : undefined;
+      return copyId === undefined ? [] : [[name, copyId]];
+    }),
+  );
+}
+
+function planDuplicateIn(
+  context: Context,
+  operation: Extract<AgentOperation, { kind: "duplicate" }>,
+  pageId: string,
+  nodeIds: readonly string[],
+): PlanResult {
+  const page = getPage(context.state.doc, pageId);
+  if (page === null) return fail("unknown-page", pageId);
+  const missing = nodeIds.find((id) => !Object.hasOwn(page.nodes, id));
+  if (missing !== undefined) return fail("unknown-node", missing);
+  const sourceIds = topLevelIds(page, nodeIds).flatMap((id) =>
+    collectSubtreeIds(page, id),
+  );
+  const idMap = Object.fromEntries(
+    sourceIds.map((id) => [id, context.input.createId()]),
+  );
+  const count = sourceIds.length;
+  if (context.state.createdCount + count > MAX_AGENT_CREATED_NODES) {
+    return fail("too-many-nodes", null);
+  }
+  const refNames = operation.refs === null ? [] : operation.refs;
+  return planned(
+    [
+      {
+        kind: "duplicate",
+        pageId,
+        nodeIds,
+        idMap,
+        dx: operation.dx,
+        dy: operation.dy,
+      },
+    ],
+    duplicateRefs(refNames, nodeIds, idMap),
+    count,
+  );
+}
+
 function planDuplicate(
   context: Context,
   operation: Extract<AgentOperation, { kind: "duplicate" }>,
@@ -507,43 +578,9 @@ function planDuplicate(
   const refNames = operation.refs === null ? [] : operation.refs;
   const clash = findClashingRef(context.state.refs, refNames);
   if (clash !== null) return fail("duplicate-ref", clash);
-  return planNodeIds(context, operation.targets, (pageId, nodeIds) => {
-    const page = getPage(context.state.doc, pageId);
-    if (page === null) return fail("unknown-page", pageId);
-    const missing = nodeIds.find((id) => !Object.hasOwn(page.nodes, id));
-    if (missing !== undefined) return fail("unknown-node", missing);
-    const sourceIds = topLevelIds(page, nodeIds).flatMap((id) =>
-      collectSubtreeIds(page, id),
-    );
-    const idMap = Object.fromEntries(
-      sourceIds.map((id) => [id, context.input.createId()]),
-    );
-    const refs = Object.fromEntries(
-      refNames.flatMap((name, index) =>
-        index < nodeIds.length && Object.hasOwn(idMap, nodeIds[index])
-          ? [[name, idMap[nodeIds[index]]]]
-          : [],
-      ),
-    );
-    const count = sourceIds.length;
-    if (context.state.createdCount + count > MAX_AGENT_CREATED_NODES) {
-      return fail("too-many-nodes", null);
-    }
-    return planned(
-      [
-        {
-          kind: "duplicate",
-          pageId,
-          nodeIds,
-          idMap,
-          dx: operation.dx,
-          dy: operation.dy,
-        },
-      ],
-      refs,
-      count,
-    );
-  });
+  return planNodeIds(context, operation.targets, (pageId, nodeIds) =>
+    planDuplicateIn(context, operation, pageId, nodeIds),
+  );
 }
 
 function planWrap(
@@ -687,18 +724,21 @@ function overrideImage(
 ): Resolved<ImageRef | null> {
   if (image === null) return { kind: "ok", value: null };
   const { images } = context.input.resources;
-  return Object.hasOwn(images, image.assetId)
-    ? { kind: "ok", value: images[image.assetId] }
-    : fail("missing-image", image.assetId);
+  const source = Object.hasOwn(images, image.assetId)
+    ? images[image.assetId]
+    : undefined;
+  return source === undefined
+    ? fail("missing-image", image.assetId)
+    : { kind: "ok", value: source };
 }
 
 function planVirtualUpdate(
   context: Context,
   operation: Extract<AgentOperation, { kind: "update" }>,
   pageId: string,
-  nodeIds: readonly string[],
+  virtualId: string,
 ): PlanResult {
-  const [virtualId] = nodeIds;
+  const nodeIds = [virtualId];
   const subject = instanceComponentId(context, pageId, virtualId);
   if (operation.variables.length > 0) return fail("not-overridable", subject);
   const index = freshComponentIndex(context.state.doc);
@@ -738,9 +778,10 @@ function planUpdate(
     withIconVariableRefs(operation.variables),
   );
   if (icon.kind === "error") return icon;
-  return planNodeIds(context, [operation.target], (pageId, nodeIds) => {
-    if (nodeIds.some(isInstanceChildId)) {
-      return planVirtualUpdate(context, operation, pageId, nodeIds);
+  return planNodeId(context, operation.target, (pageId, nodeId) => {
+    const nodeIds = [nodeId];
+    if (isInstanceChildId(nodeId)) {
+      return planVirtualUpdate(context, operation, pageId, nodeId);
     }
     if (operation.image !== null) {
       return fail("image-needs-instance-layer", operation.target);
@@ -785,7 +826,7 @@ function planMakeComponent(
   context: Context,
   operation: Extract<AgentOperation, { kind: "make_component" }>,
 ): PlanResult {
-  return planNodeIds(context, [operation.target], (pageId, [nodeId]) => {
+  return planNodeId(context, operation.target, (pageId, nodeId) => {
     const ensure: readonly Command[] = hasComponentsPage(context)
       ? []
       : [
@@ -804,6 +845,40 @@ function planMakeComponent(
   });
 }
 
+function findVariantSource(
+  context: Context,
+  targetId: string,
+): ComponentEntry | null {
+  const index = freshComponentIndex(context.state.doc);
+  const set = findComponentSet(index, targetId);
+  const sourceId = set === null ? targetId : set.variantIds[0];
+  return sourceId === undefined ? null : findComponent(index, sourceId);
+}
+
+function variantCommand(
+  context: Context,
+  operation: Extract<AgentOperation, { kind: "add_variant" }>,
+  entry: ComponentEntry,
+  idMap: Readonly<Record<string, string>>,
+): Command {
+  return {
+    kind: "addVariant",
+    pageId: entry.pageId,
+    componentId: entry.id,
+    setId: context.input.createId(),
+    idMap,
+    propertyName:
+      operation.property === null
+        ? DEFAULT_VARIANT_PROPERTY
+        : operation.property,
+    firstValue:
+      operation.firstValue === null
+        ? DEFAULT_FIRST_VARIANT
+        : operation.firstValue,
+    newValue: operation.value,
+  };
+}
+
 function planAddVariant(
   context: Context,
   operation: Extract<AgentOperation, { kind: "add_variant" }>,
@@ -812,10 +887,7 @@ function planAddVariant(
   if (clash !== null) return fail("duplicate-ref", clash);
   const target = resolveId(context.state.refs, operation.target);
   if (target.kind === "error") return target;
-  const index = freshComponentIndex(context.state.doc);
-  const set = findComponentSet(index, target.value);
-  const sourceId = set === null ? target.value : set.variantIds[0];
-  const entry = sourceId === undefined ? null : findComponent(index, sourceId);
+  const entry = findVariantSource(context, target.value);
   if (entry === null) return fail("unknown-component", operation.target);
   const page = getPage(context.state.doc, entry.pageId);
   if (page === null) return fail("unknown-page", entry.pageId);
@@ -826,26 +898,11 @@ function planAddVariant(
   const idMap = Object.fromEntries(
     sourceIds.map((id) => [id, context.input.createId()]),
   );
+  const newRootId = idMap[entry.id];
+  if (newRootId === undefined) return fail("unknown-component", entry.id);
   return planned(
-    [
-      {
-        kind: "addVariant",
-        pageId: entry.pageId,
-        componentId: entry.id,
-        setId: context.input.createId(),
-        idMap,
-        propertyName:
-          operation.property === null
-            ? DEFAULT_VARIANT_PROPERTY
-            : operation.property,
-        firstValue:
-          operation.firstValue === null
-            ? DEFAULT_FIRST_VARIANT
-            : operation.firstValue,
-        newValue: operation.value,
-      },
-    ],
-    operation.ref === null ? {} : { [operation.ref]: idMap[entry.id] },
+    [variantCommand(context, operation, entry, idMap)],
+    operation.ref === null ? {} : { [operation.ref]: newRootId },
     sourceIds.length,
   );
 }
@@ -900,7 +957,7 @@ function planSwapInstance(
     operation.variant,
   );
   if (componentId.kind === "error") return componentId;
-  return planNodeIds(context, [operation.target], (pageId, [instanceId]) =>
+  return planNodeId(context, operation.target, (pageId, instanceId) =>
     planned(
       [
         {
@@ -920,7 +977,7 @@ function planDetachInstance(
   context: Context,
   operation: Extract<AgentOperation, { kind: "detach_instance" }>,
 ): PlanResult {
-  return planNodeIds(context, [operation.target], (pageId, [instanceId]) => {
+  return planNodeId(context, operation.target, (pageId, instanceId) => {
     const sourceIds = resolveForDetach(context.state.doc, pageId, instanceId);
     if (
       context.state.createdCount + sourceIds.length >
@@ -939,11 +996,38 @@ function planDetachInstance(
   });
 }
 
+function planResetInstanceChild(
+  context: Context,
+  pageId: string,
+  address: Extract<NodeAddress, { kind: "instance-child" }>,
+): PlanResult {
+  const page = getPage(context.state.doc, pageId);
+  const instance = page === null ? null : getNode(page, address.instanceId);
+  const ref = instance === null ? null : instance.props.instance;
+  if (ref === null) return fail("not-an-instance", address.instanceId);
+  const keys = overridesAt(ref.overrides, address.path).map((override) => ({
+    path: override.path,
+    prop: override.prop,
+  }));
+  return planned(
+    [
+      {
+        kind: "resetOverrides",
+        pageId,
+        instanceId: address.instanceId,
+        keys,
+      },
+    ],
+    {},
+    0,
+  );
+}
+
 function planResetOverrides(
   context: Context,
   operation: Extract<AgentOperation, { kind: "reset_overrides" }>,
 ): PlanResult {
-  return planNodeIds(context, [operation.target], (pageId, [targetId]) => {
+  return planNodeId(context, operation.target, (pageId, targetId) => {
     const address = parseNodeAddress(targetId);
     if (address.kind === "stored") {
       return planned(
@@ -959,95 +1043,105 @@ function planResetOverrides(
         0,
       );
     }
-    const page = getPage(context.state.doc, pageId);
-    const instance = page === null ? null : getNode(page, address.instanceId);
-    const ref = instance === null ? null : instance.props.instance;
-    if (ref === null) return fail("not-an-instance", address.instanceId);
-    const keys = overridesAt(ref.overrides, address.path).map((override) => ({
-      path: override.path,
-      prop: override.prop,
-    }));
-    return planned(
+    return planResetInstanceChild(context, pageId, address);
+  });
+}
+
+type OperationOf<Kind extends AgentOperation["kind"]> = Extract<
+  AgentOperation,
+  { kind: Kind }
+>;
+
+type OperationMap = {
+  readonly [O in AgentOperation as O["kind"]]: O;
+};
+
+type Planners = {
+  readonly [K in keyof OperationMap]: (
+    context: Context,
+    operation: OperationMap[K],
+  ) => PlanResult;
+};
+
+function planDelete(
+  context: Context,
+  operation: OperationOf<"delete">,
+): PlanResult {
+  return planNodeIds(context, operation.targets, (pageId, nodeIds) =>
+    planned([{ kind: "deleteNodes", pageId, nodeIds }], {}, 0),
+  );
+}
+
+function planMove(
+  context: Context,
+  operation: OperationOf<"move">,
+): PlanResult {
+  return planNodeIds(context, operation.targets, (pageId, nodeIds) =>
+    planned(
       [
         {
-          kind: "resetOverrides",
+          kind: "moveBy",
           pageId,
-          instanceId: address.instanceId,
-          keys,
+          nodeIds,
+          dx: operation.dx,
+          dy: operation.dy,
         },
       ],
       {},
       0,
-    );
-  });
+    ),
+  );
 }
 
-function planOperation(
+function planReorder(
   context: Context,
-  operation: AgentOperation,
+  operation: OperationOf<"reorder">,
 ): PlanResult {
-  switch (operation.kind) {
-    case "create":
-      return planCreate(context, operation);
-    case "update":
-      return planUpdate(context, operation);
-    case "delete":
-      return planNodeIds(context, operation.targets, (pageId, nodeIds) =>
-        planned([{ kind: "deleteNodes", pageId, nodeIds }], {}, 0),
-      );
-    case "move":
-      return planNodeIds(context, operation.targets, (pageId, nodeIds) =>
-        planned(
-          [
-            {
-              kind: "moveBy",
-              pageId,
-              nodeIds,
-              dx: operation.dx,
-              dy: operation.dy,
-            },
-          ],
-          {},
-          0,
-        ),
-      );
-    case "reparent":
-      return planReparent(context, operation);
-    case "reorder":
-      return planNodeIds(context, [operation.target], (pageId, [nodeId]) =>
-        planned(
-          [{ kind: "reorder", pageId, nodeId, index: operation.index }],
-          {},
-          0,
-        ),
-      );
-    case "duplicate":
-      return planDuplicate(context, operation);
-    case "wrap_in_layout":
-      return planWrap(context, operation);
-    case "create_page":
-      return planCreatePage(context, operation);
-    case "update_page":
-      return planUpdatePage(context, operation);
-    case "delete_page": {
-      const pageId = resolveId(context.state.refs, operation.page);
-      return pageId.kind === "error"
-        ? pageId
-        : planned([{ kind: "deletePage", pageId: pageId.value }], {}, 0);
-    }
-    case "make_component":
-      return planMakeComponent(context, operation);
-    case "add_variant":
-      return planAddVariant(context, operation);
-    case "insert_instance":
-      return planInsertInstance(context, operation);
-    case "swap_instance":
-      return planSwapInstance(context, operation);
-    case "detach_instance":
-      return planDetachInstance(context, operation);
-    case "reset_overrides":
-      return planResetOverrides(context, operation);
-  }
+  return planNodeId(context, operation.target, (pageId, nodeId) =>
+    planned(
+      [{ kind: "reorder", pageId, nodeId, index: operation.index }],
+      {},
+      0,
+    ),
+  );
+}
+
+function planDeletePage(
+  context: Context,
+  operation: OperationOf<"delete_page">,
+): PlanResult {
+  const pageId = resolveId(context.state.refs, operation.page);
+  return pageId.kind === "error"
+    ? pageId
+    : planned([{ kind: "deletePage", pageId: pageId.value }], {}, 0);
+}
+
+const PLANNERS: Planners = {
+  create: planCreate,
+  update: planUpdate,
+  delete: planDelete,
+  move: planMove,
+  reparent: planReparent,
+  reorder: planReorder,
+  duplicate: planDuplicate,
+  wrap_in_layout: planWrap,
+  create_page: planCreatePage,
+  update_page: planUpdatePage,
+  delete_page: planDeletePage,
+  make_component: planMakeComponent,
+  add_variant: planAddVariant,
+  insert_instance: planInsertInstance,
+  swap_instance: planSwapInstance,
+  detach_instance: planDetachInstance,
+  reset_overrides: planResetOverrides,
+};
+
+function planOperation<K extends keyof OperationMap>(
+  context: Context,
+  kind: K,
+  operation: OperationMap[K],
+): PlanResult {
+  return PLANNERS[kind](context, operation);
 }
 
 type Step =
@@ -1061,7 +1155,11 @@ function stepOperation(
   index: number,
 ): Step {
   if (step.kind === "error") return step;
-  const plan = planOperation({ input, state: step.state }, operation);
+  const plan = planOperation(
+    { input, state: step.state },
+    operation.kind,
+    operation,
+  );
   if (plan.kind === "error") {
     return { kind: "error", index, reason: plan.reason, subject: plan.subject };
   }

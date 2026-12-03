@@ -1,4 +1,9 @@
-import { useState, type KeyboardEvent } from "react";
+import {
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { cn } from "@/lib/utils";
 import { useCore } from "../bridge/CoreContext";
 import { selectCurrentPage, selectEditingTextId } from "../bridge/selectors";
@@ -23,7 +28,47 @@ const VERTICAL_ALIGN_CLASSES: Readonly<Record<VerticalAlign, string>> = {
 };
 
 interface TextEditorFieldProps {
-  nodeId: string;
+  readonly nodeId: string;
+}
+
+type EditingNode = NonNullable<ReturnType<typeof useNode>>;
+type ScreenMatrix = NonNullable<ReturnType<typeof resolveScreenMatrix>>;
+
+interface TextEditorBoxProps {
+  readonly node: EditingNode;
+  readonly matrix: ScreenMatrix;
+  readonly children: ReactNode;
+}
+
+function textareaStyle(props: EditingNode["props"]): CSSProperties {
+  return {
+    color: props.fillColor,
+    caretColor: props.fillColor,
+    opacity: props.opacity,
+    fontFamily: fontFamilyStack(props.fontFamily),
+    fontSize: props.fontSize,
+    fontWeight: cssFontWeight(props.fontFamily, props.fontWeight),
+    lineHeight: LINE_HEIGHT,
+    textAlign: props.align,
+  };
+}
+
+function TextEditorBox({ node, matrix, children }: TextEditorBoxProps) {
+  return (
+    <div
+      className={cn(
+        "absolute left-0 top-0 flex origin-top-left",
+        VERTICAL_ALIGN_CLASSES[node.props.verticalAlign],
+      )}
+      style={{
+        transform: `matrix(${matrix.join(",")})`,
+        width: node.props.width,
+        height: node.props.height,
+      }}
+    >
+      {children}
+    </div>
+  );
 }
 
 function TextEditorField({ nodeId }: TextEditorFieldProps) {
@@ -54,41 +99,19 @@ function TextEditorField({ nodeId }: TextEditorFieldProps) {
   if (node === null || matrix === null) return null;
 
   return (
-    <div
-      className={cn(
-        "absolute left-0 top-0 flex origin-top-left",
-        VERTICAL_ALIGN_CLASSES[node.props.verticalAlign],
-      )}
-      style={{
-        transform: `matrix(${matrix.join(",")})`,
-        width: node.props.width,
-        height: node.props.height,
-      }}
-    >
+    <TextEditorBox node={node} matrix={matrix}>
       <textarea
         autoFocus
         aria-label={t("editText")}
         className="m-0 max-h-full w-full resize-none overflow-hidden whitespace-pre-wrap break-words border-0 bg-transparent p-0 outline-none field-sizing-content"
-        style={{
-          color: node.props.fillColor,
-          caretColor: node.props.fillColor,
-          opacity: node.props.opacity,
-          fontFamily: fontFamilyStack(node.props.fontFamily),
-          fontSize: node.props.fontSize,
-          fontWeight: cssFontWeight(
-            node.props.fontFamily,
-            node.props.fontWeight,
-          ),
-          lineHeight: LINE_HEIGHT,
-          textAlign: node.props.align,
-        }}
+        style={textareaStyle(node.props)}
         value={text}
         onChange={(event) => setText(event.target.value)}
         onFocus={(event) => event.currentTarget.select()}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
       />
-    </div>
+    </TextEditorBox>
   );
 }
 

@@ -10,11 +10,11 @@ const VARIANT_CLASS: Record<InlineRenameVariant, string> = {
 };
 
 interface InlineRenameInputProps {
-  label: string;
-  ariaLabel: string;
-  onCommit: (label: string) => void;
-  onClose: () => void;
-  variant?: InlineRenameVariant;
+  readonly label: string;
+  readonly ariaLabel: string;
+  readonly onCommit: (label: string) => void;
+  readonly onClose: () => void;
+  readonly variant?: InlineRenameVariant;
 }
 
 export function InlineRenameInput({
@@ -25,15 +25,18 @@ export function InlineRenameInput({
   variant = "boxed",
 }: InlineRenameInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cancelledRef = useRef(false);
 
   const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     const nextLabel = event.currentTarget.value.trim();
-    if (nextLabel !== "" && nextLabel !== label) onCommit(nextLabel);
+    const isCommit =
+      !cancelledRef.current && nextLabel !== "" && nextLabel !== label;
+    if (isCommit) onCommit(nextLabel);
     onClose();
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape") event.currentTarget.value = label;
+    if (event.key === "Escape") cancelledRef.current = true;
     if (event.key === "Enter" || event.key === "Escape") {
       event.currentTarget.blur();
     }

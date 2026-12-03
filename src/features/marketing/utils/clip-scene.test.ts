@@ -53,7 +53,9 @@ describe("sceneFrame", () => {
     expect(frame.ripple).toBeNull();
     expect(frame.isPressed).toBe(false);
   });
+});
 
+describe("sceneFrame scripted worlds", () => {
   it("lets the click zoom and ripple expire", () => {
     const script: ClipScript<number> = {
       start: ORIGIN,

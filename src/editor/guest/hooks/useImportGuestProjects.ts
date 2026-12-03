@@ -157,6 +157,18 @@ interface ImportStateInput {
   readonly organizationsReady: boolean;
 }
 
+function resolvePartialState(
+  summary: GuestImportSummary,
+  records: readonly GuestRecord[],
+): GuestImportState {
+  const failed = toFailedProjects(summary, records);
+  const [only] = failed;
+  if (records.length === 1 && only !== undefined && failed.length === 1) {
+    return { kind: "error", failure: only.reason };
+  }
+  return { kind: "partial", failed };
+}
+
 function resolveImportState({
   local,
   startFailure,
@@ -173,12 +185,7 @@ function resolveImportState({
     return { kind: "importing", count: summary.importedCount };
   }
   if (summary.kind === "partial") {
-    const failed = toFailedProjects(summary, local.records);
-    const [only] = failed;
-    if (local.records.length === 1 && failed.length === 1) {
-      return { kind: "error", failure: only.reason };
-    }
-    return { kind: "partial", failed };
+    return resolvePartialState(summary, local.records);
   }
   if (local.records.length === 1) {
     return { kind: "importing", count: 1 };
@@ -186,44 +193,28 @@ function resolveImportState({
   return { kind: "picking", records: local.records };
 }
 
-export function useImportGuestProjects() {
+function localCountOf(local: LocalProjects): number | null {
+  return local.kind === "ready" ? local.records.length : null;
+}
+
+async function removeImported(importIds: readonly string[]) {
+  await Promise.all(
+    importIds.map((importId) => {
+      editorSessions.close(guestSessionId(importId));
+      return guestProjectsStore.remove(importId);
+    }),
+  );
+}
+
+function useFinishImport() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const t = useTranslations("editor.guest.import");
   const tToasts = useTranslations("editor.toasts");
-  const organizations = useOrganizations();
-  const lastOrganizationId = useLastOrganization();
-  const [local, setLocal] = useState<LocalProjects>(LOADING_PROJECTS);
-  const [results, setResults] = useState<ImportResults>(NO_RESULTS);
 
-  const mutation = useMutation({ mutationFn: importInSeries });
-
-  const organizationIds =
-    organizations.data === undefined
-      ? null
-      : orderImportOrganizations(organizations.data, lastOrganizationId);
-  const summary = summarizeGuestImport(Object.values(results));
-  const pendingCount = mutation.isPending
-    ? mutation.variables.records.length
-    : null;
-  const state = resolveImportState({
-    local,
-    startFailure: readStartFailure(organizations.isError, organizationIds),
-    pendingCount,
-    summary,
-    organizationsReady: organizationIds !== null,
-  });
-  const localCount = local.kind === "ready" ? local.records.length : null;
-  const canStart = organizationIds !== null && organizationIds.length > 0;
-
-  const finishImport = async (finished: GuestImportSummary) => {
+  return async (finished: GuestImportSummary) => {
     if (finished.kind === "empty") return;
-    await Promise.all(
-      finished.removeIds.map((importId) => {
-        editorSessions.close(guestSessionId(importId));
-        return guestProjectsStore.remove(importId);
-      }),
-    );
+    await removeImported(finished.removeIds);
     finished.organizationIds.forEach((organizationId) => {
       void queryClient.invalidateQueries({
         queryKey: [PROJECTS_ORGS_QUERY_KEY, organizationId],
@@ -245,40 +236,31 @@ export function useImportGuestProjects() {
         : buildOrganizationHref(finished.destination.organizationId),
     );
   };
+}
 
-  const runImport = (records: readonly GuestRecord[]) => {
-    if (organizationIds === null || organizationIds.length === 0) return;
-    if (records.length === 0 || mutation.isPending) return;
-    mutation.mutate(
-      { records, organizationIds },
-      {
-        onSuccess: (batch) => {
-          const merged = mergeResults(results, batch);
-          setResults(merged);
-          void finishImport(summarizeGuestImport(Object.values(merged)));
-        },
-      },
-    );
+function useImportOrganizations() {
+  const organizations = useOrganizations();
+  const lastOrganizationId = useLastOrganization();
+
+  const organizationIds =
+    organizations.data === undefined
+      ? null
+      : orderImportOrganizations(organizations.data, lastOrganizationId);
+  const canStart = organizationIds !== null && organizationIds.length > 0;
+
+  return {
+    organizationIds,
+    canStart,
+    isError: organizations.isError,
+    refetch: organizations.refetch,
   };
+}
 
-  const start = (selection: GuestImportSelection) => {
-    if (local.kind !== "ready") return;
-    runImport(planGuestImport(local.records, selection));
-  };
+function useLocalProjects() {
+  const router = useRouter();
+  const [local, setLocal] = useState<LocalProjects>(LOADING_PROJECTS);
 
-  const retry = () => {
-    if (organizations.isError) {
-      void organizations.refetch();
-      return;
-    }
-    if (state.kind === "partial") {
-      runImport(state.failed.map((failed) => failed.record));
-      return;
-    }
-    start({ kind: "all" });
-  };
-
-  const autoStart = useEffectEvent(() => start({ kind: "all" }));
+  const localCount = localCountOf(local);
 
   const leaveWithoutProjects = useEffectEvent(() => {
     void router.replace(buildHomeHref());
@@ -297,9 +279,84 @@ export function useImportGuestProjects() {
     if (localCount === 0) leaveWithoutProjects();
   }, [localCount]);
 
-  useEffect(() => {
-    if (localCount === 1 && canStart && mutation.isIdle) autoStart();
-  }, [localCount, canStart, mutation.isIdle]);
+  return local;
+}
 
-  return { state, start, retry, isPending: mutation.isPending };
+function useImportRunner(organizationIds: readonly string[] | null) {
+  const finishImport = useFinishImport();
+  const [results, setResults] = useState<ImportResults>(NO_RESULTS);
+  const mutation = useMutation({ mutationFn: importInSeries });
+
+  const summary = summarizeGuestImport(Object.values(results));
+  const pendingCount = mutation.isPending
+    ? mutation.variables.records.length
+    : null;
+
+  const runImport = (records: readonly GuestRecord[]) => {
+    if (organizationIds === null || organizationIds.length === 0) return;
+    if (records.length === 0 || mutation.isPending) return;
+    mutation.mutate(
+      { records, organizationIds },
+      {
+        onSuccess: (batch) => {
+          const merged = mergeResults(results, batch);
+          setResults(merged);
+          void finishImport(summarizeGuestImport(Object.values(merged)));
+        },
+      },
+    );
+  };
+
+  return {
+    runImport,
+    summary,
+    pendingCount,
+    isPending: mutation.isPending,
+    isIdle: mutation.isIdle,
+  };
+}
+
+export function useImportGuestProjects() {
+  const organizations = useImportOrganizations();
+  const local = useLocalProjects();
+  const runner = useImportRunner(organizations.organizationIds);
+
+  const state = resolveImportState({
+    local,
+    startFailure: readStartFailure(
+      organizations.isError,
+      organizations.organizationIds,
+    ),
+    pendingCount: runner.pendingCount,
+    summary: runner.summary,
+    organizationsReady: organizations.organizationIds !== null,
+  });
+  const localCount = localCountOf(local);
+
+  const start = (selection: GuestImportSelection) => {
+    if (local.kind !== "ready") return;
+    runner.runImport(planGuestImport(local.records, selection));
+  };
+
+  const retry = () => {
+    if (organizations.isError) {
+      void organizations.refetch();
+      return;
+    }
+    if (state.kind === "partial") {
+      runner.runImport(state.failed.map((failed) => failed.record));
+      return;
+    }
+    start({ kind: "all" });
+  };
+
+  const autoStart = useEffectEvent(() => start({ kind: "all" }));
+
+  useEffect(() => {
+    if (localCount === 1 && organizations.canStart && runner.isIdle) {
+      autoStart();
+    }
+  }, [localCount, organizations.canStart, runner.isIdle]);
+
+  return { state, start, retry, isPending: runner.isPending };
 }

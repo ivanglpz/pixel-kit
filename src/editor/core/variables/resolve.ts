@@ -48,7 +48,7 @@ export function findIndexedVariable(
   variableId: string,
 ): IndexedVariable | null {
   return Object.hasOwn(index.variables, variableId)
-    ? index.variables[variableId]
+    ? (index.variables[variableId] ?? null)
     : null;
 }
 
@@ -63,9 +63,9 @@ function readModeValue(
   modeId: string,
 ): VariableValue | null {
   const { values } = entry.variable;
-  if (Object.hasOwn(values, modeId)) return values[modeId];
+  if (Object.hasOwn(values, modeId)) return values[modeId] ?? null;
   return Object.hasOwn(values, entry.defaultModeId)
-    ? values[entry.defaultModeId]
+    ? (values[entry.defaultModeId] ?? null)
     : null;
 }
 
@@ -92,30 +92,7 @@ function withNumber(
   value: number,
 ): NodeProps {
   if (props[prop] === value) return props;
-  switch (prop) {
-    case "borderRadius":
-      return { ...props, borderRadius: value };
-    case "borderTopLeftRadius":
-      return { ...props, borderTopLeftRadius: value };
-    case "borderTopRightRadius":
-      return { ...props, borderTopRightRadius: value };
-    case "borderBottomRightRadius":
-      return { ...props, borderBottomRightRadius: value };
-    case "borderBottomLeftRadius":
-      return { ...props, borderBottomLeftRadius: value };
-    case "gap":
-      return { ...props, gap: value };
-    case "padding":
-      return { ...props, padding: value };
-    case "paddingTop":
-      return { ...props, paddingTop: value };
-    case "paddingRight":
-      return { ...props, paddingRight: value };
-    case "paddingBottom":
-      return { ...props, paddingBottom: value };
-    case "paddingLeft":
-      return { ...props, paddingLeft: value };
-  }
+  return { ...props, [prop]: value };
 }
 
 function withColor(

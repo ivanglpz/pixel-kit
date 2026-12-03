@@ -3,6 +3,8 @@ import {
   getPage,
   type DocumentState,
   type NodeRecord,
+  type PageState,
+  type StoredNode,
 } from "../document";
 import { DEFAULT_NODE_PROPS } from "../factory";
 import { LAYOUT_LABEL } from "../labels";
@@ -13,14 +15,93 @@ import {
   putNode,
   replaceChildren,
   startEdit,
+  type PageEdit,
 } from "./edit";
 import {
   rejected,
   type CommandResult,
   type GroupInLayoutCommand,
+  type RejectReason,
 } from "./types";
 
 const TRANSPARENT = "transparent";
+
+function selectNodes(
+  page: PageState,
+  command: GroupInLayoutCommand,
+): readonly StoredNode[] | RejectReason {
+  if (command.nodeIds.length === 0) return "empty-selection";
+  if (getNode(page, command.groupId) !== null) return "duplicate-id";
+  const topIds = topLevelIds(page, command.nodeIds);
+  const nodes = topIds.flatMap((id) => {
+    const node = getNode(page, id);
+    return node === null ? [] : [node];
+  });
+  if (nodes.length !== topIds.length) return "unknown-node";
+  const [first] = nodes;
+  if (first === undefined) return "empty-selection";
+  return nodes.some((node) => node.parentId !== first.parentId)
+    ? "different-parents"
+    : nodes;
+}
+
+interface Bounds {
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
+
+function boundsOf(nodes: readonly StoredNode[]): Bounds {
+  return {
+    minX: Math.min(...nodes.map((node) => node.props.x)),
+    minY: Math.min(...nodes.map((node) => node.props.y)),
+    maxX: Math.max(...nodes.map((node) => node.props.x + node.props.width)),
+    maxY: Math.max(...nodes.map((node) => node.props.y + node.props.height)),
+  };
+}
+
+function groupRecord(
+  command: GroupInLayoutCommand,
+  parentId: string | null,
+  bounds: Bounds,
+): NodeRecord {
+  return {
+    id: command.groupId,
+    kind: "FRAME",
+    parentId,
+    props: {
+      ...DEFAULT_NODE_PROPS,
+      label: LAYOUT_LABEL,
+      x: bounds.minX,
+      y: bounds.minY,
+      width: bounds.maxX - bounds.minX,
+      height: bounds.maxY - bounds.minY,
+      fillColor: TRANSPARENT,
+    },
+    children: [],
+  };
+}
+
+function nestInGroup(
+  page: PageState,
+  edit: PageEdit,
+  id: string,
+  groupId: string,
+  bounds: Bounds,
+): PageEdit {
+  const node = getNode(page, id);
+  if (node === null) return edit;
+  return putNode(edit, {
+    ...node,
+    parentId: groupId,
+    props: {
+      ...node.props,
+      x: node.props.x - bounds.minX,
+      y: node.props.y - bounds.minY,
+    },
+  });
+}
 
 export function groupInLayout(
   doc: DocumentState,
@@ -28,66 +109,18 @@ export function groupInLayout(
 ): CommandResult {
   const page = getPage(doc, command.pageId);
   if (page === null) return rejected("unknown-page");
-  if (command.nodeIds.length === 0) return rejected("empty-selection");
-  if (getNode(page, command.groupId) !== null) return rejected("duplicate-id");
+  const nodes = selectNodes(page, command);
+  if (typeof nodes === "string") return rejected(nodes);
 
-  const nodes = topLevelIds(page, command.nodeIds).flatMap((id) => {
-    const node = getNode(page, id);
-    return node === null ? [] : [node];
-  });
-  if (nodes.length !== topLevelIds(page, command.nodeIds).length) {
-    return rejected("unknown-node");
-  }
-
-  const [first] = nodes;
-  const parentId = first.parentId;
-  if (nodes.some((node) => node.parentId !== parentId)) {
-    return rejected("different-parents");
-  }
-
-  const minX = Math.min(...nodes.map((node) => node.props.x));
-  const minY = Math.min(...nodes.map((node) => node.props.y));
-  const maxX = Math.max(
-    ...nodes.map((node) => node.props.x + node.props.width),
-  );
-  const maxY = Math.max(
-    ...nodes.map((node) => node.props.y + node.props.height),
-  );
-
-  const group: NodeRecord = {
-    id: command.groupId,
-    kind: "FRAME",
-    parentId,
-    props: {
-      ...DEFAULT_NODE_PROPS,
-      label: LAYOUT_LABEL,
-      x: minX,
-      y: minY,
-      width: maxX - minX,
-      height: maxY - minY,
-      fillColor: TRANSPARENT,
-    },
-    children: [],
-  };
-
+  const parentId = nodes[0]?.parentId ?? null;
+  const bounds = boundsOf(nodes);
+  const group = groupRecord(command, parentId, bounds);
   const edit = startEdit(page);
   const groupedIds = childrenOf(edit, parentId).filter((id) =>
     nodes.some((node) => node.id === id),
   );
   const withChildren = groupedIds.reduce(
-    (current, id) => {
-      const node = getNode(page, id);
-      if (node === null) return current;
-      return putNode(current, {
-        ...node,
-        parentId: command.groupId,
-        props: {
-          ...node.props,
-          x: node.props.x - minX,
-          y: node.props.y - minY,
-        },
-      });
-    },
+    (current, id) => nestInGroup(page, current, id, command.groupId, bounds),
     putNode(edit, { ...group, children: groupedIds }),
   );
 

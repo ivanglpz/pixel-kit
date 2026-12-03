@@ -1,3 +1,4 @@
+import type { DeepReadonly } from "@/domain/readonly";
 import { z } from "zod";
 import {
   describeNodes,
@@ -171,44 +172,40 @@ function invalidSpec(path: string, message: string): AgentToolError {
   );
 }
 
+function toCreateOperation(
+  operation: DeepReadonly<Extract<OperationInput, { kind: "create" }>>,
+  path: string,
+): AgentOperation {
+  const spec = parseNodeSpec(operation.node, `${path}.node`);
+  if (spec.kind === "invalid") throw invalidSpec(spec.path, spec.message);
+  return { ...operation, node: spec.draft };
+}
+
+function toUpdateOperation(
+  operation: DeepReadonly<Extract<OperationInput, { kind: "update" }>>,
+  path: string,
+): AgentOperation {
+  const patch = parsePropPatch(operation.props, `${path}.props`);
+  if (patch.kind === "invalid") {
+    throw invalidSpec(patch.path, patch.message);
+  }
+  return {
+    kind: "update",
+    target: operation.target,
+    props: patch.patch,
+    image: "image" in operation ? operation.image : null,
+    variables: patch.variables,
+  };
+}
+
 function toAgentOperation(
-  operation: OperationInput,
+  operation: DeepReadonly<OperationInput>,
   index: number,
 ): AgentOperation {
   const path = `operations.${index}`;
-  switch (operation.kind) {
-    case "create": {
-      const spec = parseNodeSpec(operation.node, `${path}.node`);
-      if (spec.kind === "invalid") throw invalidSpec(spec.path, spec.message);
-      return { ...operation, node: spec.draft };
-    }
-    case "update": {
-      const patch = parsePropPatch(operation.props, `${path}.props`);
-      if (patch.kind === "invalid") {
-        throw invalidSpec(patch.path, patch.message);
-      }
-      return {
-        kind: "update",
-        target: operation.target,
-        props: patch.patch,
-        image: "image" in operation ? operation.image : null,
-        variables: patch.variables,
-      };
-    }
-    case "delete":
-    case "move":
-    case "reparent":
-    case "reorder":
-    case "duplicate":
-    case "wrap_in_layout":
-    case "make_component":
-    case "add_variant":
-    case "insert_instance":
-    case "swap_instance":
-    case "detach_instance":
-    case "reset_overrides":
-      return operation;
-  }
+  if (operation.kind === "create") return toCreateOperation(operation, path);
+  if (operation.kind === "update") return toUpdateOperation(operation, path);
+  return operation;
 }
 
 export const applyOperationsTool = defineTool({

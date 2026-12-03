@@ -20,8 +20,10 @@ export function resolveClickSelection(
 }
 
 function isPickableRoot(index: SpatialIndex, nodeId: string): boolean {
-  if (!Object.hasOwn(index.byId, nodeId)) return false;
-  const entry = index.byId[nodeId];
+  const entry = Object.hasOwn(index.byId, nodeId)
+    ? index.byId[nodeId]
+    : undefined;
+  if (entry === undefined) return false;
   return entry.depth === 0 && entry.isHittable;
 }
 

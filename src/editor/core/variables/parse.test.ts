@@ -6,6 +6,7 @@ import {
   LIGHT_MODE_ID,
   ORGANIZATION_ID,
 } from "@/editor/core/variables/test-fixtures";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 function rawCollection(variables: readonly unknown[]): unknown {
   return {
@@ -46,7 +47,9 @@ describe("parseVariableCollection", () => {
       { index: 0, variableId: "gap-8", reason: "invalid-value" },
     ]);
   });
+});
 
+describe("parseVariableCollection", () => {
   it("drops a number variable outside the 0..10000 range of spacing and radius", () => {
     const result = parseVariableCollection(
       rawCollection([
@@ -66,9 +69,13 @@ describe("parseVariableCollection", () => {
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
     expect(result.collection.variables).toEqual([]);
-    expect(result.dropped[0].reason).toBe("invalid-value");
+    expect(expectDefined(result.dropped[0], "dropped variable").reason).toBe(
+      "invalid-value",
+    );
   });
+});
 
+describe("parseVariableCollection", () => {
   it("requires a value for every mode", () => {
     const result = parseVariableCollection(
       rawCollection([
@@ -85,9 +92,13 @@ describe("parseVariableCollection", () => {
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
     expect(result.collection.variables).toEqual([]);
-    expect(result.dropped[0].reason).toBe("missing-mode-value");
+    expect(expectDefined(result.dropped[0], "dropped variable").reason).toBe(
+      "missing-mode-value",
+    );
   });
+});
 
+describe("parseVariableCollection", () => {
   it("normalizes colors to lowercase long hex", () => {
     const result = parseVariableCollection(
       rawCollection([
@@ -119,7 +130,9 @@ describe("parseVariableCollection", () => {
       },
     ]);
   });
+});
 
+describe("parseVariableCollection", () => {
   it("returns invalid with a reason for corrupt input", () => {
     expect(parseVariableCollection("{not json")).toEqual({
       kind: "invalid",

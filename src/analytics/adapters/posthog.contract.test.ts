@@ -12,51 +12,57 @@ import {
 } from "./posthog.server";
 
 interface SdkState {
-  loaded: boolean;
-  distinctId: string;
-  calls: readonly RecordedAnalyticsCall[];
-  initOptions: unknown;
+  readonly loaded: boolean;
+  readonly distinctId: string;
+  readonly calls: readonly RecordedAnalyticsCall[];
+  readonly initOptions: unknown;
 }
 
-const sdk = vi.hoisted(() => {
-  const state: SdkState = {
-    loaded: false,
-    distinctId: "anonymous",
-    calls: [],
-    initOptions: null,
-  };
-  const record = (call: RecordedAnalyticsCall) => {
-    state.calls = [...state.calls, call];
-  };
-  const posthog = {
-    get __loaded() {
-      return state.loaded;
-    },
-    init: (_token: string, options: unknown) => {
-      state.loaded = true;
-      state.initOptions = options;
-    },
-    register: () => undefined,
-    capture: (name: string, ...rest: readonly unknown[]) =>
-      record({
-        kind: name === "$pageview" ? "pageview" : "track",
-        name,
-        payload: rest.length === 0 ? null : rest[0],
-      }),
-    get_distinct_id: () => state.distinctId,
-    identify: (userId: string) => {
-      state.distinctId = userId;
-      record({ kind: "identify", name: userId, payload: null });
-    },
-    reset: () => {
-      state.distinctId = "anonymous";
-      record({ kind: "reset", name: "reset", payload: null });
+const state = vi.hoisted(() => {
+  const current: { current: SdkState } = {
+    current: {
+      loaded: false,
+      distinctId: "anonymous",
+      calls: [],
+      initOptions: null,
     },
   };
-  return { state, record, posthog };
+  return current;
 });
 
-vi.mock("posthog-js", () => ({ default: sdk.posthog }));
+const record = vi.hoisted(() => (call: RecordedAnalyticsCall) => {
+  state.current = {
+    ...state.current,
+    calls: [...state.current.calls, call],
+  };
+});
+
+const posthogSdk = vi.hoisted(() => ({
+  get __loaded() {
+    return state.current.loaded;
+  },
+  init: (_token: string, options: unknown) => {
+    state.current = { ...state.current, loaded: true, initOptions: options };
+  },
+  register: () => undefined,
+  capture: (name: string, ...rest: readonly unknown[]) =>
+    record({
+      kind: name === "$pageview" ? "pageview" : "track",
+      name,
+      payload: rest.length === 0 ? null : rest[0],
+    }),
+  get_distinct_id: () => state.current.distinctId,
+  identify: (userId: string) => {
+    state.current = { ...state.current, distinctId: userId };
+    record({ kind: "identify", name: userId, payload: null });
+  },
+  reset: () => {
+    state.current = { ...state.current, distinctId: "anonymous" };
+    record({ kind: "reset", name: "reset", payload: null });
+  },
+}));
+
+vi.mock("posthog-js", () => ({ default: posthogSdk }));
 
 const CONFIG = { token: "phc_abc", region: "us" } as const;
 
@@ -67,7 +73,7 @@ function fakeFetch(mode: ServerResponseMode): typeof fetch {
       typeof body === "object" && body !== null && "event" in body
         ? String(body.event)
         : "";
-    sdk.record({ kind: "server", name: event, payload: body });
+    record({ kind: "server", name: event, payload: body });
     if (mode === "timeout") {
       throw new DOMException("The operation timed out.", "TimeoutError");
     }
@@ -76,17 +82,19 @@ function fakeFetch(mode: ServerResponseMode): typeof fetch {
 }
 
 function makePosthog(mode: ServerResponseMode) {
-  sdk.state.loaded = false;
-  sdk.state.distinctId = "anonymous";
-  sdk.state.calls = [];
-  sdk.state.initOptions = null;
+  state.current = {
+    loaded: false,
+    distinctId: "anonymous",
+    calls: [],
+    initOptions: null,
+  };
   return {
     client: createPosthogAdapter(CONFIG),
     server: createPosthogServerAdapter(CONFIG, {
       fetch: fakeFetch(mode),
       now: () => new Date("2026-11-29T12:00:00.000Z"),
     }),
-    calls: (): readonly RecordedAnalyticsCall[] => sdk.state.calls,
+    calls: (): readonly RecordedAnalyticsCall[] => state.current.calls,
   };
 }
 
@@ -188,7 +196,7 @@ describe("posthog signals", () => {
     const subject = makePosthog("ok");
     subject.client.init();
 
-    expect(sdk.state.initOptions).toMatchObject({ rageclick: true });
+    expect(state.current.initOptions).toMatchObject({ rageclick: true });
   });
 
   it("sends the client ip so geoip resolves the user location", () => {

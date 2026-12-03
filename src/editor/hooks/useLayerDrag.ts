@@ -32,6 +32,51 @@ function autoScrollStep(container: HTMLElement, clientY: number): number {
   return 0;
 }
 
+function movedDrag(current: DragState | null, pointerY: number) {
+  return current === null || current.pointerY === pointerY
+    ? current
+    : { ...current, pointerY };
+}
+
+function useDragLoop(
+  isDragging: boolean,
+  onMove: (clientY: number) => void,
+  onFrame: () => void,
+  onEnd: (shouldDrop: boolean) => void,
+) {
+  const handleMove = useEffectEvent(onMove);
+  const handleFrame = useEffectEvent(onFrame);
+  const handleEnd = useEffectEvent(onEnd);
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const state = { current: 0 };
+    const tick = () => {
+      handleFrame();
+      state.current = requestAnimationFrame(tick);
+    };
+    state.current = requestAnimationFrame(tick);
+
+    const handlePointerMove = (event: PointerEvent) => {
+      handleMove(event.clientY);
+    };
+    const handlePointerUp = () => handleEnd(true);
+    const handlePointerCancel = () => handleEnd(false);
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
+
+    return () => {
+      cancelAnimationFrame(state.current);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerCancel);
+    };
+  }, [isDragging]);
+}
+
 export function useLayerDrag(
   rows: readonly FlatLayer[],
   containerRef: RefObject<HTMLDivElement | null>,
@@ -42,7 +87,6 @@ export function useLayerDrag(
 
   const drop =
     drag === null ? null : findLayerDrop(rows, drag.nodeId, drag.pointerY);
-  const isDragging = drag !== null;
 
   const startDrag = (nodeId: string, event: ReactPointerEvent) => {
     const container = containerRef.current;
@@ -53,52 +97,28 @@ export function useLayerDrag(
     setDrag({ nodeId, pointerY: contentY(container, event.clientY) });
   };
 
-  const handleFrame = useEffectEvent(() => {
+  const handleFrame = () => {
     const container = containerRef.current;
     if (container === null) return;
-    container.scrollTop += autoScrollStep(container, clientYRef.current);
+    container.scrollBy({
+      top: autoScrollStep(container, clientYRef.current),
+    });
     const pointerY = contentY(container, clientYRef.current);
-    setDrag((current) =>
-      current === null || current.pointerY === pointerY
-        ? current
-        : { ...current, pointerY },
-    );
-  });
+    setDrag((current) => movedDrag(current, pointerY));
+  };
 
-  const handleEnd = useEffectEvent((shouldDrop: boolean) => {
+  const handleEnd = (shouldDrop: boolean) => {
     if (shouldDrop && drag !== null && drop !== null && !drop.isCurrent) {
       onDrop(drag.nodeId, drop.index);
     }
     setDrag(null);
-  });
+  };
 
-  useEffect(() => {
-    if (!isDragging) return;
+  const handleMove = (clientY: number) => {
+    clientYRef.current = clientY;
+  };
 
-    const state = { frame: 0 };
-    const tick = () => {
-      handleFrame();
-      state.frame = requestAnimationFrame(tick);
-    };
-    state.frame = requestAnimationFrame(tick);
-
-    const handlePointerMove = (event: PointerEvent) => {
-      clientYRef.current = event.clientY;
-    };
-    const handlePointerUp = () => handleEnd(true);
-    const handlePointerCancel = () => handleEnd(false);
-
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
-    window.addEventListener("pointercancel", handlePointerCancel);
-
-    return () => {
-      cancelAnimationFrame(state.frame);
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-      window.removeEventListener("pointercancel", handlePointerCancel);
-    };
-  }, [isDragging]);
+  useDragLoop(drag !== null, handleMove, handleFrame, handleEnd);
 
   return { draggedId: drag?.nodeId ?? null, drop, startDrag };
 }

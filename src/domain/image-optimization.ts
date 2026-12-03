@@ -83,7 +83,8 @@ export function prefersOriginal(
 
 function lastPathSegment(url: URL): string {
   const segments = url.pathname.split("/").filter((segment) => segment !== "");
-  const last = segments.length === 0 ? "" : segments[segments.length - 1];
+  const last = segments.at(-1);
+  if (last === undefined) return "";
   try {
     return decodeURIComponent(last);
   } catch {

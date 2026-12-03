@@ -7,6 +7,4 @@ const ProjectCreate: NextPageWithLayout = () => {
   return null;
 };
 
-ProjectCreate.layout = "App";
-
-export default ProjectCreate;
+export default Object.assign(ProjectCreate, { layout: "App" as const });

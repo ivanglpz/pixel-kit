@@ -16,19 +16,15 @@ function carriesFiles(event: DragEvent<HTMLElement>): boolean {
   return [...event.dataTransfer.types].includes(FILES_TYPE);
 }
 
-export function AssetsDropZone({
-  isEnabled,
-  onFiles,
-  className,
-  children,
-}: AssetsDropZoneProps) {
+export function AssetsDropZone(props: AssetsDropZoneProps) {
   const t = useTranslations("editor.assets");
   const [isOver, setIsOver] = useState(false);
+  const { isEnabled, onFiles, className, children } = props;
 
   const handleDragOver = (event: DragEvent<HTMLElement>) => {
     if (!isEnabled || !carriesFiles(event)) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = "copy";
+    Object.assign(event.dataTransfer, { dropEffect: "copy" });
     setIsOver(true);
   };
 

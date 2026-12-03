@@ -138,11 +138,11 @@ describe("prependAssetToPages", () => {
     const data = { pages: [page([asset("a")])], pageParams: [0] };
     const next = prependAssetToPages(data, asset("new", { sizeBytes: 50 }));
 
-    expect(ids(next.pages[0].items)).toEqual(["new", "a"]);
-    expect(next.pages[0].total).toBe(2);
-    expect(next.pages[0].totalBytes).toBe(1050);
+    expect(next.pages.map((entry) => ids(entry.items))).toEqual([["new", "a"]]);
+    expect(next.pages.map((entry) => entry.total)).toEqual([2]);
+    expect(next.pages.map((entry) => entry.totalBytes)).toEqual([1050]);
     expect(next.pageParams).toBe(data.pageParams);
-    expect(ids(data.pages[0].items)).toEqual(["a"]);
+    expect(data.pages.map((entry) => ids(entry.items))).toEqual([["a"]]);
   });
 
   it("does not duplicate an asset that is already listed", () => {
@@ -255,7 +255,9 @@ describe("parseAssetListUrl and buildAssetListUrl", () => {
       buildAssetListUrl({ ...DEFAULT_ASSET_LIST_FILTERS, q: "  " }),
     ).toEqual({});
   });
+});
 
+describe("parseAssetListUrl fallbacks", () => {
   it("falls back to the default for invalid values", () => {
     expect(
       parseAssetListUrl({
@@ -284,9 +286,9 @@ describe("parseAssetListUrl and buildAssetListUrl", () => {
   });
 });
 
-describe("assetSelectionReducer", () => {
-  const ordered = ["a", "b", "c", "d", "e"];
+const ordered = ["a", "b", "c", "d", "e"];
 
+describe("assetSelectionReducer", () => {
   it("toggles one id and moves the anchor to it", () => {
     const selected = assetSelectionReducer(EMPTY_ASSET_SELECTION, {
       kind: "toggle",
@@ -323,7 +325,9 @@ describe("assetSelectionReducer", () => {
       }).ids,
     ).toEqual(["e", "c", "d"]);
   });
+});
 
+describe("assetSelectionReducer clearing and anchors", () => {
   it("behaves like a toggle when there is no anchor in the list", () => {
     expect(
       assetSelectionReducer(EMPTY_ASSET_SELECTION, {
@@ -457,6 +461,10 @@ describe("resolveOrganizationAssetLookup", () => {
       }),
     ).toEqual({ kind: "not-found" });
   });
+});
+
+describe("resolveOrganizationAssetLookup pending and failed requests", () => {
+  const found = { kind: "found" as const, asset: asset("a") };
 
   it("waits for both requests and reports errors", () => {
     expect(

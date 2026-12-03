@@ -1,8 +1,4 @@
-import type {
-  ComponentRole,
-  InstanceRef,
-  PageRole,
-} from "./components/types";
+import type { ComponentRole, InstanceRef, PageRole } from "./components/types";
 import type { VariableBinding } from "./variables/types";
 
 export const NODE_KINDS = [

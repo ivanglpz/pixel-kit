@@ -18,7 +18,6 @@ export async function handleMcpRequest(
 ): Promise<void> {
   const server = createMcpServer(ctx);
   const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
   res.on("close", () => {

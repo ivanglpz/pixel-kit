@@ -3,10 +3,10 @@ import { createAnalyticsClient } from "./client";
 import { createRecordingAdapter } from "./contract";
 import { captureServerEvent, captureWithAdapters } from "./server";
 
-const sdkLoads = vi.hoisted(() => ({ count: 0 }));
+const sdkLoads = vi.hoisted(() => ({ current: 0 }));
 
 vi.mock("posthog-js", () => {
-  sdkLoads.count += 1;
+  sdkLoads.current += 1;
   return { default: {} };
 });
 
@@ -29,7 +29,7 @@ describe("analytics without adapters (none)", () => {
     await captureWithAdapters([], "mcp_connected", "user-1", "203.0.113.7");
 
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(sdkLoads.count).toBe(0);
+    expect(sdkLoads.current).toBe(0);
   });
 
   it("stays off with the default config outside production", async () => {
@@ -43,11 +43,11 @@ describe("analytics without adapters (none)", () => {
     await captureServerEvent("mcp_connected", "user-1", "203.0.113.7");
 
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(sdkLoads.count).toBe(0);
+    expect(sdkLoads.current).toBe(0);
   });
 });
 
-describe("analytics client", () => {
+function itDeliversInOrder(): void {
   it("delivers calls made while the adapters load, in order", async () => {
     const recording = createRecordingAdapter();
     const port = createAnalyticsClient(async () => [recording.adapter]);
@@ -62,7 +62,9 @@ describe("analytics client", () => {
       { kind: "identify", name: "user-1", payload: null },
     ]);
   });
+}
 
+function itDropsBeforeInit(): void {
   it("drops calls made before init, like the SDK did", async () => {
     const recording = createRecordingAdapter();
     const port = createAnalyticsClient(async () => [recording.adapter]);
@@ -72,7 +74,9 @@ describe("analytics client", () => {
 
     expect(recording.calls()).toEqual([]);
   });
+}
 
+function itSurvivesFailingAdapter(): void {
   it("keeps working when an adapter throws", async () => {
     const recording = createRecordingAdapter();
     const failing = {
@@ -96,4 +100,10 @@ describe("analytics client", () => {
     ]);
     expect(errorSpy).toHaveBeenCalled();
   });
+}
+
+describe("analytics client", () => {
+  itDeliversInOrder();
+  itDropsBeforeInit();
+  itSurvivesFailingAdapter();
 });

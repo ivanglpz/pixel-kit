@@ -9,6 +9,44 @@ interface VirtualRows {
   scrollToIndex: (index: number) => void;
 }
 
+function revealRow(
+  container: HTMLDivElement,
+  index: number,
+  rowHeight: number,
+) {
+  const top = index * rowHeight;
+  const bottom = top + rowHeight;
+  if (top < container.scrollTop) {
+    container.scrollTo({ top });
+    return;
+  }
+  if (bottom > container.scrollTop + container.clientHeight) {
+    container.scrollTo({ top: bottom - container.clientHeight });
+  }
+}
+
+function useVisibleCount(
+  containerRef: RefObject<HTMLDivElement | null>,
+  rowHeight: number,
+): number {
+  const [visibleCount, setVisibleCount] = useState(0);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container === null) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry === undefined) return;
+      setVisibleCount(Math.ceil(entry.contentRect.height / rowHeight));
+    });
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, [containerRef, rowHeight]);
+
+  return visibleCount;
+}
+
 export function useVirtualRows(
   containerRef: RefObject<HTMLDivElement | null>,
   rowCount: number,
@@ -16,7 +54,7 @@ export function useVirtualRows(
   overscan: number,
 ): VirtualRows {
   const [firstVisible, setFirstVisible] = useState(0);
-  const [visibleCount, setVisibleCount] = useState(0);
+  const visibleCount = useVisibleCount(containerRef, rowHeight);
 
   const lastStart = Math.max(0, rowCount - visibleCount - overscan);
   const start = Math.min(Math.max(0, firstVisible - overscan), lastStart);
@@ -28,28 +66,8 @@ export function useVirtualRows(
   const scrollToIndex = (index: number) => {
     const container = containerRef.current;
     if (container === null) return;
-    const top = index * rowHeight;
-    const bottom = top + rowHeight;
-    if (top < container.scrollTop) {
-      container.scrollTop = top;
-      return;
-    }
-    if (bottom > container.scrollTop + container.clientHeight) {
-      container.scrollTop = bottom - container.clientHeight;
-    }
+    revealRow(container, index, rowHeight);
   };
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (container === null) return;
-
-    const observer = new ResizeObserver(([entry]) => {
-      setVisibleCount(Math.ceil(entry.contentRect.height / rowHeight));
-    });
-    observer.observe(container);
-
-    return () => observer.disconnect();
-  }, [containerRef, rowHeight]);
 
   return {
     start,

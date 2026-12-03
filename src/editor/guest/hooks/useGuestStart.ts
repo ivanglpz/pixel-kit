@@ -35,21 +35,45 @@ function resolveStartSource(
   return isFirstEmptyList ? TEMPLATE_SOURCE : null;
 }
 
-export function useGuestStart(
-  projects: GuestProjectsState,
-  createProject: CreateProject,
-) {
+function useGuestRoute(): GuestRoute | null {
   const router = useRouter();
-  const t = useTranslations("editor.guest");
-  const [hasFailed, setHasFailed] = useState(false);
 
-  const route: GuestRoute | null = router.isReady
+  return router.isReady
     ? resolveGuestRoute(
         router.query.project,
         router.query.remix,
         router.query.from,
       )
     : null;
+}
+
+function useStartNavigation(onFailed: () => void) {
+  const router = useRouter();
+  const t = useTranslations("editor.guest");
+
+  const goToProject = (projectId: string, entry: GuestEntry) => {
+    void router.replace(buildGuestProjectHref(projectId, entry), undefined, {
+      shallow: true,
+    });
+  };
+
+  const fail = (error: unknown) => {
+    reportError("The guest project couldn't be created", error);
+    toast.error(t("loadError"));
+    onFailed();
+    void router.replace(buildGuestHref(), undefined, { shallow: true });
+  };
+
+  return { goToProject, fail };
+}
+
+export function useGuestStart(
+  projects: GuestProjectsState,
+  createProject: CreateProject,
+) {
+  const [hasFailed, setHasFailed] = useState(false);
+  const navigation = useStartNavigation(() => setHasFailed(true));
+  const route = useGuestRoute();
 
   const source = resolveStartSource(route, projects, hasFailed);
   const remixProjectId =
@@ -62,21 +86,10 @@ export function useGuestStart(
     if (source === null) return;
     createProject(source, entry, signal)
       .then((projectId) => {
-        if (projectId === null) return;
-        void router.replace(
-          buildGuestProjectHref(projectId, entry),
-          undefined,
-          {
-            shallow: true,
-          },
-        );
+        if (projectId !== null) navigation.goToProject(projectId, entry);
       })
       .catch((error: unknown) => {
-        if (signal.aborted) return;
-        reportError("The guest project couldn't be created", error);
-        toast.error(t("loadError"));
-        setHasFailed(true);
-        void router.replace(buildGuestHref(), undefined, { shallow: true });
+        if (!signal.aborted) navigation.fail(error);
       });
   });
 

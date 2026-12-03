@@ -10,5 +10,4 @@ const OrganizationAssets: NextPageWithLayout = () => {
   return <AssetsView organizationId={organizationId} />;
 };
 
-OrganizationAssets.layout = "App";
-export default OrganizationAssets;
+export default Object.assign(OrganizationAssets, { layout: "App" as const });

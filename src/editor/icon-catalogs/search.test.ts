@@ -49,13 +49,13 @@ describe("searchIconIndex", () => {
       { kind: "catalog", catalogId: "lucide" },
       null,
     );
-    expect(lucide.names).toEqual([
+    expect(lucide?.names).toEqual([
       "arrow",
       "arrow-left",
       "arrow-right",
       "big-arrow",
     ]);
-    expect(lucide.total).toBe(4);
+    expect(lucide?.total).toBe(4);
   });
 
   it("groups by catalog of the active tab and caps each group", () => {
@@ -70,7 +70,9 @@ describe("searchIconIndex", () => {
       { catalogId: "tabler", total: 1, names: ["arrow-up"] },
     ]);
   });
+});
 
+describe("searchIconIndex filters", () => {
   it("respects the logos tab", () => {
     const groups = searchIconIndex(
       INDEX,
@@ -94,6 +96,6 @@ describe("searchIconIndex", () => {
       { kind: "catalog", catalogId: "tabler" },
       null,
     );
-    expect(tabler.names).toEqual(["arrow-up", "home"]);
+    expect(tabler?.names).toEqual(["arrow-up", "home"]);
   });
 });

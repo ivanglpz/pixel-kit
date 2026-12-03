@@ -133,6 +133,54 @@ function computeChangeId(changes: Omit<ProjectChanges, "changeId">): string {
   return createHash("sha256").update(JSON.stringify(changes)).digest("hex");
 }
 
+type LoadedAgentDocument = Extract<AgentDocument, { kind: "loaded" }>;
+
+type PlannedAgentEdit = Extract<
+  ReturnType<typeof planAgentEditFrom>,
+  { kind: "planned" }
+>;
+
+function isUnchanged(
+  loaded: LoadedAgentDocument,
+  plan: PlannedAgentEdit,
+): boolean {
+  return (
+    plan.ops.length === 0 && plan.currentPageId === loaded.saved.currentPageId
+  );
+}
+
+async function commitPlan<Value, Failure>(
+  access: AllowedProjectAccess,
+  loaded: LoadedAgentDocument,
+  plan: PlannedAgentEdit,
+  value: Value,
+  retry: (() => Promise<AgentCommit<Value, Failure>>) | null,
+): Promise<AgentCommit<Value, Failure>> {
+  const pending = {
+    baseRev: loaded.rev,
+    currentPageId: plan.currentPageId,
+    ops: plan.ops,
+  };
+  const result = await applyProjectChanges(access.projectId, {
+    ...pending,
+    changeId: computeChangeId(pending),
+  });
+  switch (result.kind) {
+    case "applied":
+      return {
+        kind: "committed",
+        rev: result.saved.rev,
+        value,
+        changedCount: plan.changed.length,
+      };
+    case "conflict":
+      return retry === null ? result : retry();
+    case "not-found":
+    case "unreadable":
+      return result;
+  }
+}
+
 async function attemptAgentEdit<Value, Failure>(
   access: AllowedProjectAccess,
   build: (doc: DocumentState) => AgentBuild<Value, Failure>,
@@ -149,10 +197,7 @@ async function attemptAgentEdit<Value, Failure>(
   if (built.kind === "failed") return built;
   const plan = planAgentEditFrom(loaded.saved, loaded.doc, built.commands);
   if (plan.kind !== "planned") return plan;
-  if (
-    plan.ops.length === 0 &&
-    plan.currentPageId === loaded.saved.currentPageId
-  ) {
+  if (isUnchanged(loaded, plan)) {
     return {
       kind: "committed",
       rev: loaded.rev,
@@ -160,32 +205,16 @@ async function attemptAgentEdit<Value, Failure>(
       changedCount: 0,
     };
   }
-
-  const pending = {
-    baseRev: loaded.rev,
-    currentPageId: plan.currentPageId,
-    ops: plan.ops,
-  };
-  const result = await applyProjectChanges(access.projectId, {
-    ...pending,
-    changeId: computeChangeId(pending),
-  });
-  switch (result.kind) {
-    case "applied":
-      return {
-        kind: "committed",
-        rev: result.saved.rev,
-        value: built.value,
-        changedCount: plan.changed.length,
-      };
-    case "conflict":
-      return expectedRev === null && attemptsLeft > 1
-        ? attemptAgentEdit(access, build, expectedRev, attemptsLeft - 1)
-        : result;
-    case "not-found":
-    case "unreadable":
-      return result;
-  }
+  const canRetry = expectedRev === null && attemptsLeft > 1;
+  return commitPlan(
+    access,
+    loaded,
+    plan,
+    built.value,
+    canRetry
+      ? () => attemptAgentEdit(access, build, expectedRev, attemptsLeft - 1)
+      : null,
+  );
 }
 
 export async function commitAgentEdit<Value, Failure>(

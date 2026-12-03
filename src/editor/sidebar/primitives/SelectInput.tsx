@@ -9,11 +9,11 @@ interface SelectOption<Value extends string> {
 }
 
 interface SelectInputProps<Value extends string> {
-  "aria-label": string;
-  value: MaybeMixed<Value>;
-  options: readonly SelectOption<Value>[];
-  onChange: (value: Value) => void;
-  disabled: boolean;
+  readonly "aria-label": string;
+  readonly value: MaybeMixed<Value>;
+  readonly options: readonly SelectOption<Value>[];
+  readonly onChange: (value: Value) => void;
+  readonly disabled: boolean;
 }
 
 const MIXED_OPTION_VALUE = "";

@@ -46,16 +46,20 @@ describe("buildPickerRows", () => {
   it("keeps a last incomplete row and no see all when everything fits", () => {
     const rows = buildPickerRows([group("tabler", 6, 6)], 4, "grouped");
     expect(rows.map((row) => row.kind)).toEqual(["header", "cells", "cells"]);
-    const last = rows[2];
-    expect(last.kind === "cells" ? last.items.length : null).toBe(2);
+    const last = rows.at(2);
+    expect(last?.kind === "cells" ? last.items.length : null).toBe(2);
   });
+});
 
+describe("buildPickerRows across groups and columns", () => {
   it("shows every item in single mode", () => {
     const rows = buildPickerRows([group("ph", 10, 10)], 4, "single");
     expect(rows.filter((row) => row.kind === "cells")).toHaveLength(3);
     expect(rows.some((row) => row.kind === "see-all")).toBe(false);
   });
+});
 
+describe("buildPickerRows across groups", () => {
   it("numbers items across groups and shows all recent items", () => {
     const rows = buildPickerRows(
       [group("recent", 9, 9, "recent"), group("lucide", 3, 3)],
@@ -78,13 +82,13 @@ describe("buildPickerRows", () => {
   });
 });
 
-describe("rowWindow", () => {
-  const rows = buildPickerRows([group("lucide", 40, 40)], 4, "single");
-  const offsets = rowOffsets(rows, CELL_ROW);
+const windowRows = buildPickerRows([group("lucide", 40, 40)], 4, "single");
+const windowOffsets = rowOffsets(windowRows, CELL_ROW);
 
+describe("rowOffsets", () => {
   it("accumulates fixed heights per row kind", () => {
-    expect(offsets[1]).toBe(HEADER_ROW_HEIGHT);
-    expect(offsets[2]).toBe(HEADER_ROW_HEIGHT + CELL_ROW);
+    expect(windowOffsets[1]).toBe(HEADER_ROW_HEIGHT);
+    expect(windowOffsets[2]).toBe(HEADER_ROW_HEIGHT + CELL_ROW);
     const seeAll = rowOffsets(
       buildPickerRows([group("tabler", 20, 50)], 4, "grouped"),
       CELL_ROW,
@@ -93,22 +97,28 @@ describe("rowWindow", () => {
       HEADER_ROW_HEIGHT + 2 * CELL_ROW + SEE_ALL_ROW_HEIGHT,
     );
   });
+});
 
+describe("rowAt", () => {
   it("finds the first visible row with a binary search", () => {
-    expect(rowAt(offsets, 0)).toBe(0);
-    expect(rowAt(offsets, HEADER_ROW_HEIGHT)).toBe(1);
-    expect(rowAt(offsets, HEADER_ROW_HEIGHT + CELL_ROW * 3 + 1)).toBe(4);
+    expect(rowAt(windowOffsets, 0)).toBe(0);
+    expect(rowAt(windowOffsets, HEADER_ROW_HEIGHT)).toBe(1);
+    expect(rowAt(windowOffsets, HEADER_ROW_HEIGHT + CELL_ROW * 3 + 1)).toBe(4);
   });
+});
 
+describe("rowWindow", () => {
   it("adds overscan and clamps at the end", () => {
     const scrollTop = HEADER_ROW_HEIGHT + CELL_ROW * 5;
-    expect(rowWindow(offsets, scrollTop, CELL_ROW * 2, 1)).toEqual({
+    expect(rowWindow(windowOffsets, scrollTop, CELL_ROW * 2, 1)).toEqual({
       start: 5,
       end: 9,
     });
-    expect(rowWindow(offsets, offsets.at(-1) ?? 1, CELL_ROW * 4, 4)).toEqual({
-      start: rows.length - 5,
-      end: rows.length,
+    expect(
+      rowWindow(windowOffsets, windowOffsets.at(-1) ?? 1, CELL_ROW * 4, 4),
+    ).toEqual({
+      start: windowRows.length - 5,
+      end: windowRows.length,
     });
   });
 

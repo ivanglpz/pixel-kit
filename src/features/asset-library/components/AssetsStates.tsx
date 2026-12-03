@@ -97,6 +97,104 @@ function AssetsEmptyState({
   );
 }
 
+function AssetsErrorState({ onRetry }: { readonly onRetry: () => unknown }) {
+  const t = useTranslations("assets.states");
+  return (
+    <Alert
+      variant="destructive"
+      className="flex max-w-md items-center justify-between gap-3"
+    >
+      <span>{t("loadError")}</span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="text-xs text-text"
+        onClick={onRetry}
+      >
+        {t("tryAgain")}
+      </Button>
+    </Alert>
+  );
+}
+
+interface AssetsSearchingStateProps {
+  readonly isSearchError: boolean;
+  readonly onRetrySearch: () => unknown;
+}
+
+function AssetsSearchingState({
+  isSearchError,
+  onRetrySearch,
+}: AssetsSearchingStateProps) {
+  const t = useTranslations("assets.states");
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-center gap-2 py-16 text-center"
+    >
+      <p className="text-xs text-subtle">
+        {isSearchError ? t("searchError") : t("searching")}
+      </p>
+      {isSearchError && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-xs"
+          onClick={onRetrySearch}
+        >
+          {t("tryAgain")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+interface AssetsNoResultsStateProps {
+  readonly query: string;
+  readonly onClearFilters: () => unknown;
+  readonly onClearSearch: () => unknown;
+}
+
+function AssetsNoResultsState({
+  query,
+  onClearFilters,
+  onClearSearch,
+}: AssetsNoResultsStateProps) {
+  const t = useTranslations("assets.states");
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-center gap-2 py-16 text-center"
+    >
+      <p className="text-xs text-subtle">{t("noMatch")}</p>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-xs"
+          onClick={onClearFilters}
+        >
+          {t("clearFilters")}
+        </Button>
+        {query.trim() !== "" && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-xs"
+            onClick={onClearSearch}
+          >
+            {t("clearSearch")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function AssetsStates({
   status,
   view,
@@ -109,28 +207,11 @@ export function AssetsStates({
   onClearFilters,
   onClearSearch,
 }: AssetsStatesProps) {
-  const t = useTranslations("assets.states");
   return (
     <>
       {status === "loading" && <AssetsLoadingState view={view} />}
       {status === "not-found" && <OrganizationNotFoundState />}
-      {status === "error" && (
-        <Alert
-          variant="destructive"
-          className="flex max-w-md items-center justify-between gap-3"
-        >
-          <span>{t("loadError")}</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="text-xs text-text"
-            onClick={onRetry}
-          >
-            {t("tryAgain")}
-          </Button>
-        </Alert>
-      )}
+      {status === "error" && <AssetsErrorState onRetry={onRetry} />}
       {status === "empty" && (
         <AssetsEmptyState
           organizationId={organizationId}
@@ -138,55 +219,17 @@ export function AssetsStates({
         />
       )}
       {status === "searching" && (
-        <div
-          role="status"
-          className="flex flex-col items-center gap-2 py-16 text-center"
-        >
-          <p className="text-xs text-subtle">
-            {isSearchError ? t("searchError") : t("searching")}
-          </p>
-          {isSearchError && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-xs"
-              onClick={onRetrySearch}
-            >
-              {t("tryAgain")}
-            </Button>
-          )}
-        </div>
+        <AssetsSearchingState
+          isSearchError={isSearchError}
+          onRetrySearch={onRetrySearch}
+        />
       )}
       {status === "no-results" && (
-        <div
-          role="status"
-          className="flex flex-col items-center gap-2 py-16 text-center"
-        >
-          <p className="text-xs text-subtle">{t("noMatch")}</p>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-xs"
-              onClick={onClearFilters}
-            >
-              {t("clearFilters")}
-            </Button>
-            {query.trim() !== "" && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="text-xs"
-                onClick={onClearSearch}
-              >
-                {t("clearSearch")}
-              </Button>
-            )}
-          </div>
-        </div>
+        <AssetsNoResultsState
+          query={query}
+          onClearFilters={onClearFilters}
+          onClearSearch={onClearSearch}
+        />
       )}
     </>
   );

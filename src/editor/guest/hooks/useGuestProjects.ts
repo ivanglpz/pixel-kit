@@ -23,19 +23,19 @@ export type GuestProjectsState =
 
 const LOADING: GuestProjectsState = { kind: "loading" };
 
+function removeGuestProject(projectId: string) {
+  guestTabsStore.write(
+    closeGuestTab(guestTabsStore.getSnapshot(), projectId, null).tabs,
+  );
+  editorSessions.close(guestSessionId(projectId));
+  return guestProjectsStore.remove(projectId);
+}
+
 export function useGuestProjects() {
   const [state, setState] = useState<GuestProjectsState>(LOADING);
 
   const rename = (projectId: string, name: string) =>
     guestProjectsStore.rename(projectId, name);
-
-  const remove = (projectId: string) => {
-    guestTabsStore.write(
-      closeGuestTab(guestTabsStore.getSnapshot(), projectId, null).tabs,
-    );
-    editorSessions.close(guestSessionId(projectId));
-    return guestProjectsStore.remove(projectId);
-  };
 
   const showList = useEffectEvent(
     (projects: readonly GuestProjectSummary[], storage: GuestStorageKind) => {
@@ -70,5 +70,5 @@ export function useGuestProjects() {
     };
   }, []);
 
-  return { state, rename, remove };
+  return { state, rename, remove: removeGuestProject };
 }

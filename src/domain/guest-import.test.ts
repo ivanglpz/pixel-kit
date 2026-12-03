@@ -84,6 +84,9 @@ describe("parseGuestImportBody", () => {
     });
   });
 
+});
+
+describe("parseGuestImportBody documents", () => {
   it("drops unreadable nodes and reports them instead of rejecting the project", () => {
     const broken = { id: "bad", state: { id: "bad", tool: "NOPE" } };
     const parsed = parseGuestImportBody(
@@ -93,7 +96,7 @@ describe("parseGuestImportBody", () => {
 
     expect(parsed.kind).toBe("valid");
     if (parsed.kind !== "valid") return;
-    expect(parsed.body.doc.pages[0].rootIds).toEqual(["card"]);
+    expect(parsed.body.doc.pages[0]?.rootIds).toEqual(["card"]);
     expect(parsed.body.droppedCount).toBe(1);
   });
 
@@ -103,7 +106,7 @@ describe("parseGuestImportBody", () => {
     expect(parsed.kind).toBe("valid");
     if (parsed.kind !== "valid") return;
     expect(parsed.body.doc.schemaVersion).toBe(3);
-    expect(parsed.body.doc.pages[0].rootIds).toEqual(["card"]);
+    expect(parsed.body.doc.pages[0]?.rootIds).toEqual(["card"]);
     expect(parsed.body.droppedCount).toBe(0);
   });
 });
@@ -168,18 +171,18 @@ describe("planGuestImport", () => {
   });
 });
 
-describe("summarizeGuestImport", () => {
-  const imported = (
-    importId: string,
-    projectId: string,
-  ): GuestImportResult => ({
-    kind: "ok",
-    importId,
-    projectId,
-    organizationId: ORGANIZATION_ID,
-    droppedCount: 1,
-  });
+const imported = (
+  importId: string,
+  projectId: string,
+): GuestImportResult => ({
+  kind: "ok",
+  importId,
+  projectId,
+  organizationId: ORGANIZATION_ID,
+  droppedCount: 1,
+});
 
+describe("summarizeGuestImport", () => {
   it("removes the only project and opens it", () => {
     expect(summarizeGuestImport([imported("a", "p1")])).toEqual({
       kind: "done",
@@ -204,6 +207,9 @@ describe("summarizeGuestImport", () => {
     });
   });
 
+});
+
+describe("summarizeGuestImport partial", () => {
   it("removes only the imported ones and keeps the failed ones to retry", () => {
     const failed: GuestImportResult = {
       kind: "failed",

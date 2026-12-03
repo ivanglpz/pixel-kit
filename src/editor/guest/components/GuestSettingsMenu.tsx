@@ -26,14 +26,63 @@ const THEME_OPTIONS = ["light", "dark", "system"] as const;
 
 const ITEM_CLASS = "gap-2 text-xs";
 
-export function GuestSettingsMenu() {
+function ThemeSubmenu() {
   const t = useTranslations("editor.guest.appBar");
   const tThemes = useTranslations("settings.appearance.themes");
   const { theme, setTheme } = useTheme();
-  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
   const currentTheme =
     THEME_OPTIONS.find((option) => option === theme) ?? "system";
+
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger className={ITEM_CLASS}>
+        <Palette className="size-3.5 text-muted-foreground" />
+        {t("theme")}
+        <span className="flex-1 pr-1 text-right text-2xs text-subtle">
+          {tThemes(currentTheme)}
+        </span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>
+        <DropdownMenuRadioGroup value={currentTheme} onValueChange={setTheme}>
+          {THEME_OPTIONS.map((option) => (
+            <DropdownMenuRadioItem
+              key={option}
+              value={option}
+              className="text-xs"
+            >
+              {tThemes(option)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+interface ShortcutsDialogProps {
+  readonly isOpen: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+}
+
+function ShortcutsDialog({ isOpen, onOpenChange }: ShortcutsDialogProps) {
+  const t = useTranslations("editor.guest.appBar");
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t("keyboardShortcuts")}</DialogTitle>
+        </DialogHeader>
+        <ShortcutsSettings />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function GuestSettingsMenu() {
+  const t = useTranslations("editor.guest.appBar");
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
   const handleOpenShortcuts = () => setIsShortcutsOpen(true);
 
@@ -53,41 +102,13 @@ export function GuestSettingsMenu() {
             <Keyboard />
             {t("keyboardShortcuts")}
           </DropdownMenuItem>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger className={ITEM_CLASS}>
-              <Palette className="size-3.5 text-muted-foreground" />
-              {t("theme")}
-              <span className="flex-1 pr-1 text-right text-2xs text-subtle">
-                {tThemes(currentTheme)}
-              </span>
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <DropdownMenuRadioGroup
-                value={currentTheme}
-                onValueChange={setTheme}
-              >
-                {THEME_OPTIONS.map((option) => (
-                  <DropdownMenuRadioItem
-                    key={option}
-                    value={option}
-                    className="text-xs"
-                  >
-                    {tThemes(option)}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          <ThemeSubmenu />
         </DropdownMenuContent>
       </DropdownMenu>
-      <Dialog open={isShortcutsOpen} onOpenChange={setIsShortcutsOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{t("keyboardShortcuts")}</DialogTitle>
-          </DialogHeader>
-          <ShortcutsSettings />
-        </DialogContent>
-      </Dialog>
+      <ShortcutsDialog
+        isOpen={isShortcutsOpen}
+        onOpenChange={setIsShortcutsOpen}
+      />
     </>
   );
 }

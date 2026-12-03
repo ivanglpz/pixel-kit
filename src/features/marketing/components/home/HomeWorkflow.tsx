@@ -22,11 +22,13 @@ const DRAGGED_INDEX = 3;
 const DROP_AREA = { x: 266, y: 92, width: 178, height: 128 } as const;
 const DRAG_TIMES = [0, 0.3, 0.4, 0.65, 0.9, 1];
 
+const DRAGGED: Thumbnail = { x: 110, y: 134, fillClassName: "fill-chart-2" };
+
 const THUMBNAILS: readonly Thumbnail[] = [
   { x: 36, y: 72, fillClassName: "fill-chart-1" },
   { x: 110, y: 72, fillClassName: "fill-chart-4" },
   { x: 36, y: 134, fillClassName: "fill-chart-3" },
-  { x: 110, y: 134, fillClassName: "fill-chart-2" },
+  DRAGGED,
   { x: 36, y: 196, fillClassName: "fill-brand" },
   { x: 110, y: 196, fillClassName: "fill-chart-5" },
 ];
@@ -76,15 +78,191 @@ function Picture({ id, x, y, width, height, fillClassName }: PictureProps) {
   );
 }
 
-function AssetsIllustration() {
-  const reduceMotion = useReducedMotion();
+const DROP_LOOP = { duration: 6, repeat: Infinity, times: DRAG_TIMES };
+
+function SidebarThumbnails() {
+  return (
+    <>
+      {THUMBNAILS.map((thumbnail, index) => (
+        <g
+          key={`${thumbnail.x}-${thumbnail.y}`}
+          opacity={index === DRAGGED_INDEX ? 0.35 : 1}
+        >
+          <Picture
+            id={`asset-thumb-${index}`}
+            {...thumbnail}
+            width={THUMB_WIDTH}
+            height={THUMB_HEIGHT}
+          />
+        </g>
+      ))}
+    </>
+  );
+}
+
+function UploadButton() {
   const t = useTranslations("landing.workflow");
 
-  const dragged = THUMBNAILS[DRAGGED_INDEX];
-  const dropX = DROP_AREA.x + DROP_AREA.width / 2 - THUMB_WIDTH / 2 - dragged.x;
+  return (
+    <>
+      <rect
+        x={36}
+        y={258}
+        width={138}
+        height={22}
+        rx={6}
+        className="fill-brand-soft"
+      />
+      <text
+        x={105}
+        y={273}
+        textAnchor="middle"
+        fontSize={11}
+        fontWeight={600}
+        className="fill-brand"
+      >
+        {t("upload")}
+      </text>
+    </>
+  );
+}
+
+function AssetsSidebar() {
+  const t = useTranslations("landing.workflow");
+
+  return (
+    <>
+      <rect
+        x={20}
+        y={28}
+        width={170}
+        height={264}
+        rx={14}
+        className="fill-card stroke-border"
+      />
+      <text
+        x={36}
+        y={56}
+        fontSize={12}
+        fontWeight={600}
+        className="fill-foreground"
+      >
+        {t("assets")}
+      </text>
+      <UploadButton />
+      <SidebarThumbnails />
+    </>
+  );
+}
+
+function HeroSkeleton() {
+  return (
+    <>
+      <rect
+        x={266}
+        y={234}
+        width={110}
+        height={10}
+        rx={5}
+        className="fill-muted"
+      />
+      <rect
+        x={266}
+        y={252}
+        width={76}
+        height={10}
+        rx={5}
+        className="fill-muted"
+      />
+    </>
+  );
+}
+
+function HeroCard() {
+  const t = useTranslations("landing.workflow");
+
+  return (
+    <>
+      <rect
+        x={250}
+        y={40}
+        width={210}
+        height={240}
+        rx={14}
+        className="fill-card stroke-border"
+      />
+      <text x={266} y={68} fontSize={12} className="fill-muted-foreground">
+        {t("hero")}
+      </text>
+      <HeroSkeleton />
+      <rect
+        {...DROP_AREA}
+        rx={10}
+        className="fill-brand/5 stroke-brand"
+        strokeWidth={1.5}
+        strokeDasharray="6 5"
+      />
+    </>
+  );
+}
+
+function PlacedPicture({ reduceMotion }: { readonly reduceMotion: boolean }) {
+  return (
+    <motion.g
+      initial={{ opacity: 1 }}
+      animate={reduceMotion ? { opacity: 1 } : { opacity: [1, 1, 0, 0, 1, 1] }}
+      transition={DROP_LOOP}
+    >
+      <Picture
+        id="asset-placed"
+        {...DROP_AREA}
+        fillClassName={DRAGGED.fillClassName}
+      />
+    </motion.g>
+  );
+}
+
+function DraggedPicture({ reduceMotion }: { readonly reduceMotion: boolean }) {
+  const dropX = DROP_AREA.x + DROP_AREA.width / 2 - THUMB_WIDTH / 2 - DRAGGED.x;
   const dropY =
-    DROP_AREA.y + DROP_AREA.height / 2 - THUMB_HEIGHT / 2 - dragged.y;
-  const loop = { duration: 6, repeat: Infinity, times: DRAG_TIMES };
+    DROP_AREA.y + DROP_AREA.height / 2 - THUMB_HEIGHT / 2 - DRAGGED.y;
+
+  return (
+    <motion.g
+      className="motion-reduce:hidden"
+      initial={{ x: 0, y: 0, opacity: 0 }}
+      animate={
+        reduceMotion
+          ? { opacity: 0 }
+          : {
+              x: [0, 0, 0, 70, dropX, dropX],
+              y: [0, 0, 0, -70, dropY, dropY],
+              opacity: [0, 0, 1, 1, 1, 0],
+            }
+      }
+      transition={DROP_LOOP}
+    >
+      <g className="drop-shadow-lg">
+        <Picture
+          id="asset-dragged"
+          {...DRAGGED}
+          width={THUMB_WIDTH}
+          height={THUMB_HEIGHT}
+        />
+      </g>
+      <path
+        d={CURSOR_ARROW}
+        transform={`translate(${DRAGGED.x + 40} ${DRAGGED.y + 30})`}
+        className="fill-foreground stroke-background"
+        strokeWidth={1.5}
+        strokeLinejoin="round"
+      />
+    </motion.g>
+  );
+}
+
+function AssetsIllustration() {
+  const reduceMotion = useReducedMotion() === true;
 
   return (
     <div
@@ -93,131 +271,10 @@ function AssetsIllustration() {
     >
       <DotGrid />
       <svg viewBox="0 0 480 320" className="relative block w-full">
-        <rect
-          x={20}
-          y={28}
-          width={170}
-          height={264}
-          rx={14}
-          className="fill-card stroke-border"
-        />
-        <text
-          x={36}
-          y={56}
-          fontSize={12}
-          fontWeight={600}
-          className="fill-foreground"
-        >
-          {t("assets")}
-        </text>
-        <rect
-          x={36}
-          y={258}
-          width={138}
-          height={22}
-          rx={6}
-          className="fill-brand-soft"
-        />
-        <text
-          x={105}
-          y={273}
-          textAnchor="middle"
-          fontSize={11}
-          fontWeight={600}
-          className="fill-brand"
-        >
-          {t("upload")}
-        </text>
-        {THUMBNAILS.map((thumbnail, index) => (
-          <g
-            key={`${thumbnail.x}-${thumbnail.y}`}
-            opacity={index === DRAGGED_INDEX ? 0.35 : 1}
-          >
-            <Picture
-              id={`asset-thumb-${index}`}
-              {...thumbnail}
-              width={THUMB_WIDTH}
-              height={THUMB_HEIGHT}
-            />
-          </g>
-        ))}
-        <rect
-          x={250}
-          y={40}
-          width={210}
-          height={240}
-          rx={14}
-          className="fill-card stroke-border"
-        />
-        <text x={266} y={68} fontSize={12} className="fill-muted-foreground">
-          {t("hero")}
-        </text>
-        <rect
-          x={266}
-          y={234}
-          width={110}
-          height={10}
-          rx={5}
-          className="fill-muted"
-        />
-        <rect
-          x={266}
-          y={252}
-          width={76}
-          height={10}
-          rx={5}
-          className="fill-muted"
-        />
-        <rect
-          {...DROP_AREA}
-          rx={10}
-          className="fill-brand/5 stroke-brand"
-          strokeWidth={1.5}
-          strokeDasharray="6 5"
-        />
-        <motion.g
-          initial={{ opacity: 1 }}
-          animate={
-            reduceMotion ? { opacity: 1 } : { opacity: [1, 1, 0, 0, 1, 1] }
-          }
-          transition={loop}
-        >
-          <Picture
-            id="asset-placed"
-            {...DROP_AREA}
-            fillClassName={dragged.fillClassName}
-          />
-        </motion.g>
-        <motion.g
-          className="motion-reduce:hidden"
-          initial={{ x: 0, y: 0, opacity: 0 }}
-          animate={
-            reduceMotion
-              ? { opacity: 0 }
-              : {
-                  x: [0, 0, 0, 70, dropX, dropX],
-                  y: [0, 0, 0, -70, dropY, dropY],
-                  opacity: [0, 0, 1, 1, 1, 0],
-                }
-          }
-          transition={loop}
-        >
-          <g className="drop-shadow-lg">
-            <Picture
-              id="asset-dragged"
-              {...dragged}
-              width={THUMB_WIDTH}
-              height={THUMB_HEIGHT}
-            />
-          </g>
-          <path
-            d={CURSOR_ARROW}
-            transform={`translate(${dragged.x + 40} ${dragged.y + 30})`}
-            className="fill-foreground stroke-background"
-            strokeWidth={1.5}
-            strokeLinejoin="round"
-          />
-        </motion.g>
+        <AssetsSidebar />
+        <HeroCard />
+        <PlacedPicture reduceMotion={reduceMotion} />
+        <DraggedPicture reduceMotion={reduceMotion} />
       </svg>
     </div>
   );

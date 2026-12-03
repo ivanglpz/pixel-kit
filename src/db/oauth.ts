@@ -20,6 +20,7 @@ import {
   parseOAuthStatePayload,
   resolveCallbackIntent,
   type AccountLinkResult,
+  type CallbackIntent,
   type OAuthIntent,
   type OAuthStatePayload,
 } from "@/domain/account-linking";
@@ -38,6 +39,7 @@ import {
   SESSION_MAX_AGE_SECONDS,
   toGithubIdentity,
   toGoogleIdentity,
+  type AuthEvent,
   type AuthEventName,
   type OAuthClientConfig,
   type OAuthErrorCode,
@@ -53,6 +55,7 @@ import {
 } from "@/domain/auth-next";
 import jwt, { JsonWebTokenError } from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse, Route } from "next";
+import { jwtSecret } from "@/config/env";
 
 const PROVIDER_REQUEST_TIMEOUT_MS = 10_000;
 const MILLISECONDS_PER_SECOND = 1_000;
@@ -190,7 +193,7 @@ function signSessionToken(user: UserRecord): string {
       fullName: user.fullName,
       userId: user.id,
     },
-    process.env.JWT_SECRET!,
+    jwtSecret(),
     { expiresIn: SESSION_MAX_AGE_SECONDS },
   );
 }
@@ -213,7 +216,7 @@ function verifyOAuthState(
 ): VerifiedState | null {
   if (typeof token !== "string" || token === "") return null;
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!, {
+    const decoded = jwt.verify(token, jwtSecret(), {
       audience: STATE_AUDIENCE,
       ignoreExpiration: true,
     });
@@ -377,6 +380,29 @@ function toFlowErrorCode(
   return "failed";
 }
 
+function loginCookies(
+  secure: boolean,
+  token: string,
+  authEvent: AuthEvent,
+): readonly string[] {
+  return [
+    stateCookie("", secure, 0),
+    nextCookie("", secure, 0),
+    serializeCookie(SESSION_COOKIE, token, {
+      path: "/",
+      maxAge: SESSION_MAX_AGE_SECONDS,
+      httpOnly: false,
+      secure,
+    }),
+    serializeCookie(AUTH_EVENT_COOKIE, encodeAuthEvent(authEvent), {
+      path: "/",
+      maxAge: AUTH_EVENT_MAX_AGE_SECONDS,
+      httpOnly: false,
+      secure,
+    }),
+  ];
+}
+
 async function finishLogin(
   flow: CallbackFlow,
   next: Route | null,
@@ -393,26 +419,13 @@ async function finishLogin(
         next,
       );
     }
-    res.setHeader("Set-Cookie", [
-      stateCookie("", callback.secure, 0),
-      nextCookie("", callback.secure, 0),
-      serializeCookie(SESSION_COOKIE, result.token, {
-        path: "/",
-        maxAge: SESSION_MAX_AGE_SECONDS,
-        httpOnly: false,
-        secure: callback.secure,
+    res.setHeader(
+      "Set-Cookie",
+      loginCookies(callback.secure, result.token, {
+        event: result.event,
+        method: provider,
       }),
-      serializeCookie(
-        AUTH_EVENT_COOKIE,
-        encodeAuthEvent({ event: result.event, method: provider }),
-        {
-          path: "/",
-          maxAge: AUTH_EVENT_MAX_AGE_SECONDS,
-          httpOnly: false,
-          secure: callback.secure,
-        },
-      ),
-    ]);
+    );
     res.redirect(302, resolvePostLoginPath(result.event, next));
   } catch (error) {
     return redirectToLogin(
@@ -491,6 +504,29 @@ export function startOAuthConnectHandler(provider: OAuthProvider) {
   );
 }
 
+function routeCallback(
+  flow: CallbackFlow,
+  payloadIntent: OAuthIntent,
+  next: Route | null,
+) {
+  const intent: CallbackIntent = resolveCallbackIntent(
+    payloadIntent,
+    readSessionUserId(flow.req),
+  );
+  switch (intent.kind) {
+    case "login":
+      return finishLogin(flow, next);
+    case "connect":
+      return finishConnect(flow, intent);
+    case "session-mismatch":
+      return redirectToApp(flow.res, flow.callback.secure, intent.returnPath, {
+        kind: "failed",
+        provider: flow.provider,
+        reason: "session-mismatch",
+      });
+  }
+}
+
 export function finishOAuthHandler(provider: OAuthProvider) {
   return async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== "GET") {
@@ -529,21 +565,6 @@ export function finishOAuthHandler(provider: OAuthProvider) {
       callback,
       isStateValid: state.isValid,
     };
-    const intent = resolveCallbackIntent(
-      state.payload.intent,
-      readSessionUserId(req),
-    );
-    switch (intent.kind) {
-      case "login":
-        return finishLogin(flow, next);
-      case "connect":
-        return finishConnect(flow, intent);
-      case "session-mismatch":
-        return redirectToApp(res, callback.secure, intent.returnPath, {
-          kind: "failed",
-          provider,
-          reason: "session-mismatch",
-        });
-    }
+    return routeCallback(flow, state.payload.intent, next);
   };
 }

@@ -55,6 +55,5 @@ const TutorialPage: NextPageWithLayout<TutorialPageProps> = ({ slug }) => {
     </>
   );
 };
-TutorialPage.layout = "Default";
 
-export default TutorialPage;
+export default Object.assign(TutorialPage, { layout: "Default" as const });

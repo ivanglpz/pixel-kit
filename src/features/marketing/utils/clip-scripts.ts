@@ -113,21 +113,20 @@ const CARD_LAYERS: readonly ClipLayer[] = [
   ),
 ];
 
-const TRIO: readonly ClipLayer[] = [
-  makeLayer("a", "frame", { x: 28, y: 34, w: 12, h: 22 }),
-  makeLayer(
-    "b",
-    "frame",
-    { x: 44, y: 40, w: 12, h: 22 },
-    { fill: SWATCHES[1] },
-  ),
-  makeLayer(
-    "c",
-    "frame",
-    { x: 60, y: 32, w: 12, h: 22 },
-    { fill: SWATCHES[2] },
-  ),
-];
+const TRIO_A = makeLayer("a", "frame", { x: 28, y: 34, w: 12, h: 22 });
+const TRIO_B = makeLayer(
+  "b",
+  "frame",
+  { x: 44, y: 40, w: 12, h: 22 },
+  { fill: SWATCHES[1] },
+);
+const TRIO_C = makeLayer(
+  "c",
+  "frame",
+  { x: 60, y: 32, w: 12, h: 22 },
+  { fill: SWATCHES[2] },
+);
+const TRIO: readonly ClipLayer[] = [TRIO_A, TRIO_B, TRIO_C];
 
 function offset(rect: SceneRect, dx: number, dy: number): SceneRect {
   return { x: rect.x + dx, y: rect.y + dy, w: rect.w, h: rect.h };
@@ -287,13 +286,18 @@ function iconClip(): Script {
   };
 }
 
-const WAVE: readonly ScenePoint[] = Array.from({ length: 9 }, (_, index) => {
+function wavePoint(index: number): ScenePoint {
   const progress = index / 8;
   return {
     x: lerp(30, 70, progress),
     y: 56 - 16 * Math.sin(progress * Math.PI * 2),
   };
-});
+}
+
+const WAVE_START = wavePoint(0);
+const WAVE_REST: readonly ScenePoint[] = Array.from({ length: 8 }, (_, index) =>
+  wavePoint(index + 1),
+);
 
 function drawClip(): Script {
   return {
@@ -302,7 +306,7 @@ function drawClip(): Script {
     steps: [
       pause(10),
       press(["S"], (world) => ({ ...world, tool: "DRAW" })),
-      move(WAVE[0]),
+      move(WAVE_START),
       set((world) =>
         addLayer(
           world,
@@ -310,11 +314,11 @@ function drawClip(): Script {
             "path",
             "path",
             { x: 30, y: 40, w: 40, h: 32 },
-            { points: [WAVE[0]], fill: SWATCHES[0] },
+            { points: [WAVE_START], fill: SWATCHES[0] },
           ),
         ),
       ),
-      ...WAVE.slice(1).map((point) =>
+      ...WAVE_REST.map((point) =>
         drag(
           point,
           (world, _progress, cursor) => {
@@ -336,15 +340,14 @@ function drawClip(): Script {
 }
 
 function selectClip(): Script {
-  const [a, b] = TRIO;
   return {
     start: REST,
     world: withWorld({ layers: TRIO }),
     steps: [
       pause(10),
-      move(layerCenter(a)),
+      move(layerCenter(TRIO_A)),
       click((world) => ({ ...world, selection: ["a"] })),
-      move(layerCenter(b)),
+      move(layerCenter(TRIO_B)),
       press(["Shift", "click"]),
       click((world) => ({ ...world, selection: ["a", "b"] })),
       pause(14),
@@ -400,13 +403,39 @@ function transformClip(): Script {
   };
 }
 
+function groupRowRect(index: number): SceneRect {
+  return { x: 32 + index * 13, y: 40, w: 11, h: 20 };
+}
+
+function addGroup(world: EditorWorld): EditorWorld {
+  return {
+    ...world,
+    layers: [
+      makeLayer(
+        "group",
+        "frame",
+        { x: 30, y: 36.8, w: 41, h: 26.4 },
+        { fill: NEUTRAL_FILL, isAutoLayout: true },
+      ),
+      ...world.layers,
+    ],
+    selection: ["group"],
+  };
+}
+
+function arrangeRow(world: EditorWorld, progress: number): EditorWorld {
+  return TRIO.reduce(
+    (next, layer, index) =>
+      updateLayer(
+        next,
+        layer.id,
+        lerpRect(rectOf(layer), groupRowRect(index), progress),
+      ),
+    world,
+  );
+}
+
 function groupClip(): Script {
-  const row: readonly SceneRect[] = TRIO.map((_layer, index) => ({
-    x: 32 + index * 13,
-    y: 40,
-    w: 11,
-    h: 20,
-  }));
   return {
     start: REST,
     world: withWorld({ layers: TRIO }),
@@ -415,30 +444,8 @@ function groupClip(): Script {
       move({ x: 25, y: 76 }),
       marqueeDrag({ x: 25, y: 76 }, { x: 75, y: 28 }),
       pause(10),
-      press(["Shift", "A"], (world) => ({
-        ...world,
-        layers: [
-          makeLayer(
-            "group",
-            "frame",
-            { x: 30, y: 36.8, w: 41, h: 26.4 },
-            { fill: NEUTRAL_FILL, isAutoLayout: true },
-          ),
-          ...world.layers,
-        ],
-        selection: ["group"],
-      })),
-      animate(20, (world, progress) =>
-        TRIO.reduce(
-          (next, layer, index) =>
-            updateLayer(
-              next,
-              layer.id,
-              lerpRect(rectOf(layer), row[index], progress),
-            ),
-          world,
-        ),
-      ),
+      press(["Shift", "A"], addGroup),
+      animate(20, arrangeRow),
       move(REST),
       pause(HOLD_END),
     ],
@@ -543,6 +550,25 @@ function zoomTo(focus: ScenePoint, zoom: number) {
   };
 }
 
+function panDrag(
+  focus: ScenePoint,
+  zoomed: Readonly<ReturnType<typeof zoomTo>>,
+) {
+  return drag(
+    { x: focus.x - 10, y: focus.y - 6 },
+    (world: EditorWorld, progress: number) => ({
+      ...world,
+      camera: {
+        ...zoomed,
+        x: zoomed.x - 10 * progress,
+        y: zoomed.y + 14 - 6 * progress,
+      },
+    }),
+    DRAG_TICKS,
+    false,
+  );
+}
+
 function zoomPanClip(): Script {
   const focus = { x: 50, y: 64 };
   const zoomed = zoomTo(focus, 1.8);
@@ -564,19 +590,7 @@ function zoomPanClip(): Script {
         camera: { ...zoomed, y: zoomed.y + 14 * progress },
       })),
       press(["middleDrag"], keep, 50),
-      drag(
-        { x: focus.x - 10, y: focus.y - 6 },
-        (world, progress) => ({
-          ...world,
-          camera: {
-            ...zoomed,
-            x: zoomed.x - 10 * progress,
-            y: zoomed.y + 14 - 6 * progress,
-          },
-        }),
-        DRAG_TICKS,
-        false,
-      ),
+      panDrag(focus, zoomed),
       pause(10),
       press(["Shift", "1"], (world) => ({
         ...world,
@@ -762,45 +776,28 @@ function mcpTokenClip(): Script {
   };
 }
 
+const CLIP_BUILDERS: Readonly<Record<ClipId, (copy: ClipCopy) => Script>> = {
+  frame: frameClip,
+  text: textClip,
+  image: imageClip,
+  icon: iconClip,
+  draw: drawClip,
+  select: selectClip,
+  transform: transformClip,
+  group: groupClip,
+  duplicate: duplicateClip,
+  undo: undoClip,
+  tools: toolsClip,
+  "zoom-pan": zoomPanClip,
+  "variables-create": variablesCreateClip,
+  "variables-use": variablesUseClip,
+  "variables-combine": variablesCombineClip,
+  export: exportClip,
+  share: shareClip,
+  remix: remixClip,
+  "mcp-token": mcpTokenClip,
+};
+
 export function clipScript(id: ClipId, copy: ClipCopy): Script {
-  switch (id) {
-    case "frame":
-      return frameClip();
-    case "text":
-      return textClip(copy);
-    case "image":
-      return imageClip();
-    case "icon":
-      return iconClip();
-    case "draw":
-      return drawClip();
-    case "select":
-      return selectClip();
-    case "transform":
-      return transformClip();
-    case "group":
-      return groupClip();
-    case "duplicate":
-      return duplicateClip();
-    case "undo":
-      return undoClip();
-    case "tools":
-      return toolsClip();
-    case "zoom-pan":
-      return zoomPanClip();
-    case "variables-create":
-      return variablesCreateClip();
-    case "variables-use":
-      return variablesUseClip();
-    case "variables-combine":
-      return variablesCombineClip();
-    case "export":
-      return exportClip();
-    case "share":
-      return shareClip();
-    case "remix":
-      return remixClip();
-    case "mcp-token":
-      return mcpTokenClip();
-  }
+  return CLIP_BUILDERS[id](copy);
 }

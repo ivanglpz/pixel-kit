@@ -3,8 +3,8 @@ import type { EditorCore } from "../core/session";
 import { CoreContext } from "./CoreContext";
 
 interface CoreProviderProps {
-  core: EditorCore;
-  children: ReactNode;
+  readonly core: EditorCore;
+  readonly children: ReactNode;
 }
 
 export function CoreProvider({ core, children }: CoreProviderProps) {

@@ -10,5 +10,6 @@ const NewOrganizationProject: NextPageWithLayout = () => {
   return <ProjectsView organizationId={organizationId} isCreatingProject />;
 };
 
-NewOrganizationProject.layout = "App";
-export default NewOrganizationProject;
+export default Object.assign(NewOrganizationProject, {
+  layout: "App" as const,
+});

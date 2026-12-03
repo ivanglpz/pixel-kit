@@ -7,80 +7,96 @@ import { readCloudinaryConfig } from "./cloudinary.config";
 const UPLOAD_ROOT = "https://res.cloudinary.com/demo/image/upload/";
 
 interface FakeCloudinaryState {
-  mode: StorageResponseMode;
-  objects: ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
+  readonly mode: StorageResponseMode;
+  readonly objects: ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
 }
 
-const fake = vi.hoisted(() => {
-  const state: FakeCloudinaryState = { mode: "ok", objects: new Map() };
-  const timeoutError = () =>
-    Object.assign(new Error("Request Timeout"), { http_code: 499 });
-  const describeTransformation = (transformation: unknown): string =>
-    Array.isArray(transformation)
-      ? transformation
-          .map((step: unknown) =>
-            typeof step === "object" && step !== null
-              ? Object.entries(step)
-                  .map(([name, value]) => `${name}_${String(value)}`)
-                  .join(",")
-              : "",
-          )
-          .join("/")
-      : "";
-  const v2 = {
-    config: () => undefined,
-    url: (key: string, options: { readonly transformation?: unknown }) => {
-      const transformation = describeTransformation(options.transformation);
-      return `https://res.cloudinary.com/demo/image/upload/${transformation === "" ? "" : `${transformation}/`}${key}`;
-    },
-    uploader: {
-      upload: async (
-        filePath: string,
-        options: { readonly public_id: string },
-      ) => {
-        if (state.mode === "timeout") throw timeoutError();
-        const bytes = new Uint8Array(await readFile(filePath));
-        state.objects = new Map([...state.objects, [options.public_id, bytes]]);
-        return {
-          public_id: options.public_id,
-          secure_url: `https://res.cloudinary.com/demo/image/upload/${options.public_id}`,
-          width: 1,
-          height: 1,
-          bytes: bytes.length,
-          format: "png",
-        };
-      },
-    },
-    api: {
-      delete_resources: async (keys: readonly string[]) => {
-        if (state.mode === "timeout") throw timeoutError();
-        const deleted = Object.fromEntries(
-          keys.map((key) => [
-            key,
-            state.objects.has(key) ? "deleted" : "not_found",
-          ]),
-        );
-        state.objects = new Map(
-          [...state.objects].filter(([key]) => !keys.includes(key)),
-        );
-        return { deleted };
-      },
-    },
+const state = vi.hoisted(() => {
+  const current: { current: FakeCloudinaryState } = {
+    current: { mode: "ok", objects: new Map() },
   };
-  return { state, v2 };
+  return current;
 });
 
-vi.mock("cloudinary", () => ({ v2: fake.v2 }));
+const timeoutError = vi.hoisted(
+  () => () => Object.assign(new Error("Request Timeout"), { http_code: 499 }),
+);
+
+const describeTransformation = vi.hoisted(
+  () =>
+    (transformation: unknown): string =>
+      Array.isArray(transformation)
+        ? transformation
+            .map((step: unknown) =>
+              typeof step === "object" && step !== null
+                ? Object.entries(step)
+                    .map(([name, value]) => `${name}_${String(value)}`)
+                    .join(",")
+                : "",
+            )
+            .join("/")
+        : "",
+);
+
+const uploader = vi.hoisted(() => ({
+  upload: async (filePath: string, options: { readonly public_id: string }) => {
+    if (state.current.mode === "timeout") throw timeoutError();
+    const bytes = new Uint8Array(await readFile(filePath));
+    state.current = {
+      ...state.current,
+      objects: new Map([...state.current.objects, [options.public_id, bytes]]),
+    };
+    return {
+      public_id: options.public_id,
+      secure_url: `https://res.cloudinary.com/demo/image/upload/${options.public_id}`,
+      width: 1,
+      height: 1,
+      bytes: bytes.length,
+      format: "png",
+    };
+  },
+}));
+
+const api = vi.hoisted(() => ({
+  delete_resources: async (keys: readonly string[]) => {
+    if (state.current.mode === "timeout") throw timeoutError();
+    const deleted = Object.fromEntries(
+      keys.map((key) => [
+        key,
+        state.current.objects.has(key) ? "deleted" : "not_found",
+      ]),
+    );
+    state.current = {
+      ...state.current,
+      objects: new Map(
+        [...state.current.objects].filter(([key]) => !keys.includes(key)),
+      ),
+    };
+    return { deleted };
+  },
+}));
+
+const v2 = vi.hoisted(() => ({
+  config: () => undefined,
+  url: (key: string, options: { readonly transformation?: unknown }) => {
+    const transformation = describeTransformation(options.transformation);
+    return `https://res.cloudinary.com/demo/image/upload/${transformation === "" ? "" : `${transformation}/`}${key}`;
+  },
+  uploader,
+  api,
+}));
+
+vi.mock("cloudinary", () => ({ v2 }));
 
 function serveFromStore(input: string | URL | Request): Promise<Response> {
-  if (fake.state.mode === "timeout") {
+  if (state.current.mode === "timeout") {
     return Promise.reject(
       new DOMException("The operation timed out", "TimeoutError"),
     );
   }
   const url = input instanceof Request ? input.url : String(input);
   const bytes = url.startsWith(UPLOAD_ROOT)
-    ? fake.state.objects.get(url.slice(UPLOAD_ROOT.length))
+    ? state.current.objects.get(url.slice(UPLOAD_ROOT.length))
     : undefined;
   return Promise.resolve(
     bytes === undefined
@@ -98,7 +114,7 @@ const CONFIG = {
 };
 
 describeStorageContract("cloudinary", (mode) => {
-  fake.state.mode = mode;
+  state.current = { ...state.current, mode };
   return { provider: createCloudinaryProvider(CONFIG) };
 });
 

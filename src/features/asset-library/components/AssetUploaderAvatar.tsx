@@ -1,5 +1,5 @@
-/* eslint-disable @next/next/no-img-element -- avatars come from the storage provider, a host next.config does not allow-list for next/image */
 import { cn } from "@/lib/utils";
+import { RemoteImage } from "@/components/RemoteImage";
 
 interface AssetUploaderAvatarProps {
   readonly fullName: string;
@@ -14,7 +14,7 @@ export function AssetUploaderAvatar({
 }: AssetUploaderAvatarProps) {
   if (photoUrl !== null) {
     return (
-      <img
+      <RemoteImage
         src={photoUrl}
         alt=""
         aria-hidden="true"

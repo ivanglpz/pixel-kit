@@ -12,12 +12,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 
 interface DeleteComponentDialogProps {
-  open: boolean;
-  name: string;
-  instances: number;
-  pages: number;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: () => void;
+  readonly open: boolean;
+  readonly name: string;
+  readonly instances: number;
+  readonly pages: number;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onConfirm: () => void;
 }
 
 export function DeleteComponentDialog({

@@ -148,14 +148,16 @@ function strokeOf(props: NodeProps): string | null {
   return props.strokeWidth > 0 ? props.strokeColor : null;
 }
 
-function toRenderNode(
+type RenderNodeBase = Omit<RenderBase, "fill" | "stroke">;
+
+function baseOf(
   renderId: string,
   node: NodeRecord,
   style: NodeProps,
   world: Matrix,
   children: readonly string[],
-): RenderNode {
-  const base = {
+): RenderNodeBase {
+  return {
     id: renderId,
     children,
     world,
@@ -167,60 +169,90 @@ function toRenderNode(
     radii: radiiOf(style),
     shadow: shadowOf(style),
   };
+}
+
+function toFrameNode(base: RenderNodeBase, style: NodeProps): RenderNode {
+  return {
+    ...base,
+    kind: "FRAME",
+    fill: style.fillColor,
+    stroke: strokeOf(style),
+  };
+}
+
+function toTextNode(base: RenderNodeBase, style: NodeProps): RenderNode {
+  return {
+    ...base,
+    kind: "TEXT",
+    fill: style.fillColor,
+    stroke: null,
+    text: style.text,
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize,
+    fontWeight: style.fontWeight,
+    align: style.align,
+    verticalAlign: style.verticalAlign,
+  };
+}
+
+function toImageNode(base: RenderNodeBase, style: NodeProps): RenderNode {
+  return {
+    ...base,
+    kind: "IMAGE",
+    fill: style.fillColor,
+    stroke: strokeOf(style),
+    src: style.image.src,
+  };
+}
+
+function toIconNode(base: RenderNodeBase, style: NodeProps): RenderNode {
+  return {
+    ...base,
+    kind: "ICON",
+    fill: null,
+    stroke: null,
+    source: recolorIconSource(
+      style.image.src,
+      style.strokeColor,
+      style.strokeWidth,
+    ),
+    sourceWidth: style.image.width,
+    sourceHeight: style.image.height,
+  };
+}
+
+function toDrawNode(base: RenderNodeBase, style: NodeProps): RenderNode {
+  return {
+    ...base,
+    kind: "DRAW",
+    fill: null,
+    stroke: strokeOf(style),
+    points: style.points,
+    lineCap: style.lineCap,
+    lineJoin: style.lineJoin,
+  };
+}
+
+function toRenderNode(
+  renderId: string,
+  node: NodeRecord,
+  style: NodeProps,
+  world: Matrix,
+  children: readonly string[],
+): RenderNode {
+  const base = baseOf(renderId, node, style, world, children);
   switch (node.kind) {
     case "FRAME":
     case "INSTANCE":
-      return {
-        ...base,
-        kind: "FRAME",
-        fill: style.fillColor,
-        stroke: strokeOf(style),
-      };
+      return toFrameNode(base, style);
     case "TEXT":
-      return {
-        ...base,
-        kind: "TEXT",
-        fill: style.fillColor,
-        stroke: null,
-        text: style.text,
-        fontFamily: style.fontFamily,
-        fontSize: style.fontSize,
-        fontWeight: style.fontWeight,
-        align: style.align,
-        verticalAlign: style.verticalAlign,
-      };
+      return toTextNode(base, style);
     case "IMAGE":
-      return {
-        ...base,
-        kind: "IMAGE",
-        fill: style.fillColor,
-        stroke: strokeOf(style),
-        src: style.image.src,
-      };
+      return toImageNode(base, style);
     case "ICON":
-      return {
-        ...base,
-        kind: "ICON",
-        fill: null,
-        stroke: null,
-        source: recolorIconSource(
-          style.image.src,
-          style.strokeColor,
-          style.strokeWidth,
-        ),
-        sourceWidth: style.image.width,
-        sourceHeight: style.image.height,
-      };
+      return toIconNode(base, style);
     case "DRAW":
-      return {
-        ...base,
-        kind: "DRAW",
-        fill: null,
-        stroke: strokeOf(style),
-        points: style.points,
-        lineCap: style.lineCap,
-        lineJoin: style.lineJoin,
-      };
+      return toDrawNode(base, style);
   }
 }
 
@@ -261,8 +293,11 @@ function findReusable(
   if (previous === null || !Object.hasOwn(previous.inputs, renderId)) {
     return null;
   }
-  if (!hasSameInputs(previous.inputs[renderId], inputs)) return null;
-  return previous.nodes[renderId];
+  const previousInputs = previous.inputs[renderId];
+  if (previousInputs === undefined || !hasSameInputs(previousInputs, inputs)) {
+    return null;
+  }
+  return previous.nodes[renderId] ?? null;
 }
 
 interface BuildContext {
@@ -284,6 +319,60 @@ function buildInstance(
   return buildSubtree(resolvedPage, context, root, parentWorld, prefix, []);
 }
 
+function buildChildren(
+  page: PageState,
+  context: BuildContext,
+  owner: Pick<NodeRecord, "children">,
+  world: Matrix,
+  childPrefix: string,
+  childTrail: readonly string[],
+): readonly (readonly BuiltNode[])[] {
+  const childResults = owner.children.flatMap((childId) => {
+    const child = getNode(page, childId);
+    if (child === null) return [];
+    return [buildSubtree(page, context, child, world, childPrefix, childTrail)];
+  });
+  return childResults.filter((result) => result.length > 0);
+}
+
+function childScope(
+  source: NodeRecord | null,
+  prefix: string,
+  renderId: string,
+  trail: readonly string[],
+): [string, readonly string[]] {
+  return source === null
+    ? [prefix, trail]
+    : [`${renderId}>`, [...trail, source.id]];
+}
+
+function worldOf(
+  node: StoredNode,
+  style: NodeProps,
+  parentWorld: Matrix,
+): Matrix {
+  return multiplyMatrix(
+    parentWorld,
+    localMatrix(node.props.x, node.props.y, style.rotation),
+  );
+}
+
+function inputsOf(
+  node: StoredNode,
+  owner: NodeRecord,
+  world: Matrix,
+  visibleResults: readonly (readonly BuiltNode[])[],
+): RenderInputs {
+  return {
+    node,
+    owner,
+    world,
+    children: visibleResults.flatMap(([head]) =>
+      head === undefined ? [] : [head.render.id],
+    ),
+  };
+}
+
 function buildSubtree(
   page: PageState,
   context: BuildContext,
@@ -302,30 +391,19 @@ function buildSubtree(
   if (!style.visible) return [];
 
   const renderId = prefix + node.id;
-  const world = multiplyMatrix(
-    parentWorld,
-    localMatrix(node.props.x, node.props.y, style.rotation),
-  );
-  const childPrefix = source === null ? prefix : `${renderId}>`;
-  const childTrail = source === null ? trail : [...trail, source.id];
-  const childResults =
+  const world = worldOf(node, style, parentWorld);
+  const visibleResults =
     node.kind === "FRAME"
-      ? owner.children.flatMap((childId) => {
-          const child = getNode(page, childId);
-          if (child === null) return [];
-          return [
-            buildSubtree(page, context, child, world, childPrefix, childTrail),
-          ];
-        })
+      ? buildChildren(
+          page,
+          context,
+          owner,
+          world,
+          ...childScope(source, prefix, renderId, trail),
+        )
       : [];
-  const visibleResults = childResults.filter((result) => result.length > 0);
 
-  const inputs: RenderInputs = {
-    node,
-    owner,
-    world,
-    children: visibleResults.map((result) => result[0].render.id),
-  };
+  const inputs = inputsOf(node, owner, world, visibleResults);
   const render =
     findReusable(context.previous, renderId, inputs) ??
     toRenderNode(renderId, node, style, world, inputs.children);
@@ -349,7 +427,9 @@ export function buildScene(
   return {
     pageId: page.id,
     background: page.color,
-    rootIds: visibleRoots.map((result) => result[0].render.id),
+    rootIds: visibleRoots.flatMap(([head]) =>
+      head === undefined ? [] : [head.render.id],
+    ),
     nodes: Object.fromEntries(built.map(({ render }) => [render.id, render])),
     inputs: Object.fromEntries(
       built.map(({ render, inputs }) => [render.id, inputs]),

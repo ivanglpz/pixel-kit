@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { useUser } from "../hooks/useUser";
 import { getInitials } from "@/utils/initials";
 import { useState } from "react";
+import { RemoteImage } from "@/components/RemoteImage";
 
 const AVATAR_SIZE_CLASS = {
   sm: "size-7 text-xs",
@@ -12,6 +13,13 @@ const AVATAR_SIZE_CLASS = {
 interface ProfileAvatarProps {
   readonly size: keyof typeof AVATAR_SIZE_CLASS;
   readonly previewUrl: string | null;
+}
+
+function isUsablePhoto(
+  photoUrl: string | null,
+  failedPhotoUrl: string | null,
+): photoUrl is string {
+  return photoUrl !== null && photoUrl !== "" && photoUrl !== failedPhotoUrl;
 }
 
 export function ProfileAvatar({ size, previewUrl }: ProfileAvatarProps) {
@@ -35,10 +43,9 @@ export function ProfileAvatar({ size, previewUrl }: ProfileAvatarProps) {
     );
   }
 
-  if (photoUrl !== null && photoUrl !== "" && photoUrl !== failedPhotoUrl) {
+  if (isUsablePhoto(photoUrl, failedPhotoUrl)) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- remote avatar of any origin
-      <img
+      <RemoteImage
         src={photoUrl}
         alt=""
         onError={() => setFailedPhotoUrl(photoUrl)}

@@ -1,64 +1,21 @@
-import { getDatabase } from "@/db/ports/database";
-import { readDocumentState } from "@/db/projectDocument";
-import { serializeProject, type SerializedProject } from "@/editor/document";
-import {
-  GUEST_TEMPLATE_CACHE_CONTROL,
-  PRIVATE_NO_STORE_CACHE_CONTROL,
-  PUBLIC_MISSING_CACHE_CONTROL,
-} from "@/utils/cache-control";
-import { isEntityId } from "@/domain/ids";
+import { publicReadRoute } from "@/db/middleware/route";
+import { readGuestTemplate } from "@/db/guestTemplate";
+import type { SerializedProject } from "@/editor/document";
+import { PRIVATE_NO_STORE_CACHE_CONTROL } from "@/utils/cache-control";
 import { reportError } from "@/utils/report-error";
-import { NO_SERVER_TIMING } from "@/utils/server-timing";
-import type { NextApiRequest, NextApiResponse } from "next";
 
-type ResponseData =
-  | { name: string; document: SerializedProject }
-  | { error: string };
-
-function readTemplateId(): string | null {
-  const templateId = process.env.PROJECT_TEMPLATE;
-  return isEntityId(templateId) ? templateId : null;
-}
-
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse<ResponseData>,
-): Promise<void> {
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    res.setHeader("Allow", "GET, HEAD");
-    res.status(405).json({ error: "Method not allowed" });
-    return;
-  }
-
-  const templateId = readTemplateId();
-  if (templateId === null) {
-    res.setHeader("Cache-Control", PUBLIC_MISSING_CACHE_CONTROL);
-    res.status(404).json({ error: "Template not configured" });
-    return;
-  }
-
-  try {
-    const db = await getDatabase();
-    const template = await db.projects.findById(templateId);
-    if (template === null) {
-      res.setHeader("Cache-Control", PUBLIC_MISSING_CACHE_CONTROL);
-      res.status(404).json({ error: "Template not found" });
-      return;
-    }
-    const read = await readDocumentState(template, NO_SERVER_TIMING);
+export default publicReadRoute<{ name: string; document: SerializedProject }>({
+  action: "reading the guest template",
+  handle: async (_req, res) => {
+    const read = await readGuestTemplate();
     if (read.kind === "unreadable") {
-      console.error("The guest template couldn't be read");
+      reportError("The guest template couldn't be read");
       res.setHeader("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
-      res.status(500).json({ error: "Internal Server Error" });
-      return;
+      return res.status(500).json({ error: "Internal Server Error" });
     }
-    res.setHeader("Cache-Control", GUEST_TEMPLATE_CACHE_CONTROL);
-    res
-      .status(200)
-      .json({ name: template.name, document: serializeProject(read.doc) });
-  } catch (error) {
-    reportError("Guest template error:", error);
-    res.setHeader("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
-    res.status(500).json({ error: "Internal Server Error" });
-  }
-}
+    res.setHeader("Cache-Control", read.cacheControl);
+    return read.kind === "missing"
+      ? res.status(404).json({ error: read.error })
+      : res.status(200).json({ name: read.name, document: read.document });
+  },
+});

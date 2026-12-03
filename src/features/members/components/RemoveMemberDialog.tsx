@@ -21,13 +21,61 @@ interface RemoveMemberDialogProps {
   readonly onClose: () => void;
 }
 
-export function RemoveMemberDialog({
-  organizationId,
-  organizationName,
-  member,
-  onClose,
-}: RemoveMemberDialogProps) {
+interface ConfirmRemoveButtonProps {
+  readonly isPending: boolean;
+  readonly onConfirm: () => void;
+}
+
+function ConfirmRemoveButton({
+  isPending,
+  onConfirm,
+}: ConfirmRemoveButtonProps) {
   const t = useTranslations("members.remove");
+  return (
+    <Button
+      type="button"
+      variant="destructive"
+      disabled={isPending}
+      onClick={onConfirm}
+    >
+      {isPending && (
+        <Loader2
+          aria-hidden="true"
+          className="animate-spin motion-reduce:animate-none"
+        />
+      )}
+      {isPending ? t("removing") : t("submit")}
+    </Button>
+  );
+}
+
+interface RemoveMemberHeaderProps {
+  readonly memberName: string | null;
+  readonly organizationName: string;
+}
+
+function RemoveMemberHeader({
+  memberName,
+  organizationName,
+}: RemoveMemberHeaderProps) {
+  const t = useTranslations("members.remove");
+  return (
+    <AlertDialogHeader>
+      <AlertDialogTitle className="text-base">
+        {memberName !== null && t("title", { name: memberName })}
+      </AlertDialogTitle>
+      <AlertDialogDescription className="text-xs">
+        {t("description", { organization: organizationName })}
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+  );
+}
+
+function useRemoveFlow(
+  organizationId: string,
+  member: RemoveMemberDialogProps["member"],
+  onClose: () => void,
+) {
   const removeMember = useRemoveMember(organizationId);
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -46,17 +94,29 @@ export function RemoveMemberDialog({
     });
   };
 
+  return { removeMember, handleOpenChange, handleRemove };
+}
+
+export function RemoveMemberDialog({
+  organizationId,
+  organizationName,
+  member,
+  onClose,
+}: RemoveMemberDialogProps) {
+  const t = useTranslations("members.remove");
+  const { removeMember, handleOpenChange, handleRemove } = useRemoveFlow(
+    organizationId,
+    member,
+    onClose,
+  );
+
   return (
     <AlertDialog open={member !== null} onOpenChange={handleOpenChange}>
       <AlertDialogContent className="border-edge bg-panel text-text">
-        <AlertDialogHeader>
-          <AlertDialogTitle className="text-base">
-            {member !== null && t("title", { name: member.fullName })}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="text-xs">
-            {t("description", { organization: organizationName })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+        <RemoveMemberHeader
+          memberName={member?.fullName ?? null}
+          organizationName={organizationName}
+        />
         {removeMember.isError && (
           <Alert variant="destructive" className="py-2 text-xs">
             {t("error")}
@@ -66,20 +126,10 @@ export function RemoveMemberDialog({
           <AlertDialogCancel disabled={removeMember.isPending}>
             {t("cancel")}
           </AlertDialogCancel>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={removeMember.isPending}
-            onClick={handleRemove}
-          >
-            {removeMember.isPending && (
-              <Loader2
-                aria-hidden="true"
-                className="animate-spin motion-reduce:animate-none"
-              />
-            )}
-            {removeMember.isPending ? t("removing") : t("submit")}
-          </Button>
+          <ConfirmRemoveButton
+            isPending={removeMember.isPending}
+            onConfirm={handleRemove}
+          />
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

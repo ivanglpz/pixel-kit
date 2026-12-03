@@ -17,7 +17,7 @@ interface AppBarLinkProps {
 }
 
 function currentPath(asPath: string): string {
-  return asPath.split(/[?#]/)[0];
+  return asPath.split(/[?#]/)[0] ?? asPath;
 }
 
 export function AppBarLink({ href, label, children }: AppBarLinkProps) {

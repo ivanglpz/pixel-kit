@@ -15,9 +15,31 @@ import {
 import { useTranslations } from "next-intl";
 
 interface ColorInputProps {
-  "aria-label": string;
-  value: MaybeMixed<string>;
-  onCommit: (value: string) => void;
+  readonly "aria-label": string;
+  readonly value: MaybeMixed<string>;
+  readonly onCommit: (value: string) => void;
+}
+
+type ColorDraft = ReturnType<typeof useDraftValue>;
+
+interface ColorSwatchProps {
+  readonly ariaLabel: string;
+  readonly pickerDraft: ColorDraft;
+  readonly isTransparent: boolean;
+}
+
+interface ColorTextFieldProps {
+  readonly ariaLabel: string;
+  readonly textDraft: ColorDraft;
+  readonly isInvalid: boolean;
+  readonly isMixed: boolean;
+  readonly isTransparent: boolean;
+}
+
+interface ColorActionsProps {
+  readonly color: string | null;
+  readonly isTransparent: boolean;
+  readonly onCommit: (value: string) => void;
 }
 
 export const TRANSPARENT_SWATCH =
@@ -35,14 +57,11 @@ function formatPickerDraft(value: MaybeMixed<string>): string {
   return value === MIXED ? "" : toPickerColor(value);
 }
 
-export function ColorInput({
-  "aria-label": ariaLabel,
-  value,
-  onCommit,
-}: ColorInputProps) {
-  const t = useTranslations("editor.fields");
-  const { isInvalid, flash } = useInvalidFlash();
-
+function useColorDrafts(
+  value: MaybeMixed<string>,
+  onCommit: (value: string) => void,
+  flash: () => void,
+) {
   const textDraft = useDraftValue(formatTextDraft(value), (text) => {
     const parsed = parseColorInput(text);
     if (parsed === null) {
@@ -52,12 +71,130 @@ export function ColorInput({
     if (parsed !== value) onCommit(parsed);
   });
   const pickerDraft = useDraftValue(formatPickerDraft(value), onCommit);
+  return { textDraft, pickerDraft };
+}
+
+function swatchClass(hasColor: boolean): string {
+  return cn(
+    "relative size-4 shrink-0 cursor-pointer overflow-hidden rounded-[4px] border border-edge",
+    !hasColor && TRANSPARENT_SWATCH,
+  );
+}
+
+function bindCommitOnClose(pickerDraft: ColorDraft) {
+  return (element: HTMLInputElement | null) => {
+    if (element === null) return;
+    const handleClose = () => pickerDraft.commit();
+    element.addEventListener("change", handleClose);
+    return () => element.removeEventListener("change", handleClose);
+  };
+}
+
+function colorInputClass(isInvalid: boolean) {
+  return cn(
+    "group flex h-7 min-w-0 items-center gap-1.5 rounded-md bg-field pl-1.5 pr-0.5 transition-colors duration-100 hover:bg-field-hover motion-reduce:transition-none",
+    isInvalid
+      ? "ring-2 ring-destructive/60"
+      : "focus-within:ring-2 focus-within:ring-brand/60",
+  );
+}
+
+export function ColorInput(props: ColorInputProps) {
+  const { isInvalid, flash } = useInvalidFlash();
+  const { textDraft, pickerDraft } = useColorDrafts(
+    props.value,
+    props.onCommit,
+    flash,
+  );
+  const { "aria-label": ariaLabel, value, onCommit } = props;
 
   const isMixed = value === MIXED;
   const color = isMixed ? null : value;
   const isTransparent = color === TRANSPARENT;
+
+  return (
+    <div className={colorInputClass(isInvalid)}>
+      <ColorSwatch
+        ariaLabel={ariaLabel}
+        pickerDraft={pickerDraft}
+        isTransparent={isTransparent}
+      />
+      <ColorTextField
+        ariaLabel={ariaLabel}
+        textDraft={textDraft}
+        isInvalid={isInvalid}
+        isMixed={isMixed}
+        isTransparent={isTransparent}
+      />
+      {isMixed ? null : (
+        <ColorActions
+          color={color}
+          isTransparent={isTransparent}
+          onCommit={onCommit}
+        />
+      )}
+    </div>
+  );
+}
+
+function ColorTextField(props: ColorTextFieldProps) {
+  const t = useTranslations("editor.fields");
+  const { ariaLabel, textDraft, isInvalid, isMixed, isTransparent } = props;
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") textDraft.commit();
+    if (event.key === "Escape") textDraft.discard();
+  };
+
+  return (
+    <input
+      type="text"
+      autoComplete="off"
+      spellCheck={false}
+      aria-label={ariaLabel}
+      aria-invalid={isInvalid}
+      placeholder={isMixed ? t("mixed") : undefined}
+      value={textDraft.displayed}
+      onChange={(event) => textDraft.change(event.target.value)}
+      onFocus={selectOnFocus}
+      onBlur={textDraft.commit}
+      onKeyDown={handleKeyDown}
+      className={cn(
+        "h-full min-w-0 flex-1 bg-transparent text-xs tabular-nums outline-none placeholder:text-subtle",
+        isTransparent ? "text-subtle" : "text-text",
+      )}
+    />
+  );
+}
+
+function ColorSwatch(props: ColorSwatchProps) {
+  const t = useTranslations("editor.fields");
+  const { ariaLabel, pickerDraft, isTransparent } = props;
   const swatchColor =
     pickerDraft.displayed === "" ? null : pickerDraft.displayed;
+  const filled = swatchColor !== null && !isTransparent;
+
+  return (
+    <label
+      className={swatchClass(filled)}
+      style={filled ? { backgroundColor: swatchColor } : undefined}
+    >
+      <input
+        ref={bindCommitOnClose(pickerDraft)}
+        type="color"
+        aria-label={t("colorPicker", { label: ariaLabel })}
+        value={swatchColor ?? "#ffffff"}
+        onChange={(event) => pickerDraft.change(event.target.value)}
+        onBlur={pickerDraft.commit}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
+      />
+    </label>
+  );
+}
+
+function ColorActions(props: ColorActionsProps) {
+  const t = useTranslations("editor.fields");
+  const { color, isTransparent, onCommit } = props;
 
   const handleCopy = async () => {
     if (color === null) return;
@@ -69,84 +206,23 @@ export function ColorInput({
     }
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") textDraft.commit();
-    if (event.key === "Escape") textDraft.discard();
-  };
-
-  const bindCommitOnClose = (element: HTMLInputElement | null) => {
-    if (element === null) return;
-    const handleClose = () => pickerDraft.commit();
-    element.addEventListener("change", handleClose);
-    return () => element.removeEventListener("change", handleClose);
-  };
-
   return (
-    <div
-      className={cn(
-        "group flex h-7 min-w-0 items-center gap-1.5 rounded-md bg-field pl-1.5 pr-0.5 transition-colors duration-100 hover:bg-field-hover motion-reduce:transition-none",
-        isInvalid
-          ? "ring-2 ring-destructive/60"
-          : "focus-within:ring-2 focus-within:ring-brand/60",
-      )}
-    >
-      <label
-        className={cn(
-          "relative size-4 shrink-0 cursor-pointer overflow-hidden rounded-[4px] border border-edge",
-          (isTransparent || swatchColor === null) && TRANSPARENT_SWATCH,
-        )}
-        style={
-          isTransparent || swatchColor === null
-            ? undefined
-            : { backgroundColor: swatchColor }
-        }
+    <div className="flex shrink-0 items-center opacity-0 transition-opacity duration-100 focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none">
+      <IconButton
+        aria-label={t("copyColor")}
+        size="icon-xs"
+        onClick={handleCopy}
       >
-        <input
-          ref={bindCommitOnClose}
-          type="color"
-          aria-label={t("colorPicker", { label: ariaLabel })}
-          value={swatchColor ?? "#ffffff"}
-          onChange={(event) => pickerDraft.change(event.target.value)}
-          onBlur={pickerDraft.commit}
-          className="absolute inset-0 size-full cursor-pointer opacity-0"
-        />
-      </label>
-      <input
-        type="text"
-        autoComplete="off"
-        spellCheck={false}
-        aria-label={ariaLabel}
-        aria-invalid={isInvalid}
-        placeholder={isMixed ? t("mixed") : undefined}
-        value={textDraft.displayed}
-        onChange={(event) => textDraft.change(event.target.value)}
-        onFocus={selectOnFocus}
-        onBlur={textDraft.commit}
-        onKeyDown={handleKeyDown}
-        className={cn(
-          "h-full min-w-0 flex-1 bg-transparent text-xs tabular-nums outline-none placeholder:text-subtle",
-          isTransparent ? "text-subtle" : "text-text",
-        )}
-      />
-      {isMixed ? null : (
-        <div className="flex shrink-0 items-center opacity-0 transition-opacity duration-100 focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none">
-          <IconButton
-            aria-label={t("copyColor")}
-            size="icon-xs"
-            onClick={handleCopy}
-          >
-            <Clipboard />
-          </IconButton>
-          <IconButton
-            aria-label={t("setTransparent")}
-            size="icon-xs"
-            disabled={isTransparent}
-            onClick={() => onCommit(TRANSPARENT)}
-          >
-            <DropletOff />
-          </IconButton>
-        </div>
-      )}
+        <Clipboard />
+      </IconButton>
+      <IconButton
+        aria-label={t("setTransparent")}
+        size="icon-xs"
+        disabled={isTransparent}
+        onClick={() => onCommit(TRANSPARENT)}
+      >
+        <DropletOff />
+      </IconButton>
     </div>
   );
 }

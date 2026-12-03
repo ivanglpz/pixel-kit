@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- previews are data URLs built from bundled SVG, which next/image cannot optimize */
 import { PREVIEW_GLYPH_COLORS } from "./constants";
 import {
   iconPreviewUrl,
@@ -6,13 +5,14 @@ import {
 } from "@/editor/icon-catalogs/registry";
 import type { IconVariant, PreviewTheme } from "@/editor/icon-catalogs/types";
 import { cn } from "@/lib/utils";
+import { RemoteImage } from "@/components/RemoteImage";
 
 interface IconPreviewProps {
-  set: LoadedIconSet;
-  name: string;
-  variant: IconVariant;
-  theme: PreviewTheme;
-  className: string;
+  readonly set: LoadedIconSet;
+  readonly name: string;
+  readonly variant: IconVariant;
+  readonly theme: PreviewTheme;
+  readonly className: string;
 }
 
 export function IconPreview({
@@ -31,7 +31,7 @@ export function IconPreview({
   }
 
   return (
-    <img
+    <RemoteImage
       src={src}
       alt=""
       aria-hidden

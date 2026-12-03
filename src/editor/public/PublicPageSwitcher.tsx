@@ -17,6 +17,37 @@ interface PublicPageSwitcherProps {
   readonly onSelect: (pageId: string) => void;
 }
 
+interface PageMenuProps {
+  readonly pages: readonly PublicPageEntry[];
+  readonly currentPage: PublicPageEntry;
+  readonly onSelect: (pageId: string) => void;
+}
+
+function PageMenuContent({ pages, currentPage, onSelect }: PageMenuProps) {
+  const t = useTranslations("editor.public");
+
+  return (
+    <DropdownMenuContent align="start" className="w-56 rounded-lg">
+      <DropdownMenuLabel className="text-2xs font-medium text-subtle">
+        {t("pages")}
+      </DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={currentPage.id} onValueChange={onSelect}>
+        {pages.map((page) => (
+          <DropdownMenuRadioItem
+            key={page.id}
+            value={page.id}
+            className="text-xs"
+          >
+            <span className="truncate" title={page.name}>
+              {page.name}
+            </span>
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuContent>
+  );
+}
+
 export function PublicPageSwitcher({
   pages,
   currentPageId,
@@ -41,24 +72,11 @@ export function PublicPageSwitcher({
           <ChevronDown className="size-3.5 text-subtle" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56 rounded-lg">
-        <DropdownMenuLabel className="text-2xs font-medium text-subtle">
-          {t("pages")}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={currentPage.id} onValueChange={onSelect}>
-          {pages.map((page) => (
-            <DropdownMenuRadioItem
-              key={page.id}
-              value={page.id}
-              className="text-xs"
-            >
-              <span className="truncate" title={page.name}>
-                {page.name}
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
+      <PageMenuContent
+        pages={pages}
+        currentPage={currentPage}
+        onSelect={onSelect}
+      />
     </DropdownMenu>
   );
 }

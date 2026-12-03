@@ -158,15 +158,23 @@ export function summarizeSeveralAssetsUsage(
   };
 }
 
+type SettledDeletion =
+  | {
+      readonly status: "fulfilled";
+      readonly value: readonly AssetDeletionResult[];
+    }
+  | { readonly status: "rejected"; readonly reason?: unknown };
+
 export function toAssetDeletionBatches(
   idBatches: readonly (readonly string[])[],
-  settled: readonly PromiseSettledResult<readonly AssetDeletionResult[]>[],
+  settled: readonly SettledDeletion[],
 ): readonly AssetDeletionBatch[] {
-  return settled.map((outcome, index) =>
-    outcome.status === "fulfilled"
+  return idBatches.map((assetIds, index): AssetDeletionBatch => {
+    const outcome = settled[index];
+    return outcome?.status === "fulfilled"
       ? { kind: "fulfilled", results: outcome.value }
-      : { kind: "rejected", assetIds: idBatches[index] },
-  );
+      : { kind: "rejected", assetIds };
+  });
 }
 
 function toBatchFailures(

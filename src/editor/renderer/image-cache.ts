@@ -1,3 +1,5 @@
+import { createCell, type Cell } from "./cell";
+
 export type ImageEntry =
   | { readonly kind: "loading" }
   | {
@@ -28,14 +30,27 @@ interface Waiter {
 }
 
 interface CacheCell {
-  entries: Readonly<Record<string, ImageEntry>>;
-  usage: Readonly<Record<string, number>>;
-  inflight: Readonly<Record<string, AbortController>>;
-  pinned: readonly string[];
-  pendingLevels: readonly string[];
-  waiters: readonly Waiter[];
-  generation: number;
+  readonly entries: Readonly<Record<string, ImageEntry>>;
+  readonly usage: Readonly<Record<string, number>>;
+  readonly inflight: Readonly<Record<string, AbortController>>;
+  readonly pinned: readonly string[];
+  readonly pendingLevels: readonly string[];
+  readonly waiters: readonly Waiter[];
+  readonly generation: number;
 }
+
+type CacheRef = Cell<CacheCell>;
+type ChangeHandler = (key: string) => void;
+
+const INITIAL_CACHE: CacheCell = {
+  entries: {},
+  usage: {},
+  inflight: {},
+  pinned: [],
+  pendingLevels: [],
+  waiters: [],
+  generation: 0,
+};
 
 const FETCH_TIMEOUT_MS = 15_000;
 const RETRY_DELAY_MS = 1_000;
@@ -81,7 +96,7 @@ function closestBitmap(
     .map(Number)
     .filter((candidate) => candidate < level);
   if (available.length === 0) return entry.bitmap;
-  return entry.levels[Math.max(...available)];
+  return entry.levels[Math.max(...available)] ?? entry.bitmap;
 }
 
 async function fetchBitmap(
@@ -97,248 +112,326 @@ async function fetchBitmap(
   }
 }
 
-export function createImageCache(onChange: (key: string) => void): ImageCache {
-  const cell: CacheCell = {
-    entries: {},
-    usage: {},
-    inflight: {},
-    pinned: [],
-    pendingLevels: [],
-    waiters: [],
-    generation: 0,
-  };
+function peekEntry(ref: CacheRef, key: string): ImageEntry | null {
+  const { entries } = ref.get();
+  return Object.hasOwn(entries, key) ? (entries[key] ?? null) : null;
+}
 
-  const peek = (key: string): ImageEntry | null =>
-    Object.hasOwn(cell.entries, key) ? cell.entries[key] : null;
+function setEntry(ref: CacheRef, key: string, entry: ImageEntry) {
+  ref.update((current) => ({
+    ...current,
+    entries: { ...current.entries, [key]: entry },
+  }));
+}
 
-  const setEntry = (key: string, entry: ImageEntry) => {
-    cell.entries = { ...cell.entries, [key]: entry };
-  };
+function isPending(ref: CacheRef, key: string): boolean {
+  const entry = peekEntry(ref, key);
+  return entry === null || entry.kind === "loading";
+}
 
-  const isPending = (key: string): boolean => {
-    const entry = peek(key);
-    return entry === null || entry.kind === "loading";
-  };
+function isLoading(ref: CacheRef, src: string): boolean {
+  return peekEntry(ref, src)?.kind === "loading";
+}
 
-  const wakeWaiters = () => {
-    const ready = cell.waiters.filter((waiter) => !waiter.keys.some(isPending));
-    if (ready.length === 0) return;
-    cell.waiters = cell.waiters.filter((waiter) => !ready.includes(waiter));
-    ready.forEach((waiter) => waiter.resolve());
-  };
-
-  const store = (key: string, bitmap: ImageBitmap | null) => {
-    const previous = peek(key);
-    if (previous !== null) closeEntry(previous);
-    setEntry(
-      key,
-      bitmap === null
-        ? { kind: "error", failedAt: Date.now() }
-        : { kind: "ready", bitmap, levels: {} },
+function wakeWaiters(ref: CacheRef) {
+  const ready = ref
+    .get()
+    .waiters.filter(
+      (waiter) => !waiter.keys.some((key) => isPending(ref, key)),
     );
-    onChange(key);
-    wakeWaiters();
-  };
+  if (ready.length === 0) return;
+  ref.update((current) => ({
+    ...current,
+    waiters: current.waiters.filter((waiter) => !ready.includes(waiter)),
+  }));
+  ready.forEach((waiter) => waiter.resolve());
+}
 
-  const attempt = async (src: string): Promise<ImageBitmap | null> => {
-    const controller = new AbortController();
-    cell.inflight = { ...cell.inflight, [src]: controller };
-    const timer = self.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    const bitmap = await fetchBitmap(src, controller.signal);
-    self.clearTimeout(timer);
-    cell.inflight = Object.fromEntries(
-      Object.entries(cell.inflight).filter(
+function storeEntry(
+  ref: CacheRef,
+  onChange: ChangeHandler,
+  key: string,
+  bitmap: ImageBitmap | null,
+) {
+  const previous = peekEntry(ref, key);
+  if (previous !== null) closeEntry(previous);
+  setEntry(
+    ref,
+    key,
+    bitmap === null
+      ? { kind: "error", failedAt: Date.now() }
+      : { kind: "ready", bitmap, levels: {} },
+  );
+  onChange(key);
+  wakeWaiters(ref);
+}
+
+async function attempt(
+  ref: CacheRef,
+  src: string,
+): Promise<ImageBitmap | null> {
+  const controller = new AbortController();
+  ref.update((current) => ({
+    ...current,
+    inflight: { ...current.inflight, [src]: controller },
+  }));
+  const timer = self.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const bitmap = await fetchBitmap(src, controller.signal);
+  self.clearTimeout(timer);
+  ref.update((current) => ({
+    ...current,
+    inflight: Object.fromEntries(
+      Object.entries(current.inflight).filter(
         ([, candidate]) => candidate !== controller,
       ),
-    );
-    return bitmap;
-  };
+    ),
+  }));
+  return bitmap;
+}
 
-  const isLoading = (src: string): boolean => peek(src)?.kind === "loading";
+async function loadImage(
+  ref: CacheRef,
+  src: string,
+): Promise<ImageBitmap | null> {
+  const first = await attempt(ref, src);
+  if (first !== null || !isLoading(ref, src)) return first;
+  await wait(RETRY_DELAY_MS);
+  if (!isLoading(ref, src)) return null;
+  return attempt(ref, src);
+}
 
-  const load = async (src: string): Promise<ImageBitmap | null> => {
-    const first = await attempt(src);
-    if (first !== null || !isLoading(src)) return first;
-    await wait(RETRY_DELAY_MS);
-    if (!isLoading(src)) return null;
-    return attempt(src);
-  };
-
-  const startLoading = (src: string) => {
-    setEntry(src, { kind: "loading" });
-    void load(src).then((bitmap) => {
-      if (!isLoading(src)) {
-        bitmap?.close();
-        return;
-      }
-      store(src, bitmap);
-    });
-  };
-
-  const put = (key: string, bitmap: ImageBitmap | null) => {
-    cell.pinned = cell.pinned.includes(key)
-      ? cell.pinned
-      : [...cell.pinned, key];
-    store(key, bitmap);
-  };
-
-  const request = (src: string): ImageEntry => {
-    const known = peek(src);
-    if (known === null) {
-      if (src === "") {
-        store(src, null);
-        return { kind: "error", failedAt: Date.now() };
-      }
-      startLoading(src);
-      return { kind: "loading" };
+function startLoading(ref: CacheRef, onChange: ChangeHandler, src: string) {
+  setEntry(ref, src, { kind: "loading" });
+  void loadImage(ref, src).then((bitmap) => {
+    if (!isLoading(ref, src)) {
+      bitmap?.close();
+      return;
     }
-    if (
-      known.kind === "error" &&
-      src !== "" &&
-      Date.now() - known.failedAt > RETRY_FAILED_AFTER_MS
-    ) {
-      startLoading(src);
-      return { kind: "loading" };
-    }
-    return known;
-  };
+    storeEntry(ref, onChange, src, bitmap);
+  });
+}
 
-  const createLevel = (key: string, bitmap: ImageBitmap, level: number) => {
-    const levelKey = `${key}#${level}`;
-    if (cell.pendingLevels.includes(levelKey)) return;
-    cell.pendingLevels = [...cell.pendingLevels, levelKey];
-    createImageBitmap(bitmap, {
-      resizeWidth: Math.max(1, Math.round(bitmap.width / 2 ** level)),
-      resizeQuality: "medium",
-    })
-      .then((resized) => {
-        const entry = peek(key);
-        if (
-          entry === null ||
-          entry.kind !== "ready" ||
-          entry.bitmap !== bitmap
-        ) {
-          resized.close();
-          return;
-        }
-        setEntry(key, {
-          ...entry,
-          levels: { ...entry.levels, [level]: resized },
-        });
-        onChange(key);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        cell.pendingLevels = cell.pendingLevels.filter(
+function putEntry(
+  ref: CacheRef,
+  onChange: ChangeHandler,
+  key: string,
+  bitmap: ImageBitmap | null,
+) {
+  ref.update((current) => ({
+    ...current,
+    pinned: current.pinned.includes(key)
+      ? current.pinned
+      : [...current.pinned, key],
+  }));
+  storeEntry(ref, onChange, key, bitmap);
+}
+
+function shouldRetry(known: ImageEntry, src: string): boolean {
+  return (
+    known.kind === "error" &&
+    src !== "" &&
+    Date.now() - known.failedAt > RETRY_FAILED_AFTER_MS
+  );
+}
+
+function requestImage(
+  ref: CacheRef,
+  onChange: ChangeHandler,
+  src: string,
+): ImageEntry {
+  const known = peekEntry(ref, src);
+  if (known === null && src === "") {
+    storeEntry(ref, onChange, src, null);
+    return { kind: "error", failedAt: Date.now() };
+  }
+  if (known === null || shouldRetry(known, src)) {
+    startLoading(ref, onChange, src);
+    return { kind: "loading" };
+  }
+  return known;
+}
+
+function attachLevel(
+  ref: CacheRef,
+  onChange: ChangeHandler,
+  key: string,
+  source: ImageBitmap,
+  level: number,
+  resized: ImageBitmap,
+) {
+  const entry = peekEntry(ref, key);
+  if (entry === null || entry.kind !== "ready" || entry.bitmap !== source) {
+    resized.close();
+    return;
+  }
+  setEntry(ref, key, {
+    ...entry,
+    levels: { ...entry.levels, [level]: resized },
+  });
+  onChange(key);
+}
+
+function createLevel(
+  ref: CacheRef,
+  onChange: ChangeHandler,
+  key: string,
+  bitmap: ImageBitmap,
+  level: number,
+) {
+  const levelKey = `${key}#${level}`;
+  if (ref.get().pendingLevels.includes(levelKey)) return;
+  ref.update((current) => ({
+    ...current,
+    pendingLevels: [...current.pendingLevels, levelKey],
+  }));
+  createImageBitmap(bitmap, {
+    resizeWidth: Math.max(1, Math.round(bitmap.width / 2 ** level)),
+    resizeQuality: "medium",
+  })
+    .then((resized) => attachLevel(ref, onChange, key, bitmap, level, resized))
+    .catch(() => undefined)
+    .finally(() =>
+      ref.update((current) => ({
+        ...current,
+        pendingLevels: current.pendingLevels.filter(
           (candidate) => candidate !== levelKey,
-        );
-      });
-  };
+        ),
+      })),
+    );
+}
 
-  const bitmapFor = (key: string, targetWidth: number): ImageBitmap | null => {
-    const entry = peek(key);
-    if (entry === null || entry.kind !== "ready") return null;
-    const level = levelFor(entry.bitmap.width, targetWidth);
-    if (level === 0) return entry.bitmap;
-    if (Object.hasOwn(entry.levels, level)) return entry.levels[level];
-    createLevel(key, entry.bitmap, level);
-    return closestBitmap(entry, level);
-  };
+function bitmapForKey(
+  ref: CacheRef,
+  onChange: ChangeHandler,
+  key: string,
+  targetWidth: number,
+): ImageBitmap | null {
+  const entry = peekEntry(ref, key);
+  if (entry === null || entry.kind !== "ready") return null;
+  const level = levelFor(entry.bitmap.width, targetWidth);
+  if (level === 0) return entry.bitmap;
+  const existing = Object.hasOwn(entry.levels, level)
+    ? entry.levels[level]
+    : undefined;
+  if (existing !== undefined) return existing;
+  createLevel(ref, onChange, key, entry.bitmap, level);
+  return closestBitmap(entry, level);
+}
 
-  const touch = (keys: readonly string[]) => {
-    cell.usage = {
-      ...cell.usage,
-      ...Object.fromEntries(keys.map((key) => [key, cell.generation])),
+function touchKeys(ref: CacheRef, keys: readonly string[]) {
+  ref.update((current) => ({
+    ...current,
+    usage: {
+      ...current.usage,
+      ...Object.fromEntries(keys.map((key) => [key, current.generation])),
+    },
+  }));
+}
+
+function releaseKeys(ref: CacheRef, keys: readonly string[]) {
+  const { inflight } = ref.get();
+  keys.forEach((key) => {
+    const entry = peekEntry(ref, key);
+    if (entry !== null) closeEntry(entry);
+    if (Object.hasOwn(inflight, key)) inflight[key]?.abort();
+  });
+  const isKept = ([key]: readonly [string, unknown]) => !keys.includes(key);
+  ref.update((current) => ({
+    ...current,
+    entries: Object.fromEntries(Object.entries(current.entries).filter(isKept)),
+    usage: Object.fromEntries(Object.entries(current.usage).filter(isKept)),
+    pinned: current.pinned.filter((key) => !keys.includes(key)),
+    inflight: Object.fromEntries(
+      Object.entries(current.inflight).filter(isKept),
+    ),
+  }));
+}
+
+function evictionKeys(state: CacheCell): readonly string[] {
+  const entries = Object.entries(state.entries);
+  const total = entries.reduce((sum, [, entry]) => sum + entryBytes(entry), 0);
+  if (total <= MAX_BYTES) return [];
+  const usageOf = (key: string) =>
+    Object.hasOwn(state.usage, key) ? (state.usage[key] ?? -1) : -1;
+  const candidates = entries
+    .filter(
+      ([key, entry]) =>
+        entry.kind === "ready" &&
+        !state.pinned.includes(key) &&
+        usageOf(key) < state.generation - 1,
+    )
+    .toSorted(([left], [right]) => usageOf(left) - usageOf(right));
+  return candidates.reduce<{
+    readonly keys: readonly string[];
+    readonly remaining: number;
+  }>(
+    (acc, [key, entry]) =>
+      acc.remaining <= MAX_BYTES
+        ? acc
+        : {
+            keys: [...acc.keys, key],
+            remaining: acc.remaining - entryBytes(entry),
+          },
+    { keys: [], remaining: total },
+  ).keys;
+}
+
+function endCacheFrame(ref: CacheRef) {
+  ref.update((current) => ({ ...current, generation: current.generation + 1 }));
+  const evicted = evictionKeys(ref.get());
+  if (evicted.length > 0) releaseKeys(ref, evicted);
+}
+
+function settleKeys(
+  ref: CacheRef,
+  keys: readonly string[],
+  timeoutMs: number,
+): Promise<void> {
+  return new Promise<void>((resolve) => {
+    if (!keys.some((key) => isPending(ref, key))) {
+      resolve();
+      return;
+    }
+    const timer = self.setTimeout(() => {
+      ref.update((current) => ({
+        ...current,
+        waiters: current.waiters.filter((waiter) => waiter.keys !== keys),
+      }));
+      resolve();
+    }, timeoutMs);
+    const waiter: Waiter = {
+      keys,
+      resolve: () => {
+        self.clearTimeout(timer);
+        resolve();
+      },
     };
-  };
+    ref.update((current) => ({
+      ...current,
+      waiters: [...current.waiters, waiter],
+    }));
+  });
+}
 
-  const release = (keys: readonly string[]) => {
-    keys.forEach((key) => {
-      const entry = peek(key);
-      if (entry !== null) closeEntry(entry);
-      if (Object.hasOwn(cell.inflight, key)) cell.inflight[key].abort();
-    });
-    const isKept = ([key]: readonly [string, unknown]) => !keys.includes(key);
-    cell.entries = Object.fromEntries(
-      Object.entries(cell.entries).filter(isKept),
-    );
-    cell.usage = Object.fromEntries(Object.entries(cell.usage).filter(isKept));
-    cell.pinned = cell.pinned.filter((key) => !keys.includes(key));
-    cell.inflight = Object.fromEntries(
-      Object.entries(cell.inflight).filter(isKept),
-    );
-  };
+function disposeCache(ref: CacheRef) {
+  ref.get().waiters.forEach((waiter) => waiter.resolve());
+  ref.update((current) => ({ ...current, waiters: [] }));
+  releaseKeys(ref, Object.keys(ref.get().entries));
+  Object.values(ref.get().inflight).forEach((controller) => controller.abort());
+}
 
-  const endFrame = () => {
-    cell.generation = cell.generation + 1;
-    const entries = Object.entries(cell.entries);
-    const total = entries.reduce(
-      (sum, [, entry]) => sum + entryBytes(entry),
-      0,
-    );
-    if (total <= MAX_BYTES) return;
-    const usageOf = (key: string) =>
-      Object.hasOwn(cell.usage, key) ? cell.usage[key] : -1;
-    const candidates = entries
-      .filter(
-        ([key, entry]) =>
-          entry.kind === "ready" &&
-          !cell.pinned.includes(key) &&
-          usageOf(key) < cell.generation - 1,
-      )
-      .toSorted(([left], [right]) => usageOf(left) - usageOf(right));
-    const evicted = candidates.reduce<{
-      readonly keys: readonly string[];
-      readonly remaining: number;
-    }>(
-      (state, [key, entry]) =>
-        state.remaining <= MAX_BYTES
-          ? state
-          : {
-              keys: [...state.keys, key],
-              remaining: state.remaining - entryBytes(entry),
-            },
-      { keys: [], remaining: total },
-    );
-    release(evicted.keys);
-  };
-
-  const settle = (keys: readonly string[], timeoutMs: number) =>
-    new Promise<void>((resolve) => {
-      if (!keys.some(isPending)) {
-        resolve();
-        return;
-      }
-      const timer = self.setTimeout(() => {
-        cell.waiters = cell.waiters.filter((waiter) => waiter.keys !== keys);
-        resolve();
-      }, timeoutMs);
-      const waiter: Waiter = {
-        keys,
-        resolve: () => {
-          self.clearTimeout(timer);
-          resolve();
-        },
-      };
-      cell.waiters = [...cell.waiters, waiter];
-    });
-
-  const dispose = () => {
-    cell.waiters.forEach((waiter) => waiter.resolve());
-    cell.waiters = [];
-    release(Object.keys(cell.entries));
-    Object.values(cell.inflight).forEach((controller) => controller.abort());
-  };
-
+export function createImageCache(onChange: ChangeHandler): ImageCache {
+  const ref = createCell(INITIAL_CACHE);
   return {
-    request,
-    peek,
-    bitmapFor,
-    touch,
-    put,
-    release,
-    endFrame,
-    settle,
-    dispose,
+    request: (src) => requestImage(ref, onChange, src),
+    peek: (key) => peekEntry(ref, key),
+    bitmapFor: (key, targetWidth) =>
+      bitmapForKey(ref, onChange, key, targetWidth),
+    touch: (keys) => touchKeys(ref, keys),
+    put: (key, bitmap) => putEntry(ref, onChange, key, bitmap),
+    release: (keys) => releaseKeys(ref, keys),
+    endFrame: () => endCacheFrame(ref),
+    settle: (keys, timeoutMs) => settleKeys(ref, keys, timeoutMs),
+    dispose: () => disposeCache(ref),
   };
 }

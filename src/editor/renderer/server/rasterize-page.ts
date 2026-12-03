@@ -70,6 +70,14 @@ function fontWarnings(
   ];
 }
 
+function backgroundOf(
+  options: PageRasterOptions,
+  sceneBackground: string | null,
+): string | null {
+  if (options.background !== null) return options.background;
+  return options.nodeId === null ? sceneBackground : null;
+}
+
 export async function rasterizePage(
   page: PageState,
   options: PageRasterOptions,
@@ -91,8 +99,7 @@ export async function rasterizePage(
     layouts: new WeakMap<TextRenderNode, readonly TextLine[]>(),
     isFontReady: () => true,
     request: screenshotRequestOf(rootIds, options),
-    background:
-      options.background ?? (options.nodeId === null ? scene.background : null),
+    background: backgroundOf(options, scene.background),
     createTarget: createNodeTarget,
   });
   if (outcome.kind === "empty") return { kind: "empty" };

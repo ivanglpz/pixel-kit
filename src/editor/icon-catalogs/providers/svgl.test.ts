@@ -18,6 +18,13 @@ function logo(id: string, kinds: readonly string[]): Record<string, unknown> {
   };
 }
 
+function firstLogo(raw: unknown): SvglLogo {
+  const data = readSvglData(raw);
+  const [entry] = data?.logos ?? [];
+  if (entry === undefined) throw new Error("expected a logo");
+  return entry;
+}
+
 function kindsOf(value: SvglLogo): readonly string[] {
   return value.variants.map((variant) => variant.kind);
 }
@@ -37,11 +44,10 @@ describe("readSvglData", () => {
   });
 
   it("orders variants as default, light, dark, wordmark", () => {
-    const data = readSvglData({
+    const figma = firstLogo({
       source: SOURCE,
       logos: [logo("figma", ["wordmark", "dark", "light", "default"])],
     });
-    const [figma] = data?.logos ?? [];
     expect(kindsOf(figma)).toEqual(["default", "light", "dark", "wordmark"]);
   });
 
@@ -52,9 +58,7 @@ describe("readSvglData", () => {
 
 describe("pickSvglVariant", () => {
   const read = (kinds: readonly string[]) => {
-    const data = readSvglData({ source: SOURCE, logos: [logo("x", kinds)] });
-    const [entry] = data?.logos ?? [];
-    return entry;
+    return firstLogo({ source: SOURCE, logos: [logo("x", kinds)] });
   };
 
   it("picks dark in the dark theme when it exists", () => {

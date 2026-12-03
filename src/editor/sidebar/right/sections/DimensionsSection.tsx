@@ -10,8 +10,8 @@ import { useTranslations } from "next-intl";
 type FillContainerKey = "fillContainerWidth" | "fillContainerHeight";
 
 interface FillContainerToggleProps {
-  propKey: FillContainerKey;
-  label: string;
+  readonly propKey: FillContainerKey;
+  readonly label: string;
 }
 
 function FillContainerToggle({ propKey, label }: FillContainerToggleProps) {

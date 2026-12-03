@@ -15,7 +15,7 @@ export interface RecentListStore<Item> extends ExternalStore<readonly Item[]> {
 }
 
 interface MemoryFallback<Item> {
-  items: readonly Item[] | null;
+  readonly items: readonly Item[] | null;
 }
 
 const NO_ITEMS: readonly never[] = [];
@@ -59,15 +59,17 @@ export function createRecentListStore<Item>(
     serverSnapshot: NO_ITEMS,
     saveError: { kind: "report", message: config.saveErrorMessage },
   });
-  const memory: MemoryFallback<Item> = { items: null };
+  const memory: { current: MemoryFallback<Item> } = {
+    current: { items: null },
+  };
 
   const getSnapshot = (): readonly Item[] =>
-    memory.items ?? storage.getSnapshot();
+    memory.current.items ?? storage.getSnapshot();
 
   const write = (items: readonly Item[]) => {
     const raw = items.length === 0 ? null : JSON.stringify(items);
-    if (memory.items === null && storage.write(raw)) return;
-    memory.items = items;
+    if (memory.current.items === null && storage.write(raw)) return;
+    memory.current = { items };
     storage.notify();
   };
 

@@ -19,12 +19,13 @@ export type AgentErrorCode = (typeof AGENT_ERROR_CODES)[number];
 export const MAX_MCP_RESPONSE_BASE64_CHARS = 3_500_000;
 
 export class AgentToolError extends Error {
-  readonly code: AgentErrorCode;
+  override readonly name = "AgentToolError";
 
-  constructor(code: AgentErrorCode, message: string) {
+  constructor(
+    readonly code: AgentErrorCode,
+    message: string,
+  ) {
     super(message);
-    this.name = "AgentToolError";
-    this.code = code;
   }
 }
 
@@ -65,7 +66,7 @@ interface ToolDefinition<Shape extends z.ZodRawShape> {
   readonly input: Shape;
   readonly run: (
     ctx: AgentContext,
-    input: z.output<z.ZodObject<Shape>>,
+    input: Readonly<z.output<z.ZodObject<Shape>>>,
   ) => Promise<AnyToolResult>;
 }
 

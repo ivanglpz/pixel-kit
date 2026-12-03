@@ -8,6 +8,7 @@ import type {
 import { DEFAULT_NODE_PROPS } from "@/editor/core/factory";
 import type { Viewport } from "@/editor/core/types";
 import { carryViewState } from "@/editor/core/view-state";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 const DEFAULT_VIEWPORT: Viewport = {
   scale: { x: 1, y: 1 },
@@ -88,8 +89,11 @@ describe("carryViewState", () => {
       next,
     );
     expect(view.doc.currentPageId).toBe("about");
-    expect(view.doc.pages[1].viewport).toBe(ZOOMED);
-    expect(view.doc.pages[1].nodes).toBe(next.pages[1].nodes);
+    const viewAbout = expectDefined(view.doc.pages[1], "about page in view");
+    expect(viewAbout.viewport).toBe(ZOOMED);
+    expect(viewAbout.nodes).toBe(
+      expectDefined(next.pages[1], "about page in next").nodes,
+    );
     expect(view.selectedIds).toEqual(["kept"]);
   });
 

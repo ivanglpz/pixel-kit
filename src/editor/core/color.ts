@@ -10,8 +10,9 @@ function expandHex(digits: string): string {
 
 export function withAlpha(color: string, alpha: number): string {
   const match = HEX_COLOR.exec(color.trim());
-  if (match === null) return color;
-  const digits = expandHex(match[1]);
+  const hex = match === null ? undefined : match[1];
+  if (hex === undefined) return color;
+  const digits = expandHex(hex);
   const red = parseInt(digits.slice(0, 2), 16);
   const green = parseInt(digits.slice(2, 4), 16);
   const blue = parseInt(digits.slice(4, 6), 16);

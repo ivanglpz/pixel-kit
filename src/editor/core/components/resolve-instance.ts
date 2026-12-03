@@ -107,8 +107,10 @@ function pickOwnProps(host: NodeProps): Partial<NodeProps> {
 }
 
 function pageOf(index: ComponentIndex, pageId: string): PageState | null {
-  if (!Object.hasOwn(index.pages, pageId)) return null;
-  const page = index.pages[pageId];
+  const page = Object.hasOwn(index.pages, pageId)
+    ? index.pages[pageId]
+    : undefined;
+  if (page === undefined) return null;
   return isPagePending(page) ? null : page;
 }
 
@@ -192,86 +194,97 @@ interface WalkInput {
   readonly namePath: string;
 }
 
-function walk(input: WalkInput): Expansion {
-  const { expand, entry, source, localPath } = input;
-  const path = prefixPath(expand.basePath, localPath);
-  const id = instanceChildId(expand.topId, path);
-  const isRoot = localPath === "";
-  const local = overridesAt(expand.overrides, localPath);
-  const nodeDep: Dependency = {
+function nodeDependency(entry: ComponentEntry, source: StoredNode): Dependency {
+  return {
     kind: "node",
     pageId: entry.pageId,
     nodeId: source.id,
     node: source,
   };
+}
 
-  if (!isRoot && source.kind === "INSTANCE") {
-    const nested = expandInstance({
-      ...expand,
-      host: source,
-      componentId:
-        source.props.instance === null
-          ? null
-          : source.props.instance.componentId,
-      overrides: [
-        ...(source.props.instance === null
-          ? []
-          : source.props.instance.overrides),
-        ...rebaseOverrides(expand.overrides, localPath),
-      ],
-      basePath: path,
-      trail: [...expand.trail, entry.id],
-      depth: expand.depth + 1,
-    });
-    return {
-      ...nested,
-      layers: [
-        { path: localPath, namePath: input.namePath, id: source.id },
-        ...nested.layers.flatMap((layer) =>
-          layer.path === ""
-            ? []
-            : [
-                {
-                  ...layer,
-                  path: joinPath(localPath, layer.path),
-                  namePath: joinNamePath(input.namePath, layer.namePath),
-                },
-              ],
-        ),
-      ],
-      deps: [nodeDep, ...nested.deps],
-    };
-  }
+function nestedLayers(
+  input: WalkInput,
+  nested: Expansion,
+): readonly ComponentLayer[] {
+  const { localPath, namePath } = input;
+  return [
+    { path: localPath, namePath, id: input.source.id },
+    ...nested.layers.flatMap((layer) =>
+      layer.path === ""
+        ? []
+        : [
+            {
+              ...layer,
+              path: joinPath(localPath, layer.path),
+              namePath: joinNamePath(namePath, layer.namePath),
+            },
+          ],
+    ),
+  ];
+}
 
+function walkNestedInstance(input: WalkInput, path: string): Expansion {
+  const { expand, entry, source, localPath } = input;
+  const ref = source.props.instance;
+  const nested = expandInstance({
+    ...expand,
+    host: source,
+    componentId: ref === null ? null : ref.componentId,
+    overrides: [
+      ...(ref === null ? [] : ref.overrides),
+      ...rebaseOverrides(expand.overrides, localPath),
+    ],
+    basePath: path,
+    trail: [...expand.trail, entry.id],
+    depth: expand.depth + 1,
+  });
+  return {
+    ...nested,
+    layers: nestedLayers(input, nested),
+    deps: [nodeDependency(entry, source), ...nested.deps],
+  };
+}
+
+function resolveWalkProps(
+  input: WalkInput,
+  local: readonly InstanceOverride[],
+): NodeProps {
+  const { expand, source, localPath } = input;
   const resolved = resolveNodeProps(
     source.kind,
     source.props,
     expand.index.variables,
     expand.modeId,
   );
-  const base = isRoot
-    ? {
-        ...resolved,
-        ...pickOwnProps(expand.host.props),
-        ...sizeOf(expand.host, resolved, expand.overrides),
-      }
-    : resolved;
-  const props = cleanProps(applyOverrides(base, local));
+  const base =
+    localPath === ""
+      ? {
+          ...resolved,
+          ...pickOwnProps(expand.host.props),
+          ...sizeOf(expand.host, resolved, expand.overrides),
+        }
+      : resolved;
+  return cleanProps(applyOverrides(base, local));
+}
 
-  const children = source.children.flatMap((childId) => {
-    const child = readNode(expand.index, entry.pageId, childId);
-    return [
-      {
-        dep: {
-          kind: "node",
-          pageId: entry.pageId,
-          nodeId: childId,
-          node: child,
-        } satisfies Dependency,
-        child,
-      },
-    ];
-  });
+function walkChildren(input: WalkInput): {
+  readonly deps: readonly Dependency[];
+  readonly expanded: readonly Expansion[];
+} {
+  const { expand, entry, source, localPath } = input;
+  const children = source.children.map((childId) => ({
+    childId,
+    child: readNode(expand.index, entry.pageId, childId),
+  }));
+  const deps = children.map(
+    ({ childId, child }): Dependency => ({
+      kind: "node",
+      pageId: entry.pageId,
+      nodeId: childId,
+      node: child,
+    }),
+  );
   const expanded = children.flatMap(({ child }) =>
     child === null
       ? []
@@ -285,16 +298,26 @@ function walk(input: WalkInput): Expansion {
           }),
         ],
   );
+  return { deps, expanded };
+}
+
+function walkNode(input: WalkInput, path: string): Expansion {
+  const { expand, entry, source, localPath } = input;
+  const local = overridesAt(expand.overrides, localPath);
+  const { deps, expanded } = walkChildren(input);
   const node: ResolvedNode = {
-    id,
+    id: instanceChildId(expand.topId, path),
     kind: source.kind,
     parentId: null,
-    children: expanded.map((child) => child.nodes[0].id),
+    children: expanded.flatMap((child) => {
+      const [first] = child.nodes;
+      return first === undefined ? [] : [first.id];
+    }),
     version: source.version,
     sourceId: source.id,
     path,
     overridden: overriddenProps(local),
-    props,
+    props: resolveWalkProps(input, local),
   };
   return {
     status: expanded.reduce(
@@ -307,11 +330,19 @@ function walk(input: WalkInput): Expansion {
       ...expanded.flatMap((child) => child.layers),
     ],
     deps: [
-      nodeDep,
-      ...children.map(({ dep }) => dep),
+      nodeDependency(entry, source),
+      ...deps,
       ...expanded.flatMap((child) => child.deps),
     ],
   };
+}
+
+function walk(input: WalkInput): Expansion {
+  const path = prefixPath(input.expand.basePath, input.localPath);
+  if (input.localPath !== "" && input.source.kind === "INSTANCE") {
+    return walkNestedInstance(input, path);
+  }
+  return walkNode(input, path);
 }
 
 function worstStatus(
@@ -356,12 +387,12 @@ function linkParents(
     nodes.flatMap((node) => node.children.map((childId) => [childId, node.id])),
   );
   return Object.fromEntries(
-    nodes.map((node) => [
-      node.id,
-      Object.hasOwn(parents, node.id)
-        ? { ...node, parentId: parents[node.id] }
-        : node,
-    ]),
+    nodes.map((node) => {
+      const parentId = Object.hasOwn(parents, node.id)
+        ? parents[node.id]
+        : undefined;
+      return [node.id, parentId === undefined ? node : { ...node, parentId }];
+    }),
   );
 }
 
@@ -389,11 +420,14 @@ function runLayout(
   return {
     ...nodes,
     ...Object.fromEntries(
-      moved.flatMap((record) =>
-        Object.hasOwn(nodes, record.id)
-          ? [[record.id, { ...nodes[record.id], props: record.props }]]
-          : [],
-      ),
+      moved.flatMap((record) => {
+        const current = Object.hasOwn(nodes, record.id)
+          ? nodes[record.id]
+          : undefined;
+        return current === undefined
+          ? []
+          : [[record.id, { ...current, props: record.props }]];
+      }),
     ),
   };
 }
@@ -432,7 +466,9 @@ function computeInstance(
   const source =
     entry === null ? null : readNode(index, entry.pageId, entry.id);
   const nodes =
-    expansion.status === "ok" && needsLayout(root, overrides, source)
+    expansion.status === "ok" &&
+    root !== undefined &&
+    needsLayout(root, overrides, source)
       ? runLayout(hostPage, instance.id, linked)
       : linked;
   return {
@@ -496,5 +532,7 @@ export function resolvedChild(
   resolved: ResolvedInstance,
   id: string,
 ): ResolvedNode | null {
-  return Object.hasOwn(resolved.nodes, id) ? resolved.nodes[id] : null;
+  return Object.hasOwn(resolved.nodes, id)
+    ? (resolved.nodes[id] ?? null)
+    : null;
 }

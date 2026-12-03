@@ -19,7 +19,7 @@ import type { InspectorMode } from "../../utils/inspector";
 import { useTranslations } from "next-intl";
 
 interface InspectorHeaderProps {
-  mode: InspectorMode;
+  readonly mode: InspectorMode;
 }
 
 interface Headings {
@@ -71,15 +71,12 @@ function resolveHeaderContent(
   };
 }
 
-export function InspectorHeader({ mode }: InspectorHeaderProps) {
+function useHeaderContent(mode: InspectorMode): HeaderContent {
   const t = useTranslations("editor.inspector.headings");
   const count = useSelectedCount();
   const kind = useSelectedKind();
   const title = useSelectionTitle();
-  const tComponents = useTranslations("editor.components");
   const panel = useComponentPanel();
-  const canCreateComponent = useCanCreateComponent();
-  const actions = useComponentActions();
 
   const headings: Headings = {
     page: t("page"),
@@ -87,15 +84,12 @@ export function InspectorHeader({ mode }: InspectorHeaderProps) {
     layer: t("layer"),
     selected: t("selected", { count }),
   };
-  const content = resolveHeaderContent(
-    mode,
-    count,
-    kind,
-    title,
-    headings,
-    panel,
-  );
-  const createLabel = tComponents("component.create");
+  return resolveHeaderContent(mode, count, kind, title, headings, panel);
+}
+
+export function InspectorHeader({ mode }: InspectorHeaderProps) {
+  const content = useHeaderContent(mode);
+  const canCreateComponent = useCanCreateComponent();
 
   return (
     <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge px-3">
@@ -112,15 +106,24 @@ export function InspectorHeader({ mode }: InspectorHeaderProps) {
         {content.heading}
       </h2>
       {mode === "selection" && canCreateComponent ? (
-        <IconButton
-          aria-label={createLabel}
-          shortcut={CREATE_COMPONENT_SHORTCUT_LABEL}
-          className="size-6"
-          onClick={() => actions.createSelected(tComponents("pageName"))}
-        >
-          <Component aria-hidden="true" />
-        </IconButton>
+        <CreateComponentButton />
       ) : null}
     </header>
+  );
+}
+
+function CreateComponentButton() {
+  const t = useTranslations("editor.components");
+  const actions = useComponentActions();
+
+  return (
+    <IconButton
+      aria-label={t("component.create")}
+      shortcut={CREATE_COMPONENT_SHORTCUT_LABEL}
+      className="size-6"
+      onClick={() => actions.createSelected(t("pageName"))}
+    >
+      <Component aria-hidden="true" />
+    </IconButton>
   );
 }

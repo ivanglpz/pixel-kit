@@ -11,6 +11,7 @@ import {
   makePage,
   makeVariable,
 } from "@/editor/core/variables/test-fixtures";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 function gapCollection(value: number) {
   return makeCollection([
@@ -49,9 +50,9 @@ describe("reduceCommand with syncVariables", () => {
 
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
-    const page = result.doc.pages[0];
-    expect(page.nodes.row.props.gap).toBe(30);
-    expect(page.nodes.b.props.x).toBe(80);
+    const page = expectDefined(result.doc.pages[0], "first page");
+    expect(expectDefined(page.nodes.row, "node row").props.gap).toBe(30);
+    expect(expectDefined(page.nodes.b, "node b").props.x).toBe(80);
     expect(result.changed).toEqual(expect.arrayContaining(["row", "b"]));
   });
 });

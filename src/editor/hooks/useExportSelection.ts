@@ -9,8 +9,8 @@ import { useTranslations } from "next-intl";
 export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  link.download = fileName;
-  link.href = url;
+  link.setAttribute("download", fileName);
+  link.setAttribute("href", url);
   document.body.appendChild(link);
   link.click();
   link.remove();

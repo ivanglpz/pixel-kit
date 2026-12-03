@@ -19,6 +19,34 @@ import { Languages } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/router";
 
+interface LocaleMenuProps {
+  readonly locale: ReturnType<typeof toLocale>;
+  readonly label: string;
+  readonly onChange: (value: string) => void;
+}
+
+function LocaleMenu({ locale, label, onChange }: LocaleMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="sm" aria-label={label}>
+          <Languages />
+          {LOCALE_NAMES[locale]}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup value={locale} onValueChange={onChange}>
+          {LOCALES.map((option) => (
+            <DropdownMenuRadioItem key={option} value={option} lang={option}>
+              {LOCALE_NAMES[option]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function LocaleSwitcher() {
   const router = useRouter();
   const t = useTranslations("common");
@@ -39,30 +67,10 @@ export function LocaleSwitcher() {
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={t("language")}
-        >
-          <Languages />
-          {LOCALE_NAMES[locale]}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup
-          value={locale}
-          onValueChange={handleLocaleChange}
-        >
-          {LOCALES.map((option) => (
-            <DropdownMenuRadioItem key={option} value={option} lang={option}>
-              {LOCALE_NAMES[option]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <LocaleMenu
+      locale={locale}
+      label={t("language")}
+      onChange={handleLocaleChange}
+    />
   );
 }

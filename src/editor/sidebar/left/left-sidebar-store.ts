@@ -30,7 +30,9 @@ const DEFAULT_STATE: LeftSidebarState = {
   variablesDialog: CLOSED_VARIABLES_DIALOG,
 };
 
-const cell: LeftSidebarCell = { state: DEFAULT_STATE };
+const cell: { current: LeftSidebarCell } = {
+  current: { state: DEFAULT_STATE },
+};
 
 const { subscribe, notify } = createListeners({ storageEvents: false });
 
@@ -39,7 +41,7 @@ export function isLeftSidebarTab(value: string): value is LeftSidebarTab {
 }
 
 function getSnapshot(): LeftSidebarState {
-  return cell.state;
+  return cell.current.state;
 }
 
 function getServerSnapshot(): LeftSidebarState {
@@ -47,25 +49,34 @@ function getServerSnapshot(): LeftSidebarState {
 }
 
 function setTab(tab: LeftSidebarTab) {
-  if (cell.state.tab === tab) return;
-  cell.state = { ...cell.state, tab };
+  if (cell.current.state.tab === tab) return;
+  cell.current = { ...cell.current, state: { ...cell.current.state, tab } };
   notify();
 }
 
 function setAssetSort(assetSort: AssetSort) {
-  if (cell.state.assetSort === assetSort) return;
-  cell.state = { ...cell.state, assetSort };
+  if (cell.current.state.assetSort === assetSort) return;
+  cell.current = {
+    ...cell.current,
+    state: { ...cell.current.state, assetSort },
+  };
   notify();
 }
 
 function openVariablesDialog(filter: VariablesDialogFilter) {
-  cell.state = { ...cell.state, variablesDialog: { kind: "open", filter } };
+  cell.current = {
+    ...cell.current,
+    state: { ...cell.current.state, variablesDialog: { kind: "open", filter } },
+  };
   notify();
 }
 
 function closeVariablesDialog() {
-  if (cell.state.variablesDialog.kind === "closed") return;
-  cell.state = { ...cell.state, variablesDialog: CLOSED_VARIABLES_DIALOG };
+  if (cell.current.state.variablesDialog.kind === "closed") return;
+  cell.current = {
+    ...cell.current,
+    state: { ...cell.current.state, variablesDialog: CLOSED_VARIABLES_DIALOG },
+  };
   notify();
 }
 

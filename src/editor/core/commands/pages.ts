@@ -62,11 +62,12 @@ export function deletePage(
   if (target === null) return rejected("unknown-page");
   if (hasActiveComponents(target)) return rejected("page-has-components");
   const pages = doc.pages.filter((page) => page.id !== command.pageId);
-  if (pages.length === 0) return rejected("last-page");
+  const [first] = pages;
+  if (first === undefined) return rejected("last-page");
   return bumped(doc, {
     pages,
     currentPageId:
-      doc.currentPageId === command.pageId ? pages[0].id : doc.currentPageId,
+      doc.currentPageId === command.pageId ? first.id : doc.currentPageId,
   });
 }
 

@@ -23,9 +23,10 @@ export const fetchListOrgs = async (): Promise<
 };
 
 export class OrganizationNameRejectedError extends Error {
+  override readonly name = "OrganizationNameRejectedError";
+
   constructor() {
     super("The server rejected the organization name");
-    this.name = "OrganizationNameRejectedError";
   }
 }
 
@@ -53,12 +54,10 @@ const VISIBILITY_WRITE_TIMEOUT_MS = 15 * 1000;
 export type VisibilityErrorReason = VisibilityRejection | "slug-taken" | null;
 
 export class VisibilityUpdateError extends Error {
-  readonly reason: VisibilityErrorReason;
+  override readonly name = "VisibilityUpdateError";
 
-  constructor(reason: VisibilityErrorReason) {
+  constructor(readonly reason: VisibilityErrorReason) {
     super("The server rejected the organization visibility");
-    this.name = "VisibilityUpdateError";
-    this.reason = reason;
   }
 }
 

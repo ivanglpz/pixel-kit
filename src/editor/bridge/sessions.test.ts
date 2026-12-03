@@ -24,6 +24,7 @@ describe("createSessionRegistry(MAX_LIVE_SESSIONS)", () => {
   it("suspends the oldest guest project on the 6th and restores its unsaved changes", () => {
     const registry = createSessionRegistry(MAX_LIVE_SESSIONS);
     const [first, ...rest] = guestIds(MAX_LIVE_SESSIONS + 1);
+    if (first === undefined) throw new Error("expected at least one id");
 
     const firstCore = openCore(registry, first);
     firstCore.dispatch({ kind: "renamePage", pageId: PAGE_ID, name: "Hero" });
@@ -34,7 +35,7 @@ describe("createSessionRegistry(MAX_LIVE_SESSIONS)", () => {
 
     const restored = openCore(registry, first);
 
-    expect(restored.getSnapshot().doc.pages[0].name).toBe("Hero");
+    expect(restored.getSnapshot().doc.pages[0]?.name).toBe("Hero");
     expect(restored.hasUnsavedChanges()).toBe(true);
     expect(registry.getSnapshot().liveIds).toHaveLength(MAX_LIVE_SESSIONS);
   });

@@ -156,7 +156,9 @@ export function carryHydratedPages(
 }
 
 export function getNode(page: PageState, nodeId: string): StoredNode | null {
-  return Object.hasOwn(page.nodes, nodeId) ? page.nodes[nodeId] : null;
+  return Object.hasOwn(page.nodes, nodeId)
+    ? (page.nodes[nodeId] ?? null)
+    : null;
 }
 
 function mergeIds(

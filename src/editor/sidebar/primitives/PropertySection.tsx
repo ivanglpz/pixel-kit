@@ -1,9 +1,9 @@
 import { useId, type ReactNode } from "react";
 
 interface PropertySectionProps {
-  title: string;
-  actions?: ReactNode;
-  children: ReactNode;
+  readonly title: string;
+  readonly actions?: ReactNode;
+  readonly children: ReactNode;
 }
 
 export function PropertySection({

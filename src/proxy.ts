@@ -1,6 +1,7 @@
 import { jwtVerify } from "jose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { jwtSecret } from "@/config/env";
 import {
   GUEST_PATH,
   buildGuestImportHref,
@@ -9,13 +10,10 @@ import {
 } from "@/config/routes";
 
 const SESSION_COOKIE = "accessToken";
-const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET!);
+const sessionKey = (): Uint8Array => new TextEncoder().encode(jwtSecret());
 
 const redirectTo = (request: NextRequest, pathname: string): NextResponse => {
-  const url = request.nextUrl.clone();
-  url.pathname = pathname;
-  url.search = "";
-  return NextResponse.redirect(url);
+  return NextResponse.redirect(new URL(pathname, request.nextUrl.origin));
 };
 
 const redirectToHome = (request: NextRequest): NextResponse => {
@@ -33,8 +31,10 @@ export async function proxy(request: NextRequest) {
     return isPrivateRoute ? redirectToHome(request) : NextResponse.next();
   }
 
+  const key = sessionKey();
+
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, key);
 
     if (pathname === "/login" || pathname === "/") {
       return redirectTo(request, buildHomeHref());

@@ -4,7 +4,10 @@ import { motion } from "framer-motion";
 interface CollaboratorCursorProps {
   readonly name: string;
   readonly fillClassName: string;
-  readonly path: { readonly x: number[]; readonly y: number[] };
+  readonly path: {
+    readonly x: readonly number[];
+    readonly y: readonly number[];
+  };
   readonly duration: number;
   readonly className?: string;
 }
@@ -12,28 +15,14 @@ interface CollaboratorCursorProps {
 export const CURSOR_ARROW =
   "M0 0 L0 19 L5.2 14.2 L8.6 22 L12 20.5 L8.7 12.9 L15.5 12.9 Z";
 
-export function CollaboratorCursor({
+function CursorPill({
   name,
   fillClassName,
-  path,
-  duration,
-  className,
-}: CollaboratorCursorProps) {
+}: Pick<CollaboratorCursorProps, "name" | "fillClassName">) {
   const pillWidth = 18 + name.length * 7.5;
 
   return (
-    <motion.g
-      className={className}
-      initial={{ x: path.x[0], y: path.y[0] }}
-      animate={{ x: path.x, y: path.y }}
-      transition={{ duration, repeat: Infinity, ease: "easeInOut" }}
-    >
-      <path
-        d={CURSOR_ARROW}
-        className={cn(fillClassName, "stroke-white")}
-        strokeWidth={1.5}
-        strokeLinejoin="round"
-      />
+    <>
       <rect
         x={14}
         y={20}
@@ -52,6 +41,38 @@ export function CollaboratorCursor({
       >
         {name}
       </text>
+    </>
+  );
+}
+
+export function CollaboratorCursor({
+  name,
+  fillClassName,
+  path,
+  duration,
+  className,
+}: CollaboratorCursorProps) {
+  const [startX] = path.x;
+  const [startY] = path.y;
+
+  return (
+    <motion.g
+      className={className}
+      initial={
+        startX === undefined || startY === undefined
+          ? false
+          : { x: startX, y: startY }
+      }
+      animate={{ x: [...path.x], y: [...path.y] }}
+      transition={{ duration, repeat: Infinity, ease: "easeInOut" }}
+    >
+      <path
+        d={CURSOR_ARROW}
+        className={cn(fillClassName, "stroke-white")}
+        strokeWidth={1.5}
+        strokeLinejoin="round"
+      />
+      <CursorPill name={name} fillClassName={fillClassName} />
     </motion.g>
   );
 }

@@ -1,16 +1,8 @@
-import { withAuth } from "@/db/middleware/auth";
-import { applyProjectChanges } from "@/db/projectDocument";
-import { findMembership } from "@/db/organizationMembers";
-import { findProjectOrganizationId } from "@/db/projectAccess";
-import type { IProjectSaved } from "@/domain/types";
-import { parseProjectChanges } from "@/editor/document";
-import { isEntityId } from "@/domain/ids";
-import { canManageProjects } from "@/domain/organization-permissions";
-import type { NextApiRequest, NextApiResponse } from "next";
-
-type ResponseData =
-  | { message: string; data: IProjectSaved }
-  | { error: string; rev?: number };
+import { authedRoute } from "@/db/middleware/route";
+import {
+  saveProjectChanges,
+  type ProjectChangesBody,
+} from "@/db/projectChangesRequest";
 
 export const config = {
   api: {
@@ -20,60 +12,11 @@ export const config = {
   },
 };
 
-async function handler(
-  req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>,
-) {
-  if (req.method !== "PATCH") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
-  const { id } = req.query;
-  if (!isEntityId(id)) {
-    return res.status(400).json({ error: "Invalid or missing project id" });
-  }
-
-  const changes = parseProjectChanges(req.body);
-  if (changes === null) {
-    return res.status(400).json({ error: "Invalid changes" });
-  }
-
-  try {
-    const organizationId = await findProjectOrganizationId(id);
-    if (organizationId === null) {
-      return res.status(404).json({ error: "Project not found" });
-    }
-
-    const membership = await findMembership(req.userId, organizationId);
-    if (membership === null || !canManageProjects(membership.role)) {
-      return res.status(403).json({
-        error: "Not authorized to update projects in this organization",
-      });
-    }
-
-    const result = await applyProjectChanges(id, changes);
-    switch (result.kind) {
-      case "applied":
-        return res.status(200).json({
-          message: "Project changes saved successfully",
-          data: result.saved,
-        });
-      case "conflict":
-        return res.status(409).json({
-          error: "The project was changed somewhere else",
-          rev: result.rev,
-        });
-      case "not-found":
-        return res.status(404).json({ error: "Project not found" });
-      case "unreadable":
-        return res.status(422).json({
-          error: `The project data couldn't be read (${result.reason})`,
-        });
-    }
-  } catch (error) {
-    console.error("Error while saving project changes:", error);
-    return res.status(500).json({ error: "Internal Server Error" });
-  }
-}
-
-export default withAuth(handler);
+export default authedRoute<ProjectChangesBody>({
+  method: "PATCH",
+  action: "saving project changes",
+  handle: async (req, res) => {
+    const reply = await saveProjectChanges(req.userId, req.query.id, req.body);
+    return res.status(reply.status).json(reply.body);
+  },
+});

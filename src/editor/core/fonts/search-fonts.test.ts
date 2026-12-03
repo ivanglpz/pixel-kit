@@ -40,7 +40,9 @@ describe("searchFonts", () => {
     const families = results.map((entry) => entry.family);
     expect(families).toEqual(families.toSorted((a, b) => a.localeCompare(b)));
   });
+});
 
+describe("searchFonts", () => {
   it("cuts the results at the limit", () => {
     expect(searchFonts({ query: null, category: null, limit: 3 })).toHaveLength(
       3,

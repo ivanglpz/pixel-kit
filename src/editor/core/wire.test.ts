@@ -13,6 +13,7 @@ import {
   wirePageToPageData,
   wireToDocument,
 } from "@/editor/core/wire";
+import { expectDefined } from "@/editor/core/test-helpers";
 
 function pageRow(pageId: string, rootIds: readonly string[], order: number) {
   const row: PageRow = {
@@ -99,6 +100,9 @@ describe("rowsToWireProject + wireToDocument", () => {
     expect(loaded.kind).toBe("ok");
     if (loaded.kind !== "ok") return;
     const [first, second] = loaded.doc.pages;
+    if (first === undefined || second === undefined) {
+      throw new Error("expected two pages");
+    }
     expect(Object.keys(first.nodes).toSorted()).toEqual([
       "card",
       "icon",
@@ -107,7 +111,9 @@ describe("rowsToWireProject + wireToDocument", () => {
       "title",
     ]);
     expect(Object.keys(second.nodes).toSorted()).toEqual(["inner", "loop"]);
-    expect(second.nodes.inner.children).toEqual([]);
+    expect(expectDefined(second.nodes.inner, "inner node").children).toEqual(
+      [],
+    );
   });
 
   it("falls back to the first page when the current page does not exist", () => {
@@ -118,10 +124,14 @@ describe("rowsToWireProject + wireToDocument", () => {
     expect(loaded.doc.currentPageId).toBe("p1");
     expect(loaded.doc).toEqual(oldPathDocument(ROWS, "nope"));
   });
+});
 
+describe("rowsToWireProject + wireToDocument", () => {
   it("sends only the props that differ from the stored defaults", () => {
     const wire = rowsToWireProject(ROWS, "p1");
-    const icon = wire.pages[0].nodes.find((node) => node.id === "icon");
+    const icon = expectDefined(wire.pages[0], "first page").nodes.find(
+      (node) => node.id === "icon",
+    );
 
     expect(icon?.props).toEqual({ label: "icon", rotation: 90 });
   });

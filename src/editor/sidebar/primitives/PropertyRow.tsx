@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 interface PropertyRowProps {
-  children: ReactNode;
+  readonly children: ReactNode;
 }
 
 export function PropertyRow({ children }: PropertyRowProps) {

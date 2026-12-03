@@ -239,6 +239,7 @@ function selectHasInstanceChildSelected(snapshot: EditorSnapshot): boolean {
 function selectCanCreateComponent(snapshot: EditorSnapshot): boolean {
   if (snapshot.selectedIds.length !== 1) return false;
   const [nodeId] = snapshot.selectedIds;
+  if (nodeId === undefined) return false;
   const view = getCurrentViewPage(snapshot.doc, snapshot.caches);
   const node = view === null ? null : getNode(view, nodeId);
   return (
@@ -253,8 +254,9 @@ export function useComponentPanel(): ComponentPanel {
   const doc = useCoreSelector("doc", selectPanelDoc);
   const caches = useCoreSelector("doc", selectPanelCaches);
   const selectedIds = useCoreSelector("selection", selectSelectedIds);
-  return selectedIds.length === 1
-    ? buildPanel(doc, caches, selectedIds[0])
+  const [selectedId] = selectedIds;
+  return selectedIds.length === 1 && selectedId !== undefined
+    ? buildPanel(doc, caches, selectedId)
     : NONE;
 }
 
