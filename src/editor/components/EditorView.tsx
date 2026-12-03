@@ -19,8 +19,67 @@ import { ThumbnailSync } from "./ThumbnailSync";
 import { VariablesSync } from "./VariablesSync";
 import { useTranslations } from "next-intl";
 
-export function EditorView() {
+interface EditorLoadErrorProps {
+  readonly onRetry: () => void;
+}
+
+interface EditorWorkspaceProps {
+  readonly projectId: string | null;
+  readonly canEdit: boolean;
+}
+
+function EditorLoadError({ onRetry }: EditorLoadErrorProps) {
   const t = useTranslations("editor.load");
+
+  return (
+    <div
+      id="pixel-app"
+      role="alert"
+      className="flex h-full w-full flex-col items-center justify-center gap-3 bg-bg text-text"
+    >
+      <p className="text-sm">{t("error")}</p>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        {t("retry")}
+      </Button>
+    </div>
+  );
+}
+
+function EditorLoading() {
+  const t = useTranslations("editor.load");
+
+  return (
+    <div
+      role="status"
+      aria-label={t("loading")}
+      className="flex h-full w-full items-center justify-center"
+    >
+      <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
+    </div>
+  );
+}
+
+function EditorWorkspace({ projectId, canEdit }: EditorWorkspaceProps) {
+  return (
+    <ProjectPageLoader>
+      <Autosave />
+      <ThumbnailSync key={projectId} />
+      <VariablesSync />
+      <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
+        <LeftSidebar />
+        <Toolbar />
+        <main className="relative min-w-0 overflow-hidden">
+          <NativeStage isPanDraggable={false} canEdit={canEdit} />
+          <PageLoadOverlay />
+        </main>
+        <RightSidebar />
+      </div>
+      <VariablesDialog />
+    </ProjectPageLoader>
+  );
+}
+
+export function EditorView() {
   const tSeo = useTranslations("seo.editor");
   const projectId = useRouteProjectId();
   const project = useProjectSession(projectId);
@@ -36,18 +95,7 @@ export function EditorView() {
   useStopZoom();
 
   if (project.isError) {
-    return (
-      <div
-        id="pixel-app"
-        role="alert"
-        className="flex h-full w-full flex-col items-center justify-center gap-3 bg-bg text-text"
-      >
-        <p className="text-sm">{t("error")}</p>
-        <Button variant="outline" size="sm" onClick={() => project.refetch()}>
-          {t("retry")}
-        </Button>
-      </div>
-    );
+    return <EditorLoadError onRetry={() => project.refetch()} />;
   }
 
   return (
@@ -57,33 +105,8 @@ export function EditorView() {
     >
       <PrivatePageHead title={pageTitle} />
       <EditorModeContext value={editorMode}>
-        <ActiveCoreProvider
-          projectId={projectId}
-          fallback={
-            <div
-              role="status"
-              aria-label={t("loading")}
-              className="flex h-full w-full items-center justify-center"
-            >
-              <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
-            </div>
-          }
-        >
-          <ProjectPageLoader>
-            <Autosave />
-            <ThumbnailSync key={projectId} />
-            <VariablesSync />
-            <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
-              <LeftSidebar />
-              <Toolbar />
-              <main className="relative min-w-0 overflow-hidden">
-                <NativeStage isPanDraggable={false} canEdit={canEdit} />
-                <PageLoadOverlay />
-              </main>
-              <RightSidebar />
-            </div>
-            <VariablesDialog />
-          </ProjectPageLoader>
+        <ActiveCoreProvider projectId={projectId} fallback={<EditorLoading />}>
+          <EditorWorkspace projectId={projectId} canEdit={canEdit} />
         </ActiveCoreProvider>
       </EditorModeContext>
     </div>
