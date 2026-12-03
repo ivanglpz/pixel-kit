@@ -93,7 +93,7 @@ export function makeDoc(
   return {
     schemaVersion: 3,
     pages,
-    currentPageId: pages[0].id,
+    currentPageId: pages[0]?.id ?? null,
     version: 0,
     savedVersion: 0,
     dirty: [],

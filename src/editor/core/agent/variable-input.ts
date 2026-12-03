@@ -155,11 +155,14 @@ function toVariableRows(
     )
     .map((variable) => ({
       ...Object.fromEntries(
-        collection.modes.flatMap((mode) =>
-          Object.hasOwn(variable.values, mode.id)
-            ? [[mode.name, formatVariableValue(variable.values[mode.id])]]
-            : [],
-        ),
+        collection.modes.flatMap((mode) => {
+          const value = Object.hasOwn(variable.values, mode.id)
+            ? variable.values[mode.id]
+            : undefined;
+          return value === undefined
+            ? []
+            : [[mode.name, formatVariableValue(value)]];
+        }),
       ),
       id: variable.id,
       name: variable.name,

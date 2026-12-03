@@ -89,8 +89,8 @@ function buildTree(
   parentId: string | null,
   path: readonly string[],
 ): NodeTree | null {
-  if (!Object.hasOwn(rows, nodeId) || path.includes(nodeId)) return null;
-  const row = rows[nodeId];
+  const row = Object.hasOwn(rows, nodeId) ? rows[nodeId] : undefined;
+  if (row === undefined || path.includes(nodeId)) return null;
   return {
     id: nodeId,
     kind: row.kind,

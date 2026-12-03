@@ -24,7 +24,8 @@ export function pickDraggableIds(
   selectedIds: readonly string[],
 ): readonly string[] {
   return topLevelIds(page, selectedIds).filter(
-    (id) => Object.hasOwn(index.byId, id) && index.byId[id].isHittable,
+    (id) =>
+      Object.hasOwn(index.byId, id) && index.byId[id]?.isHittable === true,
   );
 }
 
@@ -108,7 +109,10 @@ export function planCopy(
       .flatMap((id) => collectSubtreeIds(page, id))
       .map((id): [string, string] => [id, createId()]),
   );
-  const cloneIds = nodeIds.map((id) => idMap[id]);
+  const cloneIds = nodeIds.flatMap((id) => {
+    const cloneId = idMap[id];
+    return cloneId === undefined ? [] : [cloneId];
+  });
   const local = toLocalDelta(page, dropTargetId, delta);
   return {
     commands: [

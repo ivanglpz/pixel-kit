@@ -31,6 +31,7 @@ function resizedInstances(
       const resolved = resolveInstance(index, page, node);
       if (resolved.status !== "ok") return [];
       const root = resolved.nodes[resolved.rootId];
+      if (root === undefined) return [];
       const { width, height } = root.props;
       if (width === node.props.width && height === node.props.height) {
         return [];

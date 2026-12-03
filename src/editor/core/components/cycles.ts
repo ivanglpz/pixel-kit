@@ -1,9 +1,6 @@
 import { getNode, type PageState } from "../document";
 import { collectSubtreeIds } from "../tree";
-import {
-  findComponent,
-  type ComponentIndex,
-} from "./index-components";
+import { findComponent, type ComponentIndex } from "./index-components";
 import { MAX_INSTANCE_DEPTH } from "./types";
 
 function nestedComponentIds(
@@ -13,9 +10,12 @@ function nestedComponentIds(
   const entry = findComponent(index, componentId);
   if (entry === null) return [];
   const page = index.pages[entry.pageId];
+  if (page === undefined) return [];
   return collectSubtreeIds(page, entry.id).flatMap((id) => {
     const node = getNode(page, id);
-    return node !== null && node.kind === "INSTANCE" && node.props.instance !== null
+    return node !== null &&
+      node.kind === "INSTANCE" &&
+      node.props.instance !== null
       ? [node.props.instance.componentId]
       : [];
   });
@@ -99,10 +99,11 @@ export function instanceComponentIds(
   return rootIds.flatMap((rootId) =>
     collectSubtreeIds(page, rootId).flatMap((id) => {
       const node = getNode(page, id);
-      return node !== null && node.kind === "INSTANCE" && node.props.instance !== null
+      return node !== null &&
+        node.kind === "INSTANCE" &&
+        node.props.instance !== null
         ? [node.props.instance.componentId]
         : [];
     }),
   );
 }
-
