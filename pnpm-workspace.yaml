@@ -1,2 +1,9 @@
 minimumReleaseAgeExclude:
   - "@whil/guardrails"
+allowBuilds:
+  "@parcel/watcher": true
+  "@swc/core": true
+  "@tailwindcss/oxide": true
+  core-js: false
+  esbuild: true
+  unrs-resolver: true
