@@ -7,3 +7,11 @@ export function sessionOptions(
 ): { readonly session: ClientSession } | Record<string, never> {
   return session === null ? {} : { session };
 }
+
+export function firstCreated<T>(created: readonly T[]): T {
+  const [first] = created;
+  if (first === undefined) {
+    throw new Error("Mongo create returned no document");
+  }
+  return first;
+}

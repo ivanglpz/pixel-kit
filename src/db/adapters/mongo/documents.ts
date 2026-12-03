@@ -123,14 +123,13 @@ function toNodeWrites(
 }
 
 async function writeInChunks(
-  model: typeof Node,
+  write: (group: AnyBulkWriteOperation[]) => Promise<unknown>,
   writes: readonly AnyBulkWriteOperation[],
-  session: MongoSession,
 ): Promise<void> {
   await chunk(writes, WRITE_CHUNK_SIZE).reduce(
     (previous, group) =>
       previous.then(async () => {
-        await model.bulkWrite([...group], sessionOptions(session));
+        await write([...group]);
       }),
     Promise.resolve(),
   );
@@ -179,8 +178,14 @@ export function createMongoDocuments(
       ops: readonly ProjectOp[],
     ): Promise<void> {
       const objectId = new Types.ObjectId(projectId);
-      await writeInChunks(Page, toPageWrites(objectId, ops), session);
-      await writeInChunks(Node, toNodeWrites(objectId, ops), session);
+      await writeInChunks(
+        (group) => Page.bulkWrite(group, sessionOptions(session)),
+        toPageWrites(objectId, ops),
+      );
+      await writeInChunks(
+        (group) => Node.bulkWrite(group, sessionOptions(session)),
+        toNodeWrites(objectId, ops),
+      );
     },
 
     async listImageLayers(

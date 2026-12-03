@@ -8,7 +8,7 @@ import type {
 } from "@/db/ports/records";
 import type { AccessTokensRepository } from "@/db/ports/repositories";
 import { AccessToken, type AccessTokenDocument } from "./schemas/accessTokens";
-import { sessionOptions, type MongoSession } from "./session";
+import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
 const CHARGED_FIELDS = "_id userId lastUsedAt";
 
@@ -70,7 +70,7 @@ export function createMongoAccessTokens(
     },
 
     async create(input: NewAccessTokenRecord): Promise<AccessTokenRecord> {
-      const [created] = await AccessToken.create(
+      const created = await AccessToken.create(
         [
           {
             userId: new Types.ObjectId(input.userId),
@@ -81,7 +81,7 @@ export function createMongoAccessTokens(
         ],
         sessionOptions(session),
       );
-      return toTokenRecord(created);
+      return toTokenRecord(firstCreated(created));
     },
 
     async revoke(userId: string, tokenId: string, now: Date): Promise<boolean> {
