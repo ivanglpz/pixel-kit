@@ -2,7 +2,11 @@ import {
   saveProjectChanges,
   ProjectConflictError,
 } from "@/editor/services/project-document";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   carryHydratedPages,
@@ -45,90 +49,94 @@ interface SaveChangesResult {
 
 export type SaveChanges = ReturnType<typeof useSaveChanges>;
 
-function useSetRev() {
-  const queryClient = useQueryClient();
-
-  return (projectId: string, rev: number) => {
-    queryClient.setQueryData<ProjectDetail>(
-      [PROJECT_QUERY_KEY, projectId],
-      (previous) =>
-        previous === undefined
-          ? previous
-          : { ...previous, summary: { ...previous.summary, rev } },
-    );
-    queryClient.setQueryData<number>(
-      [PROJECT_REVISION_QUERY_KEY, projectId],
-      (previous) => (previous === undefined ? rev : Math.max(previous, rev)),
-    );
-  };
+function setRev(queryClient: QueryClient, projectId: string, rev: number) {
+  queryClient.setQueryData<ProjectDetail>(
+    [PROJECT_QUERY_KEY, projectId],
+    (previous) =>
+      previous === undefined
+        ? previous
+        : { ...previous, summary: { ...previous.summary, rev } },
+  );
+  queryClient.setQueryData<number>(
+    [PROJECT_REVISION_QUERY_KEY, projectId],
+    (previous) => (previous === undefined ? rev : Math.max(previous, rev)),
+  );
 }
 
-function useApplySaved() {
-  const queryClient = useQueryClient();
-
-  return (
-    projectId: string,
-    core: EditorCore,
-    { doc, rev }: SaveChangesResult,
-  ) => {
-    queryClient.setQueryData<ProjectDetail>(
-      [PROJECT_QUERY_KEY, projectId],
-      (previous) =>
-        previous === undefined
-          ? previous
-          : {
-              ...previous,
-              summary: { ...previous.summary, rev },
-              doc: carryHydratedPages(markSaved(doc), previous.doc),
-            },
-    );
-    if (core.getSnapshot().doc.version === doc.version) core.markSaved();
-    toast.dismiss(SAVE_TOAST_ID);
-  };
-}
+type OpGroup = ReturnType<typeof diffDocuments>;
 
 function sendGroups(
+  queryClient: QueryClient,
   projectId: string,
-  startRev: number,
-  currentPageId: string | null,
-  groups: readonly ProjectChanges["ops"][],
-  setRev: (projectId: string, rev: number) => void,
+  doc: DocumentState,
+  groups: readonly OpGroup[],
+  initialRev: number,
 ): Promise<number> {
   return groups.reduce<Promise<number>>(
     (previous, group) =>
       previous.then(async (baseRev) => {
-        const pending = { baseRev, currentPageId, ops: group };
+        const pending = {
+          baseRev,
+          currentPageId: doc.currentPageId,
+          ops: group,
+        };
         const result = await saveProjectChanges(projectId, {
           ...pending,
           changeId: await computeChangeId(pending),
         });
-        setRev(projectId, result.rev);
+        setRev(queryClient, projectId, result.rev);
         return result.rev;
       }),
-    Promise.resolve(startRev),
+    Promise.resolve(initialRev),
   );
 }
 
-async function persistChanges(
-  projectId: string,
-  savedDoc: DocumentState,
-  savedRev: number,
-  doc: DocumentState,
-  setRev: (projectId: string, rev: number) => void,
+async function pushChanges(
+  queryClient: QueryClient,
+  { projectId, core }: SaveChangesVariables,
 ): Promise<SaveChangesResult> {
-  const ops = diffDocuments(savedDoc, doc);
-  const hasPageChange = doc.currentPageId !== savedDoc.currentPageId;
-  if (ops.length === 0 && !hasPageChange) return { doc, rev: savedRev };
+  const saved = queryClient.getQueryData<ProjectDetail>([
+    PROJECT_QUERY_KEY,
+    projectId,
+  ]);
+  if (saved === undefined) throw new Error("The project isn't loaded");
+
+  const doc = core.getSnapshot().doc;
+  const ops = diffDocuments(saved.doc, doc);
+  const hasPageChange = doc.currentPageId !== saved.doc.currentPageId;
+  if (ops.length === 0 && !hasPageChange) {
+    return { doc, rev: saved.summary.rev };
+  }
 
   const groups = ops.length === 0 ? [ops] : chunk(ops, MAX_OPS_PER_REQUEST);
   const rev = await sendGroups(
+    queryClient,
     projectId,
-    savedRev,
-    doc.currentPageId,
+    doc,
     groups,
-    setRev,
+    saved.summary.rev,
   );
   return { doc, rev };
+}
+
+function storeSaved(
+  queryClient: QueryClient,
+  { doc, rev }: SaveChangesResult,
+  { projectId, core }: SaveChangesVariables,
+) {
+  queryClient.setQueryData<ProjectDetail>(
+    [PROJECT_QUERY_KEY, projectId],
+    (previous) =>
+      previous === undefined
+        ? previous
+        : {
+            ...previous,
+            summary: { ...previous.summary, rev },
+            doc: carryHydratedPages(markSaved(doc), previous.doc),
+          },
+  );
+  if (core.getSnapshot().doc.version === doc.version) core.markSaved();
+  toast.dismiss(SAVE_TOAST_ID);
 }
 
 function isSilentFailure(error: Error): boolean {
@@ -141,31 +149,13 @@ function isSilentFailure(error: Error): boolean {
 export function useSaveChanges() {
   const t = useTranslations("editor.toasts");
   const queryClient = useQueryClient();
-  const setRev = useSetRev();
-  const applySaved = useApplySaved();
 
   return useMutation({
     scope: { id: SAVE_CHANGES_SCOPE },
-    mutationFn: async ({
-      projectId,
-      core,
-    }: SaveChangesVariables): Promise<SaveChangesResult> => {
-      const saved = queryClient.getQueryData<ProjectDetail>([
-        PROJECT_QUERY_KEY,
-        projectId,
-      ]);
-      if (saved === undefined) throw new Error("The project isn't loaded");
-      const doc = core.getSnapshot().doc;
-      return persistChanges(
-        projectId,
-        saved.doc,
-        saved.summary.rev,
-        doc,
-        setRev,
-      );
-    },
-    onSuccess: (result, { projectId, core }) =>
-      applySaved(projectId, core, result),
+    mutationFn: (variables: SaveChangesVariables) =>
+      pushChanges(queryClient, variables),
+    onSuccess: (result, variables) =>
+      storeSaved(queryClient, result, variables),
     onError: (error, { notifiesFailure }) => {
       if (!notifiesFailure || isSilentFailure(error)) return;
       toast.error(t("saveFailed"), { id: SAVE_TOAST_ID });

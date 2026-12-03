@@ -26,39 +26,13 @@ function hasAnyUnsavedChanges(): boolean {
     );
 }
 
-function useAutosaveState(
-  saveChanges: SaveChanges,
-  projectId: string | null,
-  isPaused: boolean,
-) {
-  const hasUnsavedChanges = useCoreSelector(
-    "doc",
-    (snapshot) => snapshot.doc.version !== snapshot.doc.savedVersion,
-  );
-  const project = useProject(projectId);
-
-  const hasUnreadableNodes =
-    project.data !== undefined && project.data.droppedCount > 0;
-  const hasConflict = saveChanges.error instanceof ProjectConflictError;
-  const canSave =
-    projectId !== null &&
-    hasUnsavedChanges &&
-    !hasUnreadableNodes &&
-    !hasConflict &&
-    !isPaused &&
-    !saveChanges.isPending;
-  const delay = saveChanges.isError
-    ? AUTOSAVE_RETRY_DELAY_MS
-    : AUTOSAVE_DELAY_MS;
-
-  return { canSave, hasConflict, delay };
-}
+type Mutate = SaveChanges["mutate"];
 
 function useFlushOnLeave(
-  mutate: SaveChanges["mutate"],
   projectId: string | null,
   core: EditorCore,
   isBlocked: boolean,
+  mutate: Mutate,
 ) {
   const queryClient = useQueryClient();
 
@@ -92,12 +66,12 @@ function useBeforeUnloadWarning() {
   }, []);
 }
 
-function useScheduledSave(
-  mutate: SaveChanges["mutate"],
+function useDebouncedSave(
   canSave: boolean,
   projectId: string | null,
   core: EditorCore,
   delay: number,
+  mutate: Mutate,
 ) {
   useEffect(() => {
     if (!canSave || projectId === null) return;
@@ -112,7 +86,14 @@ function useScheduledSave(
       debounce.cancel();
     };
   }, [canSave, projectId, core, delay, mutate]);
+}
 
+function useSaveWhenHidden(
+  canSave: boolean,
+  projectId: string | null,
+  core: EditorCore,
+  mutate: Mutate,
+) {
   useEffect(() => {
     if (!canSave || projectId === null) return;
     const handleVisibilityChange = () => {
@@ -128,13 +109,29 @@ function useScheduledSave(
 export function useAutosave(saveChanges: SaveChanges, isPaused: boolean) {
   const core = useCore();
   const projectId = useRouteProjectId();
-  const { canSave, hasConflict, delay } = useAutosaveState(
-    saveChanges,
-    projectId,
-    isPaused,
+  const hasUnsavedChanges = useCoreSelector(
+    "doc",
+    (snapshot) => snapshot.doc.version !== snapshot.doc.savedVersion,
   );
+  const project = useProject(projectId);
 
-  useFlushOnLeave(saveChanges.mutate, projectId, core, hasConflict || isPaused);
+  const hasUnreadableNodes =
+    project.data !== undefined && project.data.droppedCount > 0;
+  const hasConflict = saveChanges.error instanceof ProjectConflictError;
+  const canSave =
+    projectId !== null &&
+    hasUnsavedChanges &&
+    !hasUnreadableNodes &&
+    !hasConflict &&
+    !isPaused &&
+    !saveChanges.isPending;
+  const delay = saveChanges.isError
+    ? AUTOSAVE_RETRY_DELAY_MS
+    : AUTOSAVE_DELAY_MS;
+  const { mutate } = saveChanges;
+
+  useFlushOnLeave(projectId, core, hasConflict || isPaused, mutate);
   useBeforeUnloadWarning();
-  useScheduledSave(saveChanges.mutate, canSave, projectId, core, delay);
+  useDebouncedSave(canSave, projectId, core, delay, mutate);
+  useSaveWhenHidden(canSave, projectId, core, mutate);
 }

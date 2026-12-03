@@ -51,7 +51,9 @@ describe("clipScript", () => {
       expect(offStage, `${id} off stage at ticks`).toEqual([]);
     },
   );
+});
 
+describe("clipScript final worlds", () => {
   it("ends each create clip with its layer", () => {
     expect(finalWorld("frame").layers.map((layer) => layer.kind)).toEqual([
       "frame",
@@ -80,7 +82,9 @@ describe("clipScript", () => {
     expect(findLayer(finalWorld("duplicate"), "copy")).not.toBeNull();
     expect(findLayer(finalWorld("duplicate"), "pasted")).toBeNull();
   });
+});
 
+describe("clipScript final share worlds", () => {
   it("ends the share clips with the result visible", () => {
     expect(finalWorld("export")).toMatchObject({
       toast: "exported",

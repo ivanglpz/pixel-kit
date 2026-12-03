@@ -23,10 +23,10 @@ export function canRenderInWorker(canvas: HTMLCanvasElement): boolean {
   return typeof canvas.transferControlToOffscreen === "function";
 }
 
-export function createWorkerTransport(
+function spawnWorker(
   onMessage: (message: FromWorkerMessage) => void,
   onCrash: () => void,
-): RendererTransport {
+): Worker {
   const worker = new Worker(new URL("./worker.ts", import.meta.url), {
     type: "module",
   });
@@ -46,6 +46,14 @@ export function createWorkerTransport(
     reportError("Renderer worker message error", event.data);
     onCrash();
   });
+  return worker;
+}
+
+export function createWorkerTransport(
+  onMessage: (message: FromWorkerMessage) => void,
+  onCrash: () => void,
+): RendererTransport {
+  const worker = spawnWorker(onMessage, onCrash);
 
   const post = (
     message: ToWorkerMessage,

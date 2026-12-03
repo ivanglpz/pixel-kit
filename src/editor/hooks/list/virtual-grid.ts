@@ -252,67 +252,45 @@ function verticalMove(
   return { kind: "index", index: cellAtColumn(targetRow, column) };
 }
 
-function stepMove(index: number, total: number, delta: number): FocusMove {
-  const target = index + delta;
-  return target >= 0 && target < total
-    ? { kind: "index", index: target }
-    : { kind: "none" };
+function pageStep(current: number, pageRows: number, key: FocusKey): number {
+  const page = Math.max(1, pageRows);
+  return key === "PageUp" ? -Math.min(current, page) : page;
 }
 
-function pageMove(
-  cellRows: readonly CellsRow[],
-  current: number,
-  column: number,
-  key: "PageUp" | "PageDown",
-  pageRows: number,
-): FocusMove {
-  const rowsPerPage = Math.max(1, pageRows);
-  if (key === "PageDown") {
-    return verticalMove(cellRows, current, column, rowsPerPage);
-  }
-  if (current === 0) return { kind: "none" };
-  return verticalMove(
-    cellRows,
-    current,
-    column,
-    -Math.min(current, rowsPerPage),
-  );
-}
-
-function lateralMove(
-  rows: readonly PickerRow[],
+function moveWithinRow(
   row: CellsRow,
   index: number,
-  key: "ArrowLeft" | "ArrowRight" | "Home" | "End",
-): FocusMove {
-  switch (key) {
-    case "ArrowLeft":
-      return stepMove(index, itemCount(rows), -1);
-    case "ArrowRight":
-      return stepMove(index, itemCount(rows), 1);
-    case "Home":
-      return { kind: "index", index: row.firstIndex };
-    case "End":
-      return { kind: "index", index: row.firstIndex + row.items.length - 1 };
+  total: number,
+  key: FocusKey,
+): FocusMove | null {
+  if (key === "ArrowLeft") {
+    return index > 0 ? { kind: "index", index: index - 1 } : { kind: "none" };
   }
+  if (key === "ArrowRight") {
+    return index < total - 1
+      ? { kind: "index", index: index + 1 }
+      : { kind: "none" };
+  }
+  if (key === "Home") return { kind: "index", index: row.firstIndex };
+  if (key === "End") {
+    return { kind: "index", index: row.firstIndex + row.items.length - 1 };
+  }
+  return null;
 }
 
-function rowwiseMove(
+function moveAcrossRows(
   cellRows: readonly CellsRow[],
   current: number,
   column: number,
-  key: "ArrowUp" | "ArrowDown" | "PageUp" | "PageDown",
+  key: FocusKey,
   pageRows: number,
 ): FocusMove {
-  switch (key) {
-    case "ArrowUp":
-      return verticalMove(cellRows, current, column, -1);
-    case "ArrowDown":
-      return verticalMove(cellRows, current, column, 1);
-    case "PageUp":
-    case "PageDown":
-      return pageMove(cellRows, current, column, key, pageRows);
-  }
+  if (key === "ArrowUp") return verticalMove(cellRows, current, column, -1);
+  if (key === "ArrowDown") return verticalMove(cellRows, current, column, 1);
+  if (key === "PageUp" && current === 0) return { kind: "none" };
+  if (key !== "PageUp" && key !== "PageDown") return { kind: "none" };
+  const step = pageStep(current, pageRows, key);
+  return verticalMove(cellRows, current, column, step);
 }
 
 export function moveFocus(
@@ -323,16 +301,17 @@ export function moveFocus(
 ): FocusMove {
   const cellRows = rows.filter(isCellsRow);
   const current = cellRows.findIndex((row) => containsIndex(row, index));
-  if (current === -1) return { kind: "none" };
   const row = cellRows[current];
   if (row === undefined) return { kind: "none" };
-  if (key === "ArrowLeft" || key === "ArrowRight") {
-    return lateralMove(rows, row, index, key);
-  }
-  if (key === "Home" || key === "End") {
-    return lateralMove(rows, row, index, key);
-  }
-  return rowwiseMove(cellRows, current, index - row.firstIndex, key, pageRows);
+  const inRow = moveWithinRow(row, index, itemCount(rows), key);
+  if (inRow !== null) return inRow;
+  return moveAcrossRows(
+    cellRows,
+    current,
+    index - row.firstIndex,
+    key,
+    pageRows,
+  );
 }
 
 export function isFocusKey(key: string): key is FocusKey {

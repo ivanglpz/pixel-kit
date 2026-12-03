@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import type { VariableSubmitResult } from "@/features/variables";
 import {
   buildDeleteVariableOps,
   buildDuplicateVariableOps,
@@ -17,33 +18,58 @@ import {
 import { useEditorVariables } from "./useEditorVariables";
 import { useTranslations } from "next-intl";
 
-type VariableOpsBuilder = Parameters<
-  ReturnType<typeof useEditorVariables>["changes"]["submit"]
->[0];
+type Collection = ReturnType<typeof useEditorVariables>["collection"];
 
-type SubmitOps = (build: VariableOpsBuilder) => boolean;
-
-function useSubmitOps(): SubmitOps {
+function useSubmitNotifier() {
   const t = useTranslations("editor.variables");
-  const { changes } = useEditorVariables();
-
-  return (build) => {
-    const result = changes.submit(build);
+  return (result: VariableSubmitResult): boolean => {
     if (result.kind === "sent") return true;
     toast.error(t(`failures.${result.reason}`));
     return false;
   };
 }
 
-function useVariableRowActions(submitOps: SubmitOps) {
+function useValidName(collection: Collection) {
   const t = useTranslations("editor.variables");
+  return (variable: Variable, raw: string): string | null => {
+    const check = checkVariableName(collection, raw, variable.id);
+    if (check.kind === "invalid") {
+      toast.error(t("nameInvalid", { separator: VARIABLE_NAME_SEPARATOR }));
+      return null;
+    }
+    if (check.kind === "duplicate") {
+      toast.error(t("nameDuplicate", { name: check.name }));
+      return null;
+    }
+    return check.name === variable.name ? null : check.name;
+  };
+}
+
+export function useVariableActions() {
+  const t = useTranslations("editor.variables");
+  const { collection, changes } = useEditorVariables();
+  const isSent = useSubmitNotifier();
+  const validName = useValidName(collection);
+
+  const create = (type: VariableType, folder: string | null): string | null => {
+    const plan = planCreateVariable(type, folder);
+    if (!isSent(changes.submit(plan.build))) return null;
+    toast.success(t("created"));
+    return plan.id;
+  };
+
+  const rename = (variable: Variable, raw: string) => {
+    const name = validName(variable, raw);
+    if (name === null) return;
+    isSent(changes.submit(buildRenameVariableOps(variable.id, name)));
+  };
 
   const duplicate = (variable: Variable) => {
-    submitOps(buildDuplicateVariableOps(variable));
+    isSent(changes.submit(buildDuplicateVariableOps(variable)));
   };
 
   const remove = (variableId: string) => {
-    if (submitOps(buildDeleteVariableOps(variableId))) {
+    if (isSent(changes.submit(buildDeleteVariableOps(variableId)))) {
       toast.success(t("deleted"));
     }
   };
@@ -53,44 +79,14 @@ function useVariableRowActions(submitOps: SubmitOps) {
     modeId: string,
     value: VariableValue,
   ) => {
-    submitOps(buildVariableValueOps(variableId, modeId, value));
+    isSent(changes.submit(buildVariableValueOps(variableId, modeId, value)));
   };
 
   const renameMode = (modeId: string, raw: string) => {
     const name = raw.trim();
     if (name === "") return;
-    submitOps(buildRenameModeOps(modeId, name));
+    isSent(changes.submit(buildRenameModeOps(modeId, name)));
   };
 
-  return { duplicate, remove, setValue, renameMode };
-}
-
-export function useVariableActions() {
-  const t = useTranslations("editor.variables");
-  const { collection } = useEditorVariables();
-  const submitOps = useSubmitOps();
-  const rowActions = useVariableRowActions(submitOps);
-
-  const create = (type: VariableType, folder: string | null): string | null => {
-    const plan = planCreateVariable(type, folder);
-    if (!submitOps(plan.build)) return null;
-    toast.success(t("created"));
-    return plan.id;
-  };
-
-  const rename = (variable: Variable, raw: string) => {
-    const check = checkVariableName(collection, raw, variable.id);
-    if (check.kind === "invalid") {
-      toast.error(t("nameInvalid", { separator: VARIABLE_NAME_SEPARATOR }));
-      return;
-    }
-    if (check.kind === "duplicate") {
-      toast.error(t("nameDuplicate", { name: check.name }));
-      return;
-    }
-    if (check.name === variable.name) return;
-    submitOps(buildRenameVariableOps(variable.id, check.name));
-  };
-
-  return { create, rename, ...rowActions };
+  return { create, rename, duplicate, remove, setValue, renameMode };
 }

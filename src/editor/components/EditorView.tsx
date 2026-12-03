@@ -19,12 +19,16 @@ import { ThumbnailSync } from "./ThumbnailSync";
 import { VariablesSync } from "./VariablesSync";
 import { useTranslations } from "next-intl";
 
+interface EditorLoadErrorProps {
+  readonly onRetry: () => void;
+}
+
 interface EditorWorkspaceProps {
   readonly projectId: string | null;
   readonly canEdit: boolean;
 }
 
-function EditorLoadError({ onRetry }: { readonly onRetry: () => void }) {
+function EditorLoadError({ onRetry }: EditorLoadErrorProps) {
   const t = useTranslations("editor.load");
 
   return (

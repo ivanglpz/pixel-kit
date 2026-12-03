@@ -1,5 +1,5 @@
 import { isTombstone } from "../core/components/tombstone";
-import { getNode, type PageState, type StoredNode } from "../core/document";
+import { getNode, type PageState } from "../core/document";
 
 export const LAYER_ROW_HEIGHT = 28;
 export const LAYER_INDENT_PX = 12;
@@ -50,16 +50,28 @@ export function selectionAncestorIds(
   return selectedIds.flatMap((selectedId) => ancestorIdsOf(page, selectedId));
 }
 
-function shownChildIds(page: PageState, node: StoredNode): readonly string[] {
-  return node.children.filter((childId) => {
-    const child = getNode(page, childId);
-    return child !== null && !isTombstone(child);
-  });
+interface FlattenContext {
+  readonly page: PageState;
+  readonly collapsedIds: readonly string[];
+  readonly forcedOpenIds: readonly string[];
 }
 
-function inheritanceForChildren(
-  node: StoredNode,
+interface InheritingNode {
+  readonly kind: string;
+  readonly props: {
+    readonly isLocked: boolean;
+    readonly visible: boolean;
+  };
+}
+
+function isShownNode(page: PageState, nodeId: string): boolean {
+  const node = getNode(page, nodeId);
+  return node !== null && !isTombstone(node);
+}
+
+function childInheritance(
   inherited: Inheritance,
+  node: InheritingNode,
 ): Inheritance {
   return {
     depth: inherited.depth + 1,
@@ -71,42 +83,51 @@ function inheritanceForChildren(
   };
 }
 
+function visitLayer(
+  context: FlattenContext,
+  nodeId: string,
+  inherited: Inheritance,
+): readonly FlatLayer[] {
+  const node = getNode(context.page, nodeId);
+  if (node === null || isTombstone(node)) return [];
+
+  const shownChildren = node.children.filter((childId) =>
+    isShownNode(context.page, childId),
+  );
+  const hasChildren = shownChildren.length > 0;
+  const isExpanded =
+    hasChildren &&
+    (context.forcedOpenIds.includes(nodeId) ||
+      !context.collapsedIds.includes(nodeId));
+  const row: FlatLayer = {
+    id: nodeId,
+    parentId: node.parentId,
+    depth: inherited.depth,
+    hasChildren,
+    isExpanded,
+    isLockedByParent: inherited.isLockedByParent,
+    isHiddenByParent: inherited.isHiddenByParent,
+  };
+  if (!isExpanded) return [row];
+
+  const inheritance = childInheritance(inherited, node);
+  return [
+    row,
+    ...shownChildren.flatMap((childId) =>
+      visitLayer(context, childId, inheritance),
+    ),
+  ];
+}
+
 export function flattenLayers(
   page: PageState,
   collapsedIds: readonly string[],
   forcedOpenIds: readonly string[],
 ): readonly FlatLayer[] {
-  const visit = (
-    nodeId: string,
-    inherited: Inheritance,
-  ): readonly FlatLayer[] => {
-    const node = getNode(page, nodeId);
-    if (node === null || isTombstone(node)) return [];
-
-    const shownChildren = shownChildIds(page, node);
-    const hasChildren = shownChildren.length > 0;
-    const isExpanded =
-      hasChildren &&
-      (forcedOpenIds.includes(nodeId) || !collapsedIds.includes(nodeId));
-    const row: FlatLayer = {
-      id: nodeId,
-      parentId: node.parentId,
-      depth: inherited.depth,
-      hasChildren,
-      isExpanded,
-      isLockedByParent: inherited.isLockedByParent,
-      isHiddenByParent: inherited.isHiddenByParent,
-    };
-    if (!isExpanded) return [row];
-
-    const childInheritance = inheritanceForChildren(node, inherited);
-    return [
-      row,
-      ...shownChildren.flatMap((childId) => visit(childId, childInheritance)),
-    ];
-  };
-
-  return page.rootIds.flatMap((rootId) => visit(rootId, ROOT_INHERITANCE));
+  const context: FlattenContext = { page, collapsedIds, forcedOpenIds };
+  return page.rootIds.flatMap((rootId) =>
+    visitLayer(context, rootId, ROOT_INHERITANCE),
+  );
 }
 
 function blockEnd(rows: readonly FlatLayer[], position: number): number {

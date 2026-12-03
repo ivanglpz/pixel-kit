@@ -49,12 +49,6 @@ export function FontPickerPopover() {
 export function FontFamilyPicker({ family, onPick }: FontFamilyPickerProps) {
   const t = useTranslations("editor.fonts");
   const [isOpen, setIsOpen] = useState(false);
-  const previewStatus = useDocumentFont(
-    family === null ? null : previewFontFace(family),
-  );
-
-  const isKnown = family !== null && isCatalogFontFamily(family);
-  const isPreviewReady = previewStatus === "ready";
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -66,31 +60,7 @@ export function FontFamilyPicker({ family, onPick }: FontFamilyPickerProps) {
           }
           className="flex h-7 w-full min-w-0 items-center gap-2 rounded-md bg-field px-2 text-left text-xs outline-none transition-colors duration-100 hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none"
         >
-          {family === null ? (
-            <span className="min-w-0 flex-1 truncate text-subtle">
-              {t("mixed")}
-            </span>
-          ) : (
-            <span
-              title={family}
-              className="min-w-0 flex-1 truncate text-text"
-              style={
-                isPreviewReady
-                  ? { fontFamily: fontFamilyStack(family) }
-                  : undefined
-              }
-            >
-              {family}
-            </span>
-          )}
-          {family === null || isKnown ? null : (
-            <span
-              title={t("notInCatalogHint")}
-              className="shrink-0 text-2xs text-faint"
-            >
-              {t("notInCatalog")}
-            </span>
-          )}
+          <FontFamilyLabel family={family} />
           <ChevronDown aria-hidden className="size-3 shrink-0 text-subtle" />
         </button>
       </PopoverTrigger>
@@ -113,5 +83,41 @@ export function FontFamilyPicker({ family, onPick }: FontFamilyPickerProps) {
         />
       </PopoverContent>
     </Popover>
+  );
+}
+
+function FontFamilyLabel({ family }: { readonly family: string | null }) {
+  const t = useTranslations("editor.fonts");
+  const previewStatus = useDocumentFont(
+    family === null ? null : previewFontFace(family),
+  );
+
+  if (family === null) {
+    return (
+      <span className="min-w-0 flex-1 truncate text-subtle">{t("mixed")}</span>
+    );
+  }
+  return (
+    <>
+      <span
+        title={family}
+        className="min-w-0 flex-1 truncate text-text"
+        style={
+          previewStatus === "ready"
+            ? { fontFamily: fontFamilyStack(family) }
+            : undefined
+        }
+      >
+        {family}
+      </span>
+      {isCatalogFontFamily(family) ? null : (
+        <span
+          title={t("notInCatalogHint")}
+          className="shrink-0 text-2xs text-faint"
+        >
+          {t("notInCatalog")}
+        </span>
+      )}
+    </>
   );
 }

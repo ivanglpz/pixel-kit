@@ -23,20 +23,59 @@ function PendingIcon({ isPending }: { readonly isPending: boolean }) {
   );
 }
 
-interface ChoiceButtonsProps
-  extends Pick<
-    ExternalChangeDialogState,
-    "pendingChoice" | "onKeepMine" | "onLoadNew"
-  > {
+type PendingChoice = ExternalChangeDialogState["pendingChoice"];
+type FailedChoice = ExternalChangeDialogState["failedChoice"];
+
+interface ExternalChangeNoticesProps {
+  readonly projectName: ExternalChangeDialogState["projectName"];
+  readonly failedChoice: FailedChoice;
+}
+
+interface ExternalChangeFooterProps {
+  readonly pendingChoice: PendingChoice;
+  readonly onKeepMine: ExternalChangeDialogState["onKeepMine"];
+  readonly onLoadNew: ExternalChangeDialogState["onLoadNew"];
   readonly loadNewRef: RefObject<HTMLButtonElement | null>;
 }
 
-function ChoiceButtons({
+function preventDismiss(event: Event) {
+  event.preventDefault();
+}
+
+function ExternalChangeNotices({
+  projectName,
+  failedChoice,
+}: ExternalChangeNoticesProps) {
+  const t = useTranslations("editor.externalChange");
+  const description =
+    projectName === null
+      ? t("description")
+      : t("descriptionNamed", { name: projectName });
+
+  return (
+    <>
+      <AlertDialogHeader>
+        <AlertDialogTitle className="text-base">{t("title")}</AlertDialogTitle>
+        <AlertDialogDescription className="text-xs">
+          {description}
+        </AlertDialogDescription>
+        <p className="text-2xs text-subtle">{t("hint")}</p>
+      </AlertDialogHeader>
+      {failedChoice !== null && (
+        <Alert variant="destructive" className="py-2 text-xs">
+          {t(`failed.${failedChoice}`)}
+        </Alert>
+      )}
+    </>
+  );
+}
+
+function ExternalChangeFooter({
   pendingChoice,
-  loadNewRef,
   onKeepMine,
   onLoadNew,
-}: ChoiceButtonsProps) {
+  loadNewRef,
+}: ExternalChangeFooterProps) {
   const t = useTranslations("editor.externalChange");
 
   const isPending = pendingChoice !== null;
@@ -68,41 +107,14 @@ function ChoiceButtons({
   );
 }
 
-type ExternalChangeHeaderProps = Pick<
-  ExternalChangeDialogState,
-  "projectName" | "failedChoice"
->;
-
-function ExternalChangeHeader({
+export function ExternalChangeDialog({
+  isOpen,
   projectName,
+  pendingChoice,
   failedChoice,
-}: ExternalChangeHeaderProps) {
-  const t = useTranslations("editor.externalChange");
-
-  const description =
-    projectName === null
-      ? t("description")
-      : t("descriptionNamed", { name: projectName });
-
-  return (
-    <>
-      <AlertDialogHeader>
-        <AlertDialogTitle className="text-base">{t("title")}</AlertDialogTitle>
-        <AlertDialogDescription className="text-xs">
-          {description}
-        </AlertDialogDescription>
-        <p className="text-2xs text-subtle">{t("hint")}</p>
-      </AlertDialogHeader>
-      {failedChoice !== null && (
-        <Alert variant="destructive" className="py-2 text-xs">
-          {t(`failed.${failedChoice}`)}
-        </Alert>
-      )}
-    </>
-  );
-}
-
-export function ExternalChangeDialog(props: ExternalChangeDialogState) {
+  onKeepMine,
+  onLoadNew,
+}: Readonly<ExternalChangeDialogState>) {
   const loadNewRef = useRef<HTMLButtonElement>(null);
 
   const handleOpenAutoFocus = (event: Event) => {
@@ -110,26 +122,22 @@ export function ExternalChangeDialog(props: ExternalChangeDialogState) {
     loadNewRef.current?.focus();
   };
 
-  const preventDismiss = (event: Event) => {
-    event.preventDefault();
-  };
-
   return (
-    <AlertDialog open={props.isOpen}>
+    <AlertDialog open={isOpen}>
       <AlertDialogContent
         className="border-edge bg-panel text-text"
         onOpenAutoFocus={handleOpenAutoFocus}
         onEscapeKeyDown={preventDismiss}
       >
-        <ExternalChangeHeader
-          projectName={props.projectName}
-          failedChoice={props.failedChoice}
+        <ExternalChangeNotices
+          projectName={projectName}
+          failedChoice={failedChoice}
         />
-        <ChoiceButtons
-          pendingChoice={props.pendingChoice}
+        <ExternalChangeFooter
+          pendingChoice={pendingChoice}
+          onKeepMine={onKeepMine}
+          onLoadNew={onLoadNew}
           loadNewRef={loadNewRef}
-          onKeepMine={props.onKeepMine}
-          onLoadNew={props.onLoadNew}
         />
       </AlertDialogContent>
     </AlertDialog>

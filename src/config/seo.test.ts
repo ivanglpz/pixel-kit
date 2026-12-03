@@ -177,29 +177,33 @@ describe("projectJsonLd", () => {
   });
 });
 
-describe("organization gallery", () => {
-  const firstProject = {
-    id: SHARE.id,
-    name: "Landing page",
-    previewUrl: SHARE.previewUrl,
-    updatedAt: SHARE.updatedAt,
-  };
-  const gallery = {
-    name: "Acme",
-    slug: "acme",
-    description: "Product studio",
-    websiteUrl: "https://acme.studio/",
-    projectCount: 30,
-    nextCursor: null,
-    projects: [firstProject],
-  };
+const firstProject = {
+  id: SHARE.id,
+  name: "Landing page",
+  previewUrl: SHARE.previewUrl,
+  updatedAt: SHARE.updatedAt,
+};
+const gallery = {
+  name: "Acme",
+  slug: "acme",
+  description: "Product studio",
+  websiteUrl: "https://acme.studio/",
+  projectCount: 30,
+  nextCursor: null,
+  projects: [firstProject],
+};
 
+describe("organization card", () => {
   it("changes the card version when the profile or the first designs change", () => {
     const base = organizationCardVersion(gallery);
     expect(organizationCardVersion({ ...gallery })).toBe(base);
     expect(organizationCardVersion({ ...gallery, name: "Other" })).not.toBe(
       base,
     );
+  });
+
+  it("changes the card version when the description, count or previews change", () => {
+    const base = organizationCardVersion(gallery);
     expect(
       organizationCardVersion({ ...gallery, description: "Other" }),
     ).not.toBe(base);
@@ -226,7 +230,9 @@ describe("organization gallery", () => {
       organizationCardVersion({ ...gallery, projects: [...four, fifth] }),
     );
   });
+});
 
+describe("organization paths", () => {
   it("points at the organization card endpoint with version and locale", () => {
     expect(organizationCardPath(gallery, "es")).toBe(
       `/api/og/organization/acme?v=${organizationCardVersion(gallery)}&locale=es`,
@@ -236,7 +242,9 @@ describe("organization gallery", () => {
   it("builds the public gallery path", () => {
     expect(organizationGalleryPath("acme-studio")).toBe("/o/acme-studio");
   });
+});
 
+describe("organization gallery json-ld", () => {
   it("describes the gallery as a collection of its public designs", () => {
     expect(
       organizationGalleryJsonLd({
@@ -267,7 +275,9 @@ describe("organization gallery", () => {
       },
     });
   });
+});
 
+describe("organization links", () => {
   it("links a public design to the gallery of its organization", () => {
     expect(
       projectJsonLd({

@@ -10,7 +10,11 @@ import {
   type SourceImage,
 } from "@/domain/image-optimization";
 import { downloadImage, type ImageDownloadLimits } from "./fetch-image";
-import { isImageContentType, readImageHeader } from "./image-header";
+import {
+  isImageContentType,
+  readImageHeader,
+  type ImageSize,
+} from "./image-header";
 
 const DOWNLOAD_LIMITS: ImageDownloadLimits = {
   timeoutMs: 10_000,
@@ -65,32 +69,16 @@ async function encodeUntilFits(
   return next === null ? null : encodeUntilFits(image, next);
 }
 
-async function optimize(
+function oversizedDetail(size: ImageSize): string | null {
+  const { width, height } = size;
+  if (width <= MAX_SOURCE_SIDE && height <= MAX_SOURCE_SIDE) return null;
+  return `the image is ${width}×${height} px; the limit is ${MAX_SOURCE_SIDE} px per side`;
+}
+
+async function encodeSource(
   bytes: Buffer,
-  contentType: string | null,
+  source: SourceImage,
 ): Promise<OptimizedImageFetch> {
-  const mimeType = sniffMimeType(bytes);
-  const header = readImageHeader(bytes);
-  if (
-    !isImageContentType(contentType) ||
-    mimeType === null ||
-    header.kind !== "raster"
-  ) {
-    return { kind: "unsupported-type" };
-  }
-  const { width, height } = header.size;
-  if (width > MAX_SOURCE_SIDE || height > MAX_SOURCE_SIDE) {
-    return {
-      kind: "too-large",
-      detail: `the image is ${width}×${height} px; the limit is ${MAX_SOURCE_SIDE} px per side`,
-    };
-  }
-  const source: SourceImage = {
-    mimeType,
-    sizeBytes: bytes.length,
-    size: header.size,
-  };
-  if (keepsOriginalWithoutEncoding(source)) return { kind: "ready", bytes };
   const image = await decode(bytes);
   if (image === null) return { kind: "unsupported-type" };
   const optimized = await encodeUntilFits(
@@ -108,6 +96,30 @@ async function optimize(
     kind: "ready",
     bytes: prefersOriginal(source, optimized.length) ? bytes : optimized,
   };
+}
+
+async function optimize(
+  bytes: Buffer,
+  contentType: string | null,
+): Promise<OptimizedImageFetch> {
+  const mimeType = sniffMimeType(bytes);
+  const header = readImageHeader(bytes);
+  if (
+    !isImageContentType(contentType) ||
+    mimeType === null ||
+    header.kind !== "raster"
+  ) {
+    return { kind: "unsupported-type" };
+  }
+  const detail = oversizedDetail(header.size);
+  if (detail !== null) return { kind: "too-large", detail };
+  const source: SourceImage = {
+    mimeType,
+    sizeBytes: bytes.length,
+    size: header.size,
+  };
+  if (keepsOriginalWithoutEncoding(source)) return { kind: "ready", bytes };
+  return encodeSource(bytes, source);
 }
 
 export async function fetchOptimizedImage(

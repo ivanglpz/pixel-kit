@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useOrganizations } from "@/features/organizations/hooks/useOrganizations";
 import { useOrganizationVisibility } from "@/features/organizations/hooks/useOrganizationVisibility";
 import { canManageOrganizationSettings } from "@/domain/organization-permissions";
+import type { OrganizationVisibility } from "@/domain/organization-visibility";
 import { buildOrganizationHref } from "@/config/routes";
 import { suggestOrganizationSlug } from "@/domain/organization-slug";
 import { findOrganization } from "@/domain/project-list";
@@ -61,12 +62,8 @@ function LoadErrorState({
   );
 }
 
-export function OrganizationSettingsView({
-  organizationId,
-}: OrganizationSettingsViewProps) {
-  const t = useTranslations("organizationSettings");
+function useOrganizationSettings(organizationId: string | null) {
   const router = useRouter();
-
   const organizations = useOrganizations();
   const visibility = useOrganizationVisibility(
     findOrganization(organizations.data ?? [], organizationId)?._id ?? null,
@@ -77,70 +74,120 @@ export function OrganizationSettingsView({
     organizationId,
   );
 
-  const isOrganizationMissing =
-    router.isReady && organizations.isSuccess && organization === null;
-  const isOrganizationLoading = !router.isReady || organizations.isPending;
-  const canManage =
-    organization !== null && canManageOrganizationSettings(organization.role);
+  return {
+    organizations,
+    organization,
+    visibility,
+    isOrganizationMissing:
+      router.isReady && organizations.isSuccess && organization === null,
+    isOrganizationLoading: !router.isReady || organizations.isPending,
+    canManage:
+      organization !== null && canManageOrganizationSettings(organization.role),
+  };
+}
+
+type OrganizationSettings = ReturnType<typeof useOrganizationSettings>;
+type SettingsOrganization = NonNullable<OrganizationSettings["organization"]>;
+
+function OrganizationSettingsHeader({
+  organization,
+}: {
+  readonly organization: SettingsOrganization;
+}) {
+  const t = useTranslations("organizationSettings");
+  return (
+    <div className="flex flex-col items-start gap-1 pt-6">
+      <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1 text-xs">
+        <Link href={buildOrganizationHref(organization._id)}>
+          <ChevronLeft aria-hidden="true" />
+          {t("projects")}
+        </Link>
+      </Button>
+      <p
+        className="max-w-full truncate text-xs text-subtle"
+        title={organization.name}
+      >
+        {organization.name}
+      </p>
+      <h1 className="text-base font-semibold">{t("title")}</h1>
+    </div>
+  );
+}
+
+interface OrganizationSettingsBodyProps {
+  readonly organization: SettingsOrganization;
+  readonly isPending: boolean;
+  readonly isError: boolean;
+  readonly data: OrganizationVisibility | null;
+  readonly canManage: boolean;
+  readonly onRetry: () => void;
+}
+
+function OrganizationSettingsBody({
+  organization,
+  isPending,
+  isError,
+  data,
+  canManage,
+  onRetry,
+}: OrganizationSettingsBodyProps) {
+  const t = useTranslations("organizationSettings");
+
+  return (
+    <div className="flex w-full max-w-5xl flex-col gap-6">
+      <OrganizationSettingsHeader organization={organization} />
+      {isPending && <SettingsLoadingState />}
+      {isError && <LoadErrorState message={t("loadError")} onRetry={onRetry} />}
+      {data !== null && (
+        <PublicProfileForm
+          key={JSON.stringify(data)}
+          organizationId={organization._id}
+          organizationName={organization.name}
+          initial={data}
+          initialSlug={
+            data.slug === null
+              ? suggestOrganizationSlug(organization.name)
+              : data.slug
+          }
+          canManage={canManage}
+        />
+      )}
+    </div>
+  );
+}
+
+export function OrganizationSettingsView({
+  organizationId,
+}: OrganizationSettingsViewProps) {
+  const t = useTranslations("organizationSettings");
+  const settings = useOrganizationSettings(organizationId);
+  const { organizations, organization } = settings;
 
   const handleRetryOrganizations = () => organizations.refetch();
-  const handleRetryVisibility = () => visibility.refetch();
+  const handleRetryVisibility = () => settings.visibility.refetch();
 
   return (
     <div className="min-h-0 overflow-y-auto bg-bg">
       <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-6 pb-10">
-        {isOrganizationLoading && <SettingsLoadingState />}
+        {settings.isOrganizationLoading && <SettingsLoadingState />}
         {organizations.isError && (
           <LoadErrorState
             message={t("organizationsError")}
             onRetry={handleRetryOrganizations}
           />
         )}
-        {isOrganizationMissing && <OrganizationNotFoundState />}
+        {settings.isOrganizationMissing && <OrganizationNotFoundState />}
         {organization !== null && (
-          <div className="flex w-full max-w-5xl flex-col gap-6">
-            <div className="flex flex-col items-start gap-1 pt-6">
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="-ml-2 gap-1 text-xs"
-              >
-                <Link href={buildOrganizationHref(organization._id)}>
-                  <ChevronLeft aria-hidden="true" />
-                  {t("projects")}
-                </Link>
-              </Button>
-              <p
-                className="max-w-full truncate text-xs text-subtle"
-                title={organization.name}
-              >
-                {organization.name}
-              </p>
-              <h1 className="text-base font-semibold">{t("title")}</h1>
-            </div>
-            {visibility.isPending && <SettingsLoadingState />}
-            {visibility.isError && (
-              <LoadErrorState
-                message={t("loadError")}
-                onRetry={handleRetryVisibility}
-              />
-            )}
-            {visibility.isSuccess && (
-              <PublicProfileForm
-                key={JSON.stringify(visibility.data)}
-                organizationId={organization._id}
-                organizationName={organization.name}
-                initial={visibility.data}
-                initialSlug={
-                  visibility.data.slug === null
-                    ? suggestOrganizationSlug(organization.name)
-                    : visibility.data.slug
-                }
-                canManage={canManage}
-              />
-            )}
-          </div>
+          <OrganizationSettingsBody
+            organization={organization}
+            isPending={settings.visibility.isPending}
+            isError={settings.visibility.isError}
+            data={
+              settings.visibility.isSuccess ? settings.visibility.data : null
+            }
+            canManage={settings.canManage}
+            onRetry={handleRetryVisibility}
+          />
         )}
       </div>
     </div>

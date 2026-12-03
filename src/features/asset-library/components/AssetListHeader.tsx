@@ -49,6 +49,28 @@ function SortHeader({
   );
 }
 
+function SrOnlyHeader({ label }: { readonly label: string }) {
+  return (
+    <span role="columnheader">
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+function StaticHeader({
+  label,
+  className,
+}: {
+  readonly label: string;
+  readonly className: string;
+}) {
+  return (
+    <span role="columnheader" className={className}>
+      {label}
+    </span>
+  );
+}
+
 export function AssetListHeader({ sort, onSortChange }: AssetListHeaderProps) {
   const t = useTranslations("assets.columns");
   return (
@@ -56,9 +78,7 @@ export function AssetListHeader({ sort, onSortChange }: AssetListHeaderProps) {
       role="row"
       className={`${ASSET_ROW_GRID_CLASS} h-8 border-b border-edge px-3 text-2xs text-subtle`}
     >
-      <span role="columnheader">
-        <span className="sr-only">{t("select")}</span>
-      </span>
+      <SrOnlyHeader label={t("select")} />
       <SortHeader
         label={t("name")}
         value="name"
@@ -67,9 +87,7 @@ export function AssetListHeader({ sort, onSortChange }: AssetListHeaderProps) {
         className=""
         onSortChange={onSortChange}
       />
-      <span role="columnheader" className="hidden md:block">
-        {t("project")}
-      </span>
+      <StaticHeader label={t("project")} className="hidden md:block" />
       <SortHeader
         label={t("size")}
         value="largest"
@@ -78,12 +96,8 @@ export function AssetListHeader({ sort, onSortChange }: AssetListHeaderProps) {
         className="hidden lg:block"
         onSortChange={onSortChange}
       />
-      <span role="columnheader" className="hidden lg:block">
-        {t("dimensions")}
-      </span>
-      <span role="columnheader" className="hidden lg:block">
-        {t("uploadedBy")}
-      </span>
+      <StaticHeader label={t("dimensions")} className="hidden lg:block" />
+      <StaticHeader label={t("uploadedBy")} className="hidden lg:block" />
       <SortHeader
         label={t("uploaded")}
         value="newest"
@@ -92,9 +106,7 @@ export function AssetListHeader({ sort, onSortChange }: AssetListHeaderProps) {
         className="hidden md:block"
         onSortChange={onSortChange}
       />
-      <span role="columnheader">
-        <span className="sr-only">{t("actions")}</span>
-      </span>
+      <SrOnlyHeader label={t("actions")} />
     </div>
   );
 }

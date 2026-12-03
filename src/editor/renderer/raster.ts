@@ -3,7 +3,7 @@ import { nodeBounds, unionBounds, type Bounds } from "./bounds";
 import { drawScene } from "./draw";
 import type { DrawImages, RasterContext } from "./draw/env";
 import type { RasterizeRequest } from "./protocol";
-import { planRasterFrame } from "./raster-frame";
+import { planRasterFrame, type RasterFrame } from "./raster-frame";
 import type { TextLine } from "./text-layout";
 
 export interface RasterTarget<TSurface> {
@@ -35,23 +35,24 @@ export type RasterOutcome<TSurface> =
       readonly bounds: Bounds;
     };
 
-export function drawRaster<TSurface>(
-  input: RasterInput<TSurface>,
-): RasterOutcome<TSurface> {
-  const { nodes, request } = input;
-  const roots = request.rootIds.filter((id) => Object.hasOwn(nodes, id));
-  const bounds = unionBounds(
+function rootBoundsOf(
+  nodes: Readonly<Record<string, RenderNode>>,
+  roots: readonly string[],
+): Bounds | null {
+  return unionBounds(
     roots.flatMap((id) => {
       const node = nodes[id];
       return node === undefined ? [] : [nodeBounds(node)];
     }),
   );
-  if (bounds === null) return { kind: "empty" };
+}
 
-  const frame = planRasterFrame(bounds, request);
-  const target = input.createTarget(frame.width, frame.height);
-  if (target === null) return { kind: "unavailable" };
-  const { context } = target;
+function drawRootScene<TSurface>(
+  input: RasterInput<TSurface>,
+  context: RasterContext,
+  frame: RasterFrame,
+  roots: readonly string[],
+) {
   const background = frame.background ?? input.background;
   if (background !== null) {
     context.fillStyle = background;
@@ -60,7 +61,7 @@ export function drawRaster<TSurface>(
   drawScene(
     {
       ctx: context,
-      nodes,
+      nodes: input.nodes,
       base: frame.matrix,
       deviceScale: Math.hypot(frame.matrix[0], frame.matrix[1]),
       images: input.images,
@@ -74,6 +75,20 @@ export function drawRaster<TSurface>(
     },
     roots,
   );
+}
+
+export function drawRaster<TSurface>(
+  input: RasterInput<TSurface>,
+): RasterOutcome<TSurface> {
+  const { nodes, request } = input;
+  const roots = request.rootIds.filter((id) => Object.hasOwn(nodes, id));
+  const bounds = rootBoundsOf(nodes, roots);
+  if (bounds === null) return { kind: "empty" };
+
+  const frame = planRasterFrame(bounds, request);
+  const target = input.createTarget(frame.width, frame.height);
+  if (target === null) return { kind: "unavailable" };
+  drawRootScene(input, target.context, frame, roots);
   return {
     kind: "drawn",
     surface: target.surface,

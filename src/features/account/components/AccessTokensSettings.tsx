@@ -45,28 +45,12 @@ function TokenListSkeleton() {
   );
 }
 
-export function AccessTokensSettings({
-  onRevealChange,
-}: AccessTokensSettingsProps) {
-  const t = useTranslations("settings.tokens");
-  const tokens = useAccessTokens();
+function useTokenCreation(onRevealChange: (isRevealed: boolean) => void) {
   const createToken = useCreateAccessToken("settings");
-
   const [createdToken, setCreatedToken] = useState<CreatedAccessToken | null>(
     null,
   );
-  const [revokingToken, setRevokingToken] = useState<AccessTokenSummary | null>(
-    null,
-  );
   const [shouldFocusName, setShouldFocusName] = useState(false);
-  const [now] = useState(() => new Date());
-
-  const savedTokens: readonly AccessTokenSummary[] = tokens.data ?? [];
-  const listStatus = resolveTokenListStatus({
-    isPending: tokens.isPending,
-    isError: tokens.isError,
-    tokenCount: savedTokens.length,
-  });
 
   const handleCreate = (name: string) => {
     createToken.create(name, {
@@ -84,83 +68,183 @@ export function AccessTokensSettings({
     onRevealChange(false);
   };
 
+  return {
+    createToken,
+    createdToken,
+    shouldFocusName,
+    handleCreate,
+    handleDone,
+  };
+}
+
+interface CreateTokenCardProps {
+  readonly createdToken: CreatedAccessToken | null;
+  readonly isPending: boolean;
+  readonly error: ReturnType<typeof useCreateAccessToken>["error"];
+  readonly autoFocus: boolean;
+  readonly onCreate: (name: string) => void;
+  readonly onDone: () => void;
+}
+
+function CreateTokenCard({
+  createdToken,
+  isPending,
+  error,
+  autoFocus,
+  onCreate,
+  onDone,
+}: CreateTokenCardProps) {
+  const t = useTranslations("settings.tokens");
+  return (
+    <Card className={CARD_CLASS}>
+      <p className="text-xs font-medium">{t("create")}</p>
+      {createdToken === null ? (
+        <CreateTokenForm
+          isPending={isPending}
+          error={error}
+          autoFocus={autoFocus}
+          onCreate={onCreate}
+        />
+      ) : (
+        <NewTokenReveal token={createdToken} onDone={onDone} />
+      )}
+    </Card>
+  );
+}
+
+interface TokenListCardProps {
+  readonly listStatus: ReturnType<typeof resolveTokenListStatus>;
+  readonly savedTokens: readonly AccessTokenSummary[];
+  readonly now: Date;
+  readonly onRetry: () => void;
+  readonly onRevoke: (token: AccessTokenSummary) => void;
+}
+
+function TokenListError({ onRetry }: { readonly onRetry: () => void }) {
+  const t = useTranslations("settings.tokens");
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <Alert variant="destructive" className="py-2 text-xs">
+        {t("loadError")}
+      </Alert>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="text-xs"
+        onClick={onRetry}
+      >
+        {t("tryAgain")}
+      </Button>
+    </div>
+  );
+}
+
+function TokenListCard({
+  listStatus,
+  savedTokens,
+  now,
+  onRetry,
+  onRevoke,
+}: TokenListCardProps) {
+  const t = useTranslations("settings.tokens");
+  return (
+    <Card className={CARD_CLASS}>
+      <p className="text-xs font-medium">{t("yourTokens")}</p>
+      {listStatus === "loading" && <TokenListSkeleton />}
+      {listStatus === "error" && <TokenListError onRetry={onRetry} />}
+      {listStatus === "empty" && (
+        <p role="status" className="text-xs text-subtle">
+          {t("empty")}
+        </p>
+      )}
+      {listStatus === "ready" && (
+        <ul className="flex flex-col">
+          {savedTokens.map((token) => (
+            <TokenRow
+              key={token.id}
+              token={token}
+              now={now}
+              onRevoke={onRevoke}
+            />
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function ConnectCard() {
+  const t = useTranslations("settings.tokens");
+  return (
+    <Card className={CARD_CLASS}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium">{t("howToConnect")}</p>
+        <Link
+          href={MCP_GUIDE_PATH}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 rounded-sm text-xs text-subtle outline-none transition-colors hover:text-text focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          {t("guide")}
+          <ExternalLink aria-hidden="true" className="size-3" />
+        </Link>
+      </div>
+      <ConnectInstructions token={null} origin={null} surface="settings" />
+    </Card>
+  );
+}
+
+function TokensHeader() {
+  const t = useTranslations("settings.tokens");
+  return (
+    <div className="flex flex-col gap-1 pr-8">
+      <h2 className="text-sm font-semibold">{t("title")}</h2>
+      <p className="text-xs text-subtle">{t("description")}</p>
+    </div>
+  );
+}
+
+export function AccessTokensSettings({
+  onRevealChange,
+}: AccessTokensSettingsProps) {
+  const tokens = useAccessTokens();
+  const creation = useTokenCreation(onRevealChange);
+  const [revokingToken, setRevokingToken] = useState<AccessTokenSummary | null>(
+    null,
+  );
+  const [now] = useState(() => new Date());
+
+  const savedTokens: readonly AccessTokenSummary[] = tokens.data ?? [];
+  const listStatus = resolveTokenListStatus({
+    isPending: tokens.isPending,
+    isError: tokens.isError,
+    tokenCount: savedTokens.length,
+  });
+
   const handleRetry = () => void tokens.refetch();
 
   const handleCloseRevoke = () => setRevokingToken(null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
-      <div className="flex flex-col gap-1 pr-8">
-        <h2 className="text-sm font-semibold">{t("title")}</h2>
-        <p className="text-xs text-subtle">{t("description")}</p>
-      </div>
-      <Card className={CARD_CLASS}>
-        <p className="text-xs font-medium">{t("create")}</p>
-        {createdToken === null ? (
-          <CreateTokenForm
-            isPending={createToken.isPending}
-            error={createToken.error}
-            autoFocus={shouldFocusName}
-            onCreate={handleCreate}
-          />
-        ) : (
-          <NewTokenReveal token={createdToken} onDone={handleDone} />
-        )}
-      </Card>
-      <Card className={CARD_CLASS}>
-        <p className="text-xs font-medium">{t("yourTokens")}</p>
-        {listStatus === "loading" && <TokenListSkeleton />}
-        {listStatus === "error" && (
-          <div className="flex flex-col items-start gap-2">
-            <Alert variant="destructive" className="py-2 text-xs">
-              {t("loadError")}
-            </Alert>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="text-xs"
-              onClick={handleRetry}
-            >
-              {t("tryAgain")}
-            </Button>
-          </div>
-        )}
-        {listStatus === "empty" && (
-          <p role="status" className="text-xs text-subtle">
-            {t("empty")}
-          </p>
-        )}
-        {listStatus === "ready" && (
-          <ul className="flex flex-col">
-            {savedTokens.map((token) => (
-              <TokenRow
-                key={token.id}
-                token={token}
-                now={now}
-                onRevoke={setRevokingToken}
-              />
-            ))}
-          </ul>
-        )}
-      </Card>
-      {createdToken === null && (
-        <Card className={CARD_CLASS}>
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium">{t("howToConnect")}</p>
-            <Link
-              href={MCP_GUIDE_PATH}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-sm text-xs text-subtle outline-none transition-colors hover:text-text focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              {t("guide")}
-              <ExternalLink aria-hidden="true" className="size-3" />
-            </Link>
-          </div>
-          <ConnectInstructions token={null} origin={null} surface="settings" />
-        </Card>
-      )}
+      <TokensHeader />
+      <CreateTokenCard
+        createdToken={creation.createdToken}
+        isPending={creation.createToken.isPending}
+        error={creation.createToken.error}
+        autoFocus={creation.shouldFocusName}
+        onCreate={creation.handleCreate}
+        onDone={creation.handleDone}
+      />
+      <TokenListCard
+        listStatus={listStatus}
+        savedTokens={savedTokens}
+        now={now}
+        onRetry={handleRetry}
+        onRevoke={setRevokingToken}
+      />
+      {creation.createdToken === null && <ConnectCard />}
       <RevokeTokenDialog token={revokingToken} onClose={handleCloseRevoke} />
     </div>
   );

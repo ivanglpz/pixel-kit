@@ -1,7 +1,6 @@
 import { MOUSE } from "../constants/mouse";
 import { getCurrentPage } from "../core/document";
 import type { InputController } from "../core/interaction/controller";
-import type { PointerInput } from "../core/interaction/input";
 import type { EditorCore } from "../core/session";
 import {
   applyWheel,
@@ -18,48 +17,13 @@ interface PanCell {
   readonly y: number;
 }
 
+interface EditCell {
+  readonly pointerId: number | null;
+}
+
 interface TouchPosition {
   readonly clientX: number;
   readonly clientY: number;
-}
-
-interface PanDelta {
-  readonly dx: number;
-  readonly dy: number;
-}
-
-interface PanTracker {
-  readonly activeId: () => number | null;
-  readonly begin: (pointerId: number, x: number, y: number) => void;
-  readonly advance: (x: number, y: number) => PanDelta;
-  readonly release: () => void;
-}
-
-interface EditTracker {
-  readonly activeId: () => number | null;
-  readonly begin: (pointerId: number) => void;
-  readonly release: () => void;
-}
-
-interface TouchTracker {
-  readonly size: () => number;
-  readonly has: (pointerId: number) => boolean;
-  readonly set: (pointerId: number, position: TouchPosition) => void;
-  readonly remove: (pointerId: number) => boolean;
-  readonly clear: () => void;
-  readonly isPinchPointer: (pointerId: number) => boolean;
-  readonly firstTwo: () => readonly [TouchPosition, TouchPosition] | null;
-  readonly first: () => readonly [number, TouchPosition] | null;
-}
-
-interface PointerContext {
-  readonly container: HTMLElement;
-  readonly core: EditorCore;
-  readonly controller: InputController;
-  readonly isPanDraggable: boolean;
-  readonly pan: PanTracker;
-  readonly edit: EditTracker;
-  readonly touches: TouchTracker;
 }
 
 const PINCH_TOUCHES = 2;
@@ -72,245 +36,259 @@ function isPanButton(button: number, isPanDraggable: boolean): boolean {
   return button === MOUSE.WHEEL || (isPanDraggable && button === MOUSE.LEFT);
 }
 
-function createPanTracker(): PanTracker {
-  const cell: { current: PanCell } = {
-    current: { pointerId: null, x: 0, y: 0 },
-  };
+interface Cell<T> {
+  readonly get: () => T;
+  readonly set: (value: T) => void;
+}
 
+interface TouchStore {
+  readonly has: (pointerId: number) => boolean;
+  readonly set: (pointerId: number, position: TouchPosition) => void;
+  readonly remove: (pointerId: number) => boolean;
+  readonly clear: () => void;
+  readonly count: () => number;
+  readonly positions: () => readonly TouchPosition[];
+  readonly ids: () => readonly number[];
+  readonly entries: () => readonly (readonly [number, TouchPosition])[];
+}
+
+function createCell<T>(initial: T): Cell<T> {
+  const state: { current: T } = { current: initial };
   return {
-    activeId: () => cell.current.pointerId,
-    begin: (pointerId, x, y) => {
-      cell.current = { pointerId, x, y };
-    },
-    advance: (x, y) => {
-      const delta = { dx: cell.current.x - x, dy: cell.current.y - y };
-      cell.current = { ...cell.current, x, y };
-      return delta;
-    },
-    release: () => {
-      cell.current = { ...cell.current, pointerId: null };
+    get: () => state.current,
+    set: (value) => {
+      state.current = value;
     },
   };
 }
 
-function createEditTracker(): EditTracker {
-  const cell: { current: number | null } = { current: null };
-
+function createTouchStore(): TouchStore {
+  const touches = new Map<number, TouchPosition>();
   return {
-    activeId: () => cell.current,
-    begin: (pointerId) => {
-      cell.current = pointerId;
-    },
-    release: () => {
-      cell.current = null;
-    },
-  };
-}
-
-function createTouchTracker(): TouchTracker {
-  const positions = new Map<number, TouchPosition>();
-
-  return {
-    size: () => positions.size,
-    has: (pointerId) => positions.has(pointerId),
+    has: (pointerId) => touches.has(pointerId),
     set: (pointerId, position) => {
-      positions.set(pointerId, position);
+      touches.set(pointerId, position);
     },
-    remove: (pointerId) => positions.delete(pointerId),
-    clear: () => positions.clear(),
-    isPinchPointer: (pointerId) =>
-      [...positions.keys()].slice(0, PINCH_TOUCHES).includes(pointerId),
-    firstTwo: () => {
-      const [first, second] = [...positions.values()];
-      return first === undefined || second === undefined
-        ? null
-        : [first, second];
-    },
-    first: () => [...positions.entries()][0] ?? null,
+    remove: (pointerId) => touches.delete(pointerId),
+    clear: () => touches.clear(),
+    count: () => touches.size,
+    positions: () => [...touches.values()],
+    ids: () => [...touches.keys()],
+    entries: () => [...touches.entries()],
   };
 }
 
-function createPointerContext(
-  container: HTMLElement,
-  core: EditorCore,
-  controller: InputController,
-  isPanDraggable: boolean,
-): PointerContext {
-  return {
-    container,
-    core,
-    controller,
-    isPanDraggable,
-    pan: createPanTracker(),
-    edit: createEditTracker(),
-    touches: createTouchTracker(),
-  };
+interface PointerContext {
+  readonly container: HTMLElement;
+  readonly core: EditorCore;
+  readonly controller: InputController;
+  readonly isPanDraggable: boolean;
+  readonly pan: Cell<PanCell>;
+  readonly edit: Cell<EditCell>;
+  readonly touches: TouchStore;
 }
 
-function readInput(
-  ctx: PointerContext,
-  event: MouseEvent,
-): PointerInput | null {
-  const page = getCurrentPage(ctx.core.getSnapshot().doc);
+function readInput(context: PointerContext, event: MouseEvent) {
+  const page = getCurrentPage(context.core.getSnapshot().doc);
   if (page === null) return null;
-  return toPointerInput(event, ctx.container, page.viewport);
+  return toPointerInput(event, context.container, page.viewport);
 }
 
-function handleWheel(ctx: PointerContext, event: WheelEvent) {
+function createWheelHandler(context: PointerContext) {
+  const { container, core } = context;
+  return (event: WheelEvent) => {
+    event.preventDefault();
+    const page = getCurrentPage(core.getSnapshot().doc);
+    if (page === null) return;
+    core.setViewport(
+      applyWheel(page.viewport, {
+        deltaX: toPixelDelta(
+          event.deltaX,
+          event.deltaMode,
+          container.clientWidth,
+        ),
+        deltaY: toPixelDelta(
+          event.deltaY,
+          event.deltaMode,
+          container.clientHeight,
+        ),
+        anchor: toContainerPoint(event, container),
+        isZoom: event.ctrlKey || event.metaKey,
+      }),
+    );
+  };
+}
+
+function startPan(context: PointerContext, event: PointerEvent) {
   event.preventDefault();
-  const page = getCurrentPage(ctx.core.getSnapshot().doc);
+  context.pan.set({
+    pointerId: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+  });
+  context.container.setPointerCapture(event.pointerId);
+}
+
+function startEdit(context: PointerContext, event: PointerEvent) {
+  const input = readInput(context, event);
+  if (input === null || !context.controller.pointerDown(input)) return;
+  context.edit.set({ pointerId: event.pointerId });
+  context.container.setPointerCapture(event.pointerId);
+}
+
+function movePan(context: PointerContext, event: PointerEvent) {
+  const { core, pan } = context;
+  const page = getCurrentPage(core.getSnapshot().doc);
   if (page === null) return;
-  const { container } = ctx;
-  ctx.core.setViewport(
-    applyWheel(page.viewport, {
-      deltaX: toPixelDelta(
-        event.deltaX,
-        event.deltaMode,
-        container.clientWidth,
-      ),
-      deltaY: toPixelDelta(
-        event.deltaY,
-        event.deltaMode,
-        container.clientHeight,
-      ),
-      anchor: toContainerPoint(event, container),
-      isZoom: event.ctrlKey || event.metaKey,
-    }),
+  core.setViewport(
+    panViewport(
+      page.viewport,
+      pan.get().x - event.clientX,
+      pan.get().y - event.clientY,
+    ),
   );
+  pan.set({ ...pan.get(), x: event.clientX, y: event.clientY });
 }
 
-function startPan(ctx: PointerContext, event: PointerEvent) {
-  event.preventDefault();
-  ctx.pan.begin(event.pointerId, event.clientX, event.clientY);
-  ctx.container.setPointerCapture(event.pointerId);
+function endPan(context: PointerContext, pointerId: number) {
+  if (context.pan.get().pointerId === pointerId) {
+    context.pan.set({ ...context.pan.get(), pointerId: null });
+  }
 }
 
-function startEdit(ctx: PointerContext, event: PointerEvent) {
-  const input = readInput(ctx, event);
-  if (input === null || !ctx.controller.pointerDown(input)) return;
-  ctx.edit.begin(event.pointerId);
-  ctx.container.setPointerCapture(event.pointerId);
-}
-
-function movePan(ctx: PointerContext, event: PointerEvent) {
-  const page = getCurrentPage(ctx.core.getSnapshot().doc);
-  if (page === null) return;
-  const { dx, dy } = ctx.pan.advance(event.clientX, event.clientY);
-  ctx.core.setViewport(panViewport(page.viewport, dx, dy));
-}
-
-function readTouchPair(ctx: PointerContext): PointPair | null {
-  const pair = ctx.touches.firstTwo();
-  if (pair === null) return null;
+function readTouchPair(context: PointerContext): PointPair | null {
+  const [first, second] = context.touches.positions();
+  if (first === undefined || second === undefined) return null;
   return [
-    toContainerPoint(pair[0], ctx.container),
-    toContainerPoint(pair[1], ctx.container),
+    toContainerPoint(first, context.container),
+    toContainerPoint(second, context.container),
   ];
 }
 
-function startPinch(ctx: PointerContext, event: PointerEvent) {
-  event.preventDefault();
-  ctx.pan.release();
-  if (ctx.edit.activeId() === null) return;
-  ctx.edit.release();
-  ctx.controller.cancel();
+function isPinchPointer(context: PointerContext, pointerId: number): boolean {
+  return context.touches.ids().slice(0, PINCH_TOUCHES).includes(pointerId);
 }
 
-function downTouch(ctx: PointerContext, event: PointerEvent): boolean {
+function startPinch(context: PointerContext, event: PointerEvent) {
+  event.preventDefault();
+  context.pan.set({ ...context.pan.get(), pointerId: null });
+  if (context.edit.get().pointerId === null) return;
+  context.edit.set({ pointerId: null });
+  context.controller.cancel();
+}
+
+function downTouch(context: PointerContext, event: PointerEvent): boolean {
+  const { touches } = context;
   if (event.pointerType !== "touch") return false;
-  if (event.isPrimary) ctx.touches.clear();
-  ctx.touches.set(event.pointerId, toTouchPosition(event));
-  if (ctx.touches.size() < PINCH_TOUCHES) return false;
-  startPinch(ctx, event);
+  if (event.isPrimary) touches.clear();
+  touches.set(event.pointerId, toTouchPosition(event));
+  if (touches.count() < PINCH_TOUCHES) return false;
+  startPinch(context, event);
   return true;
 }
 
-function moveTouch(ctx: PointerContext, event: PointerEvent): boolean {
-  const { touches } = ctx;
+function moveTouch(context: PointerContext, event: PointerEvent): boolean {
+  const { core, touches } = context;
   if (!touches.has(event.pointerId)) return false;
   if (
-    touches.size() >= PINCH_TOUCHES &&
-    !touches.isPinchPointer(event.pointerId)
+    touches.count() >= PINCH_TOUCHES &&
+    !isPinchPointer(context, event.pointerId)
   ) {
     return true;
   }
-  const from = readTouchPair(ctx);
+  const from = readTouchPair(context);
   touches.set(event.pointerId, toTouchPosition(event));
-  const to = readTouchPair(ctx);
+  const to = readTouchPair(context);
   if (from === null || to === null) return false;
-  const page = getCurrentPage(ctx.core.getSnapshot().doc);
-  if (page !== null)
-    ctx.core.setViewport(pinchViewport(page.viewport, from, to));
+  const page = getCurrentPage(core.getSnapshot().doc);
+  if (page !== null) core.setViewport(pinchViewport(page.viewport, from, to));
   return true;
 }
 
-function resumePanWithRemainingTouch(ctx: PointerContext) {
-  const remaining = ctx.touches.first();
-  if (!ctx.isPanDraggable || remaining === null) return;
+function resumePanWithRemainingTouch(context: PointerContext) {
+  const [remaining] = context.touches.entries();
+  if (!context.isPanDraggable || remaining === undefined) return;
   const [pointerId, position] = remaining;
-  ctx.pan.begin(pointerId, position.clientX, position.clientY);
+  context.pan.set({
+    pointerId,
+    x: position.clientX,
+    y: position.clientY,
+  });
 }
 
-function endTouch(ctx: PointerContext, event: PointerEvent): boolean {
-  const wasPinching = ctx.touches.size() >= PINCH_TOUCHES;
-  if (!ctx.touches.remove(event.pointerId)) return false;
+function endTouch(context: PointerContext, event: PointerEvent): boolean {
+  const { touches } = context;
+  const wasPinching = touches.count() >= PINCH_TOUCHES;
+  if (!touches.remove(event.pointerId)) return false;
   if (!wasPinching) return false;
-  if (ctx.touches.size() === 1) resumePanWithRemainingTouch(ctx);
+  if (touches.count() === 1) resumePanWithRemainingTouch(context);
   return true;
 }
 
-function handlePointerDown(ctx: PointerContext, event: PointerEvent) {
-  if (document.activeElement instanceof HTMLElement) {
-    document.activeElement.blur();
-  }
-  if (downTouch(ctx, event)) return;
-  if (isPanButton(event.button, ctx.isPanDraggable)) {
-    startPan(ctx, event);
-    return;
-  }
-  if (event.button === MOUSE.LEFT) startEdit(ctx, event);
+function createDownHandler(context: PointerContext) {
+  return (event: PointerEvent) => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    if (downTouch(context, event)) return;
+    if (isPanButton(event.button, context.isPanDraggable)) {
+      startPan(context, event);
+      return;
+    }
+    if (event.button === MOUSE.LEFT) startEdit(context, event);
+  };
 }
 
-function handlePointerMove(ctx: PointerContext, event: PointerEvent) {
-  if (moveTouch(ctx, event)) return;
-  if (ctx.pan.activeId() === event.pointerId) {
-    movePan(ctx, event);
-    return;
-  }
-  if (ctx.edit.activeId() !== event.pointerId) return;
-  const input = readInput(ctx, event);
-  if (input !== null) ctx.controller.pointerMove(input);
+function createMoveHandler(context: PointerContext) {
+  return (event: PointerEvent) => {
+    if (moveTouch(context, event)) return;
+    if (context.pan.get().pointerId === event.pointerId) {
+      movePan(context, event);
+      return;
+    }
+    if (context.edit.get().pointerId !== event.pointerId) return;
+    const input = readInput(context, event);
+    if (input !== null) context.controller.pointerMove(input);
+  };
 }
 
-function handlePointerUp(ctx: PointerContext, event: PointerEvent) {
-  if (endTouch(ctx, event)) return;
-  if (ctx.pan.activeId() === event.pointerId) ctx.pan.release();
-  if (ctx.edit.activeId() !== event.pointerId) return;
-  ctx.edit.release();
-  const input = readInput(ctx, event);
-  if (input === null) ctx.controller.cancel();
-  else ctx.controller.pointerUp(input);
+function createUpHandler(context: PointerContext) {
+  return (event: PointerEvent) => {
+    if (endTouch(context, event)) return;
+    endPan(context, event.pointerId);
+    if (context.edit.get().pointerId !== event.pointerId) return;
+    context.edit.set({ pointerId: null });
+    const input = readInput(context, event);
+    if (input === null) context.controller.cancel();
+    else context.controller.pointerUp(input);
+  };
 }
 
-function handleDoubleClick(ctx: PointerContext, event: MouseEvent) {
-  if (event.button !== MOUSE.LEFT) return;
-  const input = readInput(ctx, event);
-  if (input !== null) ctx.controller.doubleClick(input);
+function createCancelHandler(context: PointerContext) {
+  return (event: PointerEvent) => {
+    if (endTouch(context, event)) return;
+    endPan(context, event.pointerId);
+    if (context.edit.get().pointerId !== event.pointerId) return;
+    context.edit.set({ pointerId: null });
+    context.controller.cancel();
+  };
 }
 
-function handlePointerCancel(ctx: PointerContext, event: PointerEvent) {
-  if (endTouch(ctx, event)) return;
-  if (ctx.pan.activeId() === event.pointerId) ctx.pan.release();
-  if (ctx.edit.activeId() !== event.pointerId) return;
-  ctx.edit.release();
-  ctx.controller.cancel();
+function createDoubleClickHandler(context: PointerContext) {
+  return (event: MouseEvent) => {
+    if (event.button !== MOUSE.LEFT) return;
+    const input = readInput(context, event);
+    if (input !== null) context.controller.doubleClick(input);
+  };
 }
 
-function handleBlur(ctx: PointerContext) {
-  ctx.touches.clear();
-  ctx.pan.release();
-  ctx.edit.release();
-  ctx.controller.cancel();
+function createBlurHandler(context: PointerContext) {
+  return () => {
+    context.touches.clear();
+    context.pan.set({ ...context.pan.get(), pointerId: null });
+    context.edit.set({ pointerId: null });
+    context.controller.cancel();
+  };
 }
 
 function releaseCapture(container: HTMLElement, pointerId: number | null) {
@@ -319,38 +297,48 @@ function releaseCapture(container: HTMLElement, pointerId: number | null) {
   }
 }
 
-function bindPointerListeners(ctx: PointerContext): () => void {
-  const { container } = ctx;
-  const onWheel = (event: WheelEvent) => handleWheel(ctx, event);
-  const onDown = (event: PointerEvent) => handlePointerDown(ctx, event);
-  const onMove = (event: PointerEvent) => handlePointerMove(ctx, event);
-  const onUp = (event: PointerEvent) => handlePointerUp(ctx, event);
-  const onDoubleClick = (event: MouseEvent) => handleDoubleClick(ctx, event);
-  const onCancel = (event: PointerEvent) => handlePointerCancel(ctx, event);
-  const onBlur = () => handleBlur(ctx);
+interface PointerHandlers {
+  readonly wheel: (event: WheelEvent) => void;
+  readonly down: (event: PointerEvent) => void;
+  readonly move: (event: PointerEvent) => void;
+  readonly up: (event: PointerEvent) => void;
+  readonly doubleClick: (event: MouseEvent) => void;
+  readonly cancel: (event: PointerEvent) => void;
+  readonly blur: () => void;
+}
 
-  container.addEventListener("wheel", onWheel, { passive: false });
-  container.addEventListener("pointerdown", onDown);
-  container.addEventListener("pointermove", onMove);
-  container.addEventListener("pointerup", onUp);
-  container.addEventListener("dblclick", onDoubleClick);
-  container.addEventListener("pointercancel", onCancel);
-  container.addEventListener("lostpointercapture", onCancel);
-  window.addEventListener("blur", onBlur);
-
-  return () => {
-    container.removeEventListener("wheel", onWheel);
-    container.removeEventListener("pointerdown", onDown);
-    container.removeEventListener("pointermove", onMove);
-    container.removeEventListener("pointerup", onUp);
-    container.removeEventListener("dblclick", onDoubleClick);
-    container.removeEventListener("pointercancel", onCancel);
-    container.removeEventListener("lostpointercapture", onCancel);
-    window.removeEventListener("blur", onBlur);
-    releaseCapture(container, ctx.edit.activeId());
-    releaseCapture(container, ctx.pan.activeId());
-    ctx.controller.cancel();
+function createHandlers(context: PointerContext): PointerHandlers {
+  return {
+    wheel: createWheelHandler(context),
+    down: createDownHandler(context),
+    move: createMoveHandler(context),
+    up: createUpHandler(context),
+    doubleClick: createDoubleClickHandler(context),
+    cancel: createCancelHandler(context),
+    blur: createBlurHandler(context),
   };
+}
+
+function listen(container: HTMLElement, handlers: PointerHandlers) {
+  container.addEventListener("wheel", handlers.wheel, { passive: false });
+  container.addEventListener("pointerdown", handlers.down);
+  container.addEventListener("pointermove", handlers.move);
+  container.addEventListener("pointerup", handlers.up);
+  container.addEventListener("dblclick", handlers.doubleClick);
+  container.addEventListener("pointercancel", handlers.cancel);
+  container.addEventListener("lostpointercapture", handlers.cancel);
+  window.addEventListener("blur", handlers.blur);
+}
+
+function unlisten(container: HTMLElement, handlers: PointerHandlers) {
+  container.removeEventListener("wheel", handlers.wheel);
+  container.removeEventListener("pointerdown", handlers.down);
+  container.removeEventListener("pointermove", handlers.move);
+  container.removeEventListener("pointerup", handlers.up);
+  container.removeEventListener("dblclick", handlers.doubleClick);
+  container.removeEventListener("pointercancel", handlers.cancel);
+  container.removeEventListener("lostpointercapture", handlers.cancel);
+  window.removeEventListener("blur", handlers.blur);
 }
 
 export function attachPointerInput(
@@ -359,7 +347,21 @@ export function attachPointerInput(
   controller: InputController,
   isPanDraggable: boolean,
 ): () => void {
-  return bindPointerListeners(
-    createPointerContext(container, core, controller, isPanDraggable),
-  );
+  const context: PointerContext = {
+    container,
+    core,
+    controller,
+    isPanDraggable,
+    pan: createCell<PanCell>({ pointerId: null, x: 0, y: 0 }),
+    edit: createCell<EditCell>({ pointerId: null }),
+    touches: createTouchStore(),
+  };
+  const handlers = createHandlers(context);
+  listen(container, handlers);
+  return () => {
+    unlisten(container, handlers);
+    releaseCapture(container, context.edit.get().pointerId);
+    releaseCapture(container, context.pan.get().pointerId);
+    controller.cancel();
+  };
 }

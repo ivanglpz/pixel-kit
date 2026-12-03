@@ -126,6 +126,56 @@ function requestOnce(
   });
 }
 
+type Redirect =
+  | { readonly kind: "none" }
+  | { readonly kind: "failed"; readonly reason: string }
+  | { readonly kind: "to"; readonly src: string };
+
+function failure(reason: string): ImageDownload {
+  return { kind: "failed", reason };
+}
+
+function redirectTarget(
+  response: IncomingMessage,
+  limits: ImageDownloadLimits,
+  base: URL,
+  redirects: number,
+): Redirect {
+  const status = response.statusCode;
+  const location = response.headers.location ?? null;
+  if (
+    status === undefined ||
+    location === null ||
+    !REDIRECT_STATUSES.includes(status)
+  ) {
+    return { kind: "none" };
+  }
+  response.resume();
+  if (redirects >= limits.maxRedirects) {
+    return { kind: "failed", reason: "too many redirects" };
+  }
+  if (!URL.canParse(location, base.href)) {
+    return { kind: "failed", reason: "invalid redirect" };
+  }
+  return { kind: "to", src: new URL(location, base).href };
+}
+
+async function readSuccess(
+  response: IncomingMessage,
+  status: number,
+  limits: ImageDownloadLimits,
+): Promise<ImageDownload> {
+  if (status < 200 || status >= 300) {
+    response.resume();
+    return failure(`the server answered ${status}`);
+  }
+  const contentType = response.headers["content-type"] ?? null;
+  const body = await readBody(response, limits.maxBytes);
+  return body.kind === "ok"
+    ? { kind: "ok", bytes: body.bytes, contentType }
+    : body;
+}
+
 async function follow(
   src: string,
   limits: ImageDownloadLimits,
@@ -133,38 +183,20 @@ async function follow(
   redirects: number,
 ): Promise<ImageDownload> {
   const url = parseRemoteImageUrl(src);
-  if (url === null) {
-    return { kind: "failed", reason: "only public https URLs are allowed" };
-  }
+  if (url === null) return failure("only public https URLs are allowed");
   const response = await requestOnce(url, signal);
-  if (response instanceof Error) {
-    return { kind: "failed", reason: response.message };
-  }
+  if (response instanceof Error) return failure(response.message);
   const status = response.statusCode;
   if (status === undefined) {
     response.resume();
-    return { kind: "failed", reason: "the server sent no status" };
+    return failure("the server sent no status");
   }
-  const location = response.headers.location ?? null;
-  if (REDIRECT_STATUSES.includes(status) && location !== null) {
-    response.resume();
-    if (redirects >= limits.maxRedirects) {
-      return { kind: "failed", reason: "too many redirects" };
-    }
-    if (!URL.canParse(location, url.href)) {
-      return { kind: "failed", reason: "invalid redirect" };
-    }
-    return follow(new URL(location, url).href, limits, signal, redirects + 1);
+  const redirect = redirectTarget(response, limits, url, redirects);
+  if (redirect.kind === "failed") return redirect;
+  if (redirect.kind === "to") {
+    return follow(redirect.src, limits, signal, redirects + 1);
   }
-  if (status < 200 || status >= 300) {
-    response.resume();
-    return { kind: "failed", reason: `the server answered ${status}` };
-  }
-  const contentType = response.headers["content-type"] ?? null;
-  const body = await readBody(response, limits.maxBytes);
-  return body.kind === "ok"
-    ? { kind: "ok", bytes: body.bytes, contentType }
-    : body;
+  return readSuccess(response, status, limits);
 }
 
 export function downloadImage(

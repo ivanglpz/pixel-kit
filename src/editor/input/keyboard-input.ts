@@ -49,13 +49,20 @@ function hasTextSelection(): boolean {
   return selection !== null && selection.toString() !== "";
 }
 
-function viewSizeOf(container: HTMLElement) {
+interface KeyboardContext {
+  readonly container: HTMLElement;
+  readonly core: EditorCore;
+  readonly controller: InputController;
+  readonly options: KeyboardOptions;
+}
+
+function readViewSize(container: HTMLElement) {
   return { width: container.clientWidth, height: container.clientHeight };
 }
 
-function viewCenterOf(container: HTMLElement, core: EditorCore): Point {
-  const page = getCurrentPage(core.getSnapshot().doc);
-  const size = viewSizeOf(container);
+function readViewCenter(context: KeyboardContext): Point {
+  const page = getCurrentPage(context.core.getSnapshot().doc);
+  const size = readViewSize(context.container);
   if (page === null) return { x: 0, y: 0 };
   return screenToWorld(page.viewport, {
     x: size.width / 2,
@@ -64,8 +71,8 @@ function viewCenterOf(container: HTMLElement, core: EditorCore): Point {
 }
 
 function runComponentShortcut(
-  event: KeyboardEvent,
   options: KeyboardOptions,
+  event: KeyboardEvent,
 ): boolean {
   const { components } = options;
   const isCombo =
@@ -82,30 +89,24 @@ function runComponentShortcut(
   return false;
 }
 
-function createKeyDownHandler(
-  container: HTMLElement,
-  controller: InputController,
-  options: KeyboardOptions,
-): (event: KeyboardEvent) => void {
-  return (event) => {
-    if (isIgnoredTarget(event.target) || event.isComposing) return;
-    if (runComponentShortcut(event, options)) {
-      event.preventDefault();
-      return;
-    }
-    controller.setModifiers(event.shiftKey, event.altKey);
-    if (controller.keyDown(toKeyInput(event), viewSizeOf(container))) {
-      event.preventDefault();
-    }
-  };
-}
-
-function createKeyUpHandler(
-  controller: InputController,
-): (event: KeyboardEvent) => void {
-  return (event) => {
-    if (isIgnoredTarget(event.target) || event.isComposing) return;
-    controller.setModifiers(event.shiftKey, event.altKey);
+function createKeyHandlers(context: KeyboardContext) {
+  const { container, controller, options } = context;
+  return {
+    keydown: (event: KeyboardEvent) => {
+      if (isIgnoredTarget(event.target) || event.isComposing) return;
+      if (runComponentShortcut(options, event)) {
+        event.preventDefault();
+        return;
+      }
+      controller.setModifiers(event.shiftKey, event.altKey);
+      if (controller.keyDown(toKeyInput(event), readViewSize(container))) {
+        event.preventDefault();
+      }
+    },
+    keyup: (event: KeyboardEvent) => {
+      if (isIgnoredTarget(event.target) || event.isComposing) return;
+      controller.setModifiers(event.shiftKey, event.altKey);
+    },
   };
 }
 
@@ -115,12 +116,16 @@ function writeClipboard(event: ClipboardEvent, token: string | null) {
   event.preventDefault();
 }
 
-function createCopyHandler(
-  readToken: () => string | null,
-): (event: ClipboardEvent) => void {
-  return (event) => {
-    if (isIgnoredTarget(event.target) || hasTextSelection()) return;
-    writeClipboard(event, readToken());
+function createClipboardHandlers(controller: InputController) {
+  return {
+    copy: (event: ClipboardEvent) => {
+      if (isIgnoredTarget(event.target) || hasTextSelection()) return;
+      writeClipboard(event, controller.copy());
+    },
+    cut: (event: ClipboardEvent) => {
+      if (isIgnoredTarget(event.target) || hasTextSelection()) return;
+      writeClipboard(event, controller.cut());
+    },
   };
 }
 
@@ -134,31 +139,33 @@ function insertText(controller: InputController, text: string, at: Point) {
   ]);
 }
 
-function createPasteHandler(
-  container: HTMLElement,
-  core: EditorCore,
-  controller: InputController,
-  options: KeyboardOptions,
-): (event: ClipboardEvent) => void {
-  return (event) => {
+function pasteText(
+  context: KeyboardContext,
+  event: ClipboardEvent,
+  text: string,
+) {
+  if (text === "") return;
+  if (isClipboardToken(text)) {
+    event.preventDefault();
+    context.controller.paste(text);
+    return;
+  }
+  if (context.core.getSnapshot().selectedIds.length > 0) return;
+  event.preventDefault();
+  insertText(context.controller, text, readViewCenter(context));
+}
+
+function createPasteHandler(context: KeyboardContext) {
+  return (event: ClipboardEvent) => {
     const { clipboardData } = event;
     if (isIgnoredTarget(event.target) || clipboardData === null) return;
     const files = [...clipboardData.files];
     if (files.length > 0) {
       event.preventDefault();
-      options.uploadImages?.(files, viewCenterOf(container, core));
+      context.options.uploadImages?.(files, readViewCenter(context));
       return;
     }
-    const text = clipboardData.getData("text").trim();
-    if (text === "") return;
-    if (isClipboardToken(text)) {
-      event.preventDefault();
-      controller.paste(text);
-      return;
-    }
-    if (core.getSnapshot().selectedIds.length > 0) return;
-    event.preventDefault();
-    insertText(controller, text, viewCenterOf(container, core));
+    pasteText(context, event, clipboardData.getData("text").trim());
   };
 }
 
@@ -168,25 +175,24 @@ export function attachKeyboardInput(
   controller: InputController,
   options: KeyboardOptions,
 ): () => void {
-  const handleKeyDown = createKeyDownHandler(container, controller, options);
-  const handleKeyUp = createKeyUpHandler(controller);
-  const handleCopy = createCopyHandler(() => controller.copy());
-  const handleCut = createCopyHandler(() => controller.cut());
-  const handlePaste = createPasteHandler(container, core, controller, options);
+  const context: KeyboardContext = { container, core, controller, options };
+  const keys = createKeyHandlers(context);
+  const clipboard = createClipboardHandlers(controller);
+  const handlePaste = createPasteHandler(context);
 
-  document.addEventListener("keydown", handleKeyDown);
-  document.addEventListener("keyup", handleKeyUp);
+  document.addEventListener("keydown", keys.keydown);
+  document.addEventListener("keyup", keys.keyup);
   if (!options.isReadOnly) {
-    document.addEventListener("copy", handleCopy);
-    document.addEventListener("cut", handleCut);
+    document.addEventListener("copy", clipboard.copy);
+    document.addEventListener("cut", clipboard.cut);
     document.addEventListener("paste", handlePaste);
   }
 
   return () => {
-    document.removeEventListener("keydown", handleKeyDown);
-    document.removeEventListener("keyup", handleKeyUp);
-    document.removeEventListener("copy", handleCopy);
-    document.removeEventListener("cut", handleCut);
+    document.removeEventListener("keydown", keys.keydown);
+    document.removeEventListener("keyup", keys.keyup);
+    document.removeEventListener("copy", clipboard.copy);
+    document.removeEventListener("cut", clipboard.cut);
     document.removeEventListener("paste", handlePaste);
   };
 }

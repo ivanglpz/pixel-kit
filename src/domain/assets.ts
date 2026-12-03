@@ -370,6 +370,28 @@ export function parseAssetScopeQuery(
   return { kind: "invalid", problem: "missing-scope" };
 }
 
+function parseAssetPaging(
+  query: RawQuery,
+): ParsedAssetQuery<{ readonly offset: number; readonly limit: number }> {
+  const offset = readInteger(
+    query.offset,
+    0,
+    0,
+    Number.MAX_SAFE_INTEGER,
+    "invalid-offset",
+  );
+  if (offset.kind === "invalid") return offset;
+  const limit = readInteger(
+    query.limit,
+    ASSET_PAGE_SIZE,
+    1,
+    ASSET_PAGE_MAX,
+    "limit-out-of-range",
+  );
+  if (limit.kind === "invalid") return limit;
+  return { kind: "valid", value: { offset: offset.value, limit: limit.value } };
+}
+
 export function parseAssetListQuery(
   query: RawQuery,
 ): ParsedAssetQuery<AssetListQuery> {
@@ -388,22 +410,8 @@ export function parseAssetListQuery(
   if (usage.kind === "invalid") return usage;
   const sort = readChoice(query.sort, ASSET_SORTS, "newest", "invalid-sort");
   if (sort.kind === "invalid") return sort;
-  const offset = readInteger(
-    query.offset,
-    0,
-    0,
-    Number.MAX_SAFE_INTEGER,
-    "invalid-offset",
-  );
-  if (offset.kind === "invalid") return offset;
-  const limit = readInteger(
-    query.limit,
-    ASSET_PAGE_SIZE,
-    1,
-    ASSET_PAGE_MAX,
-    "limit-out-of-range",
-  );
-  if (limit.kind === "invalid") return limit;
+  const paging = parseAssetPaging(query);
+  if (paging.kind === "invalid") return paging;
   return {
     kind: "valid",
     value: {
@@ -412,8 +420,8 @@ export function parseAssetListQuery(
       uploadedBy: uploadedBy.value,
       usage: usage.value,
       sort: sort.value,
-      offset: offset.value,
-      limit: limit.value,
+      offset: paging.value.offset,
+      limit: paging.value.limit,
     },
   };
 }
@@ -500,11 +508,17 @@ function objectIdDate(objectId: string): Date {
   return new Date(Number.parseInt(objectId.slice(0, 8), 16) * 1000);
 }
 
-export function parseLegacyPhoto(raw: unknown): ParsedLegacyPhoto {
-  if (typeof raw !== "object" || raw === null) {
-    return { kind: "unreadable", reason: "not-a-document" };
-  }
-  const photo: Readonly<Record<string, unknown>> = { ...raw };
+type LegacyRead<Value> =
+  | { readonly kind: "ok"; readonly value: Value }
+  | { readonly kind: "unreadable"; readonly reason: string };
+
+type LegacyFields = Readonly<Record<string, unknown>>;
+
+function readLegacyIdentity(photo: LegacyFields): LegacyRead<{
+  readonly id: string;
+  readonly projectId: string;
+  readonly uploadedBy: string;
+}> {
   const id = readObjectId(photo._id);
   if (id === null) return { kind: "unreadable", reason: "invalid-id" };
   const projectId = readObjectId(photo.projectId);
@@ -515,6 +529,16 @@ export function parseLegacyPhoto(raw: unknown): ParsedLegacyPhoto {
   if (uploadedBy === null) {
     return { kind: "unreadable", reason: "invalid-created-by" };
   }
+  return { kind: "ok", value: { id, projectId, uploadedBy } };
+}
+
+function readLegacyFile(photo: LegacyFields): LegacyRead<{
+  readonly storageKey: string;
+  readonly url: string;
+  readonly sizeBytes: number;
+  readonly width: number;
+  readonly height: number;
+}> {
   const storageKey = readText(photo.cloudinaryPublicId);
   if (storageKey === null) {
     return { kind: "unreadable", reason: "missing-cloudinary-public-id" };
@@ -527,11 +551,33 @@ export function parseLegacyPhoto(raw: unknown): ParsedLegacyPhoto {
   if (sizeBytes === null || width === null || height === null) {
     return { kind: "unreadable", reason: "missing-dimensions" };
   }
+  return { kind: "ok", value: { storageKey, url, sizeBytes, width, height } };
+}
+
+function readLegacyLabels(photo: LegacyFields): LegacyRead<{
+  readonly name: string;
+  readonly mimeType: string;
+}> {
   const name = readText(photo.name);
   const mimeType = readText(photo.mimeType);
   if (name === null || mimeType === null) {
     return { kind: "unreadable", reason: "missing-name-or-type" };
   }
+  return { kind: "ok", value: { name, mimeType } };
+}
+
+export function parseLegacyPhoto(raw: unknown): ParsedLegacyPhoto {
+  if (typeof raw !== "object" || raw === null) {
+    return { kind: "unreadable", reason: "not-a-document" };
+  }
+  const photo: LegacyFields = { ...raw };
+  const identity = readLegacyIdentity(photo);
+  if (identity.kind === "unreadable") return identity;
+  const file = readLegacyFile(photo);
+  if (file.kind === "unreadable") return file;
+  const labels = readLegacyLabels(photo);
+  if (labels.kind === "unreadable") return labels;
+  const { id, projectId, uploadedBy } = identity.value;
   return {
     kind: "draft",
     draft: {
@@ -540,13 +586,8 @@ export function parseLegacyPhoto(raw: unknown): ParsedLegacyPhoto {
       uploadedBy,
       purpose: photo.type === "PREVIEW" ? "thumbnail" : "upload",
       provider: "cloudinary",
-      storageKey,
-      url,
-      name,
-      mimeType,
-      sizeBytes,
-      width,
-      height,
+      ...file.value,
+      ...labels.value,
       createdAt:
         photo.createdAt instanceof Date ? photo.createdAt : objectIdDate(id),
     },

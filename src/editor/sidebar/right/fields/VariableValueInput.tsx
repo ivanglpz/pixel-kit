@@ -64,6 +64,52 @@ function TextStyleInput({ label, style, onCommit }: TextStyleInputProps) {
   );
 }
 
+function ColorValueInput({
+  label,
+  value,
+  onCommit,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly onCommit: (value: VariableValue) => void;
+}) {
+  return (
+    <ColorInput
+      aria-label={label}
+      value={value}
+      onCommit={(next) => {
+        const color = toVariableColor(next);
+        if (color !== null) onCommit({ kind: "color", value: color });
+      }}
+    />
+  );
+}
+
+function NumberValueInput({
+  label,
+  value,
+  onCommit,
+}: {
+  readonly label: string;
+  readonly value: number;
+  readonly onCommit: (value: VariableValue) => void;
+}) {
+  return (
+    <NumberInput
+      aria-label={label}
+      label={<Hash />}
+      value={value}
+      min={0}
+      max={MAX_VARIABLE_NUMBER}
+      step={1}
+      precision={DEFAULT_PRECISION}
+      unit={null}
+      disabledLabel={null}
+      onCommit={(next) => onCommit({ kind: "number", value: next })}
+    />
+  );
+}
+
 export function VariableValueInput({
   label,
   value,
@@ -72,28 +118,18 @@ export function VariableValueInput({
   switch (value.kind) {
     case "color":
       return (
-        <ColorInput
-          aria-label={label}
+        <ColorValueInput
+          label={label}
           value={value.value}
-          onCommit={(next) => {
-            const color = toVariableColor(next);
-            if (color !== null) onCommit({ kind: "color", value: color });
-          }}
+          onCommit={onCommit}
         />
       );
     case "number":
       return (
-        <NumberInput
-          aria-label={label}
-          label={<Hash />}
+        <NumberValueInput
+          label={label}
           value={value.value}
-          min={0}
-          max={MAX_VARIABLE_NUMBER}
-          step={1}
-          precision={DEFAULT_PRECISION}
-          unit={null}
-          disabledLabel={null}
-          onCommit={(next) => onCommit({ kind: "number", value: next })}
+          onCommit={onCommit}
         />
       );
     case "textStyle":

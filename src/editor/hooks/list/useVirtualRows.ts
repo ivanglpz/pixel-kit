@@ -9,6 +9,22 @@ interface VirtualRows {
   scrollToIndex: (index: number) => void;
 }
 
+function revealRow(
+  container: HTMLDivElement,
+  index: number,
+  rowHeight: number,
+) {
+  const top = index * rowHeight;
+  const bottom = top + rowHeight;
+  if (top < container.scrollTop) {
+    container.scrollTo({ top });
+    return;
+  }
+  if (bottom > container.scrollTop + container.clientHeight) {
+    container.scrollTo({ top: bottom - container.clientHeight });
+  }
+}
+
 function useVisibleCount(
   containerRef: RefObject<HTMLDivElement | null>,
   rowHeight: number,
@@ -50,15 +66,7 @@ export function useVirtualRows(
   const scrollToIndex = (index: number) => {
     const container = containerRef.current;
     if (container === null) return;
-    const top = index * rowHeight;
-    const bottom = top + rowHeight;
-    if (top < container.scrollTop) {
-      container.scrollTo({ top });
-      return;
-    }
-    if (bottom > container.scrollTop + container.clientHeight) {
-      container.scrollTo({ top: bottom - container.clientHeight });
-    }
+    revealRow(container, index, rowHeight);
   };
 
   return {

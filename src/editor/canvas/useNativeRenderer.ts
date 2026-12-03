@@ -1,6 +1,11 @@
-import { useContext, useEffect, useState, type RefObject } from "react";
+import {
+  useContext,
+  useEffect,
+  useState,
+  type ContextType,
+  type RefObject,
+} from "react";
 import { CoreContext } from "../bridge/CoreContext";
-import type { EditorCore } from "../core/session";
 import {
   createRendererClient,
   type RendererCrashReason,
@@ -67,11 +72,13 @@ function resolveStatus(health: RendererHealth): NativeRendererStatus {
   return "ready";
 }
 
+type ActiveCore = NonNullable<ContextType<typeof CoreContext>>;
+
 function mountRenderer(
   container: HTMLDivElement,
-  core: EditorCore,
-  isReadOnly: boolean,
+  core: ActiveCore,
   isWorkerAllowed: boolean,
+  isReadOnly: boolean,
   onCrash: (reason: RendererCrashReason) => void,
 ): () => void {
   const content = createLayer(false);
@@ -131,8 +138,8 @@ export function useNativeRenderer(
     return mountRenderer(
       container,
       core,
-      isReadOnly,
       health.isWorkerAllowed,
+      isReadOnly,
       (reason) =>
         setHealth((previous) => registerCrash(previous, reason, Date.now())),
     );

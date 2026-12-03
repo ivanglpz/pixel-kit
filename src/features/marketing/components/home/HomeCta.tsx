@@ -6,14 +6,9 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { buildGuestHref } from "@/config/routes";
 
-function CornerShapes() {
+function FilledShapes() {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 1000 360"
-      preserveAspectRatio="xMidYMid slice"
-      className="pointer-events-none absolute inset-0 size-full max-sm:hidden"
-    >
+    <>
       <Floating delay={0} duration={7}>
         <circle
           cx={900}
@@ -41,6 +36,19 @@ function CornerShapes() {
           opacity={0.85}
         />
       </Floating>
+    </>
+  );
+}
+
+function CornerShapes() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1000 360"
+      preserveAspectRatio="xMidYMid slice"
+      className="pointer-events-none absolute inset-0 size-full max-sm:hidden"
+    >
+      <FilledShapes />
       <Floating delay={1.8} duration={6.5}>
         <rect
           x={840}
@@ -56,9 +64,27 @@ function CornerShapes() {
   );
 }
 
-export function HomeCta() {
+function CtaButtons() {
   const t = useTranslations("landing.cta");
   const tCommon = useTranslations("common");
+
+  return (
+    <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+      <Button asChild size="lg" className="max-sm:w-full">
+        <Link href={buildGuestHref()}>
+          {t("primaryCta")}
+          <ArrowRight />
+        </Link>
+      </Button>
+      <Button asChild size="lg" variant="outline" className="max-sm:w-full">
+        <Link href="/login">{tCommon("login")}</Link>
+      </Button>
+    </div>
+  );
+}
+
+export function HomeCta() {
+  const t = useTranslations("landing.cta");
 
   return (
     <section aria-labelledby="cta-title" className="pb-20 sm:pb-28">
@@ -75,22 +101,7 @@ export function HomeCta() {
           <p className="mx-auto mt-4 max-w-md text-lg text-pretty text-muted-foreground">
             {t("description")}
           </p>
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="max-sm:w-full">
-              <Link href={buildGuestHref()}>
-                {t("primaryCta")}
-                <ArrowRight />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="max-sm:w-full"
-            >
-              <Link href="/login">{tCommon("login")}</Link>
-            </Button>
-          </div>
+          <CtaButtons />
         </div>
       </div>
     </section>
