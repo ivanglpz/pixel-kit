@@ -27,7 +27,9 @@ describe("planRasterFrame", () => {
     expect(frame.width).toBe(300);
     expect(frame.height).toBe(1);
   });
+});
 
+describe("planRasterFrame fit size", () => {
   it("fills the fit size with the background and centers wide content", () => {
     const frame = planRasterFrame(BOUNDS, {
       margin: 0,
@@ -63,7 +65,9 @@ describe("planRasterFrame", () => {
 
     expect(frame.matrix).toEqual([2, 0, 0, 2, 240, 20]);
   });
+});
 
+describe("planRasterFrame max zoom", () => {
   it("does not zoom tiny content past the max zoom", () => {
     const frame = planRasterFrame(
       { left: 0, top: 0, right: 10, bottom: 10 },

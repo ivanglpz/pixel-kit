@@ -42,3 +42,19 @@ export function releaseSurface(surface: Surface) {
   surface.width = 0;
   surface.height = 0;
 }
+
+export function resetAlpha(context: SurfaceContext) {
+  context.globalAlpha = 1;
+}
+
+export function fillSurface(
+  context: SurfaceContext,
+  color: string,
+  width: number,
+  height: number,
+) {
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalAlpha = 1;
+  context.fillStyle = color;
+  context.fillRect(0, 0, width, height);
+}

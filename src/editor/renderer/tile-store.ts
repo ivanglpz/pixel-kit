@@ -1,4 +1,5 @@
 import { intersectsBounds, type Bounds } from "./bounds";
+import { createCell, type Cell } from "./cell";
 import { releaseSurface, type Surface } from "./surface";
 import { tileKey, tileWorldBounds, type TileCoord } from "./tiles";
 
@@ -22,9 +23,11 @@ export interface TileStore {
 }
 
 interface StoreCell {
-  tiles: Readonly<Record<string, Tile>>;
-  clock: number;
+  readonly tiles: Readonly<Record<string, Tile>>;
+  readonly clock: number;
 }
+
+type StoreRef = Cell<StoreCell>;
 
 const BYTES_PER_PIXEL = 4;
 
@@ -37,120 +40,125 @@ function tileBytes(tile: Tile): number {
   return tile.canvas.width * tile.canvas.height * BYTES_PER_PIXEL;
 }
 
+function tick(ref: StoreRef): number {
+  ref.update((current) => ({ ...current, clock: current.clock + 1 }));
+  return ref.get().clock;
+}
+
+function getTile(ref: StoreRef, coord: TileCoord): Tile | null {
+  const { tiles } = ref.get();
+  const key = tileKey(coord);
+  return Object.hasOwn(tiles, key) ? (tiles[key] ?? null) : null;
+}
+
+function putTile(ref: StoreRef, coord: TileCoord, canvas: Surface | null) {
+  const lastUsed = ref.get().clock + 1;
+  ref.update((current) => ({
+    ...current,
+    tiles: {
+      ...current.tiles,
+      [tileKey(coord)]: { coord, canvas, isStale: false, lastUsed },
+    },
+  }));
+}
+
+function touchTiles(ref: StoreRef, coords: readonly TileCoord[]) {
+  const stamp = tick(ref);
+  ref.update((current) => ({
+    ...current,
+    tiles: {
+      ...current.tiles,
+      ...Object.fromEntries(
+        coords.flatMap((coord) => {
+          const tile = getTile(ref, coord);
+          return tile === null
+            ? []
+            : [[tileKey(coord), { ...tile, lastUsed: stamp }]];
+        }),
+      ),
+    },
+  }));
+}
+
+function markStale(ref: StoreRef, shouldMark: (tile: Tile) => boolean) {
+  ref.update((current) => ({
+    ...current,
+    tiles: Object.fromEntries(
+      Object.entries(current.tiles).map(([key, tile]) => [
+        key,
+        shouldMark(tile) ? { ...tile, isStale: true } : tile,
+      ]),
+    ),
+  }));
+}
+
+function invalidateTiles(ref: StoreRef, boundsList: readonly Bounds[]) {
+  markStale(ref, (tile) => {
+    const tileBounds = tileWorldBounds(tile.coord);
+    return boundsList.some((bounds) => intersectsBounds(tileBounds, bounds));
+  });
+}
+
+function keptWithinLimit(
+  sorted: readonly (readonly [string, Tile])[],
+  limitBytes: number,
+) {
+  return sorted.reduce<{
+    readonly kept: readonly (readonly [string, Tile])[];
+    readonly dropped: readonly Tile[];
+    readonly bytes: number;
+  }>(
+    (state, entry) =>
+      state.bytes + tileBytes(entry[1]) > limitBytes
+        ? { ...state, dropped: [...state.dropped, entry[1]] }
+        : {
+            ...state,
+            kept: [...state.kept, entry],
+            bytes: state.bytes + tileBytes(entry[1]),
+          },
+    { kept: [], dropped: [], bytes: 0 },
+  );
+}
+
+function evictTiles(ref: StoreRef, limitBytes: number) {
+  const sorted = Object.entries(ref.get().tiles).toSorted(
+    ([, left], [, right]) => right.lastUsed - left.lastUsed,
+  );
+  const { kept, dropped } = keptWithinLimit(sorted, limitBytes);
+  if (dropped.length === 0) return;
+  ref.update((current) => ({ ...current, tiles: Object.fromEntries(kept) }));
+  dropped.forEach(releaseTile);
+}
+
+function retainTierTiles(ref: StoreRef, tier: number) {
+  const entries = Object.entries(ref.get().tiles);
+  const others = entries.filter(([, tile]) => tile.coord.tier !== tier);
+  if (others.length === 0) return;
+  ref.update((current) => ({
+    ...current,
+    tiles: Object.fromEntries(
+      entries.filter(([, tile]) => tile.coord.tier === tier),
+    ),
+  }));
+  others.forEach(([, tile]) => releaseTile(tile));
+}
+
+function clearTiles(ref: StoreRef) {
+  Object.values(ref.get().tiles).forEach(releaseTile);
+  ref.update((current) => ({ ...current, tiles: {} }));
+}
+
 export function createTileStore(): TileStore {
-  const cell: { current: StoreCell } = { current: { tiles: {}, clock: 0 } };
-
-  const tick = () => {
-    cell.current = { ...cell.current, clock: cell.current.clock + 1 };
-    return cell.current.clock;
-  };
-
-  const get = (coord: TileCoord): Tile | null => {
-    const key = tileKey(coord);
-    return Object.hasOwn(cell.current.tiles, key)
-      ? (cell.current.tiles[key] ?? null)
-      : null;
-  };
-
-  const put = (coord: TileCoord, canvas: Surface | null) => {
-    cell.current = {
-      ...cell.current,
-      tiles: {
-        ...cell.current.tiles,
-        [tileKey(coord)]: { coord, canvas, isStale: false, lastUsed: tick() },
-      },
-    };
-  };
-
-  const touch = (coords: readonly TileCoord[]) => {
-    const stamp = tick();
-    cell.current = {
-      ...cell.current,
-      tiles: {
-        ...cell.current.tiles,
-        ...Object.fromEntries(
-          coords.flatMap((coord) => {
-            const tile = get(coord);
-            return tile === null
-              ? []
-              : [[tileKey(coord), { ...tile, lastUsed: stamp }]];
-          }),
-        ),
-      },
-    };
-  };
-
-  const markStale = (shouldMark: (tile: Tile) => boolean) => {
-    cell.current = {
-      ...cell.current,
-      tiles: Object.fromEntries(
-        Object.entries(cell.current.tiles).map(([key, tile]) => [
-          key,
-          shouldMark(tile) ? { ...tile, isStale: true } : tile,
-        ]),
-      ),
-    };
-  };
-
-  const invalidate = (boundsList: readonly Bounds[]) =>
-    markStale((tile) => {
-      const tileBounds = tileWorldBounds(tile.coord);
-      return boundsList.some((bounds) => intersectsBounds(tileBounds, bounds));
-    });
-
-  const invalidateAll = () => markStale(() => true);
-
-  const evict = (limitBytes: number) => {
-    const sorted = Object.entries(cell.current.tiles).toSorted(
-      ([, left], [, right]) => right.lastUsed - left.lastUsed,
-    );
-    const { kept, dropped } = sorted.reduce<{
-      readonly kept: readonly (readonly [string, Tile])[];
-      readonly dropped: readonly Tile[];
-      readonly bytes: number;
-    }>(
-      (state, entry) =>
-        state.bytes + tileBytes(entry[1]) > limitBytes
-          ? { ...state, dropped: [...state.dropped, entry[1]] }
-          : {
-              ...state,
-              kept: [...state.kept, entry],
-              bytes: state.bytes + tileBytes(entry[1]),
-            },
-      { kept: [], dropped: [], bytes: 0 },
-    );
-    if (dropped.length === 0) return;
-    cell.current = { ...cell.current, tiles: Object.fromEntries(kept) };
-    dropped.forEach(releaseTile);
-  };
-
-  const retainTier = (tier: number) => {
-    const entries = Object.entries(cell.current.tiles);
-    const others = entries.filter(([, tile]) => tile.coord.tier !== tier);
-    if (others.length === 0) return;
-    cell.current = {
-      ...cell.current,
-      tiles: Object.fromEntries(
-        entries.filter(([, tile]) => tile.coord.tier === tier),
-      ),
-    };
-    others.forEach(([, tile]) => releaseTile(tile));
-  };
-
-  const clear = () => {
-    Object.values(cell.current.tiles).forEach(releaseTile);
-    cell.current = { ...cell.current, tiles: {} };
-  };
-
+  const ref = createCell<StoreCell>({ tiles: {}, clock: 0 });
   return {
-    get,
-    put,
-    touch,
-    all: () => Object.values(cell.current.tiles),
-    invalidate,
-    invalidateAll,
-    evict,
-    retainTier,
-    clear,
+    get: (coord) => getTile(ref, coord),
+    put: (coord, canvas) => putTile(ref, coord, canvas),
+    touch: (coords) => touchTiles(ref, coords),
+    all: () => Object.values(ref.get().tiles),
+    invalidate: (boundsList) => invalidateTiles(ref, boundsList),
+    invalidateAll: () => markStale(ref, () => true),
+    evict: (limitBytes) => evictTiles(ref, limitBytes),
+    retainTier: (tier) => retainTierTiles(ref, tier),
+    clear: () => clearTiles(ref),
   };
 }

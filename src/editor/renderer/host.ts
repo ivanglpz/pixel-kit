@@ -1,4 +1,5 @@
 import { createCanvasRenderer, type CanvasRenderer } from "./canvas-renderer";
+import { createCell, type Cell } from "./cell";
 import type { FromWorkerMessage, ToWorkerMessage } from "./protocol";
 
 export interface RendererHost {
@@ -6,13 +7,61 @@ export interface RendererHost {
 }
 
 interface HostCell {
-  renderer: CanvasRenderer | null;
+  readonly renderer: CanvasRenderer | null;
 }
 
-export function createRendererHost(
-  post: (message: FromWorkerMessage) => void,
-): RendererHost {
-  const cell: { current: HostCell } = { current: { renderer: null } };
+type Post = (message: FromWorkerMessage) => void;
+
+function exportBlob(
+  renderer: CanvasRenderer,
+  request: Extract<ToWorkerMessage, { kind: "export" }>,
+  post: Post,
+) {
+  const done = (blob: Blob | null) =>
+    post({ kind: "export-done", requestId: request.requestId, blob });
+  renderer
+    .rasterize(request.request)
+    .then(done)
+    .catch(() => done(null));
+}
+
+function applyToRenderer(
+  ref: Cell<HostCell>,
+  renderer: CanvasRenderer,
+  message: Exclude<ToWorkerMessage, { kind: "init" }>,
+  post: Post,
+) {
+  switch (message.kind) {
+    case "resize":
+      renderer.resize(message.size);
+      return;
+    case "diff":
+      renderer.applyDiff(message.diff);
+      return;
+    case "viewport":
+      renderer.setViewport(message.viewport);
+      return;
+    case "overlay":
+      renderer.setOverlay(message.overlay);
+      return;
+    case "icon-bitmap":
+      renderer.registerIcon(message.source, message.bitmap);
+      return;
+    case "icon-release":
+      renderer.releaseIcons(message.sources);
+      return;
+    case "export":
+      exportBlob(renderer, message, post);
+      return;
+    case "dispose":
+      renderer.dispose();
+      ref.update(() => ({ renderer: null }));
+      return;
+  }
+}
+
+export function createRendererHost(post: Post): RendererHost {
+  const ref = createCell<HostCell>({ renderer: null });
 
   const reportFault = (error: unknown) =>
     post({
@@ -23,62 +72,19 @@ export function createRendererHost(
 
   const run = (message: ToWorkerMessage) => {
     if (message.kind === "init") {
-      cell.current = {
-        ...cell.current,
-        renderer: createCanvasRenderer(
-          message.content,
-          message.overlay,
-          message.size,
-          reportFault,
-        ),
-      };
+      const renderer = createCanvasRenderer(
+        message.content,
+        message.overlay,
+        message.size,
+        reportFault,
+      );
+      ref.update(() => ({ renderer }));
       post({ kind: "ready" });
       return;
     }
-    const renderer = cell.current.renderer;
+    const { renderer } = ref.get();
     if (renderer === null) return;
-    switch (message.kind) {
-      case "resize":
-        renderer.resize(message.size);
-        return;
-      case "diff":
-        renderer.applyDiff(message.diff);
-        return;
-      case "viewport":
-        renderer.setViewport(message.viewport);
-        return;
-      case "overlay":
-        renderer.setOverlay(message.overlay);
-        return;
-      case "icon-bitmap":
-        renderer.registerIcon(message.source, message.bitmap);
-        return;
-      case "icon-release":
-        renderer.releaseIcons(message.sources);
-        return;
-      case "export":
-        renderer
-          .rasterize(message.request)
-          .then((blob) =>
-            post({
-              kind: "export-done",
-              requestId: message.requestId,
-              blob,
-            }),
-          )
-          .catch(() =>
-            post({
-              kind: "export-done",
-              requestId: message.requestId,
-              blob: null,
-            }),
-          );
-        return;
-      case "dispose":
-        renderer.dispose();
-        cell.current = { ...cell.current, renderer: null };
-        return;
-    }
+    applyToRenderer(ref, renderer, message, post);
   };
 
   const handle = (message: ToWorkerMessage) => {
