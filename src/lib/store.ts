@@ -16,19 +16,21 @@ interface ListenersOptions {
 }
 
 interface ListenersCell {
-  listeners: readonly Listener[];
+  readonly listeners: readonly Listener[];
 }
 
 export function createListeners(options: ListenersOptions): Listeners {
-  const cell: ListenersCell = { listeners: [] };
+  const cell: { current: ListenersCell } = { current: { listeners: [] } };
 
   const subscribe = (listener: Listener): (() => void) => {
-    cell.listeners = [...cell.listeners, listener];
+    cell.current = { listeners: [...cell.current.listeners, listener] };
     if (options.storageEvents) window.addEventListener("storage", listener);
     return () => {
-      cell.listeners = cell.listeners.filter(
-        (candidate) => candidate !== listener,
-      );
+      cell.current = {
+        listeners: cell.current.listeners.filter(
+          (candidate) => candidate !== listener,
+        ),
+      };
       if (options.storageEvents) {
         window.removeEventListener("storage", listener);
       }
@@ -37,6 +39,6 @@ export function createListeners(options: ListenersOptions): Listeners {
 
   return {
     subscribe,
-    notify: () => cell.listeners.forEach((listener) => listener()),
+    notify: () => cell.current.listeners.forEach((listener) => listener()),
   };
 }
