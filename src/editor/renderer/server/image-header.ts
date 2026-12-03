@@ -147,6 +147,26 @@ function svgViewBoxSize(tag: string): SvgValue<ImageSize> {
   return { kind: "valid", value: { width, height } };
 }
 
+function sizeFromViewBox(
+  width: SvgValue<number>,
+  height: SvgValue<number>,
+  box: ImageSize,
+): ImageSize {
+  if (width.kind === "valid") {
+    return {
+      width: width.value,
+      height: (width.value * box.height) / box.width,
+    };
+  }
+  if (height.kind === "valid") {
+    return {
+      width: (height.value * box.width) / box.height,
+      height: height.value,
+    };
+  }
+  return box;
+}
+
 function svgSize(tag: string): ImageSize | null {
   const width = svgLength(attributeOf(tag, "width"));
   const height = svgLength(attributeOf(tag, "height"));
@@ -161,20 +181,7 @@ function svgSize(tag: string): ImageSize | null {
       ? SVG_DEFAULT_SIZE
       : null;
   }
-  const box = viewBox.value;
-  if (width.kind === "valid") {
-    return {
-      width: width.value,
-      height: (width.value * box.height) / box.width,
-    };
-  }
-  if (height.kind === "valid") {
-    return {
-      width: (height.value * box.width) / box.height,
-      height: height.value,
-    };
-  }
-  return box;
+  return sizeFromViewBox(width, height, viewBox.value);
 }
 
 function readSvg(bytes: Buffer): ImageHeader {

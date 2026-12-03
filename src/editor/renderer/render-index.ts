@@ -27,30 +27,97 @@ function cellKeys(bounds: Bounds): readonly string[] {
   ).flat();
 }
 
-export function buildRenderIndex(
-  nodes: Readonly<Record<string, RenderNode>>,
-): RenderIndex {
-  const entries = Object.values(nodes).map((node) => ({
-    id: node.id,
-    bounds: nodeBounds(node),
-  }));
+interface IndexEntry {
+  readonly id: string;
+  readonly bounds: Bounds;
+}
+
+function entriesOf(nodes: readonly RenderNode[]): readonly IndexEntry[] {
+  return nodes.map((node) => ({ id: node.id, bounds: nodeBounds(node) }));
+}
+
+function groupedCells(
+  entries: readonly IndexEntry[],
+): Readonly<Record<string, readonly string[]>> {
   const grouped = Object.groupBy(
     entries.flatMap((entry) =>
       cellKeys(entry.bounds).map((key) => ({ key, id: entry.id })),
     ),
     (item) => item.key,
   );
+  return Object.fromEntries(
+    Object.entries(grouped).map(([key, items]) => [
+      key,
+      (items ?? []).map((item) => item.id),
+    ]),
+  );
+}
+
+export function buildRenderIndex(
+  nodes: Readonly<Record<string, RenderNode>>,
+): RenderIndex {
+  const entries = entriesOf(Object.values(nodes));
   return {
     boundsById: Object.fromEntries(
       entries.map((entry) => [entry.id, entry.bounds]),
     ),
-    cells: Object.fromEntries(
-      Object.entries(grouped).map(([key, items]) => [
+    cells: groupedCells(entries),
+  };
+}
+
+function strippedCellsOf(
+  index: RenderIndex,
+  touchedIds: readonly string[],
+  touched: Readonly<Record<string, true>>,
+): Readonly<Record<string, readonly string[]>> {
+  const staleKeys = touchedIds
+    .flatMap((id) => {
+      const known = Object.hasOwn(index.boundsById, id)
+        ? index.boundsById[id]
+        : undefined;
+      return known === undefined ? [] : cellKeys(known);
+    })
+    .filter((key, position, keys) => keys.indexOf(key) === position);
+  return {
+    ...index.cells,
+    ...Object.fromEntries(
+      staleKeys.map((key) => [
         key,
-        (items ?? []).map((item) => item.id),
+        (index.cells[key] ?? []).filter((id) => !Object.hasOwn(touched, id)),
       ]),
     ),
   };
+}
+
+function mergedCells(
+  stripped: Readonly<Record<string, readonly string[]>>,
+  added: Readonly<Record<string, readonly string[]>>,
+): Readonly<Record<string, readonly string[]>> {
+  return {
+    ...stripped,
+    ...Object.fromEntries(
+      Object.entries(added).map(([key, ids]) => [
+        key,
+        [
+          ...((Object.hasOwn(stripped, key) ? stripped[key] : undefined) ?? []),
+          ...ids,
+        ],
+      ]),
+    ),
+  };
+}
+
+function keptBoundsOf(
+  index: RenderIndex,
+  removes: readonly string[],
+  touched: Readonly<Record<string, true>>,
+): Readonly<Record<string, Bounds>> {
+  if (removes.length === 0) return index.boundsById;
+  return Object.fromEntries(
+    Object.entries(index.boundsById).filter(
+      ([id]) => !Object.hasOwn(touched, id),
+    ),
+  );
 }
 
 export function updateRenderIndex(
@@ -62,63 +129,16 @@ export function updateRenderIndex(
   const touched: Readonly<Record<string, true>> = Object.fromEntries(
     touchedIds.map((id): [string, true] => [id, true]),
   );
-  const staleKeys = touchedIds
-    .flatMap((id) => {
-      const known = Object.hasOwn(index.boundsById, id)
-        ? index.boundsById[id]
-        : undefined;
-      return known === undefined ? [] : cellKeys(known);
-    })
-    .filter((key, position, keys) => keys.indexOf(key) === position);
-  const strippedCells = {
-    ...index.cells,
-    ...Object.fromEntries(
-      staleKeys.map((key) => [
-        key,
-        (index.cells[key] ?? []).filter((id) => !Object.hasOwn(touched, id)),
-      ]),
-    ),
-  };
-
-  const entries = upserts.map((node) => ({
-    id: node.id,
-    bounds: nodeBounds(node),
-  }));
-  const grouped = Object.groupBy(
-    entries.flatMap((entry) =>
-      cellKeys(entry.bounds).map((key) => ({ key, id: entry.id })),
-    ),
-    (item) => item.key,
-  );
-  const cells = {
-    ...strippedCells,
-    ...Object.fromEntries(
-      Object.entries(grouped).map(([key, items]) => [
-        key,
-        [
-          ...((Object.hasOwn(strippedCells, key)
-            ? strippedCells[key]
-            : undefined) ?? []),
-          ...(items ?? []).map((item) => item.id),
-        ],
-      ]),
-    ),
-  };
-
-  const keptBounds =
-    removes.length === 0
-      ? index.boundsById
-      : Object.fromEntries(
-          Object.entries(index.boundsById).filter(
-            ([id]) => !Object.hasOwn(touched, id),
-          ),
-        );
+  const entries = entriesOf(upserts);
   return {
     boundsById: {
-      ...keptBounds,
+      ...keptBoundsOf(index, removes, touched),
       ...Object.fromEntries(entries.map((entry) => [entry.id, entry.bounds])),
     },
-    cells,
+    cells: mergedCells(
+      strippedCellsOf(index, touchedIds, touched),
+      groupedCells(entries),
+    ),
   };
 }
 

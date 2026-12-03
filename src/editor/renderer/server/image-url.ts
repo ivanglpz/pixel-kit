@@ -102,8 +102,19 @@ function isZero(values: readonly number[]): boolean {
   return values.every((value) => value === 0);
 }
 
-function isBlockedIpv6(hextets: readonly number[]): boolean {
-  const [first, second, third, fourth, fifth, sixth, seventh, eighth] = hextets;
+type Hextets = readonly [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+
+function asHextets(values: readonly number[]): Hextets | null {
+  const [first, second, third, fourth, fifth, sixth, seventh, eighth] = values;
   if (
     first === undefined ||
     second === undefined ||
@@ -114,28 +125,43 @@ function isBlockedIpv6(hextets: readonly number[]): boolean {
     seventh === undefined ||
     eighth === undefined
   ) {
-    return true;
+    return null;
   }
-  if (isZero(hextets.slice(0, 7))) return true;
-  if ((first & 0xfe00) === 0xfc00) return true;
-  if ((first & 0xffc0) === 0xfe80) return true;
-  if ((first & 0xffc0) === 0xfec0) return true;
-  if ((first & 0xff00) === 0xff00) return true;
-  if (first === 0x2001 && second === 0x0db8) return true;
-  if (first === 0x2001 && second === 0x0000) return true;
-  if (isZero(hextets.slice(0, 4)) && fifth === 0xffff && sixth === 0) {
-    return true;
-  }
+  return [first, second, third, fourth, fifth, sixth, seventh, eighth];
+}
+
+const RESERVED_IPV6_RANGES: readonly ((hextets: Hextets) => boolean)[] = [
+  (hextets) => isZero(hextets.slice(0, 7)),
+  ([first]) => (first & 0xfe00) === 0xfc00,
+  ([first]) => (first & 0xffc0) === 0xfe80,
+  ([first]) => (first & 0xffc0) === 0xfec0,
+  ([first]) => (first & 0xff00) === 0xff00,
+  ([first, second]) => first === 0x2001 && second === 0x0db8,
+  ([first, second]) => first === 0x2001 && second === 0x0000,
+  (hextets) =>
+    isZero(hextets.slice(0, 4)) && hextets[4] === 0xffff && hextets[5] === 0,
+];
+
+function embeddedIpv4Address(hextets: Hextets): readonly number[] | null {
+  const [first, second, third, , , sixth, seventh, eighth] = hextets;
   const isMapped = isZero(hextets.slice(0, 5)) && sixth === 0xffff;
   const isCompatible = isZero(hextets.slice(0, 6));
   const isNat64 = first === 0x64 && second === 0xff9b;
   if (isMapped || isCompatible || isNat64) {
-    return isBlockedIpv4(ipv4FromHextets(seventh, eighth));
+    return ipv4FromHextets(seventh, eighth);
   }
-  if (first === 0x2002) {
-    return isBlockedIpv4(ipv4FromHextets(second, third));
+  if (first === 0x2002) return ipv4FromHextets(second, third);
+  return null;
+}
+
+function isBlockedIpv6(values: readonly number[]): boolean {
+  const hextets = asHextets(values);
+  if (hextets === null) return true;
+  if (RESERVED_IPV6_RANGES.some((isReserved) => isReserved(hextets))) {
+    return true;
   }
-  return false;
+  const embedded = embeddedIpv4Address(hextets);
+  return embedded !== null && isBlockedIpv4(embedded);
 }
 
 export function isPublicAddress(address: string): boolean {

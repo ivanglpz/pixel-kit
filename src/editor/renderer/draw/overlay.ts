@@ -164,6 +164,24 @@ function paintHandle(
   ctx.stroke();
 }
 
+function drawRotateStem(
+  ctx: SurfaceContext,
+  matrix: Matrix,
+  origin: Point,
+  target: Point,
+  dpr: number,
+) {
+  const from = applyMatrix(matrix, origin);
+  const to = applyMatrix(matrix, target);
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.strokeStyle = PRIMARY;
+  ctx.lineWidth = LINE_WIDTH * dpr;
+  ctx.setLineDash([]);
+  ctx.stroke();
+}
+
 function drawTransformer(
   ctx: SurfaceContext,
   transformer: OverlayTransformer,
@@ -185,15 +203,7 @@ function drawTransformer(
   const anchors = handleAnchors(width, height, transformer.canRotate, scale);
   const rotate = anchors.find((anchor) => anchor.handle === "rotate");
   if (rotate !== undefined) {
-    const from = applyMatrix(matrix, { x: width / 2, y: 0 });
-    const to = applyMatrix(matrix, rotate);
-    ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(to.x, to.y);
-    ctx.strokeStyle = PRIMARY;
-    ctx.lineWidth = LINE_WIDTH * dpr;
-    ctx.setLineDash([]);
-    ctx.stroke();
+    drawRotateStem(ctx, matrix, { x: width / 2, y: 0 }, rotate, dpr);
   }
   anchors.forEach((anchor) =>
     paintHandle(

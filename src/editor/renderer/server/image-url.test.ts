@@ -22,7 +22,9 @@ describe("parseRemoteImageUrl", () => {
     ).toBeNull();
     expect(parseRemoteImageUrl("https://example.com:8443/a.png")).toBeNull();
   });
+});
 
+describe("parseRemoteImageUrl hosts", () => {
   it("rejects local host names", () => {
     expect(parseRemoteImageUrl("https://localhost/a.png")).toBeNull();
     expect(parseRemoteImageUrl("https://api.localhost/a.png")).toBeNull();
@@ -48,7 +50,7 @@ describe("parseRemoteImageUrl", () => {
   });
 });
 
-describe("isPublicAddress", () => {
+describe("isPublicAddress IPv4", () => {
   it("blocks the private, loopback, link-local and reserved IPv4 ranges", () => {
     const blocked = [
       "0.0.0.0",
@@ -72,7 +74,9 @@ describe("isPublicAddress", () => {
 
     expect(allowed.filter(isPublicAddress)).toEqual(allowed);
   });
+});
 
+describe("isPublicAddress IPv6", () => {
   it("blocks loopback, unique local, link-local and mapped private IPv6", () => {
     const blocked = [
       "::",
