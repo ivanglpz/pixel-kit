@@ -1,11 +1,12 @@
 {
-  "version": 1,
   "rules": {
     "@typescript-eslint/prefer-readonly-parameter-types": 208,
+    "complexity": 55,
     "guardrails/no-member-assignment": 356,
-    "guardrails/thin-api-routes": 29,
-    "guardrails/thin-routes": 19,
-    "max-lines-per-function": 358,
+    "guardrails/thin-api-routes": 20,
+    "guardrails/thin-routes": 17,
+    "max-lines-per-function": 357,
     "no-param-reassign": 82
-  }
+  },
+  "version": 1
 }

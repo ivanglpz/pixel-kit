@@ -64,6 +64,24 @@ export function createSelectedComponent(
   return nodeId === undefined ? false : createComponent(core, nodeId, pageName);
 }
 
+function resolveVariantSourceId(
+  index: ReturnType<typeof buildComponentIndex>,
+  componentId: string,
+): string {
+  const ownerSet = findComponentSet(index, componentId);
+  return ownerSet === null
+    ? componentId
+    : (ownerSet.variantIds[0] ?? componentId);
+}
+
+function countVariantValues(
+  index: ReturnType<typeof buildComponentIndex>,
+  setId: string | null,
+): number {
+  const set = setId === null ? null : findComponentSet(index, setId);
+  return set === null ? 1 : (set.properties[0]?.values.length ?? 1);
+}
+
 export function addComponentVariant(
   core: EditorCore,
   componentId: string,
@@ -71,16 +89,12 @@ export function addComponentVariant(
 ): boolean {
   const { doc, caches } = core.getSnapshot();
   const index = buildComponentIndex(doc, caches);
-  const ownerSet = findComponentSet(index, componentId);
-  const sourceId =
-    ownerSet === null ? componentId : (ownerSet.variantIds[0] ?? componentId);
+  const sourceId = resolveVariantSourceId(index, componentId);
   const entry = findComponent(index, sourceId);
   if (entry === null) return false;
   const page = getPage(doc, entry.pageId);
   if (page === null) return false;
-  const set =
-    entry.setId === null ? null : findComponentSet(index, entry.setId);
-  const valueCount = set === null ? 1 : (set.properties[0]?.values.length ?? 1);
+  const valueCount = countVariantValues(index, entry.setId);
   const idMap = Object.fromEntries(
     collectSubtreeIds(page, sourceId).map((id) => [id, createId()]),
   );
