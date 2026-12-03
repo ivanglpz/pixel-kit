@@ -47,7 +47,7 @@ describe("analytics without adapters (none)", () => {
   });
 });
 
-describe("analytics client", () => {
+function itDeliversInOrder(): void {
   it("delivers calls made while the adapters load, in order", async () => {
     const recording = createRecordingAdapter();
     const port = createAnalyticsClient(async () => [recording.adapter]);
@@ -62,7 +62,9 @@ describe("analytics client", () => {
       { kind: "identify", name: "user-1", payload: null },
     ]);
   });
+}
 
+function itDropsBeforeInit(): void {
   it("drops calls made before init, like the SDK did", async () => {
     const recording = createRecordingAdapter();
     const port = createAnalyticsClient(async () => [recording.adapter]);
@@ -72,7 +74,9 @@ describe("analytics client", () => {
 
     expect(recording.calls()).toEqual([]);
   });
+}
 
+function itSurvivesFailingAdapter(): void {
   it("keeps working when an adapter throws", async () => {
     const recording = createRecordingAdapter();
     const failing = {
@@ -96,4 +100,10 @@ describe("analytics client", () => {
     ]);
     expect(errorSpy).toHaveBeenCalled();
   });
+}
+
+describe("analytics client", () => {
+  itDeliversInOrder();
+  itDropsBeforeInit();
+  itSurvivesFailingAdapter();
 });
