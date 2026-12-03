@@ -35,7 +35,7 @@ import {
 import { DEFAULT_NODE_PROPS } from "../factory";
 import { COMPONENTS_SCHEMA_VERSION } from "../migrations";
 import { collectSubtreeIds, insertAllAt, treeToRecords } from "../tree";
-import type { NodeProps } from "../types";
+import type { NodeProps, NodeTree } from "../types";
 import { createNode } from "./create-node";
 import {
   childrenOf,
@@ -207,6 +207,29 @@ function setFrameProps(component: StoredNode, width: number): NodeProps {
   };
 }
 
+function grownSet(
+  set: StoredNode,
+  role: Extract<ComponentRole, { kind: "set" }>,
+  component: StoredNode,
+  clonedTopId: string,
+  newValue: string,
+): NodeRecord {
+  const properties = role.properties.map((candidate, index) =>
+    index === 0
+      ? { ...candidate, values: [...candidate.values, newValue] }
+      : candidate,
+  );
+  return {
+    ...set,
+    children: insertAllAt(set.children, [clonedTopId], null),
+    props: {
+      ...set.props,
+      width: set.props.width + component.props.width + SET_GAP,
+      component: { ...role, properties },
+    },
+  };
+}
+
 function addToSet(
   doc: DocumentState,
   page: PageState,
@@ -232,58 +255,24 @@ function addToSet(
   }
   const clonedTop = clones[0];
   if (clonedTop === undefined) return rejected("missing-id-map");
-  const properties = role.properties.map((candidate, index) =>
-    index === 0
-      ? { ...candidate, values: [...candidate.values, command.newValue] }
-      : candidate,
-  );
   const added = putNodes(startEdit(page), clones);
-  const withSet = putNode(added, {
-    ...set,
-    children: insertAllAt(set.children, [clonedTop.id], null),
-    props: {
-      ...set.props,
-      width: set.props.width + component.props.width + SET_GAP,
-      component: { ...role, properties },
-    },
-  });
+  const withSet = putNode(
+    added,
+    grownSet(set, role, component, clonedTop.id, command.newValue),
+  );
   return finishEdit(doc, withSet);
 }
 
-function wrapInSet(
-  doc: DocumentState,
-  page: PageState,
+function newSet(
   component: StoredNode,
   command: AddVariantCommand,
-): CommandResult {
-  if (getNode(page, command.setId) !== null) return rejected("duplicate-id");
-  const role = component.props.component;
-  if (role === null || role.kind !== "component") {
-    return rejected("unknown-node");
-  }
-  const first: VariantValue = {
-    property: command.propertyName,
-    value: command.firstValue,
-  };
-  const clones = cloneVariant(
-    page,
-    component.id,
-    command.idMap,
-    command.setId,
-    [{ property: command.propertyName, value: command.newValue }],
-    0,
-  );
-  if (clones === null) return rejected("missing-id-map");
-  if (clones.some((clone) => getNode(page, clone.id) !== null)) {
-    return rejected("duplicate-id");
-  }
-  const [top, ...rest] = clones;
-  if (top === undefined) return rejected("missing-id-map");
-  const set: NodeRecord = {
+  topId: string,
+): NodeRecord {
+  return {
     id: command.setId,
     kind: "FRAME",
     parentId: component.parentId,
-    children: [component.id, top.id],
+    children: [component.id, topId],
     props: {
       ...setFrameProps(component, component.props.width * 2 + SET_GAP * 3),
       component: {
@@ -299,9 +288,20 @@ function wrapInSet(
       },
     },
   };
-  const moved: NodeRecord = {
+}
+
+function movedIntoSet(
+  component: StoredNode,
+  role: Extract<ComponentRole, { kind: "component" }>,
+  command: AddVariantCommand,
+): NodeRecord {
+  const first: VariantValue = {
+    property: command.propertyName,
+    value: command.firstValue,
+  };
+  return {
     ...component,
-    parentId: set.id,
+    parentId: command.setId,
     props: {
       ...component.props,
       x: SET_GAP,
@@ -309,7 +309,49 @@ function wrapInSet(
       component: { ...role, variant: [first] },
     },
   };
-  const placedTop: NodeRecord = {
+}
+
+function wrapInSet(
+  doc: DocumentState,
+  page: PageState,
+  component: StoredNode,
+  command: AddVariantCommand,
+): CommandResult {
+  if (getNode(page, command.setId) !== null) return rejected("duplicate-id");
+  const role = component.props.component;
+  if (role === null || role.kind !== "component") {
+    return rejected("unknown-node");
+  }
+  const clones = cloneVariant(
+    page,
+    component.id,
+    command.idMap,
+    command.setId,
+    [{ property: command.propertyName, value: command.newValue }],
+    0,
+  );
+  if (clones === null) return rejected("missing-id-map");
+  if (clones.some((clone) => getNode(page, clone.id) !== null)) {
+    return rejected("duplicate-id");
+  }
+  const [top, ...rest] = clones;
+  if (top === undefined) return rejected("missing-id-map");
+  const set = newSet(component, command, top.id);
+  const edit = replaceChildren(
+    putNodes(startEdit(page), [
+      set,
+      movedIntoSet(component, role, command),
+      placedTopVariant(top, component),
+      ...rest,
+    ]),
+    component.parentId,
+    siblingsWithSet(page, component, set.id),
+  );
+  return finishEdit(doc, edit);
+}
+
+function placedTopVariant(top: NodeRecord, component: StoredNode): NodeRecord {
+  return {
     ...top,
     props: {
       ...top.props,
@@ -317,15 +359,16 @@ function wrapInSet(
       y: SET_GAP,
     },
   };
-  const siblings = childrenOf(startEdit(page), component.parentId).map((id) =>
-    id === component.id ? set.id : id,
+}
+
+function siblingsWithSet(
+  page: PageState,
+  component: StoredNode,
+  setId: string,
+): readonly string[] {
+  return childrenOf(startEdit(page), component.parentId).map((id) =>
+    id === component.id ? setId : id,
   );
-  const edit = replaceChildren(
-    putNodes(startEdit(page), [set, moved, placedTop, ...rest]),
-    component.parentId,
-    siblings,
-  );
-  return finishEdit(doc, edit);
 }
 
 export function addVariant(
@@ -355,6 +398,28 @@ function placementReason(
   return check === "ok" ? null : check;
 }
 
+function instanceTree(
+  command: InsertInstanceCommand,
+  name: string,
+  source: StoredNode,
+): NodeTree {
+  return {
+    id: command.nodeId,
+    kind: "INSTANCE",
+    parentId: command.parentId,
+    children: [],
+    props: {
+      ...DEFAULT_NODE_PROPS,
+      label: name,
+      x: command.x,
+      y: command.y,
+      width: source.props.width,
+      height: source.props.height,
+      instance: { componentId: command.componentId, overrides: [] },
+    },
+  };
+}
+
 export function insertInstance(
   doc: DocumentState,
   command: InsertInstanceCommand,
@@ -379,21 +444,7 @@ export function insertInstance(
     pageId: command.pageId,
     parentId: command.parentId,
     index: command.index,
-    node: {
-      id: command.nodeId,
-      kind: "INSTANCE",
-      parentId: command.parentId,
-      children: [],
-      props: {
-        ...DEFAULT_NODE_PROPS,
-        label: entry.name,
-        x: command.x,
-        y: command.y,
-        width: source.props.width,
-        height: source.props.height,
-        instance: { componentId: command.componentId, overrides: [] },
-      },
-    },
+    node: instanceTree(command, entry.name, source),
   });
 }
 
@@ -488,6 +539,26 @@ export function resetOverrides(
   return replaceOverrides(doc, page, instance, overrides);
 }
 
+function swappedRecord(
+  instance: StoredNode,
+  label: string,
+  source: StoredNode,
+  ref: InstanceRef,
+): NodeRecord {
+  return withInstance(
+    {
+      ...instance,
+      props: {
+        ...instance.props,
+        label,
+        width: source.props.width,
+        height: source.props.height,
+      },
+    },
+    ref,
+  );
+}
+
 function swapTo(
   doc: DocumentState,
   page: PageState,
@@ -511,16 +582,10 @@ function swapTo(
   const previous = findComponent(index, ref.componentId);
   const keepsLabel =
     previous === null || instance.props.label !== previous.name;
-  const record = withInstance(
-    {
-      ...instance,
-      props: {
-        ...instance.props,
-        label: keepsLabel ? instance.props.label : entry.name,
-        width: source.props.width,
-        height: source.props.height,
-      },
-    },
+  const record = swappedRecord(
+    instance,
+    keepsLabel ? instance.props.label : entry.name,
+    source,
     { componentId, overrides },
   );
   return finishEdit(

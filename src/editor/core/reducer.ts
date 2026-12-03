@@ -35,6 +35,21 @@ import { getPage, isPagePending, type DocumentState } from "./document";
 import { relayoutPage } from "./layout/relayout";
 import { syncBindings } from "./variables/resolve";
 
+type CommandMap = { readonly [C in Command as C["kind"]]: C };
+
+type CommandHandlers = {
+  readonly [K in keyof CommandMap]: (
+    doc: DocumentState,
+    command: CommandMap[K],
+  ) => CommandResult;
+};
+
+type TargetResolvers = {
+  readonly [K in keyof CommandMap]: (
+    command: CommandMap[K],
+  ) => readonly string[];
+};
+
 const PAGE_COMMANDS: readonly Command["kind"][] = [
   "addPage",
   "deletePage",
@@ -46,49 +61,105 @@ const PAGE_COMMANDS: readonly Command["kind"][] = [
   "ensureComponentsPage",
 ];
 
-function targetIds(command: Command): readonly string[] {
-  switch (command.kind) {
-    case "createNode":
-      return command.parentId === null ? [] : [command.parentId];
-    case "insertInstance":
-      return command.parentId === null ? [] : [command.parentId];
-    case "reparent":
-      return command.parentId === null
-        ? command.nodeIds
-        : [...command.nodeIds, command.parentId];
-    case "deleteNodes":
-    case "setProps":
-    case "moveBy":
-    case "groupInLayout":
-    case "duplicate":
-    case "bindVariable":
-      return command.nodeIds;
-    case "reorder":
-    case "makeComponent":
-      return [command.nodeId];
-    case "addPage":
-    case "addVariant":
-    case "deletePage":
-    case "detachInstance":
-    case "ensureComponentsPage":
-    case "renamePage":
-    case "reorderPage":
-    case "resetOverrides":
-    case "restoreComponent":
-    case "setInstanceVariant":
-    case "setOverrides":
-    case "setPage":
-    case "setPageColor":
-    case "setPageVariableMode":
-    case "swapInstance":
-    case "syncInstances":
-    case "syncVariables":
-      return [];
-  }
+const COMMAND_HANDLERS: CommandHandlers = {
+  createNode,
+  deleteNodes,
+  setProps,
+  moveBy,
+  reparent,
+  reorder,
+  groupInLayout,
+  duplicate,
+  addPage,
+  deletePage,
+  setPage,
+  renamePage,
+  setPageColor,
+  reorderPage,
+  bindVariable,
+  setPageVariableMode,
+  syncVariables,
+  makeComponent,
+  ensureComponentsPage,
+  addVariant,
+  insertInstance,
+  setOverrides,
+  resetOverrides,
+  swapInstance,
+  setInstanceVariant,
+  detachInstance,
+  restoreComponent,
+  syncInstances: syncInstancesCommand,
+};
+
+function noTargets(): readonly string[] {
+  return [];
+}
+
+function parentTarget(command: {
+  readonly parentId: string | null;
+}): readonly string[] {
+  return command.parentId === null ? [] : [command.parentId];
+}
+
+function nodeListTargets(command: {
+  readonly nodeIds: readonly string[];
+}): readonly string[] {
+  return command.nodeIds;
+}
+
+function singleNodeTarget(command: {
+  readonly nodeId: string;
+}): readonly string[] {
+  return [command.nodeId];
+}
+
+function reparentTargets(command: CommandMap["reparent"]): readonly string[] {
+  return command.parentId === null
+    ? command.nodeIds
+    : [...command.nodeIds, command.parentId];
+}
+
+const TARGET_RESOLVERS: TargetResolvers = {
+  createNode: parentTarget,
+  insertInstance: parentTarget,
+  reparent: reparentTargets,
+  deleteNodes: nodeListTargets,
+  setProps: nodeListTargets,
+  moveBy: nodeListTargets,
+  groupInLayout: nodeListTargets,
+  duplicate: nodeListTargets,
+  bindVariable: nodeListTargets,
+  reorder: singleNodeTarget,
+  makeComponent: singleNodeTarget,
+  addPage: noTargets,
+  addVariant: noTargets,
+  deletePage: noTargets,
+  detachInstance: noTargets,
+  ensureComponentsPage: noTargets,
+  renamePage: noTargets,
+  reorderPage: noTargets,
+  resetOverrides: noTargets,
+  restoreComponent: noTargets,
+  setInstanceVariant: noTargets,
+  setOverrides: noTargets,
+  setPage: noTargets,
+  setPageColor: noTargets,
+  setPageVariableMode: noTargets,
+  swapInstance: noTargets,
+  syncInstances: noTargets,
+  syncVariables: noTargets,
+};
+
+function targetIds<K extends keyof CommandMap>(
+  kind: K,
+  command: CommandMap[K],
+): readonly string[] {
+  return TARGET_RESOLVERS[kind](command);
 }
 
 function touchesInstanceChildren(command: Command): boolean {
-  return targetIds(command).some(isInstanceChildId);
+  return targetIds(command.kind, command).some(isInstanceChildId);
 }
 
 function touchesUnloadedNodes(doc: DocumentState, command: Command): boolean {
@@ -97,65 +168,12 @@ function touchesUnloadedNodes(doc: DocumentState, command: Command): boolean {
   return page !== null && isPagePending(page);
 }
 
-function applyCommand(doc: DocumentState, command: Command): CommandResult {
-  switch (command.kind) {
-    case "createNode":
-      return createNode(doc, command);
-    case "deleteNodes":
-      return deleteNodes(doc, command);
-    case "setProps":
-      return setProps(doc, command);
-    case "moveBy":
-      return moveBy(doc, command);
-    case "reparent":
-      return reparent(doc, command);
-    case "reorder":
-      return reorder(doc, command);
-    case "groupInLayout":
-      return groupInLayout(doc, command);
-    case "duplicate":
-      return duplicate(doc, command);
-    case "addPage":
-      return addPage(doc, command);
-    case "deletePage":
-      return deletePage(doc, command);
-    case "setPage":
-      return setPage(doc, command);
-    case "renamePage":
-      return renamePage(doc, command);
-    case "setPageColor":
-      return setPageColor(doc, command);
-    case "reorderPage":
-      return reorderPage(doc, command);
-    case "bindVariable":
-      return bindVariable(doc, command);
-    case "setPageVariableMode":
-      return setPageVariableMode(doc, command);
-    case "syncVariables":
-      return syncVariables(doc, command);
-    case "makeComponent":
-      return makeComponent(doc, command);
-    case "ensureComponentsPage":
-      return ensureComponentsPage(doc, command);
-    case "addVariant":
-      return addVariant(doc, command);
-    case "insertInstance":
-      return insertInstance(doc, command);
-    case "setOverrides":
-      return setOverrides(doc, command);
-    case "resetOverrides":
-      return resetOverrides(doc, command);
-    case "swapInstance":
-      return swapInstance(doc, command);
-    case "setInstanceVariant":
-      return setInstanceVariant(doc, command);
-    case "detachInstance":
-      return detachInstance(doc, command);
-    case "restoreComponent":
-      return restoreComponent(doc, command);
-    case "syncInstances":
-      return syncInstancesCommand(doc, command);
-  }
+function applyCommand<K extends keyof CommandMap>(
+  doc: DocumentState,
+  kind: K,
+  command: CommandMap[K],
+): CommandResult {
+  return COMMAND_HANDLERS[kind](doc, command);
 }
 
 function syncTargets(
@@ -182,7 +200,7 @@ export function reduceCommand(
   if (touchesInstanceChildren(command)) {
     return rejected("instance-child-locked");
   }
-  const result = applyCommand(doc, command);
+  const result = applyCommand(doc, command.kind, command);
   if (result.kind === "rejected") return result;
 
   const synced = syncBindings(

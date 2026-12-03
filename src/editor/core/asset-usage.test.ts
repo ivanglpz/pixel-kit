@@ -94,7 +94,9 @@ describe("findImageUsages", () => {
 
     expect(findImageUsages(doc.pages).has(PHOTO_URL)).toBe(false);
   });
+});
 
+describe("findImageUsages", () => {
   it("ignores empty sources and data URLs", () => {
     const doc = docWith([
       page("page-1", [

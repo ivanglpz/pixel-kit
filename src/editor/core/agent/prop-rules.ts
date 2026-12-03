@@ -246,7 +246,21 @@ export const AGENT_PROP_RULES: AgentPropRules = {
   paddingLeft: numberRule(0, MAX_SPACING, "Left padding"),
 };
 
-export function pickAgentProps(props: NodeProps): AgentProps {
+type PickedProps<Key extends keyof AgentProps> = Pick<AgentProps, Key>;
+
+function pickFrameProps(
+  props: NodeProps,
+): PickedProps<
+  | "label"
+  | "x"
+  | "y"
+  | "width"
+  | "height"
+  | "rotation"
+  | "opacity"
+  | "visible"
+  | "isLocked"
+> {
   return {
     label: props.label,
     x: props.x,
@@ -257,6 +271,23 @@ export function pickAgentProps(props: NodeProps): AgentProps {
     opacity: props.opacity,
     visible: props.visible,
     isLocked: props.isLocked,
+  };
+}
+
+function pickPaintProps(
+  props: NodeProps,
+): PickedProps<
+  | "fillColor"
+  | "strokeColor"
+  | "strokeWidth"
+  | "dash"
+  | "shadowColor"
+  | "shadowBlur"
+  | "shadowOffsetX"
+  | "shadowOffsetY"
+  | "shadowOpacity"
+> {
+  return {
     fillColor: props.fillColor,
     strokeColor: props.strokeColor,
     strokeWidth: props.strokeWidth,
@@ -266,12 +297,42 @@ export function pickAgentProps(props: NodeProps): AgentProps {
     shadowOffsetX: props.shadowOffsetX,
     shadowOffsetY: props.shadowOffsetY,
     shadowOpacity: props.shadowOpacity,
+  };
+}
+
+function pickRadiusProps(
+  props: NodeProps,
+): PickedProps<
+  | "borderRadius"
+  | "isAllBorderRadius"
+  | "borderTopLeftRadius"
+  | "borderTopRightRadius"
+  | "borderBottomRightRadius"
+  | "borderBottomLeftRadius"
+> {
+  return {
     borderRadius: props.borderRadius,
     isAllBorderRadius: props.isAllBorderRadius,
     borderTopLeftRadius: props.borderTopLeftRadius,
     borderTopRightRadius: props.borderTopRightRadius,
     borderBottomRightRadius: props.borderBottomRightRadius,
     borderBottomLeftRadius: props.borderBottomLeftRadius,
+  };
+}
+
+function pickTextProps(
+  props: NodeProps,
+): PickedProps<
+  | "text"
+  | "fontFamily"
+  | "fontSize"
+  | "fontStyle"
+  | "fontWeight"
+  | "textDecoration"
+  | "align"
+  | "verticalAlign"
+> {
+  return {
     text: props.text,
     fontFamily: props.fontFamily,
     fontSize: props.fontSize,
@@ -280,6 +341,22 @@ export function pickAgentProps(props: NodeProps): AgentProps {
     textDecoration: props.textDecoration,
     align: props.align,
     verticalAlign: props.verticalAlign,
+  };
+}
+
+function pickLayoutProps(
+  props: NodeProps,
+): PickedProps<
+  | "isLayout"
+  | "flexDirection"
+  | "justifyContent"
+  | "alignItems"
+  | "flexWrap"
+  | "gap"
+  | "fillContainerWidth"
+  | "fillContainerHeight"
+> {
+  return {
     isLayout: props.isLayout,
     flexDirection: props.flexDirection,
     justifyContent: props.justifyContent,
@@ -288,6 +365,24 @@ export function pickAgentProps(props: NodeProps): AgentProps {
     gap: props.gap,
     fillContainerWidth: props.fillContainerWidth,
     fillContainerHeight: props.fillContainerHeight,
+  };
+}
+
+function pickSpacingProps(
+  props: NodeProps,
+): PickedProps<
+  | "minWidth"
+  | "minHeight"
+  | "maxWidth"
+  | "maxHeight"
+  | "isAllPadding"
+  | "padding"
+  | "paddingTop"
+  | "paddingRight"
+  | "paddingBottom"
+  | "paddingLeft"
+> {
+  return {
     minWidth: props.minWidth,
     minHeight: props.minHeight,
     maxWidth: props.maxWidth,
@@ -298,5 +393,16 @@ export function pickAgentProps(props: NodeProps): AgentProps {
     paddingRight: props.paddingRight,
     paddingBottom: props.paddingBottom,
     paddingLeft: props.paddingLeft,
+  };
+}
+
+export function pickAgentProps(props: NodeProps): AgentProps {
+  return {
+    ...pickFrameProps(props),
+    ...pickPaintProps(props),
+    ...pickRadiusProps(props),
+    ...pickTextProps(props),
+    ...pickLayoutProps(props),
+    ...pickSpacingProps(props),
   } satisfies AgentProps;
 }

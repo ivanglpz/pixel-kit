@@ -1,6 +1,6 @@
 import { getNode, type PageState, type StoredNode } from "../document";
 import { DEFAULT_NODE_PROPS } from "../factory";
-import type { NodeTree } from "../types";
+import type { NodeProps, NodeTree } from "../types";
 import { instanceChildId, joinPath } from "./address";
 import {
   componentNode,
@@ -9,6 +9,7 @@ import {
 } from "./index-components";
 import { mergeOverrides, rebaseOverrides } from "./overrides";
 import { resolveInstance, type ResolvedInstance } from "./resolve-instance";
+import type { InstanceRef } from "./types";
 
 interface MaterializeInput {
   readonly page: PageState;
@@ -26,6 +27,42 @@ function mappedId(input: MaterializeInput, path: string): string | null {
     : null;
 }
 
+function nestedPlacement(
+  input: MaterializeInput,
+  source: StoredNode,
+  virtualId: string,
+): NodeProps {
+  const resolvedNode = Object.hasOwn(input.resolved.nodes, virtualId)
+    ? (input.resolved.nodes[virtualId] ?? null)
+    : null;
+  if (resolvedNode === null) return source.props;
+  return {
+    ...source.props,
+    x: resolvedNode.props.x,
+    y: resolvedNode.props.y,
+    width: resolvedNode.props.width,
+    height: resolvedNode.props.height,
+  };
+}
+
+function nestedRef(
+  input: MaterializeInput,
+  source: StoredNode,
+  path: string,
+): InstanceRef | null {
+  const outer =
+    input.instance.props.instance === null
+      ? []
+      : rebaseOverrides(input.instance.props.instance.overrides, path);
+  const inner = source.props.instance;
+  return inner === null
+    ? null
+    : {
+        componentId: inner.componentId,
+        overrides: mergeOverrides(inner.overrides, outer, []),
+      };
+}
+
 function nestedInstance(
   input: MaterializeInput,
   source: StoredNode,
@@ -33,39 +70,15 @@ function nestedInstance(
   id: string,
 ): NodeTree {
   const virtualId = instanceChildId(input.instance.id, path);
-  const resolvedNode = Object.hasOwn(input.resolved.nodes, virtualId)
-    ? (input.resolved.nodes[virtualId] ?? null)
-    : null;
-  const outer =
-    input.instance.props.instance === null
-      ? []
-      : rebaseOverrides(input.instance.props.instance.overrides, path);
-  const inner = source.props.instance === null ? null : source.props.instance;
-  const placement =
-    resolvedNode === null
-      ? source.props
-      : {
-          ...source.props,
-          x: resolvedNode.props.x,
-          y: resolvedNode.props.y,
-          width: resolvedNode.props.width,
-          height: resolvedNode.props.height,
-        };
   return {
     id,
     kind: "INSTANCE",
     parentId: null,
     children: [],
     props: {
-      ...placement,
+      ...nestedPlacement(input, source, virtualId),
       component: null,
-      instance:
-        inner === null
-          ? null
-          : {
-              componentId: inner.componentId,
-              overrides: mergeOverrides(inner.overrides, outer, []),
-            },
+      instance: nestedRef(input, source, path),
     },
   };
 }

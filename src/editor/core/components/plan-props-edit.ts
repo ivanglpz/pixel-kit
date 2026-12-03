@@ -10,39 +10,73 @@ export type PropsEditPlan =
   | { readonly kind: "ok"; readonly commands: readonly Command[] }
   | { readonly kind: "rejected"; readonly reason: "not-overridable" };
 
+type OverrideBuilder = (
+  path: string,
+  props: EditableProps,
+) => InstanceOverride | null;
+
+const OVERRIDE_BUILDERS: Readonly<Record<string, OverrideBuilder>> = {
+  text: (path, props) =>
+    props.text === undefined ? null : { path, prop: "text", value: props.text },
+  image: (path, props) =>
+    props.image === undefined
+      ? null
+      : { path, prop: "image", value: props.image },
+  fillColor: (path, props) =>
+    props.fillColor === undefined
+      ? null
+      : { path, prop: "fillColor", value: props.fillColor },
+  strokeColor: (path, props) =>
+    props.strokeColor === undefined
+      ? null
+      : { path, prop: "strokeColor", value: props.strokeColor },
+  visible: (path, props) =>
+    props.visible === undefined
+      ? null
+      : { path, prop: "visible", value: props.visible },
+};
+
 function toOverride(
   path: string,
   key: string,
   props: EditableProps,
 ): InstanceOverride | null {
-  switch (key) {
-    case "text":
-      return props.text === undefined
-        ? null
-        : { path, prop: "text", value: props.text };
-    case "image":
-      return props.image === undefined
-        ? null
-        : { path, prop: "image", value: props.image };
-    case "fillColor":
-      return props.fillColor === undefined
-        ? null
-        : { path, prop: "fillColor", value: props.fillColor };
-    case "strokeColor":
-      return props.strokeColor === undefined
-        ? null
-        : { path, prop: "strokeColor", value: props.strokeColor };
-    case "visible":
-      return props.visible === undefined
-        ? null
-        : { path, prop: "visible", value: props.visible };
-    default:
-      return null;
-  }
+  const build = Object.hasOwn(OVERRIDE_BUILDERS, key)
+    ? OVERRIDE_BUILDERS[key]
+    : undefined;
+  return build === undefined ? null : build(path, props);
 }
 
 export function isVirtualEditable(key: keyof NodeProps | string): boolean {
   return isOverridableOnAnyKind(key);
+}
+
+interface VirtualAddress {
+  readonly instanceId: string;
+  readonly path: string;
+}
+
+function overrideCommand(
+  pageId: string,
+  instanceId: string,
+  virtual: readonly VirtualAddress[],
+  keys: readonly string[],
+  props: EditableProps,
+): Command {
+  return {
+    kind: "setOverrides",
+    pageId,
+    instanceId,
+    set: virtual
+      .filter((address) => address.instanceId === instanceId)
+      .flatMap((address) =>
+        keys.flatMap((key) => {
+          const override = toOverride(address.path, key, props);
+          return override === null ? [] : [override];
+        }),
+      ),
+    clear: [],
+  };
 }
 
 export function planPropsEdit(
@@ -64,21 +98,8 @@ export function planPropsEdit(
   const instanceIds = virtual
     .map((address) => address.instanceId)
     .filter((id, index, ids) => ids.indexOf(id) === index);
-  const overrideCommands = instanceIds.map(
-    (instanceId): Command => ({
-      kind: "setOverrides",
-      pageId,
-      instanceId,
-      set: virtual
-        .filter((address) => address.instanceId === instanceId)
-        .flatMap((address) =>
-          keys.flatMap((key) => {
-            const override = toOverride(address.path, key, props);
-            return override === null ? [] : [override];
-          }),
-        ),
-      clear: [],
-    }),
+  const overrideCommands = instanceIds.map((instanceId) =>
+    overrideCommand(pageId, instanceId, virtual, keys, props),
   );
   const setCommands: readonly Command[] =
     storedIds.length === 0

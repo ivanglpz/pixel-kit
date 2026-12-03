@@ -255,8 +255,23 @@ function collectVariable(
       };
 }
 
-export function parseVariableCollection(raw: unknown): CollectionParseResult {
-  if (!isRecord(raw)) return { kind: "invalid", reason: "not-an-object" };
+type CollectionHead =
+  | {
+      readonly kind: "ok";
+      readonly id: string;
+      readonly organizationId: string;
+      readonly modes: readonly VariableMode[];
+      readonly defaultModeId: string;
+      readonly rev: number;
+    }
+  | { readonly kind: "invalid"; readonly reason: InvalidCollectionReason };
+
+function readRev(value: unknown): number | null {
+  const rev = readFiniteNumber(value);
+  return rev !== null && Number.isInteger(rev) && rev >= 0 ? rev : null;
+}
+
+function readCollectionHead(raw: JsonRecord): CollectionHead {
   const id = readId(raw.id);
   if (id === null) return { kind: "invalid", reason: "missing-id" };
   const organizationId = readId(raw.organizationId);
@@ -270,28 +285,45 @@ export function parseVariableCollection(raw: unknown): CollectionParseResult {
   if (defaultMode === null) {
     return { kind: "invalid", reason: "unknown-default-mode" };
   }
-  const rev = readFiniteNumber(raw.rev);
-  if (rev === null || !Number.isInteger(rev) || rev < 0) {
-    return { kind: "invalid", reason: "invalid-rev" };
-  }
+  const rev = readRev(raw.rev);
+  if (rev === null) return { kind: "invalid", reason: "invalid-rev" };
+  return {
+    kind: "ok",
+    id,
+    organizationId,
+    modes,
+    defaultModeId: defaultMode.id,
+    rev,
+  };
+}
+
+export function parseVariableCollection(raw: unknown): CollectionParseResult {
+  if (!isRecord(raw)) return { kind: "invalid", reason: "not-an-object" };
+  const head = readCollectionHead(raw);
+  if (head.kind === "invalid") return head;
 
   const rawVariables = Array.isArray(raw.variables) ? raw.variables : [];
   const collected = rawVariables.reduce<VariableAccumulator>(
     (accumulator, item: unknown, index) =>
-      collectVariable(accumulator, parseVariable(item, modes), index, item),
+      collectVariable(
+        accumulator,
+        parseVariable(item, head.modes),
+        index,
+        item,
+      ),
     { variables: [], dropped: [] },
   );
 
   return {
     kind: "ok",
     collection: {
-      id,
-      organizationId,
-      name: typeof raw.name === "string" ? raw.name : id,
-      modes,
-      defaultModeId: defaultMode.id,
+      id: head.id,
+      organizationId: head.organizationId,
+      name: typeof raw.name === "string" ? raw.name : head.id,
+      modes: head.modes,
+      defaultModeId: head.defaultModeId,
       variables: collected.variables,
-      rev,
+      rev: head.rev,
     },
     dropped: collected.dropped,
   };
