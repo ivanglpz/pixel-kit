@@ -63,5 +63,7 @@ OrganizationSchema.index(
   },
 );
 
-export const Organization =
-  registerModel<IOrganization>("organizations", OrganizationSchema);
+export const Organization = registerModel<IOrganization>(
+  "organizations",
+  () => OrganizationSchema,
+);

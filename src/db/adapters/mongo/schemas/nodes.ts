@@ -31,5 +31,4 @@ const NodeSchema = new Schema(
 NodeSchema.index({ projectId: 1, nodeId: 1 }, { unique: true });
 NodeSchema.index({ projectId: 1, pageId: 1 });
 
-export const Node =
-  registerModel<NodeSchemaType>("nodes", NodeSchema);
+export const Node = registerModel<NodeSchemaType>("nodes", () => NodeSchema);

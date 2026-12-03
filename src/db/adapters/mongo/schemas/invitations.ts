@@ -42,8 +42,7 @@ OrganizationInvitationSchema.index({ email: 1, status: 1 });
 OrganizationInvitationSchema.index({ organization: 1 });
 OrganizationInvitationSchema.index({ organization: 1, email: 1, status: 1 });
 
-export const OrganizationInvitation =
-  registerModel<IOrganizationInvitation>(
+export const OrganizationInvitation = registerModel<IOrganizationInvitation>(
   "organizationinvitations",
-  OrganizationInvitationSchema,
+  () => OrganizationInvitationSchema,
 );

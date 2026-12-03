@@ -119,12 +119,13 @@ describe("resolveAssetDeleteState", () => {
   });
 });
 
+const secondUsage: AssetUsage = {
+  assetId: "a2",
+  layerCount: 4,
+  projects: [{ _id: "p1", name: "Landing", layerCount: 4 }],
+};
+
 describe("sumProjectUsage and summarizeSeveralAssetsUsage", () => {
-  const secondUsage: AssetUsage = {
-    assetId: "a2",
-    layerCount: 4,
-    projects: [{ _id: "p1", name: "Landing", layerCount: 4 }],
-  };
   const usages: readonly AssetUsage[] = [
     {
       assetId: "a1",

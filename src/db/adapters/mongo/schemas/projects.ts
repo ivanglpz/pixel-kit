@@ -74,5 +74,7 @@ ProjectSchema.index(
   },
 );
 
-export const Project =
-  registerModel<ProjectSchema>("projects", ProjectSchema);
+export const Project = registerModel<ProjectSchema>(
+  "projects",
+  () => ProjectSchema,
+);

@@ -40,8 +40,7 @@ const UserNotificationSchema = new Schema<IUserNotification>({
 UserNotificationSchema.index({ user: 1, read: 1, createdAt: -1 });
 UserNotificationSchema.index({ referenceId: 1 });
 
-export const UserNotification =
-  registerModel<IUserNotification>(
+export const UserNotification = registerModel<IUserNotification>(
   "usernotifications",
-  UserNotificationSchema,
+  () => UserNotificationSchema,
 );

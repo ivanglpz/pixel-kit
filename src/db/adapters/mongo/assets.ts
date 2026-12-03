@@ -73,7 +73,9 @@ function toStoredAsset(input: NewAssetRecord) {
   };
 }
 
-function sumTotalBytes(totals: readonly { totalBytes: number }[]): number {
+function sumTotalBytes(
+  totals: readonly Readonly<{ totalBytes: number }>[],
+): number {
   return totals.reduce((sum, group) => sum + group.totalBytes, 0);
 }
 

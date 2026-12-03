@@ -31,4 +31,4 @@ const AccessTokenSchema = new Schema<AccessTokenDocument>({
 AccessTokenSchema.index({ userId: 1, revokedAt: 1 });
 
 export const AccessToken: mongoose.Model<AccessTokenDocument> =
-  registerModel<AccessTokenDocument>("accesstokens", AccessTokenSchema);
+  registerModel<AccessTokenDocument>("accesstokens", () => AccessTokenSchema);

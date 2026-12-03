@@ -63,5 +63,7 @@ NewUserSchema.index(
   },
 );
 
-export const UserSchema =
-  registerModel<UserSchema>("users", NewUserSchema);
+export const UserSchema = registerModel<UserSchema>(
+  "users",
+  () => NewUserSchema,
+);
