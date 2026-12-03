@@ -47,7 +47,9 @@ function toDetails(
       childIds: node.children,
       props: pickAgentProps(node.props),
       bindings: describeBindings(node.props, variables, page.variableModeId),
-      worldBounds: Object.hasOwn(bounds, id) ? bounds[id].bounds : null,
+      worldBounds: Object.hasOwn(bounds, id)
+        ? (bounds[id]?.bounds ?? null)
+        : null,
     },
   ];
 }

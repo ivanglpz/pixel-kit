@@ -29,9 +29,10 @@ export function startEdit(page: PageState): PageEdit {
 
 export function editNode(edit: PageEdit, nodeId: string): StoredNode | null {
   if (edit.removed.includes(nodeId)) return null;
-  return Object.hasOwn(edit.records, nodeId)
+  const record = Object.hasOwn(edit.records, nodeId)
     ? edit.records[nodeId]
-    : getNode(edit.page, nodeId);
+    : undefined;
+  return record === undefined ? getNode(edit.page, nodeId) : record;
 }
 
 export function putNodes(

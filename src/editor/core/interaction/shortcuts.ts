@@ -46,9 +46,9 @@ function resolveEditShortcut(
     return hasSelection ? { kind: "group" } : null;
   }
   const isPlainKey = !input.shiftKey && !input.altKey;
-  if (isPlainKey && Object.hasOwn(TOOL_KEYS, key)) {
-    return { kind: "setTool", tool: TOOL_KEYS[key] };
-  }
+  const tool =
+    isPlainKey && Object.hasOwn(TOOL_KEYS, key) ? TOOL_KEYS[key] : undefined;
+  if (tool !== undefined) return { kind: "setTool", tool };
   return null;
 }
 

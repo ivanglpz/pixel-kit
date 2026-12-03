@@ -35,7 +35,10 @@ function hostView(
   const cached = caches.hosts.get(resolved);
   if (cached !== undefined) return cached;
   const root = resolved.nodes[resolved.rootId];
-  const host: StoredNode = { ...instance, children: root.children };
+  const host: StoredNode = {
+    ...instance,
+    children: root === undefined ? instance.children : root.children,
+  };
   caches.hosts.set(resolved, host);
   return host;
 }
@@ -58,6 +61,7 @@ function expand(
 ): PageState {
   const entries = instances.flatMap((instance, index) => {
     const result = resolved[index];
+    if (result === undefined) return [];
     const children = Object.values(result.nodes).filter(
       (node) => node.id !== result.rootId,
     );

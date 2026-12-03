@@ -197,7 +197,7 @@ export function buildSpatialIndex(page: PageState): SpatialIndex {
 }
 
 function getEntry(index: SpatialIndex, id: string): SpatialEntry | null {
-  return Object.hasOwn(index.byId, id) ? index.byId[id] : null;
+  return Object.hasOwn(index.byId, id) ? (index.byId[id] ?? null) : null;
 }
 
 function getCandidates(
@@ -205,7 +205,7 @@ function getCandidates(
   rect: Rect,
 ): readonly SpatialEntry[] {
   const ids = toCellKeys(rect).flatMap((key) =>
-    Object.hasOwn(index.cells, key) ? index.cells[key] : [],
+    Object.hasOwn(index.cells, key) ? (index.cells[key] ?? []) : [],
   );
   const unique: Readonly<Record<string, true>> = Object.fromEntries(
     ids.map((id): [string, true] => [id, true]),

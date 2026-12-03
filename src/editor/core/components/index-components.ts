@@ -172,7 +172,7 @@ export function findComponent(
   componentId: string,
 ): ComponentEntry | null {
   return Object.hasOwn(index.components, componentId)
-    ? index.components[componentId]
+    ? (index.components[componentId] ?? null)
     : null;
 }
 
@@ -180,15 +180,17 @@ export function findComponentSet(
   index: ComponentIndex,
   setId: string,
 ): ComponentSetEntry | null {
-  return Object.hasOwn(index.sets, setId) ? index.sets[setId] : null;
+  return Object.hasOwn(index.sets, setId) ? (index.sets[setId] ?? null) : null;
 }
 
 export function componentNode(
   index: ComponentIndex,
   entry: ComponentEntry,
 ): StoredNode | null {
-  if (!Object.hasOwn(index.pages, entry.pageId)) return null;
-  return getNode(index.pages[entry.pageId], entry.id);
+  const page = Object.hasOwn(index.pages, entry.pageId)
+    ? index.pages[entry.pageId]
+    : undefined;
+  return page === undefined ? null : getNode(page, entry.id);
 }
 
 export function findVariant(

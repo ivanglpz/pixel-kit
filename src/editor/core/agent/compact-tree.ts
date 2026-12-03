@@ -94,7 +94,10 @@ function childIdsOf(
   expansion: Readonly<Record<string, StoredNode>> | null,
 ): readonly string[] {
   if (expansion === null) return node.children;
-  return Object.hasOwn(expansion, node.id) ? expansion[node.id].children : [];
+  const expanded = Object.hasOwn(expansion, node.id)
+    ? expansion[node.id]
+    : undefined;
+  return expanded === undefined ? [] : expanded.children;
 }
 
 function visit(
@@ -115,9 +118,9 @@ function visit(
       expansion === null
         ? lookup
         : (childId) =>
-            Object.hasOwn(expansion, childId)
+            (Object.hasOwn(expansion, childId)
               ? expansion[childId]
-              : lookup(childId);
+              : undefined) ?? lookup(childId);
     const canDescend = depth === null || level + 1 < depth;
     return [
       { node, parent, childIds },

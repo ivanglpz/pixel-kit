@@ -78,8 +78,10 @@ function expandShortHex(digits: string): string {
 export function normalizeColor(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
-  const short = SHORT_HEX_PATTERN.exec(trimmed);
-  if (short !== null) return `#${expandShortHex(short[1])}`.toLowerCase();
+  const shortDigits = SHORT_HEX_PATTERN.exec(trimmed)?.[1];
+  if (shortDigits !== undefined) {
+    return `#${expandShortHex(shortDigits)}`.toLowerCase();
+  }
   return LONG_HEX_PATTERN.test(trimmed) ? trimmed.toLowerCase() : null;
 }
 
@@ -198,7 +200,10 @@ function parseVariable(
     return { kind: "dropped", reason: "missing-mode-value" };
   }
   const modeValues = Object.fromEntries(
-    modes.map((mode) => [mode.id, values[mode.id]]),
+    modes.flatMap((mode) => {
+      const value = values[mode.id];
+      return value === undefined ? [] : [[mode.id, value]];
+    }),
   );
   return {
     kind: "ok",

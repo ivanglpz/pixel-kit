@@ -147,7 +147,7 @@ function findPropIssue(raw: JsonRecord, path: string): SpecIssue | null {
     const message = describeRuleIssue(AGENT_PROP_RULES[key], value);
     return message === null ? [] : [invalid(`${path}.${key}`, message)];
   });
-  return issues.length === 0 ? null : issues[0];
+  return issues[0] ?? null;
 }
 
 function isPropPatch(raw: JsonRecord): raw is AgentPropPatch {

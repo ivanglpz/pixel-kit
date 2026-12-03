@@ -40,15 +40,17 @@ export interface DefaultCollectionIds {
 export function createDefaultCollection(
   ids: DefaultCollectionIds,
 ): VariableCollection {
-  const modes: readonly VariableMode[] = DEFAULT_MODE_NAMES.map(
-    (name, index) => ({ id: ids.modeIds[index], name }),
-  );
+  const [lightId, darkId] = ids.modeIds;
+  const [lightName, darkName] = DEFAULT_MODE_NAMES;
+  const light: VariableMode = { id: lightId, name: lightName };
+  const dark: VariableMode = { id: darkId, name: darkName };
+  const modes: readonly VariableMode[] = [light, dark];
   return {
     id: ids.collectionId,
     organizationId: ids.organizationId,
     name: DEFAULT_COLLECTION_NAME,
     modes,
-    defaultModeId: modes[0].id,
+    defaultModeId: light.id,
     variables: [],
     rev: 0,
   };
