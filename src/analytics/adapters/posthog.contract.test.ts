@@ -12,29 +12,33 @@ import {
 } from "./posthog.server";
 
 interface SdkState {
-  loaded: boolean;
-  distinctId: string;
-  calls: readonly RecordedAnalyticsCall[];
-  initOptions: unknown;
+  readonly loaded: boolean;
+  readonly distinctId: string;
+  readonly calls: readonly RecordedAnalyticsCall[];
+  readonly initOptions: unknown;
 }
 
 const sdk = vi.hoisted(() => {
-  const state: SdkState = {
-    loaded: false,
-    distinctId: "anonymous",
-    calls: [],
-    initOptions: null,
+  const state: { current: SdkState } = {
+    current: {
+      loaded: false,
+      distinctId: "anonymous",
+      calls: [],
+      initOptions: null,
+    },
   };
   const record = (call: RecordedAnalyticsCall) => {
-    state.calls = [...state.calls, call];
+    state.current = {
+      ...state.current,
+      calls: [...state.current.calls, call],
+    };
   };
   const posthog = {
     get __loaded() {
-      return state.loaded;
+      return state.current.loaded;
     },
     init: (_token: string, options: unknown) => {
-      state.loaded = true;
-      state.initOptions = options;
+      state.current = { ...state.current, loaded: true, initOptions: options };
     },
     register: () => undefined,
     capture: (name: string, ...rest: readonly unknown[]) =>
@@ -43,13 +47,13 @@ const sdk = vi.hoisted(() => {
         name,
         payload: rest.length === 0 ? null : rest[0],
       }),
-    get_distinct_id: () => state.distinctId,
+    get_distinct_id: () => state.current.distinctId,
     identify: (userId: string) => {
-      state.distinctId = userId;
+      state.current = { ...state.current, distinctId: userId };
       record({ kind: "identify", name: userId, payload: null });
     },
     reset: () => {
-      state.distinctId = "anonymous";
+      state.current = { ...state.current, distinctId: "anonymous" };
       record({ kind: "reset", name: "reset", payload: null });
     },
   };
@@ -76,17 +80,19 @@ function fakeFetch(mode: ServerResponseMode): typeof fetch {
 }
 
 function makePosthog(mode: ServerResponseMode) {
-  sdk.state.loaded = false;
-  sdk.state.distinctId = "anonymous";
-  sdk.state.calls = [];
-  sdk.state.initOptions = null;
+  sdk.state.current = {
+    loaded: false,
+    distinctId: "anonymous",
+    calls: [],
+    initOptions: null,
+  };
   return {
     client: createPosthogAdapter(CONFIG),
     server: createPosthogServerAdapter(CONFIG, {
       fetch: fakeFetch(mode),
       now: () => new Date("2026-11-29T12:00:00.000Z"),
     }),
-    calls: (): readonly RecordedAnalyticsCall[] => sdk.state.calls,
+    calls: (): readonly RecordedAnalyticsCall[] => sdk.state.current.calls,
   };
 }
 
@@ -188,7 +194,7 @@ describe("posthog signals", () => {
     const subject = makePosthog("ok");
     subject.client.init();
 
-    expect(sdk.state.initOptions).toMatchObject({ rageclick: true });
+    expect(sdk.state.current.initOptions).toMatchObject({ rageclick: true });
   });
 
   it("sends the client ip so geoip resolves the user location", () => {

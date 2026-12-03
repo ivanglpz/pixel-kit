@@ -20,6 +20,7 @@ export const MAX_MCP_RESPONSE_BASE64_CHARS = 3_500_000;
 
 export class AgentToolError extends Error {
   override readonly name = "AgentToolError";
+
   constructor(
     readonly code: AgentErrorCode,
     message: string,

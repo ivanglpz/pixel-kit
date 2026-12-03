@@ -26,6 +26,7 @@ const INVITE_REJECTION_REASONS: readonly InviteRejectionReason[] = [
 
 export class InviteRejectedError extends Error {
   override readonly name = "InviteRejectedError";
+
   constructor(readonly reason: InviteRejectionReason) {
     super("The server rejected the invitation");
   }

@@ -13,6 +13,7 @@ const NOT_FOUND_STATUS = 404;
 
 export class TokenLimitError extends Error {
   override readonly name = "TokenLimitError";
+
   constructor(readonly limit: number) {
     super("The access token limit was reached");
   }

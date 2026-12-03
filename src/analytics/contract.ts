@@ -50,9 +50,9 @@ const SERVER_CAPABILITIES: AnalyticsCapabilities = {
 };
 
 export function createRecordingAdapter(): RecordingAdapter {
-  const log: { calls: readonly RecordedAnalyticsCall[] } = { calls: [] };
+  const log: { current: readonly RecordedAnalyticsCall[] } = { current: [] };
   const record = (call: RecordedAnalyticsCall) => {
-    log.calls = [...log.calls, call];
+    log.current = [...log.current, call];
   };
   return {
     adapter: {
@@ -67,7 +67,7 @@ export function createRecordingAdapter(): RecordingAdapter {
       pageview: (path) =>
         record({ kind: "pageview", name: path, payload: null }),
     },
-    calls: () => log.calls,
+    calls: () => log.current,
   };
 }
 

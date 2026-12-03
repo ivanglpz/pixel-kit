@@ -2,8 +2,8 @@
   "version": 1,
   "rules": {
     "complexity": 41,
-    "guardrails/no-member-assignment": 313,
+    "guardrails/no-member-assignment": 277,
     "max-lines-per-function": 310,
-    "no-param-reassign": 82
+    "no-param-reassign": 77
   }
 }
