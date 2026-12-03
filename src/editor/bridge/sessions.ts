@@ -103,7 +103,7 @@ export function createSessionRegistry(limit: number): SessionRegistry {
       existing === null
         ? restoreDocument(
             Object.hasOwn(cell.suspended, projectId)
-              ? cell.suspended[projectId]
+              ? (cell.suspended[projectId] ?? null)
               : null,
             initial,
           )

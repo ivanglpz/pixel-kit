@@ -47,7 +47,7 @@ export function createTileStore(): TileStore {
 
   const get = (coord: TileCoord): Tile | null => {
     const key = tileKey(coord);
-    return Object.hasOwn(cell.tiles, key) ? cell.tiles[key] : null;
+    return Object.hasOwn(cell.tiles, key) ? (cell.tiles[key] ?? null) : null;
   };
 
   const put = (coord: TileCoord, canvas: Surface | null) => {

@@ -6,10 +6,11 @@ function subtreeIds(
   nodes: Readonly<Record<string, RenderNode>>,
   nodeId: string,
 ): readonly string[] {
-  if (!Object.hasOwn(nodes, nodeId)) return [];
+  const node = Object.hasOwn(nodes, nodeId) ? nodes[nodeId] : undefined;
+  if (node === undefined) return [];
   return [
     nodeId,
-    ...nodes[nodeId].children.flatMap((childId) => subtreeIds(nodes, childId)),
+    ...node.children.flatMap((childId) => subtreeIds(nodes, childId)),
   ];
 }
 

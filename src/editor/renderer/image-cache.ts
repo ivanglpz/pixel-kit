@@ -81,7 +81,7 @@ function closestBitmap(
     .map(Number)
     .filter((candidate) => candidate < level);
   if (available.length === 0) return entry.bitmap;
-  return entry.levels[Math.max(...available)];
+  return entry.levels[Math.max(...available)] ?? entry.bitmap;
 }
 
 async function fetchBitmap(
@@ -109,7 +109,7 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
   };
 
   const peek = (key: string): ImageEntry | null =>
-    Object.hasOwn(cell.entries, key) ? cell.entries[key] : null;
+    Object.hasOwn(cell.entries, key) ? (cell.entries[key] ?? null) : null;
 
   const setEntry = (key: string, entry: ImageEntry) => {
     cell.entries = { ...cell.entries, [key]: entry };
@@ -240,7 +240,10 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
     if (entry === null || entry.kind !== "ready") return null;
     const level = levelFor(entry.bitmap.width, targetWidth);
     if (level === 0) return entry.bitmap;
-    if (Object.hasOwn(entry.levels, level)) return entry.levels[level];
+    const existing = Object.hasOwn(entry.levels, level)
+      ? entry.levels[level]
+      : undefined;
+    if (existing !== undefined) return existing;
     createLevel(key, entry.bitmap, level);
     return closestBitmap(entry, level);
   };
@@ -256,7 +259,7 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
     keys.forEach((key) => {
       const entry = peek(key);
       if (entry !== null) closeEntry(entry);
-      if (Object.hasOwn(cell.inflight, key)) cell.inflight[key].abort();
+      if (Object.hasOwn(cell.inflight, key)) cell.inflight[key]?.abort();
     });
     const isKept = ([key]: readonly [string, unknown]) => !keys.includes(key);
     cell.entries = Object.fromEntries(
@@ -278,7 +281,7 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
     );
     if (total <= MAX_BYTES) return;
     const usageOf = (key: string) =>
-      Object.hasOwn(cell.usage, key) ? cell.usage[key] : -1;
+      Object.hasOwn(cell.usage, key) ? (cell.usage[key] ?? -1) : -1;
     const candidates = entries
       .filter(
         ([key, entry]) =>
