@@ -46,9 +46,7 @@ export function withAuth<T>(handler: NextHandler<T>) {
 
       await getDatabase();
 
-      (req as NextApiRequest & { userId: string }).userId = decoded.userId;
-
-      return handler(req as NextApiRequest & { userId: string }, res);
+      return handler(Object.assign(req, { userId: decoded.userId }), res);
     } catch (error) {
       if (error instanceof JsonWebTokenError) {
         return res.status(401).json({ error: "Unauthorized" });
