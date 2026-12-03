@@ -83,27 +83,30 @@ function withoutKey<Value>(
 }
 
 export function createSessionRegistry(limit: number): SessionRegistry {
-  const cell: RegistryCell = {
-    live: [],
-    suspended: {},
-    snapshot: { activeId: null, liveIds: [] },
-    listeners: [],
+  const cell: { current: RegistryCell } = {
+    current: {
+      live: [],
+      suspended: {},
+      snapshot: { activeId: null, liveIds: [] },
+      listeners: [],
+    },
   };
 
   const publish = (live: readonly LiveSession[], activeId: string | null) => {
-    cell.live = live;
-    cell.snapshot = toSnapshot(live, activeId);
-    cell.listeners.forEach((listener) => listener());
+    cell.current = { ...cell.current, live: live };
+    cell.current = { ...cell.current, snapshot: toSnapshot(live, activeId) };
+    cell.current.listeners.forEach((listener) => listener());
   };
 
   const open = (projectId: string, initial: DocumentState): OpenResult => {
     const existing =
-      cell.live.find((session) => session.projectId === projectId) ?? null;
+      cell.current.live.find((session) => session.projectId === projectId) ??
+      null;
     const restoration: Restoration =
       existing === null
         ? restoreDocument(
-            Object.hasOwn(cell.suspended, projectId)
-              ? (cell.suspended[projectId] ?? null)
+            Object.hasOwn(cell.current.suspended, projectId)
+              ? (cell.current.suspended[projectId] ?? null)
               : null,
             initial,
           )
@@ -117,23 +120,26 @@ export function createSessionRegistry(limit: number): SessionRegistry {
       core: createEditorCore(restoration.doc),
     };
 
-    const others = cell.live.filter(
+    const others = cell.current.live.filter(
       (candidate) => candidate.projectId !== projectId,
     );
     const overflow = Math.max(others.length + 1 - limit, 0);
     const evicted = others.slice(0, overflow);
 
-    cell.suspended = {
-      ...withoutKey(cell.suspended, projectId),
-      ...Object.fromEntries(
-        evicted.map((candidate) => [
-          candidate.projectId,
-          {
-            json: candidate.core.serialize(),
-            hasUnsavedChanges: candidate.core.hasUnsavedChanges(),
-          },
-        ]),
-      ),
+    cell.current = {
+      ...cell.current,
+      suspended: {
+        ...withoutKey(cell.current.suspended, projectId),
+        ...Object.fromEntries(
+          evicted.map((candidate) => [
+            candidate.projectId,
+            {
+              json: candidate.core.serialize(),
+              hasUnsavedChanges: candidate.core.hasUnsavedChanges(),
+            },
+          ]),
+        ),
+      },
     };
     publish([...others.slice(overflow), session], projectId);
     return {
@@ -143,45 +149,55 @@ export function createSessionRegistry(limit: number): SessionRegistry {
   };
 
   const close = (projectId: string) => {
-    const remaining = cell.live.filter(
+    const remaining = cell.current.live.filter(
       (session) => session.projectId !== projectId,
     );
-    cell.suspended = withoutKey(cell.suspended, projectId);
+    cell.current = {
+      ...cell.current,
+      suspended: withoutKey(cell.current.suspended, projectId),
+    };
     const activeId =
-      cell.snapshot.activeId === projectId
+      cell.current.snapshot.activeId === projectId
         ? (remaining.at(-1)?.projectId ?? null)
-        : cell.snapshot.activeId;
+        : cell.current.snapshot.activeId;
     publish(remaining, activeId);
   };
 
   const replace = (projectId: string, doc: DocumentState) => {
-    if (!cell.live.some((session) => session.projectId === projectId)) {
+    if (!cell.current.live.some((session) => session.projectId === projectId)) {
       return null;
     }
     const core = createEditorCore(doc);
     publish(
-      cell.live.map((session) =>
+      cell.current.live.map((session) =>
         session.projectId === projectId ? { projectId, core } : session,
       ),
-      cell.snapshot.activeId,
+      cell.current.snapshot.activeId,
     );
     return core;
   };
 
   const clear = () => {
-    cell.suspended = {};
+    cell.current = { ...cell.current, suspended: {} };
     publish([], null);
   };
 
   const get = (projectId: string): EditorCore | null =>
-    cell.live.find((session) => session.projectId === projectId)?.core ?? null;
+    cell.current.live.find((session) => session.projectId === projectId)
+      ?.core ?? null;
 
   const subscribe = (listener: Listener) => {
-    cell.listeners = [...cell.listeners, listener];
+    cell.current = {
+      ...cell.current,
+      listeners: [...cell.current.listeners, listener],
+    };
     return () => {
-      cell.listeners = cell.listeners.filter(
-        (candidate) => candidate !== listener,
-      );
+      cell.current = {
+        ...cell.current,
+        listeners: cell.current.listeners.filter(
+          (candidate) => candidate !== listener,
+        ),
+      };
     };
   };
 
@@ -191,7 +207,7 @@ export function createSessionRegistry(limit: number): SessionRegistry {
     replace,
     get,
     clear,
-    getSnapshot: () => cell.snapshot,
+    getSnapshot: () => cell.current.snapshot,
     subscribe,
   };
 }

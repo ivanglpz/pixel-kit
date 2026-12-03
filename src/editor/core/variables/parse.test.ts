@@ -47,7 +47,9 @@ describe("parseVariableCollection", () => {
       { index: 0, variableId: "gap-8", reason: "invalid-value" },
     ]);
   });
+});
 
+describe("parseVariableCollection", () => {
   it("drops a number variable outside the 0..10000 range of spacing and radius", () => {
     const result = parseVariableCollection(
       rawCollection([
@@ -71,7 +73,9 @@ describe("parseVariableCollection", () => {
       "invalid-value",
     );
   });
+});
 
+describe("parseVariableCollection", () => {
   it("requires a value for every mode", () => {
     const result = parseVariableCollection(
       rawCollection([
@@ -92,7 +96,9 @@ describe("parseVariableCollection", () => {
       "missing-mode-value",
     );
   });
+});
 
+describe("parseVariableCollection", () => {
   it("normalizes colors to lowercase long hex", () => {
     const result = parseVariableCollection(
       rawCollection([
@@ -124,7 +130,9 @@ describe("parseVariableCollection", () => {
       },
     ]);
   });
+});
 
+describe("parseVariableCollection", () => {
   it("returns invalid with a reason for corrupt input", () => {
     expect(parseVariableCollection("{not json")).toEqual({
       kind: "invalid",

@@ -88,36 +88,46 @@ function propertiesOf(
 export function createAnalyticsClient(
   loadAdapters: LoadAnalyticsAdapters,
 ): AnalyticsClient {
-  const cell: ClientCell = {
-    state: { kind: "idle" },
-    ready: Promise.resolve(),
+  const cell: { current: ClientCell } = {
+    current: { state: { kind: "idle" }, ready: Promise.resolve() },
   };
 
   const send = (call: AnalyticsCall): void => {
-    if (cell.state.kind === "loading") {
-      cell.state = { kind: "loading", pending: [...cell.state.pending, call] };
+    if (cell.current.state.kind === "loading") {
+      cell.current = {
+        ...cell.current,
+        state: {
+          kind: "loading",
+          pending: [...cell.current.state.pending, call],
+        },
+      };
       return;
     }
-    if (cell.state.kind === "ready") deliverCall(cell.state.adapters, call);
+    if (cell.current.state.kind === "ready")
+      deliverCall(cell.current.state.adapters, call);
   };
 
   const finishLoading = (adapters: readonly AnalyticsClientAdapter[]) => {
     const started = startAdapters(adapters);
-    const pending = cell.state.kind === "loading" ? cell.state.pending : [];
-    cell.state = { kind: "ready", adapters: started };
+    const pending =
+      cell.current.state.kind === "loading" ? cell.current.state.pending : [];
+    cell.current = {
+      ...cell.current,
+      state: { kind: "ready", adapters: started },
+    };
     pending.forEach((call) => deliverCall(started, call));
   };
 
   const initAnalytics = (): Promise<void> => {
-    if (cell.state.kind !== "idle") return cell.ready;
-    cell.state = { kind: "loading", pending: [] };
-    cell.ready = loadAdapters()
+    if (cell.current.state.kind !== "idle") return cell.current.ready;
+    const ready = loadAdapters()
       .catch((error: unknown) => {
         reportError("Analytics adapters failed to load:", error);
         return [];
       })
       .then(finishLoading);
-    return cell.ready;
+    cell.current = { state: { kind: "loading", pending: [] }, ready };
+    return ready;
   };
 
   return {

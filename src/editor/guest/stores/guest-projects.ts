@@ -41,10 +41,12 @@ interface GuestStorageCell {
   memory: ReadonlyMap<string, GuestRecord>;
 }
 
-const cell: GuestStorageCell = {
+const createCell = (): GuestStorageCell => ({
   database: null,
   memory: new Map(),
-};
+});
+
+const cell: { current: GuestStorageCell } = { current: createCell() };
 
 const { subscribe, notify } = createListeners({ storageEvents: false });
 
@@ -55,11 +57,17 @@ const WRITE_FAILED: GuestStorageWrite = { kind: "failed" };
 const WRITE_MISSING: GuestStorageWrite = { kind: "missing" };
 
 function setMemory(id: string, record: GuestRecord) {
-  cell.memory = new Map([...cell.memory, [id, record]]);
+  cell.current = {
+    ...cell.current,
+    memory: new Map([...cell.current.memory, [id, record]]),
+  };
 }
 
 function deleteMemory(id: string) {
-  cell.memory = new Map([...cell.memory].filter(([key]) => key !== id));
+  cell.current = {
+    ...cell.current,
+    memory: new Map([...cell.current.memory].filter(([key]) => key !== id)),
+  };
 }
 
 function migrateLegacyStore(
@@ -70,13 +78,13 @@ function migrateLegacyStore(
   const read = transaction
     .objectStore(LEGACY_STORE_NAME)
     .get(LEGACY_RECORD_KEY);
-  read.onsuccess = () => {
+  read.addEventListener("success", () => {
     const plan = planLegacyGuestMigration(read.result);
     if (plan.kind === "move") {
       transaction.objectStore(STORE_NAME).put(plan.value, plan.key);
     }
     database.deleteObjectStore(LEGACY_STORE_NAME);
-  };
+  });
 }
 
 function upgradeDatabase(request: IDBOpenDBRequest, oldVersion: number) {
@@ -95,18 +103,19 @@ function openDatabase(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     try {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
-      request.onupgradeneeded = (event) =>
-        upgradeDatabase(request, event.oldVersion);
-      request.onsuccess = () => {
+      request.addEventListener("upgradeneeded", (event) =>
+        upgradeDatabase(request, event.oldVersion),
+      );
+      request.addEventListener("success", () => {
         const database = request.result;
-        database.onversionchange = () => {
+        database.addEventListener("versionchange", () => {
           database.close();
-          cell.database = null;
-        };
+          cell.current = { ...cell.current, database: null };
+        });
         resolve(database);
-      };
-      request.onerror = () => resolve(null);
-      request.onblocked = () => resolve(null);
+      });
+      request.addEventListener("error", () => resolve(null));
+      request.addEventListener("blocked", () => resolve(null));
     } catch {
       resolve(null);
     }
@@ -114,13 +123,17 @@ function openDatabase(): Promise<IDBDatabase | null> {
 }
 
 function getDatabase(): Promise<IDBDatabase | null> {
-  if (cell.database === null) {
-    cell.database = openDatabase().then((database) => {
-      if (database === null) cell.database = null;
-      return database;
-    });
+  if (cell.current.database === null) {
+    cell.current = {
+      ...cell.current,
+      database: openDatabase().then((database) => {
+        if (database === null)
+          cell.current = { ...cell.current, database: null };
+        return database;
+      }),
+    };
   }
-  return cell.database;
+  return cell.current.database ?? Promise.resolve(null);
 }
 
 function classifyWriteError(error: DOMException | null): GuestStorageWrite {
@@ -136,11 +149,11 @@ function classifyThrown(error: unknown): GuestStorageWrite {
 }
 
 function memoryList(): GuestStorageList {
-  return { kind: "unavailable", values: [...cell.memory.values()] };
+  return { kind: "unavailable", values: [...cell.current.memory.values()] };
 }
 
 function memoryRead(id: string): GuestStorageRead {
-  return { kind: "unavailable", value: cell.memory.get(id) ?? null };
+  return { kind: "unavailable", value: cell.current.memory.get(id) ?? null };
 }
 
 function mergeWithMemory(
@@ -149,9 +162,9 @@ function mergeWithMemory(
 ): readonly unknown[] {
   const stored = values.filter((_, index) => {
     const key = keys[index];
-    return typeof key !== "string" || !cell.memory.has(key);
+    return typeof key !== "string" || !cell.current.memory.has(key);
   });
-  return [...stored, ...cell.memory.values()];
+  return [...stored, ...cell.current.memory.values()];
 }
 
 function readAll(database: IDBDatabase): Promise<GuestStorageList> {
@@ -162,12 +175,13 @@ function readAll(database: IDBDatabase): Promise<GuestStorageList> {
         .objectStore(STORE_NAME);
       const keys = store.getAllKeys();
       const values = store.getAll();
-      values.onsuccess = () =>
+      values.addEventListener("success", () =>
         resolve({
           kind: "ok",
           values: mergeWithMemory(keys.result, values.result),
-        });
-      values.onerror = () => resolve(memoryList());
+        }),
+      );
+      values.addEventListener("error", () => resolve(memoryList()));
     } catch {
       resolve(memoryList());
     }
@@ -181,12 +195,13 @@ function readOne(database: IDBDatabase, id: string): Promise<GuestStorageRead> {
         .transaction(STORE_NAME, "readonly")
         .objectStore(STORE_NAME)
         .get(id);
-      request.onsuccess = () =>
+      request.addEventListener("success", () =>
         resolve({
           kind: "ok",
-          value: cell.memory.get(id) ?? request.result ?? null,
-        });
-      request.onerror = () => resolve(memoryRead(id));
+          value: cell.current.memory.get(id) ?? request.result ?? null,
+        }),
+      );
+      request.addEventListener("error", () => resolve(memoryRead(id)));
     } catch {
       resolve(memoryRead(id));
     }
@@ -200,9 +215,10 @@ function runWrite(
   return new Promise((resolve) => {
     try {
       const transaction = database.transaction(STORE_NAME, "readwrite");
-      transaction.oncomplete = () => resolve(WRITE_OK);
-      transaction.onabort = () =>
-        resolve(classifyWriteError(transaction.error));
+      transaction.addEventListener("complete", () => resolve(WRITE_OK));
+      transaction.addEventListener("abort", () =>
+        resolve(classifyWriteError(transaction.error)),
+      );
       write(transaction.objectStore(STORE_NAME));
     } catch (error) {
       resolve(classifyThrown(error));
@@ -220,11 +236,11 @@ function runUpdate(
       const transaction = database.transaction(STORE_NAME, "readwrite");
       const store = transaction.objectStore(STORE_NAME);
       const request = store.get(id);
-      request.onsuccess = () => {
+      request.addEventListener("success", () => {
         const stored: unknown = request.result;
         const base = isGuestRecordEnvelope(stored)
           ? stored
-          : (cell.memory.get(id) ?? null);
+          : (cell.current.memory.get(id) ?? null);
         if (base === null) {
           resolve(WRITE_MISSING);
           return;
@@ -232,13 +248,14 @@ function runUpdate(
         const next = change(base);
         setMemory(id, next);
         store.put(next, id);
-      };
-      transaction.oncomplete = () => {
+      });
+      transaction.addEventListener("complete", () => {
         deleteMemory(id);
         resolve(WRITE_OK);
-      };
-      transaction.onabort = () =>
-        resolve(classifyWriteError(transaction.error));
+      });
+      transaction.addEventListener("abort", () =>
+        resolve(classifyWriteError(transaction.error)),
+      );
     } catch (error) {
       resolve(classifyThrown(error));
     }
@@ -275,7 +292,7 @@ async function update(
 ): Promise<GuestStorageWrite> {
   const database = await getDatabase();
   if (database === null) {
-    const current = cell.memory.get(id);
+    const current = cell.current.memory.get(id);
     if (current === undefined) return WRITE_MISSING;
     setMemory(id, change(current));
     notify();

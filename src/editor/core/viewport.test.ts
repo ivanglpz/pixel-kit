@@ -46,7 +46,9 @@ describe("pinchViewport", () => {
       screenToWorld(VIEWPORT, { x: 150, y: 100 }),
     );
   });
+});
 
+describe("pinchViewport", () => {
   it("does not zoom when both fingers start on the same point", () => {
     const from: PointPair = [
       { x: 100, y: 100 },

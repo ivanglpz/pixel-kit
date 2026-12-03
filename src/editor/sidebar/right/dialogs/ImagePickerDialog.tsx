@@ -44,7 +44,7 @@ import { useTranslations } from "next-intl";
 
 const PICKER_SORT = "newest";
 
-type ImagePicker = ReturnType<typeof useImagePicker>;
+type ImagePicker = Readonly<ReturnType<typeof useImagePicker>>;
 
 interface ImagePickerPartProps {
   readonly picker: ImagePicker;
@@ -85,7 +85,12 @@ function useImagePickerAssets(
   return {
     canEdit,
     canUpload: canEdit || isGuest,
-    projectAssets,
+    hasNextPage: projectAssets.hasNextPage,
+    isFetchingNextPage: projectAssets.isFetchingNextPage,
+    isNextPageError:
+      projectAssets.isFetchNextPageError && !projectAssets.isFetchingNextPage,
+    retryLoad: () => void projectAssets.refetch(),
+    loadMore: () => void projectAssets.fetchNextPage(),
     recentAssetIds,
     loadedAssets,
     visibleAssets,
@@ -219,13 +224,13 @@ function ImagePickerBody({ picker }: ImagePickerPartProps) {
 }
 
 function ImagePickerList({ picker }: ImagePickerPartProps) {
-  const { status, projectAssets, query, setQuery, canUpload } = picker;
+  const { status, query, setQuery, canUpload } = picker;
 
   switch (status) {
     case "loading":
       return <AssetGridSkeleton columns="four" />;
     case "error":
-      return <AssetsLoadError onRetry={() => void projectAssets.refetch()} />;
+      return <AssetsLoadError onRetry={picker.retryLoad} />;
     case "empty":
       return (
         <AssetsEmpty
@@ -236,11 +241,8 @@ function ImagePickerList({ picker }: ImagePickerPartProps) {
     case "searching":
       return (
         <AssetsSearching
-          isError={
-            projectAssets.isFetchNextPageError &&
-            !projectAssets.isFetchingNextPage
-          }
-          onRetry={() => void projectAssets.fetchNextPage()}
+          isError={picker.isNextPageError}
+          onRetry={picker.loadMore}
         />
       );
     case "no-results":
@@ -251,7 +253,7 @@ function ImagePickerList({ picker }: ImagePickerPartProps) {
 }
 
 function ImagePickerData({ picker }: ImagePickerPartProps) {
-  const { projectAssets, visibleAssets, recentAssetIds } = picker;
+  const { visibleAssets, recentAssetIds } = picker;
 
   const renderTile = (asset: AssetSummary) => (
     <AssetTile
@@ -276,14 +278,11 @@ function ImagePickerData({ picker }: ImagePickerPartProps) {
         columns="four"
         renderTile={renderTile}
       />
-      {projectAssets.hasNextPage && (
+      {picker.hasNextPage && (
         <LoadMoreAssets
-          isFetching={projectAssets.isFetchingNextPage}
-          isError={
-            projectAssets.isFetchNextPageError &&
-            !projectAssets.isFetchingNextPage
-          }
-          onLoadMore={() => void projectAssets.fetchNextPage()}
+          isFetching={picker.isFetchingNextPage}
+          isError={picker.isNextPageError}
+          onLoadMore={picker.loadMore}
         />
       )}
     </div>

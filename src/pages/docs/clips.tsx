@@ -30,6 +30,5 @@ const ClipsPage: NextPageWithLayout = () => {
     </>
   );
 };
-ClipsPage.layout = "Default";
 
-export default ClipsPage;
+export default Object.assign(ClipsPage, { layout: "Default" as const });

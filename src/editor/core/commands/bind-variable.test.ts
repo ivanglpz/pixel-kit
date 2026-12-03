@@ -56,7 +56,9 @@ describe("bindVariable", () => {
     expect(restored.bindings).toEqual([]);
     expect(core.canUndo()).toBe(false);
   });
+});
 
+describe("bindVariable", () => {
   it("unbinds with variableId null without changing the literal", () => {
     const doc = docWith({
       fillColor: "#a3e635",

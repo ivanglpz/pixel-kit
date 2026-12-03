@@ -29,7 +29,7 @@ interface PickerEntry {
   readonly heading: string | null;
 }
 
-type VariablePicker = ReturnType<typeof useVariablePicker>;
+type VariablePicker = Readonly<ReturnType<typeof useVariablePicker>>;
 
 interface PickerPartProps {
   readonly type: VariableType;

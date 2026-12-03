@@ -113,9 +113,9 @@ interface ProjectAssetTileProps {
   readonly onRequestDelete: (asset: AssetSummary) => void;
 }
 
-type AssetFileUpload = ReturnType<typeof useAssetFileUpload>;
-type AssetList = ReturnType<typeof useAssetList>;
-type AssetTileContext = ReturnType<typeof useAssetTileContext>;
+type AssetFileUpload = Readonly<ReturnType<typeof useAssetFileUpload>>;
+type AssetList = Readonly<ReturnType<typeof useAssetList>>;
+type AssetTileContext = Readonly<ReturnType<typeof useAssetTileContext>>;
 
 function isSearchVisible(status: AssetListStatus) {
   return status !== "empty" && status !== "error";

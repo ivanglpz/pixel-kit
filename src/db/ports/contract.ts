@@ -82,11 +82,11 @@ export function describeDatabaseContract(
   runner: DatabaseContractRunner | null,
 ): void {
   describe.skipIf(runner === null)(`${name} database contract`, () => {
-    const opened: { database: Database | null } = { database: null };
+    const opened: { current: Database | null } = { current: null };
 
     const db = (): Database => {
-      if (opened.database === null) throw new Error("database is not open");
-      return opened.database;
+      if (opened.current === null) throw new Error("database is not open");
+      return opened.current;
     };
 
     const createOwner = async () => {
@@ -99,7 +99,7 @@ export function describeDatabaseContract(
     };
 
     beforeAll(async () => {
-      if (runner !== null) opened.database = await runner.open();
+      if (runner !== null) opened.current = await runner.open();
     }, CONTRACT_TIMEOUT_MS);
 
     afterAll(async () => {
@@ -206,19 +206,21 @@ export function describeDatabaseContract(
 
     it("rolls back every write when the transaction fails", async () => {
       const { user } = await createOwner();
-      const created: { id: string | null } = { id: null };
+      const created: { current: string | null } = { current: null };
       await expect(
         db().transaction(async (tx) => {
           const organization = await tx.organizations.create({
             name: "Contract rollback",
             ownerId: user.id,
           });
-          created.id = organization.id;
+          created.current = organization.id;
           throw new Error("contract rollback");
         }),
       ).rejects.toThrow("contract rollback");
-      expect(created.id).not.toBeNull();
-      expect(await db().organizations.findById(String(created.id))).toBeNull();
+      expect(created.current).not.toBeNull();
+      expect(
+        await db().organizations.findById(String(created.current)),
+      ).toBeNull();
     });
 
     it("keeps organization slugs unique", async () => {

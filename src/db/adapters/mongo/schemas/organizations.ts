@@ -1,5 +1,6 @@
 import type { Document, Types } from "mongoose";
-import mongoose, { Schema } from "mongoose";
+import { Schema } from "mongoose";
+import { registerModel } from "./registerModel";
 import type { StoredOrganizationRole } from "@/domain/organization-permissions";
 import { ORGANIZATION_ROLES } from "@/domain/organization-permissions";
 import {
@@ -14,7 +15,7 @@ export interface IOrganizationMember {
   role: Role;
 }
 
-export interface IOrganization extends Document {
+export interface IOrganization extends Document<Types.ObjectId> {
   name: string;
   members: IOrganizationMember[];
   isPublic: boolean;
@@ -62,6 +63,7 @@ OrganizationSchema.index(
   },
 );
 
-export const Organization =
-  mongoose.models.organizations ||
-  mongoose.model<IOrganization>("organizations", OrganizationSchema);
+export const Organization = registerModel<IOrganization>(
+  "organizations",
+  () => OrganizationSchema,
+);

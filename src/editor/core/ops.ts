@@ -14,7 +14,7 @@ import {
   type PageRow,
   type ProjectRows,
 } from "./records";
-import { isRecord, readNullableString } from "./schema";
+import { isRecord, readNullableString, type JsonRecord } from "./schema";
 
 export const MAX_OPS_PER_REQUEST = 20000;
 export const MAX_CHANGE_ID_LENGTH = 128;
@@ -30,11 +30,8 @@ export type ProjectOp =
     };
 
 export class UnloadedBaselineError extends Error {
-  readonly pageId: string;
-
-  constructor(pageId: string) {
+  constructor(readonly pageId: string) {
     super(`The saved copy of page ${pageId} isn't loaded yet`);
-    this.pageId = pageId;
   }
 }
 
@@ -205,41 +202,67 @@ export function applyOpsToRows(
   return { pages, nodes };
 }
 
+function parseUpsertPage(raw: JsonRecord): ProjectOp | null {
+  const page = parsePageRow(raw.page);
+  return page === null ? null : { kind: "upsertPage", page };
+}
+
+function parseDeletePage(raw: JsonRecord): ProjectOp | null {
+  const pageId = readNullableString(raw.pageId);
+  return pageId === null ? null : { kind: "deletePage", pageId };
+}
+
+function parseUpsertNode(raw: JsonRecord): ProjectOp | null {
+  const node = parseNodeRow(raw.node);
+  return node === null ? null : { kind: "upsertNode", node };
+}
+
+function parseDeleteNode(raw: JsonRecord): ProjectOp | null {
+  const pageId = readNullableString(raw.pageId);
+  const nodeId = readNullableString(raw.nodeId);
+  return pageId === null || nodeId === null
+    ? null
+    : { kind: "deleteNode", pageId, nodeId };
+}
+
 function parseOp(raw: unknown): ProjectOp | null {
   if (!isRecord(raw)) return null;
   switch (raw.kind) {
-    case "upsertPage": {
-      const page = parsePageRow(raw.page);
-      return page === null ? null : { kind: "upsertPage", page };
-    }
-    case "deletePage": {
-      const pageId = readNullableString(raw.pageId);
-      return pageId === null ? null : { kind: "deletePage", pageId };
-    }
-    case "upsertNode": {
-      const node = parseNodeRow(raw.node);
-      return node === null ? null : { kind: "upsertNode", node };
-    }
-    case "deleteNode": {
-      const pageId = readNullableString(raw.pageId);
-      const nodeId = readNullableString(raw.nodeId);
-      return pageId === null || nodeId === null
-        ? null
-        : { kind: "deleteNode", pageId, nodeId };
-    }
+    case "upsertPage":
+      return parseUpsertPage(raw);
+    case "deletePage":
+      return parseDeletePage(raw);
+    case "upsertNode":
+      return parseUpsertNode(raw);
+    case "deleteNode":
+      return parseDeleteNode(raw);
     default:
       return null;
   }
 }
 
+function isValidChangeHeader(
+  baseRev: unknown,
+  changeId: unknown,
+  ops: unknown,
+): ops is readonly unknown[] {
+  return (
+    typeof baseRev === "number" &&
+    Number.isInteger(baseRev) &&
+    baseRev >= 0 &&
+    typeof changeId === "string" &&
+    changeId.length > 0 &&
+    changeId.length <= MAX_CHANGE_ID_LENGTH &&
+    Array.isArray(ops) &&
+    ops.length <= MAX_OPS_PER_REQUEST
+  );
+}
+
 export function parseProjectChanges(raw: unknown): ProjectChanges | null {
   if (!isRecord(raw)) return null;
   const { baseRev, changeId, ops } = raw;
-  if (typeof baseRev !== "number" || !Number.isInteger(baseRev)) return null;
-  if (typeof changeId !== "string" || changeId.length === 0) return null;
-  if (changeId.length > MAX_CHANGE_ID_LENGTH) return null;
-  if (baseRev < 0 || !Array.isArray(ops)) return null;
-  if (ops.length > MAX_OPS_PER_REQUEST) return null;
+  if (!isValidChangeHeader(baseRev, changeId, ops)) return null;
+  if (typeof baseRev !== "number" || typeof changeId !== "string") return null;
 
   const parsed = ops.map(parseOp);
   const valid = parsed.flatMap((op) => (op === null ? [] : [op]));

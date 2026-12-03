@@ -5,6 +5,7 @@ export { TutorialArticle } from "./components/docs/TutorialArticle";
 export { HomeCta } from "./components/home/HomeCta";
 export { HomeFeatures } from "./components/home/HomeFeatures";
 export { HomeFooter } from "./components/home/HomeFooter";
+export { HomeView } from "./components/home/HomeView";
 export { HomeHeader } from "./components/home/HomeHeader";
 export { HomeHero } from "./components/home/HomeHero";
 export { HomeLearn } from "./components/home/HomeLearn";

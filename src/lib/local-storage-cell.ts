@@ -18,8 +18,8 @@ export interface LocalStorageCell<Value> extends ExternalStore<Value> {
 }
 
 interface SnapshotCache<Value> {
-  raw: string | null;
-  value: Value;
+  readonly raw: string | null;
+  readonly value: Value;
 }
 
 function readStorage(key: string): string | null {
@@ -42,17 +42,16 @@ export function createLocalStorageCell<Value>(
   config: LocalStorageCellConfig<Value>,
 ): LocalStorageCell<Value> {
   const listeners = createListeners({ storageEvents: true });
-  const cache: SnapshotCache<Value> = {
-    raw: null,
-    value: config.parse(null),
+  const cache: { current: SnapshotCache<Value> } = {
+    current: { raw: null, value: config.parse(null) },
   };
 
   const getSnapshot = (): Value => {
     const raw = readStorage(config.key);
-    if (raw === cache.raw) return cache.value;
-    cache.raw = raw;
-    cache.value = config.parse(raw);
-    return cache.value;
+    if (raw === cache.current.raw) return cache.current.value;
+    const value = config.parse(raw);
+    cache.current = { raw, value };
+    return value;
   };
 
   const write = (raw: string | null): boolean => {

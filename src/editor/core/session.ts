@@ -34,7 +34,13 @@ import { DEFAULT_NODE_PROPS } from "./factory";
 import { IDLE_INTERACTION, type Interaction } from "./interaction/types";
 import { reduceCommand } from "./reducer";
 import { serializeProject, type SerializedProject } from "./serializer";
-import { createStore, nodeTopic, type Listener, type Topic } from "./store";
+import {
+  createStore,
+  nodeTopic,
+  type Listener,
+  type Store,
+  type Topic,
+} from "./store";
 import type { DrawConfig, Tool, Viewport } from "./types";
 import { syncDocumentVariables } from "./variables/sync-document";
 import type { VariableIndex } from "./variables/types";
@@ -207,8 +213,176 @@ function hasSameIds(
   );
 }
 
-export function createEditorCore(initial: DocumentState): EditorCore {
-  const store = createStore<EditorSnapshot>({
+type EditorStore = Store<EditorSnapshot>;
+
+function commit(
+  store: EditorStore,
+  next: EditorSnapshot,
+  changed: readonly string[],
+  extraTopics: readonly Topic[],
+) {
+  const selectedIds = keepExisting(getCurrentPage(next.doc), next.selectedIds);
+  const hasSelectionChanged = !hasSameIds(
+    store.getState().selectedIds,
+    selectedIds,
+  );
+  const selectionTopics: readonly Topic[] = hasSelectionChanged
+    ? ["selection"]
+    : [];
+  store.setState({ ...next, selectedIds }, [
+    "doc",
+    ...changed.map(nodeTopic),
+    ...instanceIdsOn(next.caches, getCurrentPage(next.doc)).map(nodeTopic),
+    ...extraTopics,
+    ...selectionTopics,
+  ]);
+}
+
+function isCrossPage(commands: readonly Command[]): boolean {
+  const [first] = commands;
+  return (
+    first !== undefined &&
+    commands.some((command) => command.pageId !== first.pageId)
+  );
+}
+
+function transaction(
+  store: EditorStore,
+  commands: readonly Command[],
+): DispatchResult {
+  const current = store.getState();
+  if (isCrossPage(commands)) {
+    return { kind: "rejected", reason: "cross-page-transaction" };
+  }
+  const outcome = runTransaction(current.doc, commands);
+  if (outcome.kind === "rejected") return outcome;
+
+  const { step } = outcome;
+  if (step.doc === current.doc) return { kind: "ok", changed: step.changed };
+  const synced = withInstances(step.doc, step.changed, current.caches);
+  commit(
+    store,
+    {
+      ...current,
+      doc: synced.doc,
+      history:
+        step.patch === null
+          ? current.history
+          : recordPatch(current.history, step.patch),
+    },
+    synced.changed,
+    ["history"],
+  );
+  return { kind: "ok", changed: synced.changed };
+}
+
+function syncHistoryStep(step: HistoryStep, pageId: string): SyncedDocument {
+  const synced = reduceCommand(step.doc, {
+    kind: "syncVariables",
+    pageId,
+    nodeIds: step.changed,
+  });
+  if (synced.kind !== "ok") return { doc: step.doc, changed: step.changed };
+  return { doc: synced.doc, changed: addIds(step.changed, synced.changed) };
+}
+
+function moveInHistory(store: EditorStore, move: HistoryMove): DispatchResult {
+  const { doc, history } = store.getState();
+  if (doc.currentPageId === null) {
+    return { kind: "rejected", reason: "unknown-page" };
+  }
+  const step = move(history, doc, doc.currentPageId);
+  if (step === null) return { kind: "rejected", reason: "empty-history" };
+
+  const variables = syncHistoryStep(step, doc.currentPageId);
+  const { doc: instancesDoc, changed } = withInstances(
+    variables.doc,
+    variables.changed,
+    store.getState().caches,
+  );
+  commit(
+    store,
+    { ...store.getState(), doc: instancesDoc, history: step.history },
+    changed,
+    ["history"],
+  );
+  return { kind: "ok", changed };
+}
+
+function hasHistory(store: EditorStore, check: HistoryCheck): boolean {
+  const { doc, history } = store.getState();
+  return doc.currentPageId !== null && check(history, doc.currentPageId);
+}
+
+function select(store: EditorStore, nodeIds: readonly string[]) {
+  const current = store.getState();
+  const selectedIds = keepExisting(getCurrentPage(current.doc), nodeIds);
+  if (hasSameIds(current.selectedIds, selectedIds)) return;
+  store.setState({ ...current, selectedIds }, ["selection"]);
+}
+
+function setTool(store: EditorStore, tool: Tool) {
+  const current = store.getState();
+  if (current.tool === tool) return;
+  store.setState({ ...current, tool }, ["tool"]);
+}
+
+function setDrawConfig(store: EditorStore, config: Partial<DrawConfig>) {
+  const current = store.getState();
+  store.setState(
+    { ...current, drawConfig: { ...current.drawConfig, ...config } },
+    ["tool"],
+  );
+}
+
+function setInteraction(store: EditorStore, interaction: Interaction) {
+  const current = store.getState();
+  if (current.interaction === interaction) return;
+  store.setState({ ...current, interaction }, ["interaction"]);
+}
+
+function setViewport(store: EditorStore, viewport: Viewport) {
+  const current = store.getState();
+  const { currentPageId } = current.doc;
+  if (currentPageId === null) return;
+  store.setState(
+    {
+      ...current,
+      doc: setPageViewport(current.doc, currentPageId, viewport),
+    },
+    ["viewport"],
+  );
+}
+
+function setVariables(store: EditorStore, index: VariableIndex) {
+  const current = store.getState();
+  if (current.doc.variables === index) return;
+  const synced = syncDocumentVariables({ ...current.doc, variables: index });
+  const resized = withInstances(synced.doc, synced.changed, current.caches);
+  commit(store, { ...current, doc: resized.doc }, resized.changed, []);
+}
+
+function hydratePage(
+  store: EditorStore,
+  pageId: string,
+  hydration: PageHydration,
+) {
+  const current = store.getState();
+  const hydrated = hydrateDocumentPage(current.doc, pageId, hydration);
+  if (hydrated === current.doc) return;
+  const { doc, changed } = withInstances(hydrated, [], current.caches);
+  store.setState({ ...current, doc }, ["doc", ...changed.map(nodeTopic)]);
+}
+
+function markSaved(store: EditorStore) {
+  const current = store.getState();
+  const doc = markSavedDocument(current.doc);
+  if (doc === current.doc) return;
+  store.setState({ ...current, doc }, ["doc"]);
+}
+
+function createInitialSnapshot(initial: DocumentState): EditorSnapshot {
+  return {
     doc: initial,
     history: createHistory(),
     selectedIds: [],
@@ -216,182 +390,30 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     drawConfig: INITIAL_DRAW_CONFIG,
     interaction: IDLE_INTERACTION,
     caches: createComponentCaches(),
-  });
-
-  const commit = (
-    next: EditorSnapshot,
-    changed: readonly string[],
-    extraTopics: readonly Topic[],
-  ) => {
-    const selectedIds = keepExisting(
-      getCurrentPage(next.doc),
-      next.selectedIds,
-    );
-    const hasSelectionChanged = !hasSameIds(
-      store.getState().selectedIds,
-      selectedIds,
-    );
-    const selectionTopics: readonly Topic[] = hasSelectionChanged
-      ? ["selection"]
-      : [];
-    store.setState({ ...next, selectedIds }, [
-      "doc",
-      ...changed.map(nodeTopic),
-      ...instanceIdsOn(next.caches, getCurrentPage(next.doc)).map(nodeTopic),
-      ...extraTopics,
-      ...selectionTopics,
-    ]);
   };
+}
 
-  const transaction = (commands: readonly Command[]): DispatchResult => {
-    const current = store.getState();
-    const [first] = commands;
-    if (
-      first !== undefined &&
-      commands.some((command) => command.pageId !== first.pageId)
-    ) {
-      return { kind: "rejected", reason: "cross-page-transaction" };
-    }
-    const outcome = runTransaction(current.doc, commands);
-    if (outcome.kind === "rejected") return outcome;
-
-    const { step } = outcome;
-    if (step.doc === current.doc) return { kind: "ok", changed: step.changed };
-    const synced = withInstances(step.doc, step.changed, current.caches);
-    commit(
-      {
-        ...current,
-        doc: synced.doc,
-        history:
-          step.patch === null
-            ? current.history
-            : recordPatch(current.history, step.patch),
-      },
-      synced.changed,
-      ["history"],
-    );
-    return { kind: "ok", changed: synced.changed };
-  };
-
-  const moveInHistory = (move: HistoryMove): DispatchResult => {
-    const { doc, history } = store.getState();
-    if (doc.currentPageId === null) {
-      return { kind: "rejected", reason: "unknown-page" };
-    }
-    const step = move(history, doc, doc.currentPageId);
-    if (step === null) return { kind: "rejected", reason: "empty-history" };
-
-    const synced = reduceCommand(step.doc, {
-      kind: "syncVariables",
-      pageId: doc.currentPageId,
-      nodeIds: step.changed,
-    });
-    const nextDoc = synced.kind === "ok" ? synced.doc : step.doc;
-    const variablesChanged =
-      synced.kind === "ok"
-        ? addIds(step.changed, synced.changed)
-        : step.changed;
-    const { doc: instancesDoc, changed } = withInstances(
-      nextDoc,
-      variablesChanged,
-      store.getState().caches,
-    );
-    commit(
-      { ...store.getState(), doc: instancesDoc, history: step.history },
-      changed,
-      ["history"],
-    );
-    return { kind: "ok", changed };
-  };
-
-  const hasHistory = (check: HistoryCheck): boolean => {
-    const { doc, history } = store.getState();
-    return doc.currentPageId !== null && check(history, doc.currentPageId);
-  };
-
-  const select = (nodeIds: readonly string[]) => {
-    const current = store.getState();
-    const selectedIds = keepExisting(getCurrentPage(current.doc), nodeIds);
-    if (hasSameIds(current.selectedIds, selectedIds)) return;
-    store.setState({ ...current, selectedIds }, ["selection"]);
-  };
-
-  const setTool = (tool: Tool) => {
-    const current = store.getState();
-    if (current.tool === tool) return;
-    store.setState({ ...current, tool }, ["tool"]);
-  };
-
-  const setDrawConfig = (config: Partial<DrawConfig>) => {
-    const current = store.getState();
-    store.setState(
-      { ...current, drawConfig: { ...current.drawConfig, ...config } },
-      ["tool"],
-    );
-  };
-
-  const setInteraction = (interaction: Interaction) => {
-    const current = store.getState();
-    if (current.interaction === interaction) return;
-    store.setState({ ...current, interaction }, ["interaction"]);
-  };
-
-  const setViewport = (viewport: Viewport) => {
-    const current = store.getState();
-    const { currentPageId } = current.doc;
-    if (currentPageId === null) return;
-    store.setState(
-      {
-        ...current,
-        doc: setPageViewport(current.doc, currentPageId, viewport),
-      },
-      ["viewport"],
-    );
-  };
-
-  const setVariables = (index: VariableIndex) => {
-    const current = store.getState();
-    if (current.doc.variables === index) return;
-    const synced = syncDocumentVariables({
-      ...current.doc,
-      variables: index,
-    });
-    const resized = withInstances(synced.doc, synced.changed, current.caches);
-    commit({ ...current, doc: resized.doc }, resized.changed, []);
-  };
-
-  const hydratePage = (pageId: string, hydration: PageHydration) => {
-    const current = store.getState();
-    const hydrated = hydrateDocumentPage(current.doc, pageId, hydration);
-    if (hydrated === current.doc) return;
-    const { doc, changed } = withInstances(hydrated, [], current.caches);
-    store.setState({ ...current, doc }, ["doc", ...changed.map(nodeTopic)]);
-  };
-
-  const markSaved = () => {
-    const current = store.getState();
-    const doc = markSavedDocument(current.doc);
-    if (doc === current.doc) return;
-    store.setState({ ...current, doc }, ["doc"]);
-  };
+export function createEditorCore(initial: DocumentState): EditorCore {
+  const store = createStore<EditorSnapshot>(createInitialSnapshot(initial));
+  const run = (commands: readonly Command[]) => transaction(store, commands);
 
   return {
     getSnapshot: store.getState,
-    dispatch: (command) => transaction([command]),
-    transaction,
-    select,
-    setTool,
-    setDrawConfig,
-    setInteraction,
-    setViewport,
-    setVariables,
-    hydratePage,
-    undo: () => moveInHistory(undo),
-    redo: () => moveInHistory(redo),
-    canUndo: () => hasHistory(canUndo),
-    canRedo: () => hasHistory(canRedo),
+    dispatch: (command) => run([command]),
+    transaction: run,
+    select: (nodeIds) => select(store, nodeIds),
+    setTool: (tool) => setTool(store, tool),
+    setDrawConfig: (config) => setDrawConfig(store, config),
+    setInteraction: (interaction) => setInteraction(store, interaction),
+    setViewport: (viewport) => setViewport(store, viewport),
+    setVariables: (index) => setVariables(store, index),
+    hydratePage: (pageId, hydration) => hydratePage(store, pageId, hydration),
+    undo: () => moveInHistory(store, undo),
+    redo: () => moveInHistory(store, redo),
+    canUndo: () => hasHistory(store, canUndo),
+    canRedo: () => hasHistory(store, canRedo),
     hasUnsavedChanges: () => hasUnsavedChanges(store.getState().doc),
-    markSaved,
+    markSaved: () => markSaved(store),
     subscribe: store.subscribe,
     serialize: () => serializeProject(store.getState().doc),
   };

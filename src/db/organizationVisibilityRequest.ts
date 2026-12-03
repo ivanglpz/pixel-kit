@@ -30,7 +30,10 @@ function fail(
   error: string,
   reason?: VisibilityErrorReason,
 ): VisibilityReply {
-  return { status, body: { error, reason } };
+  return {
+    status,
+    body: reason === undefined ? { error } : { error, reason },
+  };
 }
 
 export async function readVisibility(

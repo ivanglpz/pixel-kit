@@ -4,5 +4,4 @@ import type { NextPageWithLayout } from "@/pages/_app";
 export const GuestImportPage: NextPageWithLayout = () => {
   return <PixelGuestImportApp />;
 };
-GuestImportPage.layout = "App";
-export default GuestImportPage;
+export default Object.assign(GuestImportPage, { layout: "App" as const });

@@ -145,7 +145,7 @@ export function ProjectActionsMenu({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
               {groups.map((group, groupIndex) => (
-                <div key={group[0].id}>
+                <div key={group.map((action) => action.id).join(",")}>
                   {groupIndex > 0 && <DropdownMenuSeparator />}
                   {group.map((action) => {
                     const Icon = ACTION_ICONS[action.id];
@@ -171,7 +171,7 @@ export function ProjectActionsMenu({
       </ContextMenuTrigger>
       <ContextMenuContent className="w-52">
         {groups.map((group, groupIndex) => (
-          <div key={group[0].id}>
+          <div key={group.map((action) => action.id).join(",")}>
             {groupIndex > 0 && <ContextMenuSeparator />}
             {group.map((action) => {
               const Icon = ACTION_ICONS[action.id];

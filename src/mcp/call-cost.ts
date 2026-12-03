@@ -29,7 +29,8 @@ function messageCost(
   if (tool === null || !Object.hasOwn(toolCosts, tool)) {
     return DEFAULT_CALL_COST;
   }
-  return toolCosts[tool];
+  const cost = toolCosts[tool];
+  return cost === undefined ? DEFAULT_CALL_COST : cost;
 }
 
 function totalCostOf(

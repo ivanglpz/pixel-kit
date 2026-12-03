@@ -10,5 +10,4 @@ const OrganizationMembers: NextPageWithLayout = () => {
   return <MembersView organizationId={organizationId} />;
 };
 
-OrganizationMembers.layout = "App";
-export default OrganizationMembers;
+export default Object.assign(OrganizationMembers, { layout: "App" as const });

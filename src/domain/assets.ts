@@ -280,7 +280,8 @@ export function withCacheBust(url: string, timestamp: number): string {
 function readSingle(value: RawQueryValue): string | null {
   if (value === undefined) return null;
   if (typeof value === "string") return value;
-  return value.length > 0 ? value[0] : null;
+  const [first] = value;
+  return first === undefined ? null : first;
 }
 
 function readList(value: RawQueryValue): readonly string[] {

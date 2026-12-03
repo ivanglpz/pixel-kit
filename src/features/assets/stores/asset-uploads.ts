@@ -51,8 +51,8 @@ interface UploadEntry {
 }
 
 interface AssetUploadsCell {
-  snapshots: Readonly<Record<string, AssetUploadsSnapshot>>;
-  entries: Readonly<Record<string, UploadEntry>>;
+  readonly snapshots: Readonly<Record<string, AssetUploadsSnapshot>>;
+  readonly entries: Readonly<Record<string, UploadEntry>>;
 }
 
 type PreparedFile =
@@ -75,15 +75,20 @@ function omitKey<Value>(
 }
 
 export function createAssetUploadsStore(deps: AssetUploadsDeps) {
-  const cell: AssetUploadsCell = { snapshots: {}, entries: {} };
+  const cell: { current: AssetUploadsCell } = {
+    current: { snapshots: {}, entries: {} },
+  };
   const { subscribe, notify } = createListeners({ storageEvents: false });
 
   const getSnapshot = (projectId: string): AssetUploadsSnapshot =>
-    cell.snapshots[projectId] ?? EMPTY_SNAPSHOT;
+    cell.current.snapshots[projectId] ?? EMPTY_SNAPSHOT;
 
   const write = (projectId: string, next: AssetUploadsSnapshot) => {
     if (next === getSnapshot(projectId)) return;
-    cell.snapshots = { ...cell.snapshots, [projectId]: next };
+    cell.current = {
+      ...cell.current,
+      snapshots: { ...cell.current.snapshots, [projectId]: next },
+    };
     notify();
   };
 
@@ -98,7 +103,10 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
     const current = getSnapshot(projectId);
     const preview = current.previews[id];
     if (preview !== undefined) deps.revokePreview(preview);
-    cell.entries = omitKey(cell.entries, id);
+    cell.current = {
+      ...cell.current,
+      entries: omitKey(cell.current.entries, id),
+    };
     write(projectId, { ...current, previews: omitKey(current.previews, id) });
   };
 
@@ -114,14 +122,14 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
   };
 
   const fail = (id: string, failure: UploadFailure) => {
-    const entry = cell.entries[id];
+    const entry = cell.current.entries[id];
     if (entry === undefined) return;
     dispatch(entry.projectId, { kind: "failed", id, reason: failure });
     entry.handlers.onFailed(failure, entry.file);
   };
 
   const succeed = (id: string, asset: AssetSummary) => {
-    const entry = cell.entries[id];
+    const entry = cell.current.entries[id];
     if (entry === undefined) return;
     dispatch(entry.projectId, { kind: "succeeded", id });
     forget(entry.projectId, id);
@@ -155,7 +163,7 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
 
   const pump = (projectId: string) => {
     selectUploadsToStart(getSnapshot(projectId).queue).forEach((id) => {
-      const entry = cell.entries[id];
+      const entry = cell.current.entries[id];
       if (entry === undefined) return;
       dispatch(projectId, { kind: "optimize", id });
       void run(entry, id).finally(() => pump(projectId));
@@ -181,14 +189,17 @@ export function createAssetUploadsStore(deps: AssetUploadsDeps) {
       })),
     ];
     if (uploads.length === 0) return validation;
-    cell.entries = {
-      ...cell.entries,
-      ...Object.fromEntries(
-        uploads.map((upload) => [
-          upload.id,
-          { projectId, file: upload.file, handlers },
-        ]),
-      ),
+    cell.current = {
+      ...cell.current,
+      entries: {
+        ...cell.current.entries,
+        ...Object.fromEntries(
+          uploads.map((upload) => [
+            upload.id,
+            { projectId, file: upload.file, handlers },
+          ]),
+        ),
+      },
     };
     const current = getSnapshot(projectId);
     write(projectId, {

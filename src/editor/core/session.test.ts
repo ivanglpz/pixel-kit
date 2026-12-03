@@ -66,7 +66,9 @@ describe("createEditorCore", () => {
     expect(core.hasUnsavedChanges()).toBe(true);
     expect(core.canUndo()).toBe(false);
   });
+});
 
+describe("createEditorCore", () => {
   it("re-resolves the literal with the new value when undoing a bindVariable after the variable changed", () => {
     const core = createEditorCore(
       makeDoc(

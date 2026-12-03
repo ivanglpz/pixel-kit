@@ -125,13 +125,21 @@ async function findUploaders(
   );
 }
 
+function readOwn<Value>(
+  record: Readonly<Record<string, Value>>,
+  key: string,
+): Value | null {
+  if (!Object.hasOwn(record, key)) return null;
+  const value = record[key];
+  return value === undefined ? null : value;
+}
+
 function readName(
   names: Readonly<Record<string, string>>,
   projectId: string,
 ): string {
-  return Object.hasOwn(names, projectId)
-    ? names[projectId]
-    : MISSING_PROJECT_NAME;
+  const name = readOwn(names, projectId);
+  return name === null ? MISSING_PROJECT_NAME : name;
 }
 
 export function toAssetSummary(
@@ -170,10 +178,20 @@ async function toAssetSummaries(
     toAssetSummary(
       asset,
       readName(projectNames, asset.projectId),
-      Object.hasOwn(uploaders, asset.uploadedById)
-        ? uploaders[asset.uploadedById]
-        : null,
+      readOwn(uploaders, asset.uploadedById),
     ),
+  );
+}
+
+async function toAssetSummaryOf(asset: AssetRecord): Promise<AssetSummary> {
+  const [projectNames, uploaders] = await Promise.all([
+    findProjectNames([asset.projectId]),
+    findUploaders([asset.uploadedById]),
+  ]);
+  return toAssetSummary(
+    asset,
+    readName(projectNames, asset.projectId),
+    readOwn(uploaders, asset.uploadedById),
   );
 }
 
@@ -235,8 +253,7 @@ export async function uploadProjectAsset(input: {
       throw error;
     });
 
-  const [asset] = await toAssetSummaries([created]);
-  return { kind: "uploaded", asset };
+  return { kind: "uploaded", asset: await toAssetSummaryOf(created) };
 }
 
 export async function saveProjectThumbnail(input: {
@@ -380,11 +397,10 @@ export async function listAssetFacets(
       name: readName(projectNames, group.key),
       count: group.count,
     })),
-    uploaders: counts.byUploader.flatMap((group) =>
-      Object.hasOwn(uploaders, group.key)
-        ? [{ ...uploaders[group.key], count: group.count }]
-        : [],
-    ),
+    uploaders: counts.byUploader.flatMap((group) => {
+      const uploader = readOwn(uploaders, group.key);
+      return uploader === null ? [] : [{ ...uploader, count: group.count }];
+    }),
     types: mergeTypeCounts(counts.byMimeType),
     usage: { used, unused: counts.total - used },
   };
@@ -408,8 +424,10 @@ export async function findAssetById(assetId: string): Promise<{
   const db = await getDatabase();
   const [asset] = await db.assets.findUploads([assetId]);
   if (asset === undefined) return null;
-  const [summary] = await toAssetSummaries([asset]);
-  return { organizationId: asset.organizationId, asset: summary };
+  return {
+    organizationId: asset.organizationId,
+    asset: await toAssetSummaryOf(asset),
+  };
 }
 
 export async function findAssetUsage(

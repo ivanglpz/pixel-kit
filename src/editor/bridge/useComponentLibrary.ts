@@ -44,5 +44,5 @@ export function writeComponentDrag(
   componentId: string,
 ) {
   dataTransfer.setData(COMPONENT_DRAG_MIME, componentId);
-  dataTransfer.effectAllowed = "copy";
+  Object.assign(dataTransfer, { effectAllowed: "copy" });
 }

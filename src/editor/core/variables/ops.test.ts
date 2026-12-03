@@ -50,7 +50,9 @@ describe("applyVariableOps", () => {
       reason: "duplicate-name",
     });
   });
+});
 
+describe("applyVariableOps", () => {
   it("keeps the id when renaming brand/lime to accent/lime", () => {
     const result = applyVariableOps(
       COLLECTION,
@@ -72,7 +74,9 @@ describe("applyVariableOps", () => {
     ]);
     expect(result.collection.rev).toBe(COLLECTION.rev + 1);
   });
+});
 
+describe("applyVariableOps", () => {
   it("leaves a tombstone with deletedAt that keeps the name for a Missing chip", () => {
     const result = applyVariableOps(
       COLLECTION,
@@ -91,7 +95,9 @@ describe("applyVariableOps", () => {
       ),
     ).toEqual({ kind: "missing", name: "brand/lime" });
   });
+});
 
+describe("applyVariableOps", () => {
   it("applies none of the ops when one of them is invalid", () => {
     const result = applyVariableOps(
       COLLECTION,

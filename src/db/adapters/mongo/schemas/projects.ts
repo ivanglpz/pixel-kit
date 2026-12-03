@@ -1,7 +1,8 @@
 import { BASE_SCHEMA_VERSION } from "@/editor/document";
 import type { MODE } from "@/domain/types";
 import type { Types } from "mongoose";
-import mongoose, { Schema } from "mongoose";
+import { Schema } from "mongoose";
+import { registerModel } from "./registerModel";
 
 export type ProjectRole = "developer" | "designer" | "qa" | "viewer";
 
@@ -17,7 +18,7 @@ export const PUBLIC_PROJECTS_INDEX_NAME = "organization_public_recent";
 export const GUEST_IMPORT_INDEX_NAME = "created_by_guest_import";
 
 type ProjectSchema = {
-  _id: string;
+  _id: Types.ObjectId;
   name: string;
   organization: Types.ObjectId;
   createdBy: Types.ObjectId;
@@ -73,6 +74,7 @@ ProjectSchema.index(
   },
 );
 
-export const Project =
-  mongoose.models.projects ||
-  mongoose.model<ProjectSchema>("projects", ProjectSchema);
+export const Project = registerModel<ProjectSchema>(
+  "projects",
+  () => ProjectSchema,
+);

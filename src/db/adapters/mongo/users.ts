@@ -12,7 +12,7 @@ import type {
 import type { UsersRepository } from "@/db/ports/repositories";
 import { isOAuthProvider, type OAuthProvider } from "@/domain/oauth";
 import { UserSchema } from "./schemas/users";
-import { sessionOptions, type MongoSession } from "./session";
+import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
 const USER_FIELDS = "email fullName photoUrl";
 const ACCOUNT_FIELDS = "email fullName photoUrl oauthAccounts createdAt";
@@ -132,7 +132,7 @@ export function createMongoUsers(session: MongoSession): UsersRepository {
     },
 
     async create(input: NewUserRecord): Promise<UserRecord> {
-      const [created] = await UserSchema.create(
+      const created = await UserSchema.create(
         [
           {
             email: input.email,
@@ -151,7 +151,7 @@ export function createMongoUsers(session: MongoSession): UsersRepository {
         ],
         sessionOptions(session),
       );
-      return toUserRecord(created.toObject());
+      return toUserRecord(firstCreated(created).toObject());
     },
 
     async linkOAuthAccount(

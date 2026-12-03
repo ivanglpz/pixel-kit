@@ -12,13 +12,13 @@ import {
 import { toContainerPoint, toPointerInput } from "./pointer";
 
 interface PanCell {
-  pointerId: number | null;
-  x: number;
-  y: number;
+  readonly pointerId: number | null;
+  readonly x: number;
+  readonly y: number;
 }
 
 interface EditCell {
-  pointerId: number | null;
+  readonly pointerId: number | null;
 }
 
 interface TouchPosition {
@@ -42,8 +42,10 @@ export function attachPointerInput(
   controller: InputController,
   isPanDraggable: boolean,
 ): () => void {
-  const pan: PanCell = { pointerId: null, x: 0, y: 0 };
-  const edit: EditCell = { pointerId: null };
+  const pan: { current: PanCell } = {
+    current: { pointerId: null, x: 0, y: 0 },
+  };
+  const edit: { current: EditCell } = { current: { pointerId: null } };
   const touches = new Map<number, TouchPosition>();
 
   const readInput = (event: MouseEvent) => {
@@ -76,16 +78,16 @@ export function attachPointerInput(
 
   const startPan = (event: PointerEvent) => {
     event.preventDefault();
-    pan.pointerId = event.pointerId;
-    pan.x = event.clientX;
-    pan.y = event.clientY;
+    pan.current = { ...pan.current, pointerId: event.pointerId };
+    pan.current = { ...pan.current, x: event.clientX };
+    pan.current = { ...pan.current, y: event.clientY };
     container.setPointerCapture(event.pointerId);
   };
 
   const startEdit = (event: PointerEvent) => {
     const input = readInput(event);
     if (input === null || !controller.pointerDown(input)) return;
-    edit.pointerId = event.pointerId;
+    edit.current = { ...edit.current, pointerId: event.pointerId };
     container.setPointerCapture(event.pointerId);
   };
 
@@ -93,10 +95,14 @@ export function attachPointerInput(
     const page = getCurrentPage(core.getSnapshot().doc);
     if (page === null) return;
     core.setViewport(
-      panViewport(page.viewport, pan.x - event.clientX, pan.y - event.clientY),
+      panViewport(
+        page.viewport,
+        pan.current.x - event.clientX,
+        pan.current.y - event.clientY,
+      ),
     );
-    pan.x = event.clientX;
-    pan.y = event.clientY;
+    pan.current = { ...pan.current, x: event.clientX };
+    pan.current = { ...pan.current, y: event.clientY };
   };
 
   const readTouchPair = (): PointPair | null => {
@@ -113,9 +119,9 @@ export function attachPointerInput(
 
   const startPinch = (event: PointerEvent) => {
     event.preventDefault();
-    pan.pointerId = null;
-    if (edit.pointerId === null) return;
-    edit.pointerId = null;
+    pan.current = { ...pan.current, pointerId: null };
+    if (edit.current.pointerId === null) return;
+    edit.current = { ...edit.current, pointerId: null };
     controller.cancel();
   };
 
@@ -146,9 +152,9 @@ export function attachPointerInput(
     const [remaining] = [...touches.entries()];
     if (!isPanDraggable || remaining === undefined) return;
     const [pointerId, position] = remaining;
-    pan.pointerId = pointerId;
-    pan.x = position.clientX;
-    pan.y = position.clientY;
+    pan.current = { ...pan.current, pointerId: pointerId };
+    pan.current = { ...pan.current, x: position.clientX };
+    pan.current = { ...pan.current, y: position.clientY };
   };
 
   const endTouch = (event: PointerEvent): boolean => {
@@ -173,20 +179,21 @@ export function attachPointerInput(
 
   const handlePointerMove = (event: PointerEvent) => {
     if (moveTouch(event)) return;
-    if (pan.pointerId === event.pointerId) {
+    if (pan.current.pointerId === event.pointerId) {
       movePan(event);
       return;
     }
-    if (edit.pointerId !== event.pointerId) return;
+    if (edit.current.pointerId !== event.pointerId) return;
     const input = readInput(event);
     if (input !== null) controller.pointerMove(input);
   };
 
   const handlePointerUp = (event: PointerEvent) => {
     if (endTouch(event)) return;
-    if (pan.pointerId === event.pointerId) pan.pointerId = null;
-    if (edit.pointerId !== event.pointerId) return;
-    edit.pointerId = null;
+    if (pan.current.pointerId === event.pointerId)
+      pan.current = { ...pan.current, pointerId: null };
+    if (edit.current.pointerId !== event.pointerId) return;
+    edit.current = { ...edit.current, pointerId: null };
     const input = readInput(event);
     if (input === null) controller.cancel();
     else controller.pointerUp(input);
@@ -200,16 +207,17 @@ export function attachPointerInput(
 
   const handlePointerCancel = (event: PointerEvent) => {
     if (endTouch(event)) return;
-    if (pan.pointerId === event.pointerId) pan.pointerId = null;
-    if (edit.pointerId !== event.pointerId) return;
-    edit.pointerId = null;
+    if (pan.current.pointerId === event.pointerId)
+      pan.current = { ...pan.current, pointerId: null };
+    if (edit.current.pointerId !== event.pointerId) return;
+    edit.current = { ...edit.current, pointerId: null };
     controller.cancel();
   };
 
   const handleBlur = () => {
     touches.clear();
-    pan.pointerId = null;
-    edit.pointerId = null;
+    pan.current = { ...pan.current, pointerId: null };
+    edit.current = { ...edit.current, pointerId: null };
     controller.cancel();
   };
 
@@ -237,8 +245,8 @@ export function attachPointerInput(
     container.removeEventListener("pointercancel", handlePointerCancel);
     container.removeEventListener("lostpointercapture", handlePointerCancel);
     window.removeEventListener("blur", handleBlur);
-    releaseCapture(edit.pointerId);
-    releaseCapture(pan.pointerId);
+    releaseCapture(edit.current.pointerId);
+    releaseCapture(pan.current.pointerId);
     controller.cancel();
   };
 }

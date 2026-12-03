@@ -30,6 +30,5 @@ const McpGuidePage: NextPageWithLayout = () => {
     </>
   );
 };
-McpGuidePage.layout = "Default";
 
-export default McpGuidePage;
+export default Object.assign(McpGuidePage, { layout: "Default" as const });

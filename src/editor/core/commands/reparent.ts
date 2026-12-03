@@ -3,11 +3,17 @@ import {
   instanceComponentIds,
 } from "../components/cycles";
 import { freshComponentIndex } from "../components/index-components";
-import { getNode, getPage, type DocumentState } from "../document";
+import {
+  getNode,
+  getPage,
+  type DocumentState,
+  type PageState,
+} from "../document";
 import {
   IDENTITY_MATRIX,
   invertMatrix,
   multiplyMatrix,
+  type Matrix,
   placementOf,
 } from "../matrix";
 import {
@@ -25,7 +31,12 @@ import {
   startEdit,
   type PageEdit,
 } from "./edit";
-import { rejected, type CommandResult, type ReparentCommand } from "./types";
+import {
+  rejected,
+  type CommandResult,
+  type RejectReason,
+  type ReparentCommand,
+} from "./types";
 
 function detach(edit: PageEdit, nodeId: string): PageEdit {
   const node = editNode(edit, nodeId);
@@ -37,35 +48,69 @@ function detach(edit: PageEdit, nodeId: string): PageEdit {
   );
 }
 
+function findParentRejection(
+  doc: DocumentState,
+  page: PageState,
+  command: ReparentCommand,
+  parentId: string,
+): RejectReason | null {
+  const parent = getNode(page, parentId);
+  if (parent === null) return "unknown-parent";
+  if (parent.kind !== "FRAME") return "parent-not-frame";
+  if (parent.props.sourceShapeId !== null) return "parent-is-mirror";
+  if (command.nodeIds.some((id) => isSameOrDescendant(page, parentId, id))) {
+    return "cycle";
+  }
+  const placement = checkInstancePlacement(
+    freshComponentIndex(doc),
+    page,
+    parentId,
+    instanceComponentIds(page, command.nodeIds),
+  );
+  return placement === "ok" ? null : placement;
+}
+
+function findRejection(
+  doc: DocumentState,
+  page: PageState,
+  command: ReparentCommand,
+): RejectReason | null {
+  if (command.nodeIds.length === 0) return "empty-selection";
+  if (command.nodeIds.some((id) => getNode(page, id) === null)) {
+    return "unknown-node";
+  }
+  return command.parentId === null
+    ? null
+    : findParentRejection(doc, page, command, command.parentId);
+}
+
+function relocate(
+  page: PageState,
+  edit: PageEdit,
+  id: string,
+  parentId: string | null,
+  targetInverse: Matrix,
+): PageEdit {
+  const node = getNode(page, id);
+  if (node === null) return edit;
+  const placement = placementOf(
+    multiplyMatrix(targetInverse, getWorldMatrix(page, id)),
+  );
+  return putNode(edit, {
+    ...node,
+    parentId,
+    props: { ...node.props, ...placement },
+  });
+}
+
 export function reparent(
   doc: DocumentState,
   command: ReparentCommand,
 ): CommandResult {
   const page = getPage(doc, command.pageId);
   if (page === null) return rejected("unknown-page");
-  if (command.nodeIds.length === 0) return rejected("empty-selection");
-  if (command.nodeIds.some((id) => getNode(page, id) === null)) {
-    return rejected("unknown-node");
-  }
-
-  if (command.parentId !== null) {
-    const parent = getNode(page, command.parentId);
-    if (parent === null) return rejected("unknown-parent");
-    if (parent.kind !== "FRAME") return rejected("parent-not-frame");
-    if (parent.props.sourceShapeId !== null)
-      return rejected("parent-is-mirror");
-    const parentId = command.parentId;
-    if (command.nodeIds.some((id) => isSameOrDescendant(page, parentId, id))) {
-      return rejected("cycle");
-    }
-    const placement = checkInstancePlacement(
-      freshComponentIndex(doc),
-      page,
-      parentId,
-      instanceComponentIds(page, command.nodeIds),
-    );
-    if (placement !== "ok") return rejected(placement);
-  }
+  const rejection = findRejection(doc, page, command);
+  if (rejection !== null) return rejected(rejection);
 
   const movedIds = topLevelIds(page, command.nodeIds).filter(
     (id) => getNode(page, id)?.parentId !== command.parentId,
@@ -76,18 +121,11 @@ export function reparent(
     invertMatrix(getWorldMatrix(page, command.parentId)) ?? IDENTITY_MATRIX;
 
   const detached = movedIds.reduce(detach, startEdit(page));
-  const relocated = movedIds.reduce((current, id) => {
-    const node = getNode(page, id);
-    if (node === null) return current;
-    const placement = placementOf(
-      multiplyMatrix(targetInverse, getWorldMatrix(page, id)),
-    );
-    return putNode(current, {
-      ...node,
-      parentId: command.parentId,
-      props: { ...node.props, ...placement },
-    });
-  }, detached);
+  const relocated = movedIds.reduce(
+    (current, id) =>
+      relocate(page, current, id, command.parentId, targetInverse),
+    detached,
+  );
 
   return finishEdit(
     doc,

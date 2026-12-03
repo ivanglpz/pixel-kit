@@ -50,12 +50,10 @@ export interface UploadAssetParams {
 }
 
 export class AssetUploadError extends Error {
-  readonly reason: AssetUploadErrorReason;
+  override readonly name = "AssetUploadError";
 
-  constructor(reason: AssetUploadErrorReason) {
+  constructor(readonly reason: AssetUploadErrorReason) {
     super(`The asset upload failed (${reason})`);
-    this.name = "AssetUploadError";
-    this.reason = reason;
   }
 }
 

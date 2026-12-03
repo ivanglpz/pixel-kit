@@ -213,10 +213,10 @@ function isFailed(result: GuestImportResult): result is FailedResult {
 }
 
 function toDestination(
-  imported: readonly ImportedResult[],
+  first: ImportedResult,
+  importedCount: number,
 ): GuestImportDestination {
-  const [first] = imported;
-  return imported.length === 1
+  return importedCount === 1
     ? { kind: "project", projectId: first.projectId }
     : { kind: "organization", organizationId: first.organizationId };
 }
@@ -233,11 +233,12 @@ export function summarizeGuestImport(
   if (failures.length > 0) {
     return { kind: "partial", removeIds, failures, organizationIds };
   }
-  if (imported.length === 0) return { kind: "empty" };
+  const [first] = imported;
+  if (first === undefined) return { kind: "empty" };
   return {
     kind: "done",
     removeIds,
-    destination: toDestination(imported),
+    destination: toDestination(first, imported.length),
     importedCount: imported.length,
     droppedCount: imported.reduce(
       (total, result) => total + result.droppedCount,

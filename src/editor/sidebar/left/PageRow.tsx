@@ -93,7 +93,10 @@ export function PageRow(props: PageRowProps) {
       <ContextMenu>
         <ContextMenuTrigger asChild>
           <div className={pageRowClass(isSelected)}>
-            <PageGrip isPinned={isPinned} dragControls={dragControls} />
+            <PageGrip
+              isPinned={isPinned}
+              onDragStart={(event) => dragControls.start(event)}
+            />
             <PageRowContent {...props} page={page} isSelected={isSelected} />
           </div>
         </ContextMenuTrigger>
@@ -105,14 +108,14 @@ export function PageRow(props: PageRowProps) {
 
 function PageGrip({
   isPinned,
-  dragControls,
+  onDragStart,
 }: {
   readonly isPinned: boolean;
-  readonly dragControls: ReturnType<typeof useDragControls>;
+  readonly onDragStart: (event: React.PointerEvent) => void;
 }) {
   const handleDragStart = (event: React.PointerEvent) => {
     event.stopPropagation();
-    dragControls.start(event);
+    onDragStart(event);
   };
 
   if (isPinned) {

@@ -36,6 +36,7 @@ import type {
   VariableCollection,
   VariableMode,
   VariableType,
+  VariableValue,
 } from "../../../variables";
 import {
   VariablesEmpty,
@@ -64,7 +65,35 @@ interface NavButtonProps {
   readonly onSelect: () => void;
 }
 
-type VariablesDialogState = ReturnType<typeof useVariablesDialog>;
+interface VariablesDialogActions {
+  readonly create: (type: VariableType, folder: string | null) => string | null;
+  readonly rename: (variable: Variable, raw: string) => void;
+  readonly duplicate: (variable: Variable) => void;
+  readonly remove: (variableId: string) => void;
+  readonly setValue: (
+    variableId: string,
+    modeId: string,
+    value: VariableValue,
+  ) => void;
+}
+
+interface VariablesDialogState {
+  readonly canEdit: boolean;
+  readonly collection: VariableCollection | null;
+  readonly organizationName: string | null;
+  readonly isPending: boolean;
+  readonly hasLoadError: boolean;
+  readonly retryLoad: () => void;
+  readonly actions: VariablesDialogActions;
+  readonly nav: VariableNavTarget;
+  readonly setNav: (target: VariableNavTarget) => void;
+  readonly query: string;
+  readonly setQuery: (query: string) => void;
+  readonly renamingId: string | null;
+  readonly setRenamingId: (id: string | null) => void;
+  readonly live: readonly Variable[];
+  readonly handleCreate: (type: VariableType) => void;
+}
 
 interface DialogPartProps {
   readonly dialog: VariablesDialogState;
@@ -179,8 +208,23 @@ function NewVariableMenu({
   );
 }
 
-function useVariablesDialog(initialFilter: VariablesDialogFilter) {
+function useVariablesEditorState() {
   const editor = useEditorVariables();
+  const { variables } = editor;
+  return {
+    canEdit: editor.canEdit,
+    collection: editor.collection,
+    organizationName: editor.organizationName,
+    isPending: variables.isPending,
+    hasLoadError: variables.isError && variables.data === undefined,
+    retryLoad: () => void variables.refetch(),
+  };
+}
+
+function useVariablesDialog(
+  initialFilter: VariablesDialogFilter,
+): VariablesDialogState {
+  const editor = useVariablesEditorState();
   const actions = useVariableActions();
   const [nav, setNav] = useState<VariableNavTarget>({
     type: initialFilter,
@@ -200,7 +244,7 @@ function useVariablesDialog(initialFilter: VariablesDialogFilter) {
   };
 
   return {
-    editor,
+    ...editor,
     actions,
     nav,
     setNav,
@@ -221,7 +265,7 @@ function buildTableContext(
   const { actions, renamingId, setRenamingId } = dialog;
   return {
     collection,
-    canEdit: dialog.editor.canEdit,
+    canEdit: dialog.canEdit,
     renamingId,
     onRename: actions.rename,
     onRenameStart: setRenamingId,
@@ -348,15 +392,12 @@ function VariablesNavGroup({ group, nav, onSelect }: NavGroupProps) {
 }
 
 function VariablesMain({ dialog, onDelete }: DialogMainProps) {
-  const { variables } = dialog.editor;
-  const hasLoadError = variables.isError && variables.data === undefined;
+  const { hasLoadError, retryLoad } = dialog;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-col">
       <VariablesToolbar dialog={dialog} />
-      {hasLoadError ? (
-        <VariablesLoadAlert onRetry={() => variables.refetch()} />
-      ) : null}
+      {hasLoadError ? <VariablesLoadAlert onRetry={retryLoad} /> : null}
       <div className="min-h-0 flex-1 overflow-auto">
         {hasLoadError ? null : (
           <VariablesTableArea dialog={dialog} onDelete={onDelete} />
@@ -368,7 +409,7 @@ function VariablesMain({ dialog, onDelete }: DialogMainProps) {
 
 function VariablesToolbar({ dialog }: DialogPartProps) {
   const t = useTranslations("editor.variables");
-  const { editor, live, query, setQuery, handleCreate } = dialog;
+  const { canEdit, live, query, setQuery, handleCreate } = dialog;
 
   return (
     <div className="flex items-center gap-2 border-b border-edge p-2">
@@ -380,7 +421,7 @@ function VariablesToolbar({ dialog }: DialogPartProps) {
           onQueryChange={setQuery}
         />
       </div>
-      {editor.canEdit ? <NewVariableMenu onCreate={handleCreate} /> : null}
+      {canEdit ? <NewVariableMenu onCreate={handleCreate} /> : null}
     </div>
   );
 }
@@ -401,11 +442,11 @@ function VariablesLoadAlert({ onRetry }: { readonly onRetry: () => void }) {
 }
 
 function VariablesTableArea({ dialog, onDelete }: DialogMainProps) {
-  const { editor, nav, query, setQuery, live, handleCreate } = dialog;
-  const { collection, variables, organizationName, canEdit } = editor;
+  const { nav, query, setQuery, live, handleCreate } = dialog;
+  const { collection, isPending, organizationName, canEdit } = dialog;
   const rows = filterVariablesForNav(live, nav, query);
 
-  if (variables.isPending) return <VariablesLoading />;
+  if (isPending) return <VariablesLoading />;
   if (live.length === 0 || collection === null) {
     return (
       <VariablesEmpty

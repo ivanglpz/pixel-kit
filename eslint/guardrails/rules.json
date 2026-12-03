@@ -28,7 +28,7 @@
       "typed": true
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "level": "warn",
+      "level": "error",
       "files": ["src/**/*.{ts,tsx}"]
     },
     "@typescript-eslint/prefer-readonly": {
@@ -37,7 +37,7 @@
       "typed": true
     },
     "@typescript-eslint/prefer-readonly-parameter-types": {
-      "level": "warn",
+      "level": "error",
       "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
@@ -86,8 +86,27 @@
                 "Transferable",
                 "CanvasImageSource",
                 "RegExp",
-                "Error"
+                "Error",
+                "OffscreenCanvas",
+                "OffscreenCanvasRenderingContext2D",
+                "CanvasRenderingContext2D",
+                "ImageBitmap",
+                "IDBValidKey",
+                "HTMLVideoElement",
+                "HTMLImageElement",
+                "SVGImageElement",
+                "VideoFrame"
               ]
+            },
+            {
+              "from": "package",
+              "package": "bson",
+              "name": ["ObjectId"]
+            },
+            {
+              "from": "package",
+              "package": "@iconify/types",
+              "name": ["IconifyJSON"]
             },
             {
               "from": "package",
@@ -105,7 +124,19 @@
                 "UIEvent",
                 "FormEvent",
                 "ComponentProps",
-                "SyntheticEvent"
+                "SyntheticEvent",
+                "HTMLAttributes",
+                "ClassAttributes",
+                "DetailedHTMLProps",
+                "DOMAttributes",
+                "AriaAttributes",
+                "CSSProperties",
+                "ButtonHTMLAttributes",
+                "InputHTMLAttributes",
+                "TextareaHTMLAttributes",
+                "LabelHTMLAttributes",
+                "AllHTMLAttributes",
+                "HTMLProps"
               ]
             },
             {
@@ -132,7 +163,20 @@
             {
               "from": "package",
               "package": "mongoose",
-              "name": ["Types", "ClientSession", "FilterQuery", "Document"]
+              "name": [
+                "Types",
+                "ClientSession",
+                "FilterQuery",
+                "Document",
+                "ObjectId",
+                "Model",
+                "AnyBulkWriteOperation"
+              ]
+            },
+            {
+              "from": "file",
+              "path": "src/editor/renderer/draw/env.ts",
+              "name": ["RasterContext"]
             },
             {
               "from": "package",
@@ -146,6 +190,21 @@
             },
             {
               "from": "package",
+              "package": "lucide-react",
+              "name": ["LucideIcon"]
+            },
+            {
+              "from": "package",
+              "package": "@tanstack/query-core",
+              "name": ["UseMutationResult"]
+            },
+            {
+              "from": "package",
+              "package": "@tanstack/react-query",
+              "name": ["UseMutationResult"]
+            },
+            {
+              "from": "package",
               "package": "@modelcontextprotocol/sdk",
               "name": ["McpServer"]
             },
@@ -153,6 +212,211 @@
               "from": "package",
               "package": "zod",
               "name": ["ZodError"]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-alert-dialog",
+              "name": [
+                "DialogProps",
+                "AlertDialogProps",
+                "DialogTriggerProps",
+                "AlertDialogTriggerProps",
+                "DialogPortalProps",
+                "AlertDialogPortalProps",
+                "DialogOverlayProps",
+                "AlertDialogOverlayProps",
+                "DialogContentProps",
+                "AlertDialogContentProps",
+                "DialogTitleProps",
+                "AlertDialogTitleProps",
+                "DialogDescriptionProps",
+                "AlertDialogDescriptionProps",
+                "DialogCloseProps",
+                "AlertDialogActionProps",
+                "AlertDialogCancelProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-context-menu",
+              "name": [
+                "ContextMenuProps",
+                "PrimitiveSpanProps",
+                "ContextMenuTriggerProps",
+                "MenuPortalProps",
+                "ContextMenuPortalProps",
+                "MenuContentProps",
+                "ContextMenuContentProps",
+                "MenuGroupProps",
+                "ContextMenuGroupProps",
+                "MenuLabelProps",
+                "ContextMenuLabelProps",
+                "MenuItemProps",
+                "ContextMenuItemProps",
+                "MenuCheckboxItemProps",
+                "ContextMenuCheckboxItemProps",
+                "MenuRadioGroupProps",
+                "ContextMenuRadioGroupProps",
+                "MenuRadioItemProps",
+                "ContextMenuRadioItemProps",
+                "MenuItemIndicatorProps",
+                "ContextMenuItemIndicatorProps",
+                "MenuSeparatorProps",
+                "ContextMenuSeparatorProps",
+                "MenuArrowProps",
+                "ContextMenuArrowProps",
+                "ContextMenuSubProps",
+                "MenuSubTriggerProps",
+                "ContextMenuSubTriggerProps",
+                "MenuSubContentProps",
+                "ContextMenuSubContentProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-dialog",
+              "name": [
+                "ScopedProps",
+                "DialogProps",
+                "PrimitiveButtonProps",
+                "DialogTriggerProps",
+                "PortalProps",
+                "DialogPortalProps",
+                "DialogOverlayProps",
+                "PrimitiveDivProps",
+                "DialogOverlayImplProps",
+                "DialogContentProps",
+                "DialogContentTypeProps",
+                "DismissableLayerProps",
+                "FocusScopeProps",
+                "DialogContentImplProps",
+                "DialogTitleProps",
+                "PrimitiveParagraphProps",
+                "DialogDescriptionProps",
+                "DialogCloseProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-dropdown-menu",
+              "name": [
+                "DropdownMenuProps",
+                "PrimitiveButtonProps",
+                "DropdownMenuTriggerProps",
+                "MenuPortalProps",
+                "DropdownMenuPortalProps",
+                "MenuContentProps",
+                "DropdownMenuContentProps",
+                "MenuGroupProps",
+                "DropdownMenuGroupProps",
+                "MenuLabelProps",
+                "DropdownMenuLabelProps",
+                "MenuItemProps",
+                "DropdownMenuItemProps",
+                "MenuCheckboxItemProps",
+                "DropdownMenuCheckboxItemProps",
+                "MenuRadioGroupProps",
+                "DropdownMenuRadioGroupProps",
+                "MenuRadioItemProps",
+                "DropdownMenuRadioItemProps",
+                "MenuItemIndicatorProps",
+                "DropdownMenuItemIndicatorProps",
+                "MenuSeparatorProps",
+                "DropdownMenuSeparatorProps",
+                "MenuArrowProps",
+                "DropdownMenuArrowProps",
+                "DropdownMenuSubProps",
+                "MenuSubTriggerProps",
+                "DropdownMenuSubTriggerProps",
+                "MenuSubContentProps",
+                "DropdownMenuSubContentProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-popover",
+              "name": [
+                "PopoverProps",
+                "PopperAnchorProps",
+                "PopoverAnchorProps",
+                "PrimitiveButtonProps",
+                "PopoverTriggerProps",
+                "PortalProps",
+                "PopoverPortalProps",
+                "PopoverContentProps",
+                "PopoverContentTypeProps",
+                "FocusScopeProps",
+                "DismissableLayerProps",
+                "PopperContentProps",
+                "PopoverContentImplProps",
+                "PopoverTitleProps",
+                "PrimitiveParagraphProps",
+                "PopoverDescriptionProps",
+                "PopoverCloseProps",
+                "PopperArrowProps",
+                "PopoverArrowProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-tabs",
+              "name": [
+                "RovingFocusGroupProps",
+                "PrimitiveDivProps",
+                "TabsProps",
+                "TabsListProps",
+                "PrimitiveButtonProps",
+                "TabsTriggerProps",
+                "TabsContentProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-tooltip",
+              "name": [
+                "TooltipProviderProps",
+                "TooltipProps",
+                "PrimitiveButtonProps",
+                "TooltipTriggerProps",
+                "PortalProps",
+                "TooltipPortalProps",
+                "TooltipContentProps",
+                "DismissableLayerProps",
+                "PopperContentProps",
+                "TooltipContentImplProps",
+                "PopperArrowProps",
+                "TooltipArrowProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-label",
+              "name": ["PrimitiveLabelProps", "LabelProps"]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-separator",
+              "name": ["PrimitiveDivProps", "SeparatorProps"]
+            },
+            {
+              "from": "package",
+              "package": "@radix-ui/react-switch",
+              "name": [
+                "PrimitiveButtonProps",
+                "SwitchProps",
+                "PrimitiveSpanProps",
+                "SwitchThumbProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "clsx",
+              "name": ["ClassValue"]
+            },
+            {
+              "from": "file",
+              "path": "src/pages/_app.tsx",
+              "name": ["NextPageWithLayout"]
             }
           ]
         }
@@ -178,7 +442,7 @@
       "ignores": ["**/hooks/**", "**/use*.{ts,tsx}"]
     },
     "guardrails/env-through-config": {
-      "level": "warn",
+      "level": "error",
       "files": ["src/**/*.{ts,tsx}"],
       "ignores": [
         "**/config/**",
@@ -243,11 +507,23 @@
       "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-member-assignment": {
-      "level": "warn",
-      "files": ["src/**/*.{ts,tsx}"]
+      "level": "error",
+      "files": ["src/**/*.{ts,tsx}"],
+      "ignores": [
+        "src/editor/renderer/draw/**",
+        "src/editor/renderer/server/**",
+        "src/editor/renderer/canvas-renderer.ts",
+        "src/editor/renderer/surface.ts",
+        "src/editor/renderer/raster.ts",
+        "src/editor/renderer/icon-bitmap.ts",
+        "src/utils/opt-img.ts",
+        "src/db/adapters/mongo/connection.ts",
+        "src/db/adapters/mongo/mongo.contract.test.ts"
+      ],
+      "reason": "Canvas 2D (ctx.fillStyle, canvas.width, ...) only works by assigning properties of the context or canvas; the renderer mutates them on purpose for performance. connection.ts caches the Mongo connection on globalThis to survive HMR."
     },
     "guardrails/no-module-cache": {
-      "level": "warn",
+      "level": "error",
       "files": ["src/**/*.{ts,tsx}"],
       "ignores": ["src/editor/renderer/**", "src/editor/bridge/**"]
     },
@@ -302,7 +578,7 @@
       "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/thin-api-routes": {
-      "level": "warn",
+      "level": "error",
       "files": ["**/pages/api/**/*.{ts,tsx}"],
       "options": [
         {
@@ -311,8 +587,10 @@
       ]
     },
     "guardrails/thin-routes": {
-      "level": "warn",
-      "files": ["**/pages/**/*.{ts,tsx}"],
+      "level": "error",
+      "files": [
+        "**/pages/**/*.{ts,tsx}"
+      ],
       "options": [
         {
           "max": 60
@@ -335,13 +613,25 @@
       "files": ["src/**/*.{ts,tsx}"]
     },
     "no-param-reassign": {
-      "level": "warn",
+      "level": "error",
       "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
           "props": true
         }
-      ]
+      ],
+      "ignores": [
+        "src/editor/renderer/draw/**",
+        "src/editor/renderer/server/**",
+        "src/editor/renderer/canvas-renderer.ts",
+        "src/editor/renderer/surface.ts",
+        "src/editor/renderer/raster.ts",
+        "src/editor/renderer/icon-bitmap.ts",
+        "src/utils/opt-img.ts",
+        "src/db/adapters/mongo/connection.ts",
+        "src/db/adapters/mongo/mongo.contract.test.ts"
+      ],
+      "reason": "Canvas 2D (ctx.fillStyle, canvas.width, ...) only works by assigning properties of the context or canvas; the renderer mutates them on purpose for performance. connection.ts caches the Mongo connection on globalThis to survive HMR."
     }
   }
 }

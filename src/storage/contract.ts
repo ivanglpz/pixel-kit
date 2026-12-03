@@ -31,18 +31,18 @@ export function describeStorageContract(
   makeSubject: (mode: StorageResponseMode) => StorageContractSubject,
 ): void {
   describe(`${name} storage contract`, () => {
-    const workspace: { directory: string } = { directory: "" };
+    const workspace: { current: string } = { current: "" };
 
     beforeAll(async () => {
-      workspace.directory = await mkdtemp(join(tmpdir(), "storage-contract-"));
+      workspace.current = await mkdtemp(join(tmpdir(), "storage-contract-"));
     });
 
     afterAll(async () => {
-      await rm(workspace.directory, { recursive: true, force: true });
+      await rm(workspace.current, { recursive: true, force: true });
     });
 
     const writePixel = async (fileName: string): Promise<string> => {
-      const filePath = join(workspace.directory, fileName);
+      const filePath = join(workspace.current, fileName);
       await writeFile(filePath, PIXEL_PNG);
       return filePath;
     };

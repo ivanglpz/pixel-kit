@@ -421,8 +421,11 @@ function VariablePopover({ world }: ClipWorldProps) {
 function Inspector({ world }: ClipWorldProps) {
   const t = useTranslations("docs.clips.stage");
 
+  const [selectedId] = world.selection;
   const selected =
-    world.selection.length === 1 ? findLayer(world, world.selection[0]) : null;
+    world.selection.length === 1 && selectedId !== undefined
+      ? findLayer(world, selectedId)
+      : null;
 
   return (
     <>

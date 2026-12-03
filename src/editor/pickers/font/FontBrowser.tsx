@@ -112,7 +112,7 @@ export function FontBrowser({
 
   const resetList = () => {
     setFocusedIndex(null);
-    if (listRef.current !== null) listRef.current.scrollTop = 0;
+    if (listRef.current !== null) listRef.current.scrollTo({ top: 0 });
   };
 
   const focusRow = (index: number) => {

@@ -38,47 +38,58 @@ function tileBytes(tile: Tile): number {
 }
 
 export function createTileStore(): TileStore {
-  const cell: StoreCell = { tiles: {}, clock: 0 };
+  const cell: { current: StoreCell } = { current: { tiles: {}, clock: 0 } };
 
   const tick = () => {
-    cell.clock = cell.clock + 1;
-    return cell.clock;
+    cell.current = { ...cell.current, clock: cell.current.clock + 1 };
+    return cell.current.clock;
   };
 
   const get = (coord: TileCoord): Tile | null => {
     const key = tileKey(coord);
-    return Object.hasOwn(cell.tiles, key) ? (cell.tiles[key] ?? null) : null;
+    return Object.hasOwn(cell.current.tiles, key)
+      ? (cell.current.tiles[key] ?? null)
+      : null;
   };
 
   const put = (coord: TileCoord, canvas: Surface | null) => {
-    cell.tiles = {
-      ...cell.tiles,
-      [tileKey(coord)]: { coord, canvas, isStale: false, lastUsed: tick() },
+    cell.current = {
+      ...cell.current,
+      tiles: {
+        ...cell.current.tiles,
+        [tileKey(coord)]: { coord, canvas, isStale: false, lastUsed: tick() },
+      },
     };
   };
 
   const touch = (coords: readonly TileCoord[]) => {
     const stamp = tick();
-    cell.tiles = {
-      ...cell.tiles,
-      ...Object.fromEntries(
-        coords.flatMap((coord) => {
-          const tile = get(coord);
-          return tile === null
-            ? []
-            : [[tileKey(coord), { ...tile, lastUsed: stamp }]];
-        }),
-      ),
+    cell.current = {
+      ...cell.current,
+      tiles: {
+        ...cell.current.tiles,
+        ...Object.fromEntries(
+          coords.flatMap((coord) => {
+            const tile = get(coord);
+            return tile === null
+              ? []
+              : [[tileKey(coord), { ...tile, lastUsed: stamp }]];
+          }),
+        ),
+      },
     };
   };
 
   const markStale = (shouldMark: (tile: Tile) => boolean) => {
-    cell.tiles = Object.fromEntries(
-      Object.entries(cell.tiles).map(([key, tile]) => [
-        key,
-        shouldMark(tile) ? { ...tile, isStale: true } : tile,
-      ]),
-    );
+    cell.current = {
+      ...cell.current,
+      tiles: Object.fromEntries(
+        Object.entries(cell.current.tiles).map(([key, tile]) => [
+          key,
+          shouldMark(tile) ? { ...tile, isStale: true } : tile,
+        ]),
+      ),
+    };
   };
 
   const invalidate = (boundsList: readonly Bounds[]) =>
@@ -90,7 +101,7 @@ export function createTileStore(): TileStore {
   const invalidateAll = () => markStale(() => true);
 
   const evict = (limitBytes: number) => {
-    const sorted = Object.entries(cell.tiles).toSorted(
+    const sorted = Object.entries(cell.current.tiles).toSorted(
       ([, left], [, right]) => right.lastUsed - left.lastUsed,
     );
     const { kept, dropped } = sorted.reduce<{
@@ -109,30 +120,33 @@ export function createTileStore(): TileStore {
       { kept: [], dropped: [], bytes: 0 },
     );
     if (dropped.length === 0) return;
-    cell.tiles = Object.fromEntries(kept);
+    cell.current = { ...cell.current, tiles: Object.fromEntries(kept) };
     dropped.forEach(releaseTile);
   };
 
   const retainTier = (tier: number) => {
-    const entries = Object.entries(cell.tiles);
+    const entries = Object.entries(cell.current.tiles);
     const others = entries.filter(([, tile]) => tile.coord.tier !== tier);
     if (others.length === 0) return;
-    cell.tiles = Object.fromEntries(
-      entries.filter(([, tile]) => tile.coord.tier === tier),
-    );
+    cell.current = {
+      ...cell.current,
+      tiles: Object.fromEntries(
+        entries.filter(([, tile]) => tile.coord.tier === tier),
+      ),
+    };
     others.forEach(([, tile]) => releaseTile(tile));
   };
 
   const clear = () => {
-    Object.values(cell.tiles).forEach(releaseTile);
-    cell.tiles = {};
+    Object.values(cell.current.tiles).forEach(releaseTile);
+    cell.current = { ...cell.current, tiles: {} };
   };
 
   return {
     get,
     put,
     touch,
-    all: () => Object.values(cell.tiles),
+    all: () => Object.values(cell.current.tiles),
     invalidate,
     invalidateAll,
     evict,

@@ -52,3 +52,11 @@ export function toProjectSaved(
   }
   return { _id: id, updatedAt: updatedAt.toISOString(), rev };
 }
+
+export function withoutProjectData(
+  project: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(project).filter(([key]) => key !== "data"),
+  );
+}

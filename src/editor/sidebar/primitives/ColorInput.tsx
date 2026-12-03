@@ -90,6 +90,15 @@ function bindCommitOnClose(pickerDraft: ColorDraft) {
   };
 }
 
+function colorInputClass(isInvalid: boolean) {
+  return cn(
+    "group flex h-7 min-w-0 items-center gap-1.5 rounded-md bg-field pl-1.5 pr-0.5 transition-colors duration-100 hover:bg-field-hover motion-reduce:transition-none",
+    isInvalid
+      ? "ring-2 ring-destructive/60"
+      : "focus-within:ring-2 focus-within:ring-brand/60",
+  );
+}
+
 export function ColorInput(props: ColorInputProps) {
   const { isInvalid, flash } = useInvalidFlash();
   const { textDraft, pickerDraft } = useColorDrafts(
@@ -104,14 +113,7 @@ export function ColorInput(props: ColorInputProps) {
   const isTransparent = color === TRANSPARENT;
 
   return (
-    <div
-      className={cn(
-        "group flex h-7 min-w-0 items-center gap-1.5 rounded-md bg-field pl-1.5 pr-0.5 transition-colors duration-100 hover:bg-field-hover motion-reduce:transition-none",
-        isInvalid
-          ? "ring-2 ring-destructive/60"
-          : "focus-within:ring-2 focus-within:ring-brand/60",
-      )}
-    >
+    <div className={colorInputClass(isInvalid)}>
       <ColorSwatch
         ariaLabel={ariaLabel}
         pickerDraft={pickerDraft}
