@@ -7,7 +7,6 @@ import { Analytics } from "@vercel/analytics/react";
 import type { NextPage } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { ThemeProvider } from "next-themes";
-import type { AppProps } from "next/app";
 import { useRouter } from "next/router";
 import { useInitAnalytics } from "@/hooks/useInitAnalytics";
 import { Toaster } from "sonner";
@@ -21,9 +20,11 @@ export type NextPageWithLayout<P = object, IP = P> = NextPage<P, IP> & {
   layout?: LayoutKey;
 };
 
-type AppPropsWithLayout = AppProps & {
+interface AppPropsWithLayout {
   readonly Component: NextPageWithLayout;
-};
+  readonly pageProps: object;
+}
+
 const queryClient = new QueryClient();
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;

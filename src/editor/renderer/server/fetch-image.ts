@@ -1,4 +1,4 @@
-import { lookup, type LookupAddress } from "node:dns";
+import { lookup } from "node:dns";
 import { request, type RequestOptions } from "node:https";
 import type { IncomingMessage } from "node:http";
 import type { LookupFunction } from "node:net";
@@ -29,11 +29,16 @@ export interface ImageDownloadLimits {
 
 const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
 
+interface ResolvedAddress {
+  readonly address: string;
+  readonly family: number;
+}
+
 const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
   lookup(
     hostname,
     { family: options.family, hints: options.hints, all: true },
-    (error, addresses: readonly LookupAddress[]) => {
+    (error, addresses: readonly ResolvedAddress[]) => {
       if (error !== null) {
         callback(error, "", 0);
         return;

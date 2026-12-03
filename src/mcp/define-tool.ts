@@ -65,7 +65,7 @@ interface ToolDefinition<Shape extends z.ZodRawShape> {
   readonly input: Shape;
   readonly run: (
     ctx: AgentContext,
-    input: z.output<z.ZodObject<Shape>>,
+    input: Readonly<z.output<z.ZodObject<Shape>>>,
   ) => Promise<AnyToolResult>;
 }
 

@@ -1,3 +1,4 @@
+import type { DeepReadonly } from "@/domain/readonly";
 import { z } from "zod";
 import {
   describeNodes,
@@ -172,7 +173,7 @@ function invalidSpec(path: string, message: string): AgentToolError {
 }
 
 function toAgentOperation(
-  operation: OperationInput,
+  operation: DeepReadonly<OperationInput>,
   index: number,
 ): AgentOperation {
   const path = `operations.${index}`;

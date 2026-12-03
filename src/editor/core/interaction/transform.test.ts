@@ -36,7 +36,9 @@ const DOC: DocumentState = {
   variables: EMPTY_VARIABLE_INDEX,
 };
 
-function pageWith(nodes: readonly [string, Partial<NodeProps>][]): PageState {
+function pageWith(
+  nodes: readonly (readonly [string, Partial<NodeProps>])[],
+): PageState {
   const result = applyCommands(
     DOC,
     nodes.map(([id, props]) => ({

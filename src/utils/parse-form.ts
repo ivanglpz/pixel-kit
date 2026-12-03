@@ -44,7 +44,10 @@ export async function parseMultipartForm(
   }
 }
 
-export function readFormField(fields: Fields, name: string): string | null {
+export function readFormField(
+  fields: Readonly<Record<string, readonly string[] | undefined>>,
+  name: string,
+): string | null {
   const value = fields[name];
   if (value === undefined) return null;
   const [first] = value;

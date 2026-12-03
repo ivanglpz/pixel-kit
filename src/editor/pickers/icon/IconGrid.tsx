@@ -1,3 +1,4 @@
+import type { DeepReadonly } from "@/domain/readonly";
 import type { FocusEvent, KeyboardEvent, ReactNode, RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,7 @@ import { IconCell, type IconInsertHandler } from "./IconCell";
 import { RecentIcons } from "./RecentIcons";
 import { useTranslations } from "next-intl";
 
-type VirtualGrid = ReturnType<typeof useVirtualGrid>;
+type VirtualGrid = DeepReadonly<ReturnType<typeof useVirtualGrid>>;
 type HeaderRow = Extract<PickerRow, { kind: "header" }>;
 type CellsRow = Extract<PickerRow, { kind: "cells" }>;
 
