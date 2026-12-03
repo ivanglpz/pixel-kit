@@ -118,75 +118,85 @@ describe("nextAttempt", () => {
   });
 });
 
-describe("shouldKeepOriginal", () => {
-  const optimized = {
-    size: 300_000,
-    type: "image/webp",
-    width: 2000,
-    height: 1000,
-  };
-  const limits = {
-    acceptedTypes: ACCEPTED,
-    maxSide: 2560,
-    maxBytes: 1_048_576,
-  };
+const KEEP_OPTIMIZED = {
+  size: 300_000,
+  type: "image/webp",
+  width: 2000,
+  height: 1000,
+};
+const KEEP_LIMITS = {
+  acceptedTypes: ACCEPTED,
+  maxSide: 2560,
+  maxBytes: 1_048_576,
+};
 
+type KeepImage = Readonly<{
+  size: number;
+  type: string;
+  width: number;
+  height: number;
+}>;
+
+type KeepOverrides = Readonly<{
+  optimized?: KeepImage;
+  maxBytes?: number;
+}>;
+
+function keepsOriginal(original: KeepImage, overrides: KeepOverrides = {}) {
+  return shouldKeepOriginal({
+    ...KEEP_LIMITS,
+    optimized: KEEP_OPTIMIZED,
+    original,
+    ...overrides,
+  });
+}
+
+describe("shouldKeepOriginal choosing between files", () => {
   it("keeps an already lighter original", () => {
     expect(
-      shouldKeepOriginal({
-        ...limits,
-        optimized,
-        original: {
-          size: 200_000,
-          type: "image/jpeg",
-          width: 2000,
-          height: 1000,
-        },
+      keepsOriginal({
+        size: 200_000,
+        type: "image/jpeg",
+        width: 2000,
+        height: 1000,
       }),
     ).toBe(true);
   });
 
   it("uses the optimized file when it is lighter", () => {
     expect(
-      shouldKeepOriginal({
-        ...limits,
-        optimized,
-        original: {
-          size: 900_000,
-          type: "image/png",
-          width: 2000,
-          height: 1000,
-        },
+      keepsOriginal({
+        size: 900_000,
+        type: "image/png",
+        width: 2000,
+        height: 1000,
       }),
     ).toBe(false);
   });
+});
+
+describe("shouldKeepOriginal rejecting originals", () => {
+  const optimized = KEEP_OPTIMIZED;
 
   it("never keeps an original that is too big in pixels or bytes", () => {
     const small = { ...optimized, size: 1 };
     expect(
-      shouldKeepOriginal({
-        ...limits,
-        optimized: { ...optimized, size: 2_000_000 },
-        original: { ...small, width: 4000 },
-      }),
+      keepsOriginal(
+        { ...small, width: 4000 },
+        { optimized: { ...optimized, size: 2_000_000 } },
+      ),
     ).toBe(false);
     expect(
-      shouldKeepOriginal({
-        ...limits,
-        maxBytes: 100,
-        optimized: { ...optimized, size: 90 },
-        original: { ...small, size: 200 },
-      }),
+      keepsOriginal(
+        { ...small, size: 200 },
+        { maxBytes: 100, optimized: { ...optimized, size: 90 } },
+      ),
     ).toBe(false);
   });
 
   it("never keeps a type the server does not accept", () => {
     expect(
-      shouldKeepOriginal({
-        ...limits,
-        optimized,
-        original: { size: 10, type: "image/bmp", width: 10, height: 10 },
-      }),
+      keepsOriginal({ size: 10, type: "image/bmp", width: 10, height: 10 }),
     ).toBe(false);
   });
 });
