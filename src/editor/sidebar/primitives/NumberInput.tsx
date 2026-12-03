@@ -124,6 +124,13 @@ function keyDirection(key: string): 1 | -1 | null {
   return null;
 }
 
+const EMPTY_FIELD_STEP_ORIGIN = 0;
+
+function stepOrigin(typed: number | null, current: number | null): number {
+  if (typed !== null) return typed;
+  return current === null ? EMPTY_FIELD_STEP_ORIGIN : current;
+}
+
 function stepFromKey(
   event: KeyboardEvent<HTMLInputElement>,
   direction: 1 | -1,
@@ -132,8 +139,7 @@ function stepFromKey(
   const { draft, numericValue, props } = context;
   const { min, max, step, precision, onCommit } = props;
   event.preventDefault();
-  // eslint-disable-next-line no-restricted-syntax -- an empty or mixed field has no number to step from, so arrow keys start at 0
-  const base = parseNumberInput(draft.displayed) ?? numericValue ?? 0;
+  const base = stepOrigin(parseNumberInput(draft.displayed), numericValue);
   const next = clampNumber(
     roundTo(base + direction * step * stepMultiplier(event), precision),
     min,

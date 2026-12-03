@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- asset previews come from the storage provider, a host next.config does not allow-list for next/image */
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,6 +17,7 @@ import { buildProjectHref } from "@/config/routes";
 import Link from "next/link";
 import { AssetUploaderAvatar } from "./AssetUploaderAvatar";
 import { useTranslations } from "next-intl";
+import { RemoteImage } from "@/components/RemoteImage";
 
 interface AssetDetailDialogProps {
   readonly lookup: OrganizationAssetLookup | null;
@@ -257,7 +257,7 @@ function AssetDetailPreview({
 }) {
   return (
     <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-field md:aspect-auto md:min-h-80">
-      <img
+      <RemoteImage
         src={url}
         alt={name}
         decoding="async"

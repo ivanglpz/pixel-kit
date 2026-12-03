@@ -1,10 +1,10 @@
-/* eslint-disable @next/next/no-img-element -- asset thumbnails come from the storage provider, a host next.config does not allow-list for next/image */
 import { cn } from "@/lib/utils";
 import { isRangeSelection } from "@/features/assets";
 import type { AssetSummary } from "@/domain/assets";
 import { formatBytes } from "@/utils/format-bytes";
 import type { ChangeEvent, MouseEvent as ReactMouseEvent } from "react";
 import { useTranslations } from "next-intl";
+import { RemoteImage } from "@/components/RemoteImage";
 
 export const ASSET_GRID_CLASS =
   "grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4";
@@ -42,7 +42,7 @@ function AssetCardThumb({ asset, isSelected, onClick }: AssetCardThumbProps) {
         isSelected && "bg-selected ring-2 ring-brand",
       )}
     >
-      <img
+      <RemoteImage
         src={asset.thumbnailUrl}
         alt=""
         loading="lazy"

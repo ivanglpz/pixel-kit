@@ -28,7 +28,7 @@ export function useCanvasZoom(): CanvasZoom {
 
   const fit = () => {
     const page = getCurrentPage(core.getSnapshot().doc);
-    const size = getCanvasViewSize(core);
+    const size = getCanvasViewSize();
     if (page === null || size === null) return;
     const viewport = fitPageViewport(page, size);
     if (viewport !== null) core.setViewport(viewport);
@@ -36,7 +36,7 @@ export function useCanvasZoom(): CanvasZoom {
 
   const zoomTo = (nextScale: number) => {
     const page = getCurrentPage(core.getSnapshot().doc);
-    const size = getCanvasViewSize(core);
+    const size = getCanvasViewSize();
     if (page === null || size === null) return;
     core.setViewport(zoomViewportToScale(page.viewport, size, nextScale));
   };

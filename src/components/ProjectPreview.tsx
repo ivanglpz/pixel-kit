@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { hasProjectPreview } from "@/domain/project-list";
 import { LayoutDashboard } from "lucide-react";
 import { useState } from "react";
+import { RemoteImage } from "@/components/RemoteImage";
 
 interface ProjectPreviewProps {
   readonly previewUrl: string;
@@ -18,8 +19,7 @@ export function ProjectPreview({
 
   if (hasProjectPreview(previewUrl) && previewUrl !== failedUrl) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail of any origin
-      <img
+      <RemoteImage
         src={previewUrl}
         alt=""
         loading="lazy"

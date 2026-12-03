@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- asset thumbnails come from the storage provider, a host next.config does not allow-list for next/image */
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,6 +17,7 @@ import type { ChangeEvent, MouseEvent as ReactMouseEvent } from "react";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import { AssetUploaderAvatar } from "./AssetUploaderAvatar";
 import { useTranslations } from "next-intl";
+import { RemoteImage } from "@/components/RemoteImage";
 
 export const ASSET_ROW_GRID_CLASS =
   "grid grid-cols-[16px_minmax(0,1fr)_28px] items-center gap-3 md:grid-cols-[16px_minmax(0,1fr)_160px_120px_28px] lg:grid-cols-[16px_minmax(0,1fr)_160px_80px_100px_160px_120px_28px]";
@@ -98,7 +98,7 @@ function AssetRowName({ asset, onClick }: AssetRowNameProps) {
       onClick={onClick}
       className="flex w-full min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
     >
-      <img
+      <RemoteImage
         src={asset.thumbnailUrl}
         alt=""
         loading="lazy"
