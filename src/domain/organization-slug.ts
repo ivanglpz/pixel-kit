@@ -51,7 +51,7 @@ export function suggestOrganizationSlug(name: string): string {
 }
 
 export function readOrganizationSlugParam(
-  param: string | string[] | undefined,
+  param: string | readonly string[] | undefined,
 ): string | null {
   const check = checkOrganizationSlug(param);
   return check.kind === "valid" ? check.slug : null;

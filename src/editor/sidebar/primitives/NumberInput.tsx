@@ -14,16 +14,16 @@ import { stepMultiplier } from "../../utils/scrub";
 import { useTranslations } from "next-intl";
 
 interface NumberInputProps {
-  "aria-label": string;
-  label: ReactNode;
-  value: MaybeMixed<number>;
-  onCommit: (value: number) => void;
-  min: number | null;
-  max: number | null;
-  step: number;
-  precision: number;
-  unit: string | null;
-  disabledLabel: string | null;
+  readonly "aria-label": string;
+  readonly label: ReactNode;
+  readonly value: MaybeMixed<number>;
+  readonly onCommit: (value: number) => void;
+  readonly min: number | null;
+  readonly max: number | null;
+  readonly step: number;
+  readonly precision: number;
+  readonly unit: string | null;
+  readonly disabledLabel: string | null;
 }
 
 function resolveDisplayed(disabled: boolean, displayed: string): string {

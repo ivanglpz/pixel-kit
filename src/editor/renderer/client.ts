@@ -65,7 +65,10 @@ export function createRendererClient(
     pendingExports: {},
   };
 
-  const post = (message: ToWorkerMessage, transfer: Transferable[] = []) => {
+  const post = (
+    message: ToWorkerMessage,
+    transfer: readonly Transferable[] = [],
+  ) => {
     if (cell.isDisposed) return;
     transport.post(message, transfer);
   };

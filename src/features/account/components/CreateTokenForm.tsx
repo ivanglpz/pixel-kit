@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
 
 interface TokenFormValues {
-  name: string;
+  readonly name: string;
 }
 
 interface CreateTokenFormProps {

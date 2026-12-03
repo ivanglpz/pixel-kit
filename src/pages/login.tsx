@@ -14,7 +14,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 interface AuthPageProps {
-  readonly oauthProviders: OAuthProvider[];
+  readonly oauthProviders: readonly OAuthProvider[];
 }
 
 const LEGAL_LINK_CLASS =

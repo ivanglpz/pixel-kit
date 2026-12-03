@@ -36,19 +36,19 @@ export type IconInsertHandler = (
 ) => void;
 
 interface IconCellProps {
-  item: PickerItem;
-  index: number;
-  set: LoadedIconSet;
-  catalogName: string;
-  group: IconCatalogGroup;
-  theme: PreviewTheme;
-  isTabStop: boolean;
-  isSelected: boolean;
-  onInsert: IconInsertHandler;
-  onClose: () => void;
-  onFocusIndex: (index: number) => void;
-  onHover: (item: PickerItem | null) => void;
-  onGridKeyDown: (
+  readonly item: PickerItem;
+  readonly index: number;
+  readonly set: LoadedIconSet;
+  readonly catalogName: string;
+  readonly group: IconCatalogGroup;
+  readonly theme: PreviewTheme;
+  readonly isTabStop: boolean;
+  readonly isSelected: boolean;
+  readonly onInsert: IconInsertHandler;
+  readonly onClose: () => void;
+  readonly onFocusIndex: (index: number) => void;
+  readonly onHover: (item: PickerItem | null) => void;
+  readonly onGridKeyDown: (
     event: KeyboardEvent<HTMLButtonElement>,
     index: number,
   ) => void;

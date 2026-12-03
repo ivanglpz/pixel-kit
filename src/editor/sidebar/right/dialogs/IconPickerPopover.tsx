@@ -24,7 +24,7 @@ const IconBrowser = dynamic(
 );
 
 interface IconPickerPopoverProps {
-  onPick: IconPickHandler;
+  readonly onPick: IconPickHandler;
 }
 
 function isFilledInput(target: EventTarget | null): boolean {

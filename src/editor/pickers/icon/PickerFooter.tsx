@@ -7,10 +7,10 @@ import { IconPreview } from "./IconPreview";
 import { useTranslations } from "next-intl";
 
 interface PickerFooterProps {
-  activeItem: PickerItem | null;
-  sets: ReadonlyMap<string, IconSetState>;
-  theme: PreviewTheme;
-  summary: string;
+  readonly activeItem: PickerItem | null;
+  readonly sets: ReadonlyMap<string, IconSetState>;
+  readonly theme: PreviewTheme;
+  readonly summary: string;
 }
 
 function ActiveItem({
@@ -18,9 +18,9 @@ function ActiveItem({
   state,
   theme,
 }: {
-  item: PickerItem;
-  state: IconSetState | null;
-  theme: PreviewTheme;
+  readonly item: PickerItem;
+  readonly state: IconSetState | null;
+  readonly theme: PreviewTheme;
 }) {
   const t = useTranslations("editor.icons");
   const catalog = findCatalog(item.catalogId);

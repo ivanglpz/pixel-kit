@@ -20,8 +20,8 @@ export type ShadowValues = {
 };
 
 interface ShadowFieldsProps {
-  values: ShadowValues;
-  onChange: (patch: Partial<NodeProps>) => void;
+  readonly values: ShadowValues;
+  readonly onChange: (patch: Partial<NodeProps>) => void;
 }
 
 const MAX_BLUR = 9999;

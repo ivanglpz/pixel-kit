@@ -4,7 +4,10 @@ import { motion } from "framer-motion";
 interface CollaboratorCursorProps {
   readonly name: string;
   readonly fillClassName: string;
-  readonly path: { readonly x: number[]; readonly y: number[] };
+  readonly path: {
+    readonly x: readonly number[];
+    readonly y: readonly number[];
+  };
   readonly duration: number;
   readonly className?: string;
 }
@@ -25,7 +28,7 @@ export function CollaboratorCursor({
     <motion.g
       className={className}
       initial={{ x: path.x[0], y: path.y[0] }}
-      animate={{ x: path.x, y: path.y }}
+      animate={{ x: [...path.x], y: [...path.y] }}
       transition={{ duration, repeat: Infinity, ease: "easeInOut" }}
     >
       <path

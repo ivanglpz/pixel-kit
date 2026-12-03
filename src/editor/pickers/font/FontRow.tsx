@@ -13,14 +13,14 @@ import { useTranslations } from "next-intl";
 export type FontApplyHandler = (family: string, shouldClose: boolean) => void;
 
 interface FontRowProps {
-  family: string;
-  entry: FontCatalogEntry | null;
-  index: number;
-  isTabStop: boolean;
-  isSelected: boolean;
-  onApply: FontApplyHandler;
-  onFocusIndex: (index: number) => void;
-  onListKeyDown: (
+  readonly family: string;
+  readonly entry: FontCatalogEntry | null;
+  readonly index: number;
+  readonly isTabStop: boolean;
+  readonly isSelected: boolean;
+  readonly onApply: FontApplyHandler;
+  readonly onFocusIndex: (index: number) => void;
+  readonly onListKeyDown: (
     event: KeyboardEvent<HTMLButtonElement>,
     index: number,
   ) => void;

@@ -10,20 +10,20 @@ import { FontRow, type FontApplyHandler } from "./FontRow";
 import { useTranslations } from "next-intl";
 
 interface FontListProps {
-  containerRef: RefObject<HTMLDivElement | null>;
-  rows: readonly FontListRow[];
-  start: number;
-  end: number;
-  totalHeight: number;
-  rowHeight: number;
-  tabStopIndex: number | null;
-  selectedFamily: string | null;
-  emptyState: ReactNode | null;
-  onScroll: (event: UIEvent<HTMLDivElement>) => void;
-  onApply: FontApplyHandler;
-  onFocusIndex: (index: number) => void;
-  onLeave: () => void;
-  onListKeyDown: (
+  readonly containerRef: RefObject<HTMLDivElement | null>;
+  readonly rows: readonly FontListRow[];
+  readonly start: number;
+  readonly end: number;
+  readonly totalHeight: number;
+  readonly rowHeight: number;
+  readonly tabStopIndex: number | null;
+  readonly selectedFamily: string | null;
+  readonly emptyState: ReactNode | null;
+  readonly onScroll: (event: UIEvent<HTMLDivElement>) => void;
+  readonly onApply: FontApplyHandler;
+  readonly onFocusIndex: (index: number) => void;
+  readonly onLeave: () => void;
+  readonly onListKeyDown: (
     event: KeyboardEvent<HTMLButtonElement>,
     index: number,
   ) => void;

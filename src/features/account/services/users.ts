@@ -100,8 +100,8 @@ export const startOAuthConnect = async ({
   provider,
   returnPath,
 }: {
-  provider: OAuthProvider;
-  returnPath: string;
+  readonly provider: OAuthProvider;
+  readonly returnPath: string;
 }): Promise<string> => {
   const response = await api.post<unknown>(
     `/auth/${provider}/connect`,

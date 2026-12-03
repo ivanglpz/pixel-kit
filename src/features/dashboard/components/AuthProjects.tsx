@@ -1,7 +1,11 @@
 import { useTabs } from "@/editor/projects";
 import type { ReactNode } from "react";
 
-export const AuthProjects = ({ children }: { children: ReactNode }) => {
+export const AuthProjects = ({
+  children,
+}: {
+  readonly children: ReactNode;
+}) => {
   const { tabs } = useTabs();
 
   if (!tabs.length)

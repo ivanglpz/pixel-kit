@@ -9,13 +9,13 @@ export type NumericPropKey = {
 }[keyof NodeProps];
 
 interface SelectedNumberInputProps {
-  propKey: NumericPropKey;
-  label: ReactNode;
-  "aria-label": string;
-  min: number | null;
-  max: number | null;
-  step: number;
-  precision: number;
+  readonly propKey: NumericPropKey;
+  readonly label: ReactNode;
+  readonly "aria-label": string;
+  readonly min: number | null;
+  readonly max: number | null;
+  readonly step: number;
+  readonly precision: number;
 }
 
 export function SelectedNumberInput({

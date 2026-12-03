@@ -19,10 +19,10 @@ import {
 } from "../../../constants/shortcuts";
 
 interface LayerComponentMenuItemsProps {
-  nodeId: string;
-  role: LayerComponentRole;
-  isFrame: boolean;
-  hasOverrides: boolean;
+  readonly nodeId: string;
+  readonly role: LayerComponentRole;
+  readonly isFrame: boolean;
+  readonly hasOverrides: boolean;
 }
 
 export function LayerComponentMenuItems({

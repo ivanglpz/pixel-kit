@@ -13,10 +13,10 @@ interface SegmentedOption<Value extends string> {
 }
 
 interface SegmentedControlProps<Value extends string> {
-  "aria-label": string;
-  value: Value | null;
-  options: readonly SegmentedOption<Value>[];
-  onChange: (value: Value) => void;
+  readonly "aria-label": string;
+  readonly value: Value | null;
+  readonly options: readonly SegmentedOption<Value>[];
+  readonly onChange: (value: Value) => void;
 }
 
 export function SegmentedControl<Value extends string>({

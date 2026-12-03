@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 interface SidebarSectionHeaderProps {
-  title: string;
-  actions: ReactNode | null;
+  readonly title: string;
+  readonly actions: ReactNode | null;
 }
 
 export function SidebarSectionHeader({

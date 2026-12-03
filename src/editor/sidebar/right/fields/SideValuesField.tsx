@@ -20,19 +20,19 @@ interface SideField {
 }
 
 interface SideValuesFieldProps {
-  modeKey: "isAllPadding" | "isAllBorderRadius";
-  modeLabel: string;
-  uniform: SideField;
-  sides: readonly [SideField, SideField, SideField, SideField];
-  min: number;
-  max: number;
+  readonly modeKey: "isAllPadding" | "isAllBorderRadius";
+  readonly modeLabel: string;
+  readonly uniform: SideField;
+  readonly sides: readonly [SideField, SideField, SideField, SideField];
+  readonly min: number;
+  readonly max: number;
 }
 
 interface UniformSideInputProps {
-  uniform: SideField;
-  sides: SideValuesFieldProps["sides"];
-  min: number;
-  max: number;
+  readonly uniform: SideField;
+  readonly sides: SideValuesFieldProps["sides"];
+  readonly min: number;
+  readonly max: number;
 }
 
 function UniformSideInput({ uniform, sides, min, max }: UniformSideInputProps) {

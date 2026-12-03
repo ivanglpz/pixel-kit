@@ -16,7 +16,7 @@ import type { Route } from "next";
 import { organizationGalleryPath, projectSharePath } from "./seo";
 
 export function readOrganizationIdParam(
-  param: string | string[] | undefined,
+  param: string | readonly string[] | undefined,
 ): string | null {
   return isEntityId(param) ? param : null;
 }

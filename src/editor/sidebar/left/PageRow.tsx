@@ -21,12 +21,12 @@ import { InlineRenameInput } from "@/components/InlineRenameInput";
 import { useTranslations } from "next-intl";
 
 interface PageRowProps {
-  pageId: string;
-  isRenaming: boolean;
-  canDelete: boolean;
-  onStartRename: (pageId: string) => void;
-  onEndRename: () => void;
-  onDragEnd: () => void;
+  readonly pageId: string;
+  readonly isRenaming: boolean;
+  readonly canDelete: boolean;
+  readonly onStartRename: (pageId: string) => void;
+  readonly onEndRename: () => void;
+  readonly onDragEnd: () => void;
 }
 
 export function PageRow({
@@ -175,7 +175,7 @@ export function PageRow({
   );
 }
 
-function PageIcon({ isPinned }: { isPinned: boolean }) {
+function PageIcon({ isPinned }: { readonly isPinned: boolean }) {
   return isPinned ? (
     <Component size={14} className="shrink-0 text-brand" />
   ) : (

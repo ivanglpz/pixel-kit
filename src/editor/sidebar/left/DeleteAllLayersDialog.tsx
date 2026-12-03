@@ -12,9 +12,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 
 interface DeleteAllLayersDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: () => void;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onConfirm: () => void;
 }
 
 export function DeleteAllLayersDialog({

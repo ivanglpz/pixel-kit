@@ -29,9 +29,9 @@ import { FontList } from "./FontList";
 import { useTranslations } from "next-intl";
 
 interface FontBrowserProps {
-  selectedFamily: string | null;
-  onPick: (family: string) => void;
-  onClose: () => void;
+  readonly selectedFamily: string | null;
+  readonly onPick: (family: string) => void;
+  readonly onClose: () => void;
 }
 
 const FONT_ROW_HEIGHT = 32;
@@ -63,7 +63,7 @@ function categoryOptions(
   ];
 }
 
-function CenteredState({ children }: { children: ReactNode }) {
+function CenteredState({ children }: { readonly children: ReactNode }) {
   return (
     <div
       role="status"

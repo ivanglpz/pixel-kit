@@ -23,25 +23,25 @@ type HeaderRow = Extract<PickerRow, { kind: "header" }>;
 type CellsRow = Extract<PickerRow, { kind: "cells" }>;
 
 interface IconGridProps {
-  containerRef: RefObject<HTMLDivElement | null>;
-  grid: VirtualGrid;
-  sets: ReadonlyMap<string, IconSetState>;
-  group: IconCatalogGroup;
-  theme: PreviewTheme;
-  tabStopIndex: number;
-  selectedIcon: ParsedIconName | null;
-  status: ReactNode | null;
-  attribution: ReactNode | null;
-  onInsert: IconInsertHandler;
-  onClose: () => void;
-  onFocusIndex: (index: number) => void;
-  onHover: (item: PickerItem | null) => void;
-  onGridKeyDown: (
+  readonly containerRef: RefObject<HTMLDivElement | null>;
+  readonly grid: VirtualGrid;
+  readonly sets: ReadonlyMap<string, IconSetState>;
+  readonly group: IconCatalogGroup;
+  readonly theme: PreviewTheme;
+  readonly tabStopIndex: number;
+  readonly selectedIcon: ParsedIconName | null;
+  readonly status: ReactNode | null;
+  readonly attribution: ReactNode | null;
+  readonly onInsert: IconInsertHandler;
+  readonly onClose: () => void;
+  readonly onFocusIndex: (index: number) => void;
+  readonly onHover: (item: PickerItem | null) => void;
+  readonly onGridKeyDown: (
     event: KeyboardEvent<HTMLButtonElement>,
     index: number,
   ) => void;
-  onSeeAll: (catalogId: string) => void;
-  onLeave: () => void;
+  readonly onSeeAll: (catalogId: string) => void;
+  readonly onLeave: () => void;
 }
 
 function catalogName(catalogId: string): string {
@@ -49,7 +49,7 @@ function catalogName(catalogId: string): string {
   return catalog === null ? catalogId : catalog.name;
 }
 
-function GroupHeader({ row }: { row: HeaderRow }) {
+function GroupHeader({ row }: { readonly row: HeaderRow }) {
   const t = useTranslations("editor.icons");
   if (row.groupKind === "recent") return <RecentIcons />;
   return (

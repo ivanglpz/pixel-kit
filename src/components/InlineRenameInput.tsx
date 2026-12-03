@@ -10,11 +10,11 @@ const VARIANT_CLASS: Record<InlineRenameVariant, string> = {
 };
 
 interface InlineRenameInputProps {
-  label: string;
-  ariaLabel: string;
-  onCommit: (label: string) => void;
-  onClose: () => void;
-  variant?: InlineRenameVariant;
+  readonly label: string;
+  readonly ariaLabel: string;
+  readonly onCommit: (label: string) => void;
+  readonly onClose: () => void;
+  readonly variant?: InlineRenameVariant;
 }
 
 export function InlineRenameInput({

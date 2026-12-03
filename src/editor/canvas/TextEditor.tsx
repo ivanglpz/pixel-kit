@@ -23,7 +23,7 @@ const VERTICAL_ALIGN_CLASSES: Readonly<Record<VerticalAlign, string>> = {
 };
 
 interface TextEditorFieldProps {
-  nodeId: string;
+  readonly nodeId: string;
 }
 
 function TextEditorField({ nodeId }: TextEditorFieldProps) {
