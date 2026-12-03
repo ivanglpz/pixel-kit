@@ -33,23 +33,42 @@ const TOOL_KEYS: Readonly<Record<string, Tool>> = {
 
 const DELETE_KEYS = ["Delete", "Backspace"];
 
+function resolveToolShortcut(input: KeyInput): ShortcutAction | null {
+  const key = input.key.toLowerCase();
+  const isPlainKey = !input.shiftKey && !input.altKey;
+  const tool =
+    isPlainKey && Object.hasOwn(TOOL_KEYS, key) ? TOOL_KEYS[key] : undefined;
+  return tool === undefined ? null : { kind: "setTool", tool };
+}
+
+function resolveSelectionShortcut(
+  input: KeyInput,
+  hasSelection: boolean,
+): ShortcutAction | null {
+  if (!hasSelection) return null;
+  if (DELETE_KEYS.includes(input.key)) return { kind: "delete" };
+  if (input.shiftKey && input.key.toLowerCase() === "a") {
+    return { kind: "group" };
+  }
+  return null;
+}
+
+function isSelectionKey(input: KeyInput): boolean {
+  return (
+    DELETE_KEYS.includes(input.key) ||
+    (input.shiftKey && input.key.toLowerCase() === "a")
+  );
+}
+
 function resolveEditShortcut(
   input: KeyInput,
   hasSelection: boolean,
 ): ShortcutAction | null {
-  const key = input.key.toLowerCase();
   if (input.key === "Escape") return { kind: "escape" };
-  if (DELETE_KEYS.includes(input.key)) {
-    return hasSelection ? { kind: "delete" } : null;
+  if (isSelectionKey(input)) {
+    return resolveSelectionShortcut(input, hasSelection);
   }
-  if (input.shiftKey && key === "a") {
-    return hasSelection ? { kind: "group" } : null;
-  }
-  const isPlainKey = !input.shiftKey && !input.altKey;
-  const tool =
-    isPlainKey && Object.hasOwn(TOOL_KEYS, key) ? TOOL_KEYS[key] : undefined;
-  if (tool !== undefined) return { kind: "setTool", tool };
-  return null;
+  return resolveToolShortcut(input);
 }
 
 function resolveHistoryShortcut(

@@ -44,39 +44,38 @@ function frame(
   };
 }
 
+const LAYOUT_ROW_PROPS = {
+  isLayout: true,
+  flexDirection: "row",
+  justifyContent: "flex-start",
+  alignItems: "flex-start",
+  gap: 10,
+  padding: 20,
+  isAllPadding: true,
+  paddingTop: 20,
+  paddingRight: 20,
+  paddingBottom: 20,
+  paddingLeft: 20,
+  width: 400,
+  height: 200,
+} as const;
+
+function layoutRowCommand() {
+  return {
+    kind: "createNode",
+    pageId: PAGE.id,
+    parentId: null,
+    index: null,
+    node: frame("row", null, LAYOUT_ROW_PROPS, [
+      frame("a", "row", { width: 50, height: 50 }, []),
+      frame("b", "row", { width: 60, height: 50 }, []),
+    ]),
+  } as const;
+}
+
 describe("applyCommands", () => {
   it("places the children of a layout frame", () => {
-    const result = applyCommands(DOC, [
-      {
-        kind: "createNode",
-        pageId: PAGE.id,
-        parentId: null,
-        index: null,
-        node: frame(
-          "row",
-          null,
-          {
-            isLayout: true,
-            flexDirection: "row",
-            justifyContent: "flex-start",
-            alignItems: "flex-start",
-            gap: 10,
-            padding: 20,
-            isAllPadding: true,
-            paddingTop: 20,
-            paddingRight: 20,
-            paddingBottom: 20,
-            paddingLeft: 20,
-            width: 400,
-            height: 200,
-          },
-          [
-            frame("a", "row", { width: 50, height: 50 }, []),
-            frame("b", "row", { width: 60, height: 50 }, []),
-          ],
-        ),
-      },
-    ]);
+    const result = applyCommands(DOC, [layoutRowCommand()]);
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
     const page = expectDefined(result.doc.pages[0], "first page");
@@ -85,7 +84,9 @@ describe("applyCommands", () => {
     expect(b.props.x).toBe(80);
     expect(b.props.y).toBe(20);
   });
+});
 
+describe("applyCommands", () => {
   it("reports the index of the rejected command and keeps the doc", () => {
     const result = applyCommands(DOC, [
       {

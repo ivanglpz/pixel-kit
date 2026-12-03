@@ -45,26 +45,49 @@ function isKnownKind(tool: unknown): boolean {
   return NODE_KINDS.some((kind) => kind === tool);
 }
 
-function flattenLegacyStyles(state: JsonRecord): JsonRecord {
-  const { fills, strokes, effects, ...rest } = state;
-  const fill = readColor(
-    readVisibleRecords(fills).find((item) => item.type === "fill") ?? null,
-  );
-  const stroke = readColor(readVisibleRecords(strokes)[0] ?? null);
-  const shadow = readColor(
-    readVisibleRecords(effects).find((item) => item.type === "shadow") ?? null,
-  );
+function optionalProp(key: string, value: unknown): JsonRecord {
+  return value === null ? {} : { [key]: value };
+}
+
+function colorOf(item: JsonRecord | null): string | null {
+  const read = readColor(item);
+  return read === null ? null : read.color;
+}
+
+function legacyImage(fills: unknown): unknown {
   const imageFill =
     readVisibleRecords(fills).find((item) => item.type === "image") ?? null;
-  const image = imageFill === null ? null : imageFill.image;
+  return imageFill === null ? null : imageFill.image;
+}
 
+function legacyIconTool(image: unknown, tool: unknown): JsonRecord {
+  return isSvgImage(image) && isKnownKind(tool) ? { tool: "ICON" } : {};
+}
+
+function flattenLegacyStyles(state: JsonRecord): JsonRecord {
+  const { fills, strokes, effects, ...rest } = state;
+  const image = legacyImage(fills);
   return {
     ...rest,
-    ...(fill === null ? {} : { fillColor: fill.color }),
-    ...(stroke === null ? {} : { strokeColor: stroke.color }),
-    ...(shadow === null ? {} : { shadowColor: shadow.color }),
-    ...(image === null ? {} : { image }),
-    ...(isSvgImage(image) && isKnownKind(rest.tool) ? { tool: "ICON" } : {}),
+    ...optionalProp(
+      "fillColor",
+      colorOf(
+        readVisibleRecords(fills).find((item) => item.type === "fill") ?? null,
+      ),
+    ),
+    ...optionalProp(
+      "strokeColor",
+      colorOf(readVisibleRecords(strokes)[0] ?? null),
+    ),
+    ...optionalProp(
+      "shadowColor",
+      colorOf(
+        readVisibleRecords(effects).find((item) => item.type === "shadow") ??
+          null,
+      ),
+    ),
+    ...optionalProp("image", image),
+    ...legacyIconTool(image, rest.tool),
   };
 }
 

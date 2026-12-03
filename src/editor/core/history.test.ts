@@ -74,10 +74,10 @@ function stepOf(step: HistoryStep | null): HistoryStep {
   return step;
 }
 
-describe("history", () => {
-  const empty = docWith([]);
-  const withNode = docWith([frame("a", 0)]);
+const empty = docWith([]);
+const withNode = docWith([frame("a", 0)]);
 
+describe("history", () => {
   it("undo removes an added node and redo brings it back", () => {
     const history = recordPatch(createHistory(), addPatch(empty, withNode));
 
@@ -114,7 +114,9 @@ describe("history", () => {
     const next = recordPatch(undone.history, addPatch(empty, withNode));
     expect(canRedo(next, PAGE_ID)).toBe(false);
   });
+});
 
+describe("history", () => {
   it("keeps at most MAX_HISTORY_ENTRIES steps", () => {
     const patch = addPatch(empty, withNode);
     const full = Array.from({ length: MAX_HISTORY_ENTRIES + 5 }).reduce(

@@ -49,7 +49,9 @@ describe("toComponentListing", () => {
       ).componentsPageId,
     ).toBeNull();
   });
+});
 
+describe("toComponentListing", () => {
   it("cuts the slots past the limit and says it was truncated", () => {
     const listing = toComponentListing(buttonDocument([]), null, {
       maxRows: 100,

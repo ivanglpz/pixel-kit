@@ -54,7 +54,9 @@ describe("resolveInstance", () => {
     expect(resolvedLabel.props.text).toBe("Pay");
     expect(resolvedLabel.overridden).toEqual(["text"]);
   });
+});
 
+describe("resolveInstance", () => {
   it("follows a component change and keeps the overrides", () => {
     const overrides = [{ path: LABEL_ID, prop: "text", value: "Pay" }] as const;
     const before = buttonDocument(overrides);
@@ -89,7 +91,9 @@ describe("resolveInstance", () => {
     expect(secondLabel.props.fillColor).toBe("#00ff00");
     expect(secondLabel.props.text).toBe("Pay");
   });
+});
 
+describe("resolveInstance", () => {
   it("returns cycle for a component that contains an instance of itself", () => {
     const doc = documentOf([
       libraryPage([
@@ -124,7 +128,9 @@ describe("resolveInstance", () => {
 
     expect(resolveIn(doc).status).toBe("too-deep");
   });
+});
 
+describe("resolveInstance", () => {
   it("returns missing without throwing when the component doesn't exist", () => {
     const doc = documentOf([
       libraryPage(buttonNodes("Buy")),

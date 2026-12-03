@@ -105,32 +105,61 @@ function isAgentNodeKind(value: unknown): value is AgentNodeKind {
   return AGENT_NODE_KINDS.some((kind) => kind === value);
 }
 
+type RuleOf<Kind extends PropRule["kind"]> = Extract<PropRule, { kind: Kind }>;
+
+function describeNumberIssue(
+  rule: RuleOf<"number">,
+  value: unknown,
+): string | null {
+  const isValid =
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= rule.min &&
+    value <= rule.max;
+  return isValid ? null : `must be a number from ${rule.min} to ${rule.max}`;
+}
+
+function describeColorIssue(value: unknown): string | null {
+  const isValid =
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= MAX_COLOR_LENGTH &&
+    COLOR_PATTERN.test(value);
+  return isValid
+    ? null
+    : "must be a color such as #1f2937, #1f293780 or transparent";
+}
+
+function describeTextIssue(
+  rule: RuleOf<"text">,
+  value: unknown,
+): string | null {
+  return typeof value === "string" && value.length <= rule.maxLength
+    ? null
+    : `must be a string of at most ${rule.maxLength} characters`;
+}
+
+function describeEnumIssue(
+  rule: RuleOf<"enum">,
+  value: unknown,
+): string | null {
+  return typeof value === "string" && rule.values.includes(value)
+    ? null
+    : (rule.issue ?? `must be one of ${rule.values.join(", ")}`);
+}
+
 function describeRuleIssue(rule: PropRule, value: unknown): string | null {
   switch (rule.kind) {
     case "number":
-      return typeof value === "number" &&
-        Number.isFinite(value) &&
-        value >= rule.min &&
-        value <= rule.max
-        ? null
-        : `must be a number from ${rule.min} to ${rule.max}`;
+      return describeNumberIssue(rule, value);
     case "boolean":
       return typeof value === "boolean" ? null : "must be true or false";
     case "color":
-      return typeof value === "string" &&
-        value.length > 0 &&
-        value.length <= MAX_COLOR_LENGTH &&
-        COLOR_PATTERN.test(value)
-        ? null
-        : "must be a color such as #1f2937, #1f293780 or transparent";
+      return describeColorIssue(value);
     case "text":
-      return typeof value === "string" && value.length <= rule.maxLength
-        ? null
-        : `must be a string of at most ${rule.maxLength} characters`;
+      return describeTextIssue(rule, value);
     case "enum":
-      return typeof value === "string" && rule.values.includes(value)
-        ? null
-        : (rule.issue ?? `must be one of ${rule.values.join(", ")}`);
+      return describeEnumIssue(rule, value);
   }
 }
 
@@ -315,6 +344,110 @@ function parseChildren(
   );
 }
 
+type ChildrenResult =
+  | { readonly kind: "ok"; readonly children: readonly unknown[] }
+  | SpecIssue;
+
+function readChildren(
+  raw: JsonRecord,
+  kind: AgentNodeKind,
+  path: string,
+): ChildrenResult {
+  const rawChildren =
+    raw.children === null || raw.children === undefined ? [] : raw.children;
+  if (!Array.isArray(rawChildren)) {
+    return invalid(`${path}.children`, "must be a list of layers");
+  }
+  if (rawChildren.length > 0 && kind !== "FRAME") {
+    return invalid(`${path}.children`, "only FRAME layers can have children");
+  }
+  return { kind: "ok", children: rawChildren };
+}
+
+function findTextStyleIssue(
+  kind: AgentNodeKind,
+  variables: readonly AgentVariableRef[],
+  path: string,
+): SpecIssue | null {
+  const hasTextStyle = variables.some((ref) => ref.prop === TEXT_STYLE_KEY);
+  return kind !== "TEXT" && hasTextStyle
+    ? invalid(
+        `${path}.props.${TEXT_STYLE_KEY}`,
+        "only TEXT layers take a text style variable",
+      )
+    : null;
+}
+
+interface LayerParts {
+  readonly patch: Extract<PropPatchResult, { kind: "ok" }>;
+  readonly image: AgentImageSource | null;
+  readonly icon: AgentIconSource | null;
+}
+
+type LayerPartsResult =
+  | { readonly kind: "ok"; readonly parts: LayerParts }
+  | SpecIssue;
+
+function parseLayerParts(
+  raw: JsonRecord,
+  kind: AgentNodeKind,
+  path: string,
+): LayerPartsResult {
+  const patch = parsePropPatch(raw.props, `${path}.props`);
+  if (patch.kind === "invalid") return patch;
+  const image = parseImageSource(raw.image, kind, path);
+  if (image.kind === "invalid") return image;
+  const icon = parseIconSource(raw.icon, kind, path);
+  if (icon.kind === "invalid") return icon;
+  return {
+    kind: "ok",
+    parts: { patch, image: image.source, icon: icon.source },
+  };
+}
+
+function buildDraft(
+  raw: JsonRecord,
+  kind: AgentNodeKind,
+  parts: LayerParts,
+  children: readonly NodeDraft[],
+): NodeDraft {
+  const { patch } = parts;
+  const name = readName(raw.name) ?? readName(patch.patch.label);
+  return {
+    kind,
+    name,
+    patch: patch.patch,
+    props: completeProps(kind, name, patch.patch),
+    image: parts.image,
+    icon: parts.icon,
+    variables: (kind === "ICON"
+      ? withIconVariableRefs(patch.variables)
+      : patch.variables
+    ).filter((ref) => ref.variable !== null),
+    children,
+  };
+}
+
+function parseLayer(
+  raw: JsonRecord,
+  kind: AgentNodeKind,
+  path: string,
+  depth: number,
+): NodeSpecResult {
+  const parts = parseLayerParts(raw, kind, path);
+  if (parts.kind === "invalid") return parts;
+  const rawChildren = readChildren(raw, kind, path);
+  if (rawChildren.kind === "invalid") return rawChildren;
+  const textIssue = findTextStyleIssue(kind, parts.parts.patch.variables, path);
+  if (textIssue !== null) return textIssue;
+  const children = parseChildren(rawChildren.children, path, depth);
+  if (children.issue !== null) return children.issue;
+  return {
+    kind: "ok",
+    draft: buildDraft(raw, kind, parts.parts, children.drafts),
+  };
+}
+
 function parseAt(raw: unknown, path: string, depth: number): NodeSpecResult {
   if (depth > MAX_NODE_SPEC_DEPTH) {
     return invalid(path, `nests deeper than ${MAX_NODE_SPEC_DEPTH} levels`);
@@ -326,52 +459,7 @@ function parseAt(raw: unknown, path: string, depth: number): NodeSpecResult {
       `must be one of ${AGENT_NODE_KINDS.join(", ")}`,
     );
   }
-  const kind = raw.kind;
-
-  const patch = parsePropPatch(raw.props, `${path}.props`);
-  if (patch.kind === "invalid") return patch;
-  const image = parseImageSource(raw.image, kind, path);
-  if (image.kind === "invalid") return image;
-  const icon = parseIconSource(raw.icon, kind, path);
-  if (icon.kind === "invalid") return icon;
-
-  const rawChildren =
-    raw.children === null || raw.children === undefined ? [] : raw.children;
-  if (!Array.isArray(rawChildren)) {
-    return invalid(`${path}.children`, "must be a list of layers");
-  }
-  if (rawChildren.length > 0 && kind !== "FRAME") {
-    return invalid(`${path}.children`, "only FRAME layers can have children");
-  }
-  if (
-    kind !== "TEXT" &&
-    patch.variables.some((ref) => ref.prop === TEXT_STYLE_KEY)
-  ) {
-    return invalid(
-      `${path}.props.${TEXT_STYLE_KEY}`,
-      "only TEXT layers take a text style variable",
-    );
-  }
-  const children = parseChildren(rawChildren, path, depth);
-  if (children.issue !== null) return children.issue;
-  const name = readName(raw.name) ?? readName(patch.patch.label);
-
-  return {
-    kind: "ok",
-    draft: {
-      kind,
-      name,
-      patch: patch.patch,
-      props: completeProps(kind, name, patch.patch),
-      image: image.source,
-      icon: icon.source,
-      variables: (kind === "ICON"
-        ? withIconVariableRefs(patch.variables)
-        : patch.variables
-      ).filter((ref) => ref.variable !== null),
-      children: children.drafts,
-    },
-  };
+  return parseLayer(raw, raw.kind, path, depth);
 }
 
 export function parseNodeSpec(raw: unknown, path: string): NodeSpecResult {

@@ -226,22 +226,18 @@ function calculateChildDimensions(
   return { width, height };
 }
 
-function computeMainLayout(
-  line: readonly FlexChild[],
+interface MainMetrics {
+  readonly count: number;
+  readonly mainContainerSize: number;
+  readonly contentSize: number;
+  readonly totalSize: number;
+}
+
+function distributeMain(
   container: FlexContainer,
+  metrics: MainMetrics,
 ): MainLayout {
-  const isRow = container.flexDirection === "row";
-  const mainContainerSize = isRow
-    ? container.effectiveWidth
-    : container.effectiveHeight;
-
-  const contentSize = line.reduce(
-    (total, child) => total + (isRow ? child.width : child.height),
-    0,
-  );
-  const totalGap = Math.max(line.length - 1, 0) * container.gap;
-  const totalSize = contentSize + totalGap;
-
+  const { count, mainContainerSize, contentSize, totalSize } = metrics;
   switch (container.justifyContent) {
     case "center":
       return {
@@ -257,17 +253,40 @@ function computeMainLayout(
       return {
         startMain: 0,
         spacing:
-          line.length > 1
-            ? (mainContainerSize - contentSize) / (line.length - 1)
+          count > 1
+            ? (mainContainerSize - contentSize) / (count - 1)
             : container.gap,
       };
     case "space-around": {
-      const spacing = (mainContainerSize - contentSize) / line.length;
+      const spacing = (mainContainerSize - contentSize) / count;
       return { startMain: spacing / 2, spacing };
     }
     case "flex-start":
       return { startMain: 0, spacing: container.gap };
   }
+}
+
+function computeMainLayout(
+  line: readonly FlexChild[],
+  container: FlexContainer,
+): MainLayout {
+  const isRow = container.flexDirection === "row";
+  const mainContainerSize = isRow
+    ? container.effectiveWidth
+    : container.effectiveHeight;
+
+  const contentSize = line.reduce(
+    (total, child) => total + (isRow ? child.width : child.height),
+    0,
+  );
+  const totalGap = Math.max(line.length - 1, 0) * container.gap;
+
+  return distributeMain(container, {
+    count: line.length,
+    mainContainerSize,
+    contentSize,
+    totalSize: contentSize + totalGap,
+  });
 }
 
 function placeLine(

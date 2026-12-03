@@ -110,7 +110,9 @@ describe("toCommands", () => {
       props: { fillColor: "#ff0000" },
     });
   });
+});
 
+describe("toCommands", () => {
   it("returns the operation index for an unknown $ref", () => {
     const result = run([
       {
@@ -138,38 +140,44 @@ describe("toCommands", () => {
       subject: null,
     });
   });
+});
 
-  it("[B1] keeps the catalog reference and the color of an ICON", () => {
-    const icon = draft({
-      kind: "ICON",
-      props: { fillColor: "#ff0000" },
-      icon: { catalogId: "mdi", name: "home" },
-    });
-    const result = toCommands(DOC, {
-      pageId: null,
-      operations: [
-        { kind: "create", ref: "icon", parent: null, index: null, node: icon },
-        {
-          kind: "update",
-          target: "$icon",
-          props: { fillColor: "#00ff00" },
-          image: null,
-          variables: [],
-        },
-      ],
-      resources: {
-        images: {},
-        icons: {
-          "mdi:home:default": {
-            src: "data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E",
-            width: 24,
-            height: 24,
-            name: "mdi:home",
-          },
+function iconBatchResult() {
+  const icon = draft({
+    kind: "ICON",
+    props: { fillColor: "#ff0000" },
+    icon: { catalogId: "mdi", name: "home" },
+  });
+  return toCommands(DOC, {
+    pageId: null,
+    operations: [
+      { kind: "create", ref: "icon", parent: null, index: null, node: icon },
+      {
+        kind: "update",
+        target: "$icon",
+        props: { fillColor: "#00ff00" },
+        image: null,
+        variables: [],
+      },
+    ],
+    resources: {
+      images: {},
+      icons: {
+        "mdi:home:default": {
+          src: "data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E",
+          width: 24,
+          height: 24,
+          name: "mdi:home",
         },
       },
-      createId: sequentialIds(),
-    });
+    },
+    createId: sequentialIds(),
+  });
+}
+
+describe("toCommands", () => {
+  it("[B1] keeps the catalog reference and the color of an ICON", () => {
+    const result = iconBatchResult();
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
     expect(result.commands[0]).toMatchObject({
@@ -223,25 +231,25 @@ describe("fontFamily validation", () => {
   });
 });
 
-describe("toCommands with variables", () => {
-  const LIME = makeVariable("var-lime", "brand/lime", "color", {
-    "mode-light": color("#a3e635"),
-    "mode-dark": color("#65a30d"),
+const LIME = makeVariable("var-lime", "brand/lime", "color", {
+  "mode-light": color("#a3e635"),
+  "mode-dark": color("#65a30d"),
+});
+const VARIABLE_DOC = makeDoc(
+  [makePage("page-1", [])],
+  [makeCollection([LIME])],
+);
+
+function runWithVariables(operations: readonly AgentOperation[]) {
+  return toCommands(VARIABLE_DOC, {
+    pageId: null,
+    operations,
+    resources: { images: {}, icons: {} },
+    createId: sequentialIds(),
   });
-  const VARIABLE_DOC = makeDoc(
-    [makePage("page-1", [])],
-    [makeCollection([LIME])],
-  );
+}
 
-  function runWithVariables(operations: readonly AgentOperation[]) {
-    return toCommands(VARIABLE_DOC, {
-      pageId: null,
-      operations,
-      resources: { images: {}, icons: {} },
-      createId: sequentialIds(),
-    });
-  }
-
+describe("toCommands with variables", () => {
   it('turns { var: "brand/lime" } on fillColor into createNode + bindVariable with the id', () => {
     const result = runWithVariables([
       {
@@ -269,7 +277,9 @@ describe("toCommands with variables", () => {
       variableId: "var-lime",
     });
   });
+});
 
+describe("toCommands with variables", () => {
   it("rejects an unknown variable name with unknown-variable and the operation index", () => {
     const result = runWithVariables([
       {
@@ -296,49 +306,49 @@ describe("toCommands with variables", () => {
   });
 });
 
+const OTHER_ID = "other";
+const CARD_ID = "card";
+const PHOTO_ID = "photo";
+const CARD_INSTANCE_ID = "card-instance";
+const PHOTO_ASSET_ID = "asset-1";
+const PHOTO: ImageRef = {
+  src: "https://example.com/photo.webp",
+  width: 200,
+  height: 100,
+  name: "photo",
+};
+const NO_RESOURCES: AgentResources = { images: {}, icons: {} };
+const DOC_WITH_COMPONENTS = documentOf([
+  libraryPage([
+    ...buttonNodes("Buy"),
+    component(OTHER_ID, null, [], { width: 80, height: 32 }),
+    component(CARD_ID, null, [PHOTO_ID], { width: 200, height: 100 }),
+    node(PHOTO_ID, CARD_ID, [], { width: 200, height: 100 }, "IMAGE"),
+  ]),
+  canvasPage(CANVAS_PAGE_ID, [
+    instance(INSTANCE_ID, null, BUTTON_ID, [], { x: 300, y: 200 }),
+    instance(CARD_INSTANCE_ID, null, CARD_ID, [], { x: 0, y: 400 }),
+  ]),
+]);
+
+function runOn(
+  operations: readonly AgentOperation[],
+  pageId: string = CANVAS_PAGE_ID,
+  resources: AgentResources = NO_RESOURCES,
+) {
+  return toCommands(DOC_WITH_COMPONENTS, {
+    pageId,
+    operations,
+    resources,
+    createId: sequentialIds(),
+  });
+}
+
+function hasSync(commands: readonly Command[]): boolean {
+  return commands.some((command) => command.kind === "syncInstances");
+}
+
 describe("toCommands with components", () => {
-  const OTHER_ID = "other";
-  const CARD_ID = "card";
-  const PHOTO_ID = "photo";
-  const CARD_INSTANCE_ID = "card-instance";
-  const PHOTO_ASSET_ID = "asset-1";
-  const PHOTO: ImageRef = {
-    src: "https://example.com/photo.webp",
-    width: 200,
-    height: 100,
-    name: "photo",
-  };
-  const NO_RESOURCES: AgentResources = { images: {}, icons: {} };
-  const DOC_WITH_COMPONENTS = documentOf([
-    libraryPage([
-      ...buttonNodes("Buy"),
-      component(OTHER_ID, null, [], { width: 80, height: 32 }),
-      component(CARD_ID, null, [PHOTO_ID], { width: 200, height: 100 }),
-      node(PHOTO_ID, CARD_ID, [], { width: 200, height: 100 }, "IMAGE"),
-    ]),
-    canvasPage(CANVAS_PAGE_ID, [
-      instance(INSTANCE_ID, null, BUTTON_ID, [], { x: 300, y: 200 }),
-      instance(CARD_INSTANCE_ID, null, CARD_ID, [], { x: 0, y: 400 }),
-    ]),
-  ]);
-
-  function runOn(
-    operations: readonly AgentOperation[],
-    pageId: string = CANVAS_PAGE_ID,
-    resources: AgentResources = NO_RESOURCES,
-  ) {
-    return toCommands(DOC_WITH_COMPONENTS, {
-      pageId,
-      operations,
-      resources,
-      createId: sequentialIds(),
-    });
-  }
-
-  function hasSync(commands: readonly Command[]): boolean {
-    return commands.some((command) => command.kind === "syncInstances");
-  }
-
   it("turns insert_instance into insertInstance and names the new instance", () => {
     const result = runOn([
       {
@@ -365,7 +375,9 @@ describe("toCommands with components", () => {
     });
     expect(result.created).toEqual({ cta: "id-1" });
   });
+});
 
+describe("toCommands with components", () => {
   it("turns swap_instance into swapInstance", () => {
     const result = runOn([
       {
@@ -403,7 +415,9 @@ describe("toCommands with components", () => {
       clear: [],
     });
   });
+});
 
+describe("toCommands with components", () => {
   it("rejects a prop that can't be overridden and names the component", () => {
     expect(
       runOn([
@@ -422,7 +436,9 @@ describe("toCommands with components", () => {
       subject: BUTTON_ID,
     });
   });
+});
 
+describe("toCommands with components", () => {
   it("saves image.assetId on an IMAGE layer inside an instance as an override", () => {
     const result = runOn(
       [
@@ -446,7 +462,9 @@ describe("toCommands with components", () => {
       clear: [],
     });
   });
+});
 
+describe("toCommands with components", () => {
   it("rejects an image override on a TEXT layer", () => {
     expect(
       runOn(
@@ -469,7 +487,9 @@ describe("toCommands with components", () => {
       subject: BUTTON_ID,
     });
   });
+});
 
+describe("toCommands with components", () => {
   it("rejects image on a layer outside an instance", () => {
     expect(
       runOn([
@@ -488,7 +508,9 @@ describe("toCommands with components", () => {
       subject: INSTANCE_ID,
     });
   });
+});
 
+describe("toCommands with components", () => {
   it("rejects an update on a layer the instance doesn't have", () => {
     const missingId = instanceChildId(INSTANCE_ID, "missing");
     expect(
@@ -508,7 +530,9 @@ describe("toCommands with components", () => {
       subject: missingId,
     });
   });
+});
 
+describe("toCommands with components", () => {
   it("syncs instances when the batch edits a component layer", () => {
     const result = runOn(
       [
@@ -536,7 +560,9 @@ describe("toCommands with components", () => {
     if (result.kind !== "ok") throw new Error(result.reason);
     expect(hasSync(result.commands)).toBe(false);
   });
+});
 
+describe("toCommands with components", () => {
   it("rejects a second components page", () => {
     expect(
       runOn([
