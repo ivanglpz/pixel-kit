@@ -121,6 +121,28 @@ interface MembersDerived {
   readonly isOnlyMember: boolean;
 }
 
+function isEmptySearch(
+  hasQuery: boolean,
+  isMembersSuccess: boolean,
+  visibleMembers: readonly OrganizationMember[],
+  visibleInvitations: readonly OrganizationInvitation[],
+): boolean {
+  return (
+    hasQuery &&
+    isMembersSuccess &&
+    visibleMembers.length === 0 &&
+    visibleInvitations.length === 0
+  );
+}
+
+function isOrganizationMissing(input: MembersViewInput): boolean {
+  return (
+    input.isRouterReady &&
+    input.isOrganizationsSuccess &&
+    input.organization === null
+  );
+}
+
 function deriveMembersView(input: MembersViewInput): MembersDerived {
   const { organization, query, isMembersSuccess } = input;
   const canManage =
@@ -130,20 +152,18 @@ function deriveMembersView(input: MembersViewInput): MembersDerived {
   const hasQuery = query.trim() !== "";
 
   return {
-    isOrganizationMissing:
-      input.isRouterReady &&
-      input.isOrganizationsSuccess &&
-      organization === null,
+    isOrganizationMissing: isOrganizationMissing(input),
     isOrganizationLoading: !input.isRouterReady || input.isOrganizationsPending,
     currentUserId: input.currentUserId,
     canManage,
     visibleMembers,
     visibleInvitations,
-    hasNoResults:
-      hasQuery &&
-      isMembersSuccess &&
-      visibleMembers.length === 0 &&
-      visibleInvitations.length === 0,
+    hasNoResults: isEmptySearch(
+      hasQuery,
+      isMembersSuccess,
+      visibleMembers,
+      visibleInvitations,
+    ),
     isOnlyMember:
       canManage && !hasQuery && isMembersSuccess && input.members.length === 1,
   };
