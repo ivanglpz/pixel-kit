@@ -27,12 +27,10 @@ const OP_REASONS: readonly VariableOpRejectReason[] = [
 ];
 
 export class VariableChangeError extends Error {
-  readonly reason: VariableChangeFailure;
+  override readonly name = "VariableChangeError";
 
-  constructor(reason: VariableChangeFailure) {
+  constructor(readonly reason: VariableChangeFailure) {
     super(`The variable change failed (${reason})`);
-    this.name = "VariableChangeError";
-    this.reason = reason;
   }
 }
 

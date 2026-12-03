@@ -15,19 +15,22 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 
 interface PlaybackCell {
-  ratios: ReadonlyMap<string, number>;
-  playing: readonly string[];
+  readonly ratios: ReadonlyMap<string, number>;
+  readonly playing: readonly string[];
 }
 
 const createCell = (): PlaybackCell => ({ ratios: new Map(), playing: [] });
-const cell = createCell();
+const cell: { current: PlaybackCell } = { current: createCell() };
 const listeners = createListeners({ storageEvents: false });
 
 function reportRatio(id: string, ratio: number | null) {
-  cell.ratios = withRatio(cell.ratios, id, ratio);
-  const playing = playingScenes(cell.ratios);
-  if (playing.join() === cell.playing.join()) return;
-  cell.playing = playing;
+  const ratios = withRatio(cell.current.ratios, id, ratio);
+  const playing = playingScenes(ratios);
+  if (playing.join() === cell.current.playing.join()) {
+    cell.current = { ...cell.current, ratios };
+    return;
+  }
+  cell.current = { ratios, playing };
   listeners.notify();
 }
 
@@ -42,7 +45,7 @@ const playbackStore: ExternalStore<readonly string[]> = {
       document.removeEventListener("visibilitychange", listener);
     };
   },
-  getSnapshot: () => (document.hidden ? NONE : cell.playing),
+  getSnapshot: () => (document.hidden ? NONE : cell.current.playing),
   getServerSnapshot: () => NONE,
 };
 
