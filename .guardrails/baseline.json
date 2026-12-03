@@ -3,7 +3,6 @@
   "rules": {
     "complexity": 41,
     "guardrails/no-member-assignment": 23,
-    "guardrails/thin-routes": 17,
     "max-lines-per-function": 310,
     "no-param-reassign": 2
   }
