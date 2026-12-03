@@ -98,7 +98,26 @@
                 "Transferable",
                 "CanvasImageSource",
                 "RegExp",
-                "Error"
+                "Error",
+                "OffscreenCanvas",
+                "OffscreenCanvasRenderingContext2D",
+                "CanvasRenderingContext2D",
+                "ImageBitmap",
+                "IDBValidKey"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "bson",
+              "name": [
+                "ObjectId"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@iconify/types",
+              "name": [
+                "IconifyJSON"
               ]
             },
             {
