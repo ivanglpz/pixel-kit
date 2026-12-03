@@ -35,7 +35,10 @@ import {
   useGuestProject,
   type GuestStorageStatus,
 } from "@/editor/guest/hooks/useGuestProject";
-import { useGuestProjects } from "@/editor/guest/hooks/useGuestProjects";
+import {
+  useGuestProjects,
+  type GuestProjectsState,
+} from "@/editor/guest/hooks/useGuestProjects";
 import { useGuestStart } from "@/editor/guest/hooks/useGuestStart";
 import { useGuestTabs } from "@/editor/guest/hooks/useGuestTabs";
 import { useAbandonedLogin } from "@/editor/guest/hooks/useAbandonedLogin";
@@ -93,6 +96,42 @@ function GuestWorkspace({
   );
 }
 
+interface GuestBarProps {
+  readonly appBar: AppBarActions;
+}
+
+function GuestLoadingBar({ appBar }: GuestBarProps) {
+  return (
+    <>
+      <GuestAppBar {...appBar} status={null} />
+      <GuestLoading />
+    </>
+  );
+}
+
+interface GuestLoadErrorProps extends GuestBarProps {
+  readonly onRetry: () => void;
+}
+
+function GuestLoadError({ appBar, onRetry }: GuestLoadErrorProps) {
+  const t = useTranslations("editor.guest");
+
+  return (
+    <>
+      <GuestAppBar {...appBar} status={null} />
+      <div
+        role="alert"
+        className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-3 text-text"
+      >
+        <p className="text-sm">{t("loadError")}</p>
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          {t("retry")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
 interface GuestProjectEditorProps {
   readonly projectId: string;
   readonly entry: GuestEntry;
@@ -110,7 +149,6 @@ function GuestProjectEditor({
   onNewProject,
   onRename,
 }: GuestProjectEditorProps) {
-  const t = useTranslations("editor.guest");
   const project = useGuestProject(projectId);
   const { tabs, closeTab } = useGuestTabs(projectId, projects);
 
@@ -124,29 +162,11 @@ function GuestProjectEditor({
   };
 
   if (project.state.kind === "error") {
-    return (
-      <>
-        <GuestAppBar {...appBar} status={null} />
-        <div
-          role="alert"
-          className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-3 text-text"
-        >
-          <p className="text-sm">{t("loadError")}</p>
-          <Button variant="outline" size="sm" onClick={project.retry}>
-            {t("retry")}
-          </Button>
-        </div>
-      </>
-    );
+    return <GuestLoadError appBar={appBar} onRetry={project.retry} />;
   }
 
   if (project.state.kind === "loading") {
-    return (
-      <>
-        <GuestAppBar {...appBar} status={null} />
-        <GuestLoading />
-      </>
-    );
+    return <GuestLoadingBar appBar={appBar} />;
   }
 
   return (
@@ -165,24 +185,12 @@ function GuestProjectEditor({
   );
 }
 
-interface GuestEditorViewProps {
-  readonly oauthProviders: readonly OAuthProvider[];
-}
+type CreateProject = ReturnType<typeof useCreateGuestProject>["createProject"];
+type GuestProjectsApi = ReturnType<typeof useGuestProjects>;
 
-export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
-  const router = useRouter();
-  const t = useTranslations("editor.guest");
-  const guestProjects = useGuestProjects();
-  const { createProject, isCreating } = useCreateGuestProject();
+function useGuestGate() {
   const [gateReason, setGateReason] = useState<GateReason | null>(null);
   const [isLoginUnfinished, setIsLoginUnfinished] = useState(false);
-  const { route, isStarting } = useGuestStart(
-    guestProjects.state,
-    createProject,
-  );
-
-  const projects =
-    guestProjects.state.kind === "ready" ? guestProjects.state.projects : null;
 
   const mode: EditorMode = {
     kind: "guest",
@@ -192,7 +200,7 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
     },
   };
 
-  const handleCloseGate = () => {
+  const closeGate = () => {
     setGateReason(null);
     setIsLoginUnfinished(false);
   };
@@ -203,7 +211,16 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
     setGateReason("save");
   };
 
-  const handleNewProject = () => {
+  useAbandonedLogin(handleLoginAbandoned);
+
+  return { mode, gateReason, isLoginUnfinished, closeGate };
+}
+
+function useNewGuestProject(createProject: CreateProject) {
+  const router = useRouter();
+  const t = useTranslations("editor.guest");
+
+  return () => {
     createProject(TEMPLATE_SOURCE, "direct", new AbortController().signal)
       .then((projectId) => {
         if (projectId === null) return;
@@ -220,17 +237,78 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
         toast.error(t("loadError"));
       });
   };
+}
 
+function useGuestListActions(
+  rename: GuestProjectsApi["rename"],
+  remove: GuestProjectsApi["remove"],
+) {
   const handleRename = (projectId: string, name: string) => {
-    void guestProjects.rename(projectId, name);
+    void rename(projectId, name);
   };
 
   const handleDelete = async (projectId: string) => {
-    const removed = await guestProjects.remove(projectId);
+    const removed = await remove(projectId);
     return removed.kind !== "failed" && removed.kind !== "quota";
   };
 
-  useAbandonedLogin(handleLoginAbandoned);
+  return { handleRename, handleDelete };
+}
+
+function readyProjects(
+  state: GuestProjectsState,
+): readonly GuestProjectSummary[] | null {
+  return state.kind === "ready" ? state.projects : null;
+}
+
+function GuestRoutes() {
+  const guestProjects = useGuestProjects();
+  const { createProject, isCreating } = useCreateGuestProject();
+  const { route, isStarting } = useGuestStart(
+    guestProjects.state,
+    createProject,
+  );
+  const handleNewProject = useNewGuestProject(createProject);
+  const { handleRename, handleDelete } = useGuestListActions(
+    guestProjects.rename,
+    guestProjects.remove,
+  );
+
+  if (route === null || route.kind === "create" || isStarting) {
+    return <GuestLoading />;
+  }
+
+  if (route.kind === "project") {
+    return (
+      <GuestProjectEditor
+        projectId={route.projectId}
+        entry={route.entry}
+        projects={readyProjects(guestProjects.state)}
+        isCreating={isCreating}
+        onNewProject={handleNewProject}
+        onRename={handleRename}
+      />
+    );
+  }
+
+  return (
+    <GuestProjectsView
+      state={guestProjects.state}
+      isCreating={isCreating}
+      onCreate={handleNewProject}
+      onRename={handleRename}
+      onDelete={handleDelete}
+    />
+  );
+}
+
+interface GuestEditorViewProps {
+  readonly oauthProviders: readonly OAuthProvider[];
+}
+
+export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
+  const gate = useGuestGate();
+
   useStopZoom();
 
   return (
@@ -238,34 +316,13 @@ export function GuestEditorView({ oauthProviders }: GuestEditorViewProps) {
       id="pixel-app"
       className="flex h-dvh w-full flex-col overflow-hidden bg-bg"
     >
-      <EditorModeContext value={mode}>
-        {(route === null || route.kind === "create" || isStarting) && (
-          <GuestLoading />
-        )}
-        {route !== null && route.kind === "project" && (
-          <GuestProjectEditor
-            projectId={route.projectId}
-            entry={route.entry}
-            projects={projects}
-            isCreating={isCreating}
-            onNewProject={handleNewProject}
-            onRename={handleRename}
-          />
-        )}
-        {route !== null && route.kind === "list" && !isStarting && (
-          <GuestProjectsView
-            state={guestProjects.state}
-            isCreating={isCreating}
-            onCreate={handleNewProject}
-            onRename={handleRename}
-            onDelete={handleDelete}
-          />
-        )}
+      <EditorModeContext value={gate.mode}>
+        <GuestRoutes />
         <AccountGateDialog
-          reason={gateReason}
+          reason={gate.gateReason}
           providers={oauthProviders}
-          isLoginUnfinished={isLoginUnfinished}
-          onClose={handleCloseGate}
+          isLoginUnfinished={gate.isLoginUnfinished}
+          onClose={gate.closeGate}
         />
       </EditorModeContext>
     </div>

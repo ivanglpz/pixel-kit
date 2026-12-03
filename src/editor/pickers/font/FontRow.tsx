@@ -40,6 +40,59 @@ function previewStyle(
   };
 }
 
+const ROW_CLASS =
+  "flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left outline-none transition-colors duration-100 hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none";
+
+interface FontRowLabelProps {
+  readonly family: string;
+  readonly entry: FontCatalogEntry | null;
+}
+
+function FontRowLabel({ family, entry }: FontRowLabelProps) {
+  const status = useDocumentFont(
+    entry === null ? null : previewFontFace(family),
+  );
+
+  const face = entry === null ? null : previewFontFace(family);
+  const isPreviewReady = status === "ready" && entry !== null && face !== null;
+
+  return (
+    <span
+      title={family}
+      className={cn(
+        "min-w-0 flex-1 truncate text-sm transition-colors duration-100 motion-reduce:transition-none",
+        isPreviewReady ? "text-text" : "text-subtle",
+      )}
+      style={
+        isPreviewReady ? previewStyle(family, entry, face.weight) : undefined
+      }
+    >
+      {family}
+    </span>
+  );
+}
+
+interface FontRowMetaProps {
+  readonly isSelected: boolean;
+  readonly entry: FontCatalogEntry | null;
+}
+
+function FontRowMeta({ isSelected, entry }: FontRowMetaProps) {
+  const t = useTranslations("editor.fonts");
+
+  if (isSelected) {
+    return <Check aria-hidden className="size-3.5 shrink-0 text-brand" />;
+  }
+
+  return (
+    <span className="shrink-0 text-2xs text-faint">
+      {entry === null
+        ? t("notInCatalog")
+        : t("weights", { count: entry.weights.length })}
+    </span>
+  );
+}
+
 export function FontRow({
   family,
   entry,
@@ -50,14 +103,6 @@ export function FontRow({
   onFocusIndex,
   onListKeyDown,
 }: FontRowProps) {
-  const t = useTranslations("editor.fonts");
-  const status = useDocumentFont(
-    entry === null ? null : previewFontFace(family),
-  );
-
-  const face = entry === null ? null : previewFontFace(family);
-  const isPreviewReady = status === "ready" && entry !== null && face !== null;
-
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -77,32 +122,10 @@ export function FontRow({
       onClick={() => onApply(family, true)}
       onKeyDown={handleKeyDown}
       onFocus={() => onFocusIndex(index)}
-      className={cn(
-        "flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left outline-none transition-colors duration-100 hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none",
-        isSelected && "bg-selected",
-      )}
+      className={cn(ROW_CLASS, isSelected && "bg-selected")}
     >
-      <span
-        title={family}
-        className={cn(
-          "min-w-0 flex-1 truncate text-sm transition-colors duration-100 motion-reduce:transition-none",
-          isPreviewReady ? "text-text" : "text-subtle",
-        )}
-        style={
-          isPreviewReady ? previewStyle(family, entry, face.weight) : undefined
-        }
-      >
-        {family}
-      </span>
-      {isSelected ? (
-        <Check aria-hidden className="size-3.5 shrink-0 text-brand" />
-      ) : (
-        <span className="shrink-0 text-2xs text-faint">
-          {entry === null
-            ? t("notInCatalog")
-            : t("weights", { count: entry.weights.length })}
-        </span>
-      )}
+      <FontRowLabel family={family} entry={entry} />
+      <FontRowMeta isSelected={isSelected} entry={entry} />
     </button>
   );
 }

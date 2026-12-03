@@ -20,6 +20,47 @@ const NEXT_KEYS: ReadonlyMap<string, number> = new Map([
   ["ArrowUp", -1],
 ]);
 
+function focusChip(container: HTMLElement, index: number) {
+  const chip = container.querySelector<HTMLElement>(
+    `[data-chip-index="${index}"]`,
+  );
+  chip?.focus();
+  chip?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+interface FilterChipProps<Id extends string> {
+  readonly option: FilterChipOption<Id>;
+  readonly index: number;
+  readonly isActive: boolean;
+  readonly onSelect: (id: Id | null) => void;
+}
+
+function FilterChip<Id extends string>({
+  option,
+  index,
+  isActive,
+  onSelect,
+}: FilterChipProps<Id>) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={isActive}
+      tabIndex={isActive ? 0 : -1}
+      data-chip-index={index}
+      onClick={() => onSelect(option.id)}
+      className={cn(
+        "h-6 shrink-0 rounded-full px-2 text-2xs font-medium outline-none transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none",
+        isActive
+          ? "bg-brand-soft text-brand"
+          : "bg-field text-subtle hover:bg-field-hover hover:text-text",
+      )}
+    >
+      {option.label}
+    </button>
+  );
+}
+
 export function FilterChips<Id extends string>({
   "aria-label": ariaLabel,
   options,
@@ -35,11 +76,7 @@ export function FilterChips<Id extends string>({
     const nextOption = options[next];
     if (nextOption === undefined) return;
     onSelect(nextOption.id);
-    const chip = event.currentTarget.querySelector<HTMLElement>(
-      `[data-chip-index="${next}"]`,
-    );
-    chip?.focus();
-    chip?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    focusChip(event.currentTarget, next);
   };
 
   return (
@@ -49,28 +86,15 @@ export function FilterChips<Id extends string>({
       onKeyDown={handleKeyDown}
       className="-mx-3 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none]"
     >
-      {options.map((option, index) => {
-        const isActive = option.id === activeId;
-        return (
-          <button
-            key={option.label}
-            type="button"
-            role="radio"
-            aria-checked={isActive}
-            tabIndex={isActive ? 0 : -1}
-            data-chip-index={index}
-            onClick={() => onSelect(option.id)}
-            className={cn(
-              "h-6 shrink-0 rounded-full px-2 text-2xs font-medium outline-none transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-brand/60 motion-reduce:transition-none",
-              isActive
-                ? "bg-brand-soft text-brand"
-                : "bg-field text-subtle hover:bg-field-hover hover:text-text",
-            )}
-          >
-            {option.label}
-          </button>
-        );
-      })}
+      {options.map((option, index) => (
+        <FilterChip
+          key={option.label}
+          option={option}
+          index={index}
+          isActive={option.id === activeId}
+          onSelect={onSelect}
+        />
+      ))}
     </div>
   );
 }

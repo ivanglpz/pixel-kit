@@ -20,6 +20,41 @@ interface AccountGateDialogProps {
   readonly onClose: () => void;
 }
 
+interface GateActionsProps {
+  readonly providers: readonly OAuthProvider[];
+  readonly onClose: () => void;
+}
+
+function GateActions({ providers, onClose }: GateActionsProps) {
+  const t = useTranslations("editor.guest.gate");
+  const [pressed, setPressed] = usePressedProvider();
+
+  const handlePress = (provider: OAuthProvider) => {
+    markPendingLogin(provider);
+    setPressed(provider);
+  };
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      {providers.map((provider) => (
+        <OAuthProviderButton
+          key={provider}
+          provider={provider}
+          next={buildGuestImportHref()}
+          source="guest_gate"
+          pressed={pressed}
+          onPress={handlePress}
+        />
+      ))}
+      <p className="text-center text-xs text-subtle">{t("meta")}</p>
+      <div role="separator" className="my-1 h-px bg-edge" />
+      <Button variant="ghost" className="w-full min-w-0" onClick={onClose}>
+        <span className="min-w-0 truncate">{t("keepGoing")}</span>
+      </Button>
+    </div>
+  );
+}
+
 export function AccountGateDialog({
   reason,
   providers,
@@ -28,17 +63,10 @@ export function AccountGateDialog({
 }: AccountGateDialogProps) {
   const t = useTranslations("editor.guest.gate");
 
-  const [pressed, setPressed] = usePressedProvider();
-
   const shownReason = reason ?? "save";
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) onClose();
-  };
-
-  const handlePress = (provider: OAuthProvider) => {
-    markPendingLogin(provider);
-    setPressed(provider);
   };
 
   return (
@@ -56,23 +84,7 @@ export function AccountGateDialog({
             {t("unfinished")}
           </p>
         )}
-        <div className="flex min-w-0 flex-col gap-2">
-          {providers.map((provider) => (
-            <OAuthProviderButton
-              key={provider}
-              provider={provider}
-              next={buildGuestImportHref()}
-              source="guest_gate"
-              pressed={pressed}
-              onPress={handlePress}
-            />
-          ))}
-          <p className="text-center text-xs text-subtle">{t("meta")}</p>
-          <div role="separator" className="my-1 h-px bg-edge" />
-          <Button variant="ghost" className="w-full min-w-0" onClick={onClose}>
-            <span className="min-w-0 truncate">{t("keepGoing")}</span>
-          </Button>
-        </div>
+        <GateActions providers={providers} onClose={onClose} />
       </DialogContent>
     </Dialog>
   );

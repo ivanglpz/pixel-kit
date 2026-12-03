@@ -45,8 +45,58 @@ interface PublicCanvasProps {
   readonly index: PublicProjectIndex;
 }
 
-export function PublicCanvas({ projectId, index }: PublicCanvasProps) {
+function PublicPageError({ onRetry }: { readonly onRetry: () => void }) {
   const t = useTranslations("editor.load");
+
+  return (
+    <div
+      role="alert"
+      className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center"
+    >
+      <p className="text-sm">{t("error")}</p>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        {t("retry")}
+      </Button>
+    </div>
+  );
+}
+
+function PublicPageLoading() {
+  const t = useTranslations("editor.load");
+
+  return (
+    <div
+      role="status"
+      aria-label={t("loading")}
+      className="flex h-full items-center justify-center"
+    >
+      <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
+    </div>
+  );
+}
+
+function RemixOverlay({
+  projectId,
+  name,
+}: {
+  readonly projectId: string;
+  readonly name: string;
+}) {
+  return (
+    <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex sm:justify-center">
+      <RemixButton
+        projectId={projectId}
+        name={name}
+        source="public_view"
+        variant="default"
+        size="lg"
+        className="pointer-events-auto shadow-lg"
+      />
+    </div>
+  );
+}
+
+export function PublicCanvas({ projectId, index }: PublicCanvasProps) {
   const [pageId, setPageId] = useState(index.initialPageId);
   const page = usePublicPage(projectId, pageId, index.rev);
   const isMember = useIsOrganizationMember(index.organizationId);
@@ -74,37 +124,10 @@ export function PublicCanvas({ projectId, index }: PublicCanvasProps) {
           <PublicPageStage key={`${pageId}:${index.rev}`} doc={page.data} />
         )}
         {status === "error" && (
-          <div
-            role="alert"
-            className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center"
-          >
-            <p className="text-sm">{t("error")}</p>
-            <Button variant="outline" size="sm" onClick={() => page.refetch()}>
-              {t("retry")}
-            </Button>
-          </div>
+          <PublicPageError onRetry={() => page.refetch()} />
         )}
-        {status === "loading" && (
-          <div
-            role="status"
-            aria-label={t("loading")}
-            className="flex h-full items-center justify-center"
-          >
-            <Loader2 className="size-5 animate-spin text-brand motion-reduce:animate-none" />
-          </div>
-        )}
-        {!isMember && (
-          <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex sm:justify-center">
-            <RemixButton
-              projectId={projectId}
-              name={index.name}
-              source="public_view"
-              variant="default"
-              size="lg"
-              className="pointer-events-auto shadow-lg"
-            />
-          </div>
-        )}
+        {status === "loading" && <PublicPageLoading />}
+        {!isMember && <RemixOverlay projectId={projectId} name={index.name} />}
       </main>
     </>
   );

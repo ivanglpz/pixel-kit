@@ -1,7 +1,7 @@
 {
   "version": 1,
   "rules": {
-    "complexity": 8,
-    "max-lines-per-function": 61
+    "complexity": 4,
+    "max-lines-per-function": 1
   }
 }

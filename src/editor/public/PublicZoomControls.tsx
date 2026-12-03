@@ -21,6 +21,62 @@ function formatZoom(scale: number): string {
   return `${Math.round(scale * 100)}%`;
 }
 
+interface ZoomLevelMenuProps {
+  readonly scale: number;
+  readonly onZoomTo: (scale: number) => void;
+  readonly onFit: () => void;
+}
+
+function ZoomLevelMenu({ scale, onZoomTo, onFit }: ZoomLevelMenuProps) {
+  const t = useTranslations("editor.zoom");
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t("level", { zoom: formatZoom(scale) })}
+          className="h-7 w-14 px-0 text-xs tabular-nums text-text hover:bg-field-hover dark:hover:bg-field-hover"
+        >
+          {formatZoom(scale)}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" side="top" className="w-44 rounded-lg">
+        {ZOOM_PRESETS.map((preset) => (
+          <DropdownMenuItem
+            key={preset}
+            className="text-xs"
+            onSelect={() => onZoomTo(preset)}
+          >
+            {t("to", { zoom: formatZoom(preset) })}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="text-xs" onSelect={onFit}>
+          {t("fit")}
+          <DropdownMenuShortcut>{FIT_SHORTCUT}</DropdownMenuShortcut>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function FitButton({ onFit }: { readonly onFit: () => void }) {
+  const t = useTranslations("editor.zoom");
+
+  return (
+    <IconButton
+      aria-label={t("fit")}
+      shortcut={FIT_SHORTCUT}
+      tooltipSide="top"
+      onClick={onFit}
+    >
+      <Maximize />
+    </IconButton>
+  );
+}
+
 export function PublicZoomControls() {
   const t = useTranslations("editor.zoom");
   const { scale, fit, zoomTo, zoomStep } = useCanvasZoom();
@@ -41,34 +97,7 @@ export function PublicZoomControls() {
       >
         <Minus />
       </IconButton>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={t("level", { zoom: formatZoom(scale) })}
-            className="h-7 w-14 px-0 text-xs tabular-nums text-text hover:bg-field-hover dark:hover:bg-field-hover"
-          >
-            {formatZoom(scale)}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="top" className="w-44 rounded-lg">
-          {ZOOM_PRESETS.map((preset) => (
-            <DropdownMenuItem
-              key={preset}
-              className="text-xs"
-              onSelect={() => zoomTo(preset)}
-            >
-              {t("to", { zoom: formatZoom(preset) })}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className="text-xs" onSelect={fit}>
-            {t("fit")}
-            <DropdownMenuShortcut>{FIT_SHORTCUT}</DropdownMenuShortcut>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ZoomLevelMenu scale={scale} onZoomTo={zoomTo} onFit={fit} />
       <IconButton
         aria-label={t("in")}
         tooltipSide="top"
@@ -78,14 +107,7 @@ export function PublicZoomControls() {
         <Plus />
       </IconButton>
       <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-edge" />
-      <IconButton
-        aria-label={t("fit")}
-        shortcut={FIT_SHORTCUT}
-        tooltipSide="top"
-        onClick={fit}
-      >
-        <Maximize />
-      </IconButton>
+      <FitButton onFit={fit} />
     </div>
   );
 }
