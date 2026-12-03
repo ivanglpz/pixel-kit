@@ -19,8 +19,35 @@ interface RevokeTokenDialogProps {
   readonly onClose: () => void;
 }
 
-export function RevokeTokenDialog({ token, onClose }: RevokeTokenDialogProps) {
+interface ConfirmRevokeButtonProps {
+  readonly isPending: boolean;
+  readonly onConfirm: () => void;
+}
+
+function ConfirmRevokeButton({
+  isPending,
+  onConfirm,
+}: ConfirmRevokeButtonProps) {
   const t = useTranslations("settings.tokens.revokeDialog");
+  return (
+    <Button
+      type="button"
+      variant="destructive"
+      disabled={isPending}
+      onClick={onConfirm}
+    >
+      {isPending && (
+        <Loader2
+          aria-hidden="true"
+          className="animate-spin motion-reduce:animate-none"
+        />
+      )}
+      {isPending ? t("revoking") : t("confirm")}
+    </Button>
+  );
+}
+
+function useRevokeFlow(token: AccessTokenSummary | null, onClose: () => void) {
   const revokeToken = useRevokeAccessToken();
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -38,6 +65,16 @@ export function RevokeTokenDialog({ token, onClose }: RevokeTokenDialogProps) {
       },
     });
   };
+
+  return { revokeToken, handleOpenChange, handleRevoke };
+}
+
+export function RevokeTokenDialog({ token, onClose }: RevokeTokenDialogProps) {
+  const t = useTranslations("settings.tokens.revokeDialog");
+  const { revokeToken, handleOpenChange, handleRevoke } = useRevokeFlow(
+    token,
+    onClose,
+  );
 
   return (
     <AlertDialog open={token !== null} onOpenChange={handleOpenChange}>
@@ -59,20 +96,10 @@ export function RevokeTokenDialog({ token, onClose }: RevokeTokenDialogProps) {
           <AlertDialogCancel disabled={revokeToken.isPending}>
             {t("cancel")}
           </AlertDialogCancel>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={revokeToken.isPending}
-            onClick={handleRevoke}
-          >
-            {revokeToken.isPending && (
-              <Loader2
-                aria-hidden="true"
-                className="animate-spin motion-reduce:animate-none"
-              />
-            )}
-            {revokeToken.isPending ? t("revoking") : t("confirm")}
-          </Button>
+          <ConfirmRevokeButton
+            isPending={revokeToken.isPending}
+            onConfirm={handleRevoke}
+          />
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

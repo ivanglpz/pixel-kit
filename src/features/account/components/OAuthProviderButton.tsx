@@ -54,6 +54,22 @@ interface OAuthProviderButtonProps {
   readonly onPress: (provider: OAuthProvider) => void;
 }
 
+interface ProviderGlyphProps {
+  readonly Mark: () => JSX.Element;
+  readonly isPending: boolean;
+}
+
+function ProviderGlyph({ Mark, isPending }: ProviderGlyphProps) {
+  return isPending ? (
+    <Loader2
+      aria-hidden="true"
+      className="animate-spin motion-reduce:animate-none"
+    />
+  ) : (
+    <Mark />
+  );
+}
+
 export function OAuthProviderButton({
   provider,
   next,
@@ -88,14 +104,7 @@ export function OAuthProviderButton({
           onPress(provider);
         }}
       >
-        {isPending ? (
-          <Loader2
-            aria-hidden="true"
-            className="animate-spin motion-reduce:animate-none"
-          />
-        ) : (
-          <Mark />
-        )}
+        <ProviderGlyph Mark={Mark} isPending={isPending} />
         <span className="min-w-0 truncate">{t(provider)}</span>
       </a>
     </Button>

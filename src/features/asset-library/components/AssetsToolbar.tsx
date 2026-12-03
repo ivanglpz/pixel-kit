@@ -139,18 +139,18 @@ function buildUsageOptions(
   }));
 }
 
-export function AssetsToolbar({
-  filters,
-  facets,
-  currentUserId,
-  isDisabled,
+interface AssetSearchFieldProps {
+  readonly query: string;
+  readonly searchRef: RefObject<HTMLInputElement | null>;
+  readonly onQueryChange: (query: string) => unknown;
+}
+
+function AssetSearchField({
+  query,
   searchRef,
   onQueryChange,
-  onFiltersChange,
-}: AssetsToolbarProps) {
+}: AssetSearchFieldProps) {
   const t = useTranslations("assets.toolbar");
-  const hasFilters = hasActiveAssetFilters(filters);
-  const uploaderLabels = { anyone: t("anyone"), you: t("you") };
 
   const handleQueryChange = (event: ChangeEvent<HTMLInputElement>) =>
     onQueryChange(event.target.value);
@@ -159,6 +159,57 @@ export function AssetsToolbar({
     searchRef.current?.focus();
     return onQueryChange("");
   };
+
+  return (
+    <div className="relative w-full max-w-xs min-[520px]:w-56">
+      <Search
+        aria-hidden="true"
+        className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint"
+      />
+      <Input
+        ref={searchRef}
+        type="text"
+        aria-label={t("search")}
+        aria-keyshortcuts="/"
+        placeholder={t("searchPlaceholder")}
+        value={query}
+        onChange={handleQueryChange}
+        className="h-8 pr-8 pl-8 text-xs md:text-xs"
+      />
+      {query !== "" && <ClearQueryButton onClick={handleClearQuery} />}
+    </div>
+  );
+}
+
+function ClearQueryButton({ onClick }: { readonly onClick: () => unknown }) {
+  const t = useTranslations("assets.toolbar");
+  return (
+    <IconButton
+      aria-label={t("clearSearch")}
+      size="icon-xs"
+      className="absolute top-1/2 right-1 -translate-y-1/2"
+      onClick={onClick}
+    >
+      <X aria-hidden="true" />
+    </IconButton>
+  );
+}
+
+interface AssetFilterMenusProps {
+  readonly filters: AssetListFilters;
+  readonly facets: AssetFacets | null;
+  readonly currentUserId: string | null;
+  readonly isDisabled: boolean;
+  readonly onFiltersChange: (filters: AssetListFilters) => unknown;
+}
+
+function AssetProjectTypeMenus({
+  filters,
+  facets,
+  isDisabled,
+  onFiltersChange,
+}: Omit<AssetFilterMenusProps, "currentUserId">) {
+  const t = useTranslations("assets.toolbar");
 
   const handleProjectChange = (value: string) =>
     onFiltersChange({ ...filters, projectId: fromFilterValue(value) });
@@ -171,56 +222,8 @@ export function AssetsToolbar({
     });
   };
 
-  const handleUploaderChange = (value: string) =>
-    onFiltersChange({ ...filters, uploadedBy: fromFilterValue(value) });
-
-  const handleUsageChange = (value: string) => {
-    const usage = ASSET_USAGE_FILTERS.find((candidate) => candidate === value);
-    return onFiltersChange({
-      ...filters,
-      usage: usage === undefined ? "all" : usage,
-    });
-  };
-
-  const handleSortChange = (value: string) => {
-    if (!isAssetSort(value)) return null;
-    return onFiltersChange({ ...filters, sort: value });
-  };
-
-  const usageLabel = (usage: AssetUsageFilter) => t(`usage.${usage}`);
-
-  const handleClearFilters = () => onFiltersChange(clearAssetFilters(filters));
-  const handleGridView = () => onFiltersChange({ ...filters, view: "grid" });
-  const handleListView = () => onFiltersChange({ ...filters, view: "list" });
-
   return (
-    <div className="flex min-h-8 flex-wrap items-center gap-2">
-      <div className="relative w-full max-w-xs min-[520px]:w-56">
-        <Search
-          aria-hidden="true"
-          className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint"
-        />
-        <Input
-          ref={searchRef}
-          type="text"
-          aria-label={t("search")}
-          aria-keyshortcuts="/"
-          placeholder={t("searchPlaceholder")}
-          value={filters.q}
-          onChange={handleQueryChange}
-          className="h-8 pr-8 pl-8 text-xs md:text-xs"
-        />
-        {filters.q !== "" && (
-          <IconButton
-            aria-label={t("clearSearch")}
-            size="icon-xs"
-            className="absolute top-1/2 right-1 -translate-y-1/2"
-            onClick={handleClearQuery}
-          >
-            <X aria-hidden="true" />
-          </IconButton>
-        )}
-      </div>
+    <>
       <AssetFilterMenu
         label={t("project")}
         value={toFilterValue(filters.projectId)}
@@ -235,6 +238,35 @@ export function AssetsToolbar({
         isDisabled={isDisabled}
         onChange={handleTypeChange}
       />
+    </>
+  );
+}
+
+function AssetUploaderUsageMenus({
+  filters,
+  facets,
+  currentUserId,
+  isDisabled,
+  onFiltersChange,
+}: AssetFilterMenusProps) {
+  const t = useTranslations("assets.toolbar");
+  const uploaderLabels = { anyone: t("anyone"), you: t("you") };
+
+  const handleUploaderChange = (value: string) =>
+    onFiltersChange({ ...filters, uploadedBy: fromFilterValue(value) });
+
+  const handleUsageChange = (value: string) => {
+    const usage = ASSET_USAGE_FILTERS.find((candidate) => candidate === value);
+    return onFiltersChange({
+      ...filters,
+      usage: usage === undefined ? "all" : usage,
+    });
+  };
+
+  const usageLabel = (usage: AssetUsageFilter) => t(`usage.${usage}`);
+
+  return (
+    <>
       <AssetFilterMenu
         label={t("uploadedBy")}
         value={toFilterValue(filters.uploadedBy)}
@@ -249,66 +281,180 @@ export function AssetsToolbar({
         isDisabled={isDisabled}
         onChange={handleUsageChange}
       />
-      {hasFilters && (
+    </>
+  );
+}
+
+function AssetFilterMenus(props: AssetFilterMenusProps) {
+  return (
+    <>
+      <AssetProjectTypeMenus
+        filters={props.filters}
+        facets={props.facets}
+        isDisabled={props.isDisabled}
+        onFiltersChange={props.onFiltersChange}
+      />
+      <AssetUploaderUsageMenus {...props} />
+    </>
+  );
+}
+
+interface AssetSortMenuProps {
+  readonly sort: AssetListFilters["sort"];
+  readonly isDisabled: boolean;
+  readonly onSortChange: (value: string) => unknown;
+}
+
+function AssetSortMenu({ sort, isDisabled, onSortChange }: AssetSortMenuProps) {
+  const t = useTranslations("assets.toolbar");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="sm"
-          className="text-xs"
-          onClick={handleClearFilters}
+          disabled={isDisabled}
+          className="gap-1 text-xs"
         >
-          {t("clearFilters")}
+          <span className="text-subtle">{t("sort")}</span>
+          {t(`sorts.${sort}`)}
+          <ChevronDown aria-hidden="true" className="size-3.5" />
         </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuRadioGroup value={sort} onValueChange={onSortChange}>
+          {ASSET_SORTS.map((option) => (
+            <DropdownMenuRadioItem
+              key={option}
+              value={option}
+              className="text-xs"
+            >
+              {t(`sorts.${option}`)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+interface AssetViewToggleProps {
+  readonly view: AssetListFilters["view"];
+  readonly onGridView: () => unknown;
+  readonly onListView: () => unknown;
+}
+
+function AssetViewToggle({
+  view,
+  onGridView,
+  onListView,
+}: AssetViewToggleProps) {
+  const t = useTranslations("assets.toolbar");
+  return (
+    <div className="flex items-center gap-1">
+      <IconButton
+        aria-label={t("gridView")}
+        pressed={view === "grid"}
+        onClick={onGridView}
+      >
+        <LayoutGrid aria-hidden="true" />
+      </IconButton>
+      <IconButton
+        aria-label={t("listView")}
+        pressed={view === "list"}
+        onClick={onListView}
+      >
+        <List aria-hidden="true" />
+      </IconButton>
+    </div>
+  );
+}
+
+function AssetToolbarEnd({
+  filters,
+  isDisabled,
+  onFiltersChange,
+}: Pick<AssetFilterMenusProps, "filters" | "isDisabled" | "onFiltersChange">) {
+  const handleSortChange = (value: string) => {
+    if (!isAssetSort(value)) return null;
+    return onFiltersChange({ ...filters, sort: value });
+  };
+
+  const handleGridView = () => onFiltersChange({ ...filters, view: "grid" });
+  const handleListView = () => onFiltersChange({ ...filters, view: "list" });
+
+  return (
+    <div className="ml-auto flex items-center gap-2">
+      <AssetSortMenu
+        sort={filters.sort}
+        isDisabled={isDisabled}
+        onSortChange={handleSortChange}
+      />
+      <AssetViewToggle
+        view={filters.view}
+        onGridView={handleGridView}
+        onListView={handleListView}
+      />
+    </div>
+  );
+}
+
+function ClearFiltersButton({
+  filters,
+  onFiltersChange,
+}: Pick<AssetFilterMenusProps, "filters" | "onFiltersChange">) {
+  const t = useTranslations("assets.toolbar");
+
+  const handleClearFilters = () => onFiltersChange(clearAssetFilters(filters));
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="text-xs"
+      onClick={handleClearFilters}
+    >
+      {t("clearFilters")}
+    </Button>
+  );
+}
+
+export function AssetsToolbar({
+  filters,
+  facets,
+  currentUserId,
+  isDisabled,
+  searchRef,
+  onQueryChange,
+  onFiltersChange,
+}: AssetsToolbarProps) {
+  return (
+    <div className="flex min-h-8 flex-wrap items-center gap-2">
+      <AssetSearchField
+        query={filters.q}
+        searchRef={searchRef}
+        onQueryChange={onQueryChange}
+      />
+      <AssetFilterMenus
+        filters={filters}
+        facets={facets}
+        currentUserId={currentUserId}
+        isDisabled={isDisabled}
+        onFiltersChange={onFiltersChange}
+      />
+      {hasActiveAssetFilters(filters) && (
+        <ClearFiltersButton
+          filters={filters}
+          onFiltersChange={onFiltersChange}
+        />
       )}
-      <div className="ml-auto flex items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isDisabled}
-              className="gap-1 text-xs"
-            >
-              <span className="text-subtle">{t("sort")}</span>
-              {t(`sorts.${filters.sort}`)}
-              <ChevronDown aria-hidden="true" className="size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuRadioGroup
-              value={filters.sort}
-              onValueChange={handleSortChange}
-            >
-              {ASSET_SORTS.map((sort) => (
-                <DropdownMenuRadioItem
-                  key={sort}
-                  value={sort}
-                  className="text-xs"
-                >
-                  {t(`sorts.${sort}`)}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <div className="flex items-center gap-1">
-          <IconButton
-            aria-label={t("gridView")}
-            pressed={filters.view === "grid"}
-            onClick={handleGridView}
-          >
-            <LayoutGrid aria-hidden="true" />
-          </IconButton>
-          <IconButton
-            aria-label={t("listView")}
-            pressed={filters.view === "list"}
-            onClick={handleListView}
-          >
-            <List aria-hidden="true" />
-          </IconButton>
-        </div>
-      </div>
+      <AssetToolbarEnd
+        filters={filters}
+        isDisabled={isDisabled}
+        onFiltersChange={onFiltersChange}
+      />
     </div>
   );
 }

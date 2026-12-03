@@ -24,29 +24,27 @@ export type PublicProjectPageProps = {
   readonly index: PublicProjectIndex | null;
 };
 
-function PublicProjectSeo({
-  share,
-  path,
-}: Pick<PublicProjectPageProps, "share" | "path">) {
+function MissingProjectSeo({ path }: { readonly path: string }) {
+  const t = useTranslations("seo");
+  return (
+    <Seo
+      title={t("projectMissing.title")}
+      description={t("projectMissing.description")}
+      path={path}
+      image={null}
+      type="website"
+      noindex
+      keywords={null}
+      modifiedTime={null}
+      structuredData={null}
+    />
+  );
+}
+
+function FoundProjectSeo({ share }: { readonly share: PublicProjectShare }) {
   const t = useTranslations("seo");
   const router = useRouter();
   const locale = toLocale(router.locale);
-
-  if (share === null) {
-    return (
-      <Seo
-        title={t("projectMissing.title")}
-        description={t("projectMissing.description")}
-        path={path}
-        image={null}
-        type="website"
-        noindex
-        keywords={null}
-        modifiedTime={null}
-        structuredData={null}
-      />
-    );
-  }
 
   const name = share.name.trim() === "" ? t("project.untitled") : share.name;
   const title =
@@ -79,6 +77,14 @@ function PublicProjectSeo({
       }}
     />
   );
+}
+
+function PublicProjectSeo({
+  share,
+  path,
+}: Pick<PublicProjectPageProps, "share" | "path">) {
+  if (share === null) return <MissingProjectSeo path={path} />;
+  return <FoundProjectSeo share={share} />;
 }
 
 export const PublicProjectPage = ({

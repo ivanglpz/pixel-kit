@@ -19,38 +19,44 @@ export type PublicGalleryPageProps = {
   readonly now: string;
 };
 
-function PublicGallerySeo({
+function MissingGallerySeo({ path }: { readonly path: string }) {
+  const t = useTranslations("seo");
+  return (
+    <Seo
+      title={t("galleryMissing.title")}
+      description={t("galleryMissing.description")}
+      path={path}
+      image={null}
+      type="website"
+      noindex
+      keywords={null}
+      modifiedTime={null}
+      structuredData={null}
+    />
+  );
+}
+
+function useGalleryDescription(gallery: PublicOrganizationGallery) {
+  const t = useTranslations("seo");
+  return gallery.description === ""
+    ? t("gallery.description", {
+        name: gallery.name,
+        count: gallery.projectCount,
+      })
+    : gallery.description;
+}
+
+function FoundGallerySeo({
   gallery,
-  path,
-}: Pick<PublicGalleryPageProps, "gallery" | "path">) {
+}: {
+  readonly gallery: PublicOrganizationGallery;
+}) {
   const t = useTranslations("seo");
   const router = useRouter();
+  const description = useGalleryDescription(gallery);
+
   const locale = toLocale(router.locale);
-
-  if (gallery === null) {
-    return (
-      <Seo
-        title={t("galleryMissing.title")}
-        description={t("galleryMissing.description")}
-        path={path}
-        image={null}
-        type="website"
-        noindex
-        keywords={null}
-        modifiedTime={null}
-        structuredData={null}
-      />
-    );
-  }
-
   const title = t("gallery.title", { name: gallery.name });
-  const description =
-    gallery.description === ""
-      ? t("gallery.description", {
-          name: gallery.name,
-          count: gallery.projectCount,
-        })
-      : gallery.description;
 
   return (
     <Seo
@@ -76,6 +82,14 @@ function PublicGallerySeo({
       })}
     />
   );
+}
+
+function PublicGallerySeo({
+  gallery,
+  path,
+}: Pick<PublicGalleryPageProps, "gallery" | "path">) {
+  if (gallery === null) return <MissingGallerySeo path={path} />;
+  return <FoundGallerySeo gallery={gallery} />;
 }
 
 function PublicGalleryMissing() {

@@ -255,7 +255,9 @@ describe("parseAssetListUrl and buildAssetListUrl", () => {
       buildAssetListUrl({ ...DEFAULT_ASSET_LIST_FILTERS, q: "  " }),
     ).toEqual({});
   });
+});
 
+describe("parseAssetListUrl fallbacks", () => {
   it("falls back to the default for invalid values", () => {
     expect(
       parseAssetListUrl({
@@ -284,9 +286,9 @@ describe("parseAssetListUrl and buildAssetListUrl", () => {
   });
 });
 
-describe("assetSelectionReducer", () => {
-  const ordered = ["a", "b", "c", "d", "e"];
+const ordered = ["a", "b", "c", "d", "e"];
 
+describe("assetSelectionReducer", () => {
   it("toggles one id and moves the anchor to it", () => {
     const selected = assetSelectionReducer(EMPTY_ASSET_SELECTION, {
       kind: "toggle",
@@ -323,7 +325,9 @@ describe("assetSelectionReducer", () => {
       }).ids,
     ).toEqual(["e", "c", "d"]);
   });
+});
 
+describe("assetSelectionReducer clearing and anchors", () => {
   it("behaves like a toggle when there is no anchor in the list", () => {
     expect(
       assetSelectionReducer(EMPTY_ASSET_SELECTION, {
@@ -457,6 +461,10 @@ describe("resolveOrganizationAssetLookup", () => {
       }),
     ).toEqual({ kind: "not-found" });
   });
+});
+
+describe("resolveOrganizationAssetLookup pending and failed requests", () => {
+  const found = { kind: "found" as const, asset: asset("a") };
 
   it("waits for both requests and reports errors", () => {
     expect(

@@ -22,52 +22,27 @@ import type { VariableRowContext } from "./VariableRow";
 import { VariableTypeSection } from "./VariableTypeSection";
 import { selectCurrentPageHasBindings } from "../../../bridge/selectors";
 import { useCoreSelector } from "../../../bridge/useCoreSelector";
+import type { Dispatch, SetStateAction } from "react";
 import { useTranslations } from "next-intl";
 
-export function VariablesPanel() {
-  const t = useTranslations("editor.variables");
-  const {
-    organizationName,
-    canEdit,
-    variables,
-    collection,
-    modeId,
-    setModeId,
-  } = useEditorVariables();
+interface VariablesBodyProps {
+  readonly query: string;
+  readonly onQueryChange: (query: string) => void;
+  readonly onDelete: (variable: Variable) => void;
+}
+
+interface VariablesToolbarProps {
+  readonly query: string;
+  readonly onQueryChange: (query: string) => void;
+}
+
+function useVariableTree(
+  query: string,
+  onQueryChange: (query: string) => void,
+) {
   const actions = useVariableActions();
-  const { openVariablesDialog } = useLeftSidebarTab();
-  const boundIds = useSelectedVariableIds();
-  const pageUsesVariables = useCoreSelector(
-    "doc",
-    selectCurrentPageHasBindings,
-  );
-  const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<readonly string[]>([]);
   const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<Variable | null>(null);
-
-  const live = liveVariables(collection);
-  const groups = groupVariables(live, query);
-  const matchCount = groups.reduce((total, group) => total + group.count, 0);
-  const isSearching = query.trim() !== "";
-  const hasModes = collection !== null && collection.modes.length > 1;
-  const isLoading = variables.isPending;
-  const hasLoadError = variables.isError && variables.data === undefined;
-
-  const context: VariableRowContext = {
-    canEdit,
-    boundIds,
-    renamingId,
-    valueOf: (variable) =>
-      collection === null || modeId === null
-        ? null
-        : readVariableValue(variable, modeId, collection.defaultModeId),
-    onRename: actions.rename,
-    onRenameStart: setRenamingId,
-    onRenameEnd: () => setRenamingId(null),
-    onDuplicate: actions.duplicate,
-    onDelete: setDeleting,
-  };
 
   const handleToggle = (key: string) => {
     setCollapsed((current) =>
@@ -80,68 +55,59 @@ export function VariablesPanel() {
   const handleCreate = (type: VariableType) => {
     const id = actions.create(type, null);
     if (id === null) return;
-    setQuery("");
+    onQueryChange("");
     setCollapsed((current) => current.filter((key) => key !== type));
     setRenamingId(id);
   };
+
+  return { collapsed, renamingId, setRenamingId, handleToggle, handleCreate };
+}
+
+function useVariableRowContext(
+  renamingId: string | null,
+  setRenamingId: Dispatch<SetStateAction<string | null>>,
+  onDelete: (variable: Variable) => void,
+): VariableRowContext {
+  const { canEdit, collection, modeId } = useEditorVariables();
+  const actions = useVariableActions();
+  const boundIds = useSelectedVariableIds();
+
+  return {
+    canEdit,
+    boundIds,
+    renamingId,
+    valueOf: (variable) =>
+      collection === null || modeId === null
+        ? null
+        : readVariableValue(variable, modeId, collection.defaultModeId),
+    onRename: actions.rename,
+    onRenameStart: setRenamingId,
+    onRenameEnd: () => setRenamingId(null),
+    onDuplicate: actions.duplicate,
+    onDelete,
+  };
+}
+
+export function VariablesPanel() {
+  const actions = useVariableActions();
+  const [query, setQuery] = useState("");
+  const [deleting, setDeleting] = useState<Variable | null>(null);
 
   const handleDelete = (variableId: string) => {
     actions.remove(variableId);
     setDeleting(null);
   };
 
-  const renderBody = () => {
-    if (isLoading) return <VariablesLoading />;
-    if (hasLoadError) {
-      return <VariablesLoadError onRetry={() => variables.refetch()} />;
-    }
-    if (live.length === 0) {
-      return (
-        <VariablesEmpty
-          organizationName={organizationName}
-          canCreate={canEdit}
-          onCreate={() => handleCreate("color")}
-        />
-      );
-    }
-    if (isSearching && matchCount === 0) {
-      return <VariablesNoResults query={query} onClear={() => setQuery("")} />;
-    }
-    return groups
-      .filter((group) => !isSearching || group.count > 0)
-      .map((group) => (
-        <VariableTypeSection
-          key={group.type}
-          group={group}
-          collapsed={isSearching ? [] : collapsed}
-          context={context}
-          onToggle={handleToggle}
-          onCreate={() => handleCreate(group.type)}
-        />
-      ));
-  };
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-col gap-2 px-3 pt-2 pb-2">
-        <AssetSearch
-          label={t("search")}
+      <VariablesToolbar query={query} onQueryChange={setQuery} />
+      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+        <VariablesBody
           query={query}
-          isDisabled={live.length === 0}
           onQueryChange={setQuery}
+          onDelete={setDeleting}
         />
-        <VariableModeBar
-          collection={collection}
-          modeId={modeId}
-          canEdit={canEdit}
-          onModeChange={setModeId}
-          onManage={() => openVariablesDialog("all")}
-        />
-        {hasModes && !pageUsesVariables && (
-          <p className="text-2xs text-subtle">{t("modeWithoutBindings")}</p>
-        )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-3">{renderBody()}</div>
       <DeleteVariableDialog
         variable={deleting}
         onClose={() => setDeleting(null)}
@@ -149,4 +115,89 @@ export function VariablesPanel() {
       />
     </div>
   );
+}
+
+function VariablesToolbar({ query, onQueryChange }: VariablesToolbarProps) {
+  const t = useTranslations("editor.variables");
+  const { canEdit, collection, modeId, setModeId } = useEditorVariables();
+  const { openVariablesDialog } = useLeftSidebarTab();
+  const pageUsesVariables = useCoreSelector(
+    "doc",
+    selectCurrentPageHasBindings,
+  );
+  const hasModes = collection !== null && collection.modes.length > 1;
+
+  return (
+    <div className="flex flex-col gap-2 px-3 pt-2 pb-2">
+      <AssetSearch
+        label={t("search")}
+        query={query}
+        isDisabled={liveVariables(collection).length === 0}
+        onQueryChange={onQueryChange}
+      />
+      <VariableModeBar
+        collection={collection}
+        modeId={modeId}
+        canEdit={canEdit}
+        onModeChange={setModeId}
+        onManage={() => openVariablesDialog("all")}
+      />
+      {hasModes && !pageUsesVariables && (
+        <p className="text-2xs text-subtle">{t("modeWithoutBindings")}</p>
+      )}
+    </div>
+  );
+}
+
+function VariablesBody(props: VariablesBodyProps) {
+  const { variables } = useEditorVariables();
+
+  if (variables.isPending) return <VariablesLoading />;
+
+  if (variables.isError && variables.data === undefined) {
+    return <VariablesLoadError onRetry={() => variables.refetch()} />;
+  }
+
+  return <VariablesContent {...props} />;
+}
+
+function VariablesContent(props: VariablesBodyProps) {
+  const editor = useEditorVariables();
+  const tree = useVariableTree(props.query, props.onQueryChange);
+  const context = useVariableRowContext(
+    tree.renamingId,
+    tree.setRenamingId,
+    props.onDelete,
+  );
+  const { query, onQueryChange } = props;
+  const live = liveVariables(editor.collection);
+  const groups = groupVariables(live, query);
+  const isSearching = query.trim() !== "";
+
+  if (live.length === 0) {
+    return (
+      <VariablesEmpty
+        organizationName={editor.organizationName}
+        canCreate={editor.canEdit}
+        onCreate={() => tree.handleCreate("color")}
+      />
+    );
+  }
+  if (isSearching && groups.every((group) => group.count === 0)) {
+    return (
+      <VariablesNoResults query={query} onClear={() => onQueryChange("")} />
+    );
+  }
+  return groups
+    .filter((group) => !isSearching || group.count > 0)
+    .map((group) => (
+      <VariableTypeSection
+        key={group.type}
+        group={group}
+        collapsed={isSearching ? [] : tree.collapsed}
+        context={context}
+        onToggle={tree.handleToggle}
+        onCreate={() => tree.handleCreate(group.type)}
+      />
+    ));
 }

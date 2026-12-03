@@ -37,6 +37,24 @@ function HeadlineUnderline() {
   );
 }
 
+function HeroCtas() {
+  const t = useTranslations("landing.hero");
+
+  return (
+    <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+      <Button asChild size="lg" className="max-sm:w-full">
+        <Link href={buildGuestHref()}>
+          {t("primaryCta")}
+          <ArrowRight />
+        </Link>
+      </Button>
+      <Button asChild size="lg" variant="outline" className="max-sm:w-full">
+        <a href="#showcase">{t("secondaryCta")}</a>
+      </Button>
+    </div>
+  );
+}
+
 export function HomeHero() {
   const t = useTranslations("landing.hero");
 
@@ -63,17 +81,7 @@ export function HomeHero() {
         <p className="mt-6 max-w-2xl text-lg text-pretty text-muted-foreground">
           {t("description")}
         </p>
-        <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <Button asChild size="lg" className="max-sm:w-full">
-            <Link href={buildGuestHref()}>
-              {t("primaryCta")}
-              <ArrowRight />
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="max-sm:w-full">
-            <a href="#showcase">{t("secondaryCta")}</a>
-          </Button>
-        </div>
+        <HeroCtas />
         <p className="mt-4 text-xs text-muted-foreground">{t("note")}</p>
         <div className="mt-14 w-full">
           <HeroEditorMock />

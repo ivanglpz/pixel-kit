@@ -1,8 +1,8 @@
 import type { IProject } from "@/domain/types";
-import { useRenameProject, useTabs } from "@/editor/projects";
+import { useTabs } from "@/editor/projects";
+import { useInlineProjectRename } from "../hooks/useInlineProjectRename";
 import type { OrganizationRole } from "@/domain/organization-permissions";
 import { buildProjectHref } from "@/config/routes";
-import { useState } from "react";
 import { ProjectActionsMenu } from "./ProjectActionsMenu";
 import { ProjectCardFrame } from "@/components/ProjectCardFrame";
 import { useTranslations } from "next-intl";
@@ -22,21 +22,8 @@ export function ProjectCard({
 }: ProjectCardProps) {
   const t = useTranslations("dashboard");
   const { addTab } = useTabs();
-  const renameProject = useRenameProject();
-
-  const [isRenaming, setIsRenaming] = useState(false);
-
-  const name = renameProject.isPending
-    ? renameProject.variables.name
-    : project.name;
-
-  const handleStartRename = () => setIsRenaming(true);
-  const handleEndRename = () => setIsRenaming(false);
-  const handleRename = (nextName: string) =>
-    renameProject.mutate({
-      _id: project._id,
-      name: nextName,
-    });
+  const { isRenaming, name, startRename, endRename, commitRename } =
+    useInlineProjectRename(project);
 
   const handleOpen = () => addTab(project);
 
@@ -46,7 +33,7 @@ export function ProjectCard({
       role={role}
       className="min-w-0"
       buttonClassName="absolute top-2 right-2 bg-panel/80 backdrop-blur-sm"
-      onRename={handleStartRename}
+      onRename={startRename}
       onDelete={onDelete}
     >
       <ProjectCardFrame
@@ -59,8 +46,8 @@ export function ProjectCard({
         updatedAt={project.updatedAt}
         now={now}
         isRenaming={isRenaming}
-        onRename={handleRename}
-        onEndRename={handleEndRename}
+        onRename={commitRename}
+        onEndRename={endRename}
         onOpen={handleOpen}
       />
     </ProjectActionsMenu>

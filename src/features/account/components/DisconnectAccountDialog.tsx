@@ -19,14 +19,39 @@ interface DisconnectAccountDialogProps {
   readonly onClose: () => void;
 }
 
-export function DisconnectAccountDialog({
-  provider,
-  onClose,
-}: DisconnectAccountDialogProps) {
-  const t = useTranslations("settings.connections");
-  const disconnect = useDisconnectOAuthAccount();
+interface ConfirmDisconnectButtonProps {
+  readonly isPending: boolean;
+  readonly onConfirm: () => void;
+}
 
-  const label = provider === null ? "" : OAUTH_PROVIDER_LABELS[provider];
+function ConfirmDisconnectButton({
+  isPending,
+  onConfirm,
+}: ConfirmDisconnectButtonProps) {
+  const t = useTranslations("settings.connections");
+  return (
+    <Button
+      type="button"
+      disabled={isPending}
+      onClick={onConfirm}
+      className="bg-destructive text-white hover:bg-destructive/90"
+    >
+      {isPending && (
+        <Loader2
+          aria-hidden="true"
+          className="animate-spin motion-reduce:animate-none"
+        />
+      )}
+      {isPending ? t("disconnecting") : t("dialog.confirm")}
+    </Button>
+  );
+}
+
+function useDisconnectFlow(
+  provider: OAuthProvider | null,
+  onClose: () => void,
+) {
+  const disconnect = useDisconnectOAuthAccount();
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen || disconnect.isPending) return;
@@ -43,6 +68,21 @@ export function DisconnectAccountDialog({
       },
     });
   };
+
+  return { disconnect, handleOpenChange, handleDisconnect };
+}
+
+export function DisconnectAccountDialog({
+  provider,
+  onClose,
+}: DisconnectAccountDialogProps) {
+  const t = useTranslations("settings.connections");
+  const { disconnect, handleOpenChange, handleDisconnect } = useDisconnectFlow(
+    provider,
+    onClose,
+  );
+
+  const label = provider === null ? "" : OAUTH_PROVIDER_LABELS[provider];
 
   return (
     <AlertDialog open={provider !== null} onOpenChange={handleOpenChange}>
@@ -64,20 +104,10 @@ export function DisconnectAccountDialog({
           <AlertDialogCancel disabled={disconnect.isPending}>
             {t("dialog.cancel")}
           </AlertDialogCancel>
-          <Button
-            type="button"
-            disabled={disconnect.isPending}
-            onClick={handleDisconnect}
-            className="bg-destructive text-white hover:bg-destructive/90"
-          >
-            {disconnect.isPending && (
-              <Loader2
-                aria-hidden="true"
-                className="animate-spin motion-reduce:animate-none"
-              />
-            )}
-            {disconnect.isPending ? t("disconnecting") : t("dialog.confirm")}
-          </Button>
+          <ConfirmDisconnectButton
+            isPending={disconnect.isPending}
+            onConfirm={handleDisconnect}
+          />
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

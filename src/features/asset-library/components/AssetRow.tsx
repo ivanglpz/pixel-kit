@@ -50,32 +50,22 @@ interface AssetRowProps {
   readonly onDelete: ((assetId: string) => void) | null;
 }
 
-export function AssetRow({
+interface AssetRowSelectProps {
+  readonly asset: AssetRowItem;
+  readonly isSelected: boolean;
+  readonly onToggle: (assetId: string) => void;
+  readonly onSelectRange: (assetId: string) => void;
+}
+
+function AssetRowSelect({
   asset,
-  downloadHref,
-  now,
   isSelected,
-  isSelectionMode,
-  canSelect,
-  onOpen,
   onToggle,
   onSelectRange,
-  onDelete,
-}: AssetRowProps) {
+}: AssetRowSelectProps) {
   const t = useTranslations("assets.item");
-  const { formatPastDate } = usePastDateFormat();
 
-  const uploaded = formatPastDate(asset.createdAt, now);
-  const projectHref = buildProjectHref(asset.project._id);
-  const dimensions = `${asset.width} × ${asset.height}`;
-
-  const handleClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    if (canSelect && event.shiftKey) return onSelectRange(asset._id);
-    if (canSelect && isSelectionMode) return onToggle(asset._id);
-    return onOpen(asset._id);
-  };
-
-  const handleCheckboxChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     if (isRangeSelection(event.nativeEvent)) {
       onSelectRange(asset._id);
       return;
@@ -83,59 +73,192 @@ export function AssetRow({
     onToggle(asset._id);
   };
 
+  return (
+    <input
+      type="checkbox"
+      aria-label={t("select", { name: asset.name })}
+      checked={isSelected}
+      onChange={handleChange}
+      className="size-4 accent-brand"
+    />
+  );
+}
+
+interface AssetRowNameProps {
+  readonly asset: AssetRowItem;
+  readonly onClick: (event: ReactMouseEvent<HTMLButtonElement>) => unknown;
+}
+
+function AssetRowName({ asset, onClick }: AssetRowNameProps) {
+  const t = useTranslations("assets.item");
+  return (
+    <button
+      type="button"
+      aria-label={t("open", { name: asset.name })}
+      onClick={onClick}
+      className="flex w-full min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
+    >
+      <img
+        src={asset.thumbnailUrl}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="size-10 shrink-0 rounded-md bg-field object-contain"
+      />
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-xs font-medium" title={asset.name}>
+          {asset.name}
+        </span>
+        <span className="truncate text-2xs text-subtle">
+          {formatAssetType(asset)}
+          <span className="md:hidden"> · {asset.project.name}</span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function AssetRowUploader({
+  uploadedBy,
+}: {
+  readonly uploadedBy: AssetRowItem["uploadedBy"];
+}) {
+  const t = useTranslations("assets.item");
+  if (uploadedBy === null) {
+    return <span className="text-xs text-subtle">{t("unknown")}</span>;
+  }
+  return (
+    <>
+      <AssetUploaderAvatar
+        fullName={uploadedBy.fullName}
+        photoUrl={uploadedBy.photoUrl}
+        className="size-5"
+      />
+      <span className="truncate text-xs" title={uploadedBy.fullName}>
+        {uploadedBy.fullName}
+      </span>
+    </>
+  );
+}
+
+interface AssetRowActionsProps {
+  readonly asset: AssetRowItem;
+  readonly downloadHref: string;
+  readonly onOpen: (assetId: string) => unknown;
+  readonly onDelete: ((assetId: string) => void) | null;
+}
+
+function AssetRowDeleteItem({ onSelect }: { readonly onSelect: () => void }) {
+  const t = useTranslations("assets.item");
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        variant="destructive"
+        className="text-xs"
+        onSelect={onSelect}
+      >
+        {t("deleteImage")}
+      </DropdownMenuItem>
+    </>
+  );
+}
+
+function AssetRowMenuContent({
+  asset,
+  downloadHref,
+  onOpen,
+  onDelete,
+}: AssetRowActionsProps) {
+  const t = useTranslations("assets.item");
+
   const handleViewDetails = () => onOpen(asset._id);
   const handleDelete = () => {
     if (onDelete !== null) onDelete(asset._id);
   };
 
   return (
-    <div
-      role="row"
-      className={cn(
-        ASSET_ROW_GRID_CLASS,
-        "h-14 border-b border-edge px-3 transition-colors hover:bg-field-hover motion-reduce:transition-none",
-        isSelected && "bg-selected",
-      )}
-    >
+    <DropdownMenuContent align="end" className="w-44">
+      <DropdownMenuItem className="text-xs" onSelect={handleViewDetails}>
+        {t("viewDetails")}
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild className="text-xs">
+        <Link href={buildProjectHref(asset.project._id)}>
+          {t("openProject")}
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild className="text-xs">
+        <a href={downloadHref} download={asset.name}>
+          {t("download")}
+        </a>
+      </DropdownMenuItem>
+      {onDelete !== null && <AssetRowDeleteItem onSelect={handleDelete} />}
+    </DropdownMenuContent>
+  );
+}
+
+function AssetRowActions(props: AssetRowActionsProps) {
+  const t = useTranslations("assets.item");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("moreActions", { name: props.asset.name })}
+          className="text-subtle hover:text-text"
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <AssetRowMenuContent {...props} />
+    </DropdownMenu>
+  );
+}
+
+function AssetRowLead({
+  asset,
+  isSelected,
+  isSelectionMode,
+  canSelect,
+  onOpen,
+  onToggle,
+  onSelectRange,
+}: AssetRowProps) {
+  const handleClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    if (canSelect && event.shiftKey) return onSelectRange(asset._id);
+    if (canSelect && isSelectionMode) return onToggle(asset._id);
+    return onOpen(asset._id);
+  };
+
+  return (
+    <>
       <span role="cell" className="flex items-center">
         {canSelect && (
-          <input
-            type="checkbox"
-            aria-label={t("select", { name: asset.name })}
-            checked={isSelected}
-            onChange={handleCheckboxChange}
-            className="size-4 accent-brand"
+          <AssetRowSelect
+            asset={asset}
+            isSelected={isSelected}
+            onToggle={onToggle}
+            onSelectRange={onSelectRange}
           />
         )}
       </span>
       <span role="cell" className="min-w-0">
-        <button
-          type="button"
-          aria-label={t("open", { name: asset.name })}
-          onClick={handleClick}
-          className="flex w-full min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
-        >
-          <img
-            src={asset.thumbnailUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="size-10 shrink-0 rounded-md bg-field object-contain"
-          />
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate text-xs font-medium" title={asset.name}>
-              {asset.name}
-            </span>
-            <span className="truncate text-2xs text-subtle">
-              {formatAssetType(asset)}
-              <span className="md:hidden"> · {asset.project.name}</span>
-            </span>
-          </span>
-        </button>
+        <AssetRowName asset={asset} onClick={handleClick} />
       </span>
+    </>
+  );
+}
+
+function AssetRowMetaCells({ asset }: { readonly asset: AssetRowItem }) {
+  const dimensions = `${asset.width} × ${asset.height}`;
+
+  return (
+    <>
       <span role="cell" className="hidden min-w-0 md:block">
         <Link
-          href={projectHref}
+          href={buildProjectHref(asset.project._id)}
           title={asset.project.name}
           className="block truncate text-xs text-text hover:underline"
         >
@@ -154,24 +277,26 @@ export function AssetRow({
       >
         {dimensions}
       </span>
+    </>
+  );
+}
+
+function AssetRowDetailCells({
+  asset,
+  now,
+}: {
+  readonly asset: AssetRowItem;
+  readonly now: Date;
+}) {
+  const { formatPastDate } = usePastDateFormat();
+
+  const uploaded = formatPastDate(asset.createdAt, now);
+
+  return (
+    <>
+      <AssetRowMetaCells asset={asset} />
       <span role="cell" className="hidden min-w-0 items-center gap-2 lg:flex">
-        {asset.uploadedBy === null ? (
-          <span className="text-xs text-subtle">{t("unknown")}</span>
-        ) : (
-          <>
-            <AssetUploaderAvatar
-              fullName={asset.uploadedBy.fullName}
-              photoUrl={asset.uploadedBy.photoUrl}
-              className="size-5"
-            />
-            <span
-              className="truncate text-xs"
-              title={asset.uploadedBy.fullName}
-            >
-              {asset.uploadedBy.fullName}
-            </span>
-          </>
-        )}
+        <AssetRowUploader uploadedBy={asset.uploadedBy} />
       </span>
       <span
         role="cell"
@@ -180,45 +305,32 @@ export function AssetRow({
       >
         {uploaded.label}
       </span>
+    </>
+  );
+}
+
+function resolveRowClassName(isSelected: boolean): string {
+  return cn(
+    ASSET_ROW_GRID_CLASS,
+    "h-14 border-b border-edge px-3 transition-colors hover:bg-field-hover motion-reduce:transition-none",
+    isSelected && "bg-selected",
+  );
+}
+
+export function AssetRow(props: AssetRowProps) {
+  const { asset, now, isSelected, downloadHref, onOpen, onDelete } = props;
+
+  return (
+    <div role="row" className={resolveRowClassName(isSelected)}>
+      <AssetRowLead {...props} />
+      <AssetRowDetailCells asset={asset} now={now} />
       <span role="cell">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("moreActions", { name: asset.name })}
-              className="text-subtle hover:text-text"
-            >
-              <MoreHorizontal aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem className="text-xs" onSelect={handleViewDetails}>
-              {t("viewDetails")}
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="text-xs">
-              <Link href={projectHref}>{t("openProject")}</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="text-xs">
-              <a href={downloadHref} download={asset.name}>
-                {t("download")}
-              </a>
-            </DropdownMenuItem>
-            {onDelete !== null && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  className="text-xs"
-                  onSelect={handleDelete}
-                >
-                  {t("deleteImage")}
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <AssetRowActions
+          asset={asset}
+          downloadHref={downloadHref}
+          onOpen={onOpen}
+          onDelete={onDelete}
+        />
       </span>
     </div>
   );
