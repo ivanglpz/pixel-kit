@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { AVATAR_MIME_TYPES } from "@/domain/account";
 import { Camera } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 const ACCEPTED_TYPES = AVATAR_MIME_TYPES.join(",");
@@ -26,12 +26,13 @@ export function AvatarField({
 }: AvatarFieldProps) {
   const t = useTranslations("settings.profile");
   const inputRef = useRef<HTMLInputElement>(null);
+  const [inputKey, setInputKey] = useState(0);
 
   const handleChoose = () => inputRef.current?.click();
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
-    event.target.value = "";
+    setInputKey((key) => key + 1);
     if (file !== null) onPick(file);
   };
 
@@ -39,6 +40,7 @@ export function AvatarField({
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-4">
         <input
+          key={inputKey}
           ref={inputRef}
           type="file"
           accept={ACCEPTED_TYPES}
