@@ -47,7 +47,7 @@
       "typed": true
     },
     "@typescript-eslint/prefer-readonly-parameter-types": {
-      "level": "warn",
+      "level": "error",
       "files": [
         "src/**/*.{ts,tsx}"
       ],
@@ -103,7 +103,11 @@
                 "OffscreenCanvasRenderingContext2D",
                 "CanvasRenderingContext2D",
                 "ImageBitmap",
-                "IDBValidKey"
+                "IDBValidKey",
+                "HTMLVideoElement",
+                "HTMLImageElement",
+                "SVGImageElement",
+                "VideoFrame"
               ]
             },
             {
@@ -181,7 +185,8 @@
                 "FilterQuery",
                 "Document",
                 "ObjectId",
-                "Model"
+                "Model",
+                "AnyBulkWriteOperation"
               ]
             },
             {
@@ -206,6 +211,27 @@
                 "SKRSContext2D",
                 "Image",
                 "Canvas"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "lucide-react",
+              "name": [
+                "LucideIcon"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@tanstack/query-core",
+              "name": [
+                "UseMutationResult"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@tanstack/react-query",
+              "name": [
+                "UseMutationResult"
               ]
             },
             {
@@ -421,6 +447,20 @@
                 "SwitchProps",
                 "PrimitiveSpanProps",
                 "SwitchThumbProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "clsx",
+              "name": [
+                "ClassValue"
+              ]
+            },
+            {
+              "from": "file",
+              "path": "src/pages/_app.tsx",
+              "name": [
+                "NextPageWithLayout"
               ]
             }
           ]

@@ -29,22 +29,22 @@ export interface AnalyticsEvents {
     readonly provider: AuthMethod | "unknown";
     readonly reason: OAuthErrorCode;
   };
-  readonly project_created: Record<string, never>;
-  readonly project_duplicated: Record<string, never>;
+  readonly project_created: Readonly<Record<string, never>>;
+  readonly project_duplicated: Readonly<Record<string, never>>;
   readonly remix_clicked: {
     readonly source: "public_view" | "showcase" | "onboarding";
     readonly signed_in: boolean;
   };
-  readonly project_remixed: Record<string, never>;
+  readonly project_remixed: Readonly<Record<string, never>>;
   readonly selection_exported: {
     readonly format: string;
     readonly count: number;
   };
-  readonly organization_created: Record<string, never>;
+  readonly organization_created: Readonly<Record<string, never>>;
   readonly member_invited: { readonly role: string };
-  readonly invitation_accepted: Record<string, never>;
+  readonly invitation_accepted: Readonly<Record<string, never>>;
   readonly asset_upload_started: { readonly count: number };
-  readonly asset_uploaded: Record<string, never>;
+  readonly asset_uploaded: Readonly<Record<string, never>>;
   readonly asset_upload_failed: { readonly reason: UploadFailure };
   readonly organization_visibility_saved: { readonly isPublic: boolean };
   readonly organization_visibility_failed: {
@@ -60,7 +60,7 @@ export interface AnalyticsEvents {
     readonly surface: McpCopySurface;
   };
   readonly onboarding_path_chosen: { readonly path: OnboardingPath };
-  readonly access_token_revoked: Record<string, never>;
+  readonly access_token_revoked: Readonly<Record<string, never>>;
   readonly guest_started: {
     readonly source: "template" | "remix";
     readonly entry: GuestEntry;
@@ -81,11 +81,11 @@ export type AnalyticsEventProperties = AnalyticsEvents[AnalyticsEvent];
 
 export type EventArgs<E extends AnalyticsEvent> =
   AnalyticsEvents[E] extends Record<string, never>
-    ? []
-    : [properties: AnalyticsEvents[E]];
+    ? readonly []
+    : readonly [properties: AnalyticsEvents[E]];
 
 export interface ServerAnalyticsEvents {
-  readonly mcp_connected: Record<string, never>;
+  readonly mcp_connected: Readonly<Record<string, never>>;
   readonly design_created: { readonly source: DesignCreatedSource };
 }
 
@@ -96,5 +96,5 @@ export type ServerAnalyticsEventProperties =
 
 export type ServerEventArgs<E extends ServerAnalyticsEvent> =
   ServerAnalyticsEvents[E] extends Record<string, never>
-    ? []
-    : [properties: ServerAnalyticsEvents[E]];
+    ? readonly []
+    : readonly [properties: ServerAnalyticsEvents[E]];

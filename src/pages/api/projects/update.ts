@@ -18,7 +18,9 @@ function readFilledText(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-function readDetailsPatch(body: Record<string, unknown>): ProjectDetailsPatch {
+function readDetailsPatch(
+  body: Readonly<Record<string, unknown>>,
+): ProjectDetailsPatch {
   return {
     name: readFilledText(body.name),
     previewUrl: readFilledText(body.previewUrl),

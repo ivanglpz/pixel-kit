@@ -8,15 +8,16 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-type IconButtonProps = Omit<
-  React.ComponentProps<typeof Button>,
-  "aria-label" | "aria-pressed" | "asChild" | "variant"
-> & {
+type IconButtonProps = Readonly<{
   "aria-label": string;
+  "aria-pressed"?: never;
+  asChild?: never;
+  variant?: never;
   pressed?: boolean;
   shortcut?: string;
   tooltipSide?: React.ComponentProps<typeof TooltipContent>["side"];
-};
+}> &
+  React.ComponentProps<typeof Button>;
 
 function IconButton({
   "aria-label": label,
