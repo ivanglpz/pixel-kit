@@ -123,13 +123,13 @@ function toNodeWrites(
 }
 
 async function writeInChunks(
-  write: (group: AnyBulkWriteOperation[]) => Promise<unknown>,
+  write: (group: readonly AnyBulkWriteOperation[]) => Promise<unknown>,
   writes: readonly AnyBulkWriteOperation[],
 ): Promise<void> {
   await chunk(writes, WRITE_CHUNK_SIZE).reduce(
     (previous, group) =>
       previous.then(async () => {
-        await write([...group]);
+        await write(group);
       }),
     Promise.resolve(),
   );
@@ -179,11 +179,11 @@ export function createMongoDocuments(
     ): Promise<void> {
       const objectId = new Types.ObjectId(projectId);
       await writeInChunks(
-        (group) => Page.bulkWrite(group, sessionOptions(session)),
+        (group) => Page.bulkWrite([...group], sessionOptions(session)),
         toPageWrites(objectId, ops),
       );
       await writeInChunks(
-        (group) => Node.bulkWrite(group, sessionOptions(session)),
+        (group) => Node.bulkWrite([...group], sessionOptions(session)),
         toNodeWrites(objectId, ops),
       );
     },

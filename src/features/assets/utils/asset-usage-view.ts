@@ -158,9 +158,16 @@ export function summarizeSeveralAssetsUsage(
   };
 }
 
+type SettledDeletion =
+  | {
+      readonly status: "fulfilled";
+      readonly value: readonly AssetDeletionResult[];
+    }
+  | { readonly status: "rejected"; readonly reason?: unknown };
+
 export function toAssetDeletionBatches(
   idBatches: readonly (readonly string[])[],
-  settled: readonly PromiseSettledResult<readonly AssetDeletionResult[]>[],
+  settled: readonly SettledDeletion[],
 ): readonly AssetDeletionBatch[] {
   return idBatches.map((assetIds, index): AssetDeletionBatch => {
     const outcome = settled[index];
