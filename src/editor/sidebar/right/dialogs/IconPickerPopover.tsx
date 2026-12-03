@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- the preview is the node's own data URL, which next/image cannot optimize */
 import { Replace } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -14,6 +13,7 @@ import { parseIconName } from "../../../icon-catalogs/icon-name";
 import { findCatalog } from "../../../icon-catalogs/catalog-lookup";
 import { SVG } from "../../../utils/svg";
 import { useTranslations } from "next-intl";
+import { RemoteImage } from "@/components/RemoteImage";
 
 const IconBrowser = dynamic(
   () =>
@@ -115,7 +115,7 @@ function IconTriggerContent({
   return (
     <>
       {iconSrc === null ? null : (
-        <img
+        <RemoteImage
           src={iconSrc}
           alt=""
           aria-hidden

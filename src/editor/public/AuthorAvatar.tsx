@@ -1,5 +1,6 @@
 import { getInitials } from "@/utils/initials";
 import { useState } from "react";
+import { RemoteImage } from "@/components/RemoteImage";
 
 interface AuthorAvatarProps {
   readonly fullName: string;
@@ -11,8 +12,7 @@ export function AuthorAvatar({ fullName, photoUrl }: AuthorAvatarProps) {
 
   if (photoUrl !== null && photoUrl !== "" && !hasFailed) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- avatar URLs come from Cloudinary and other hosts that next.config does not allow-list
-      <img
+      <RemoteImage
         src={photoUrl}
         alt=""
         onError={() => setHasFailed(true)}

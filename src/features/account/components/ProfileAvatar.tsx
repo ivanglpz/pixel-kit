@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { useUser } from "../hooks/useUser";
 import { getInitials } from "@/utils/initials";
 import { useState } from "react";
+import { RemoteImage } from "@/components/RemoteImage";
 
 const AVATAR_SIZE_CLASS = {
   sm: "size-7 text-xs",
@@ -44,8 +45,7 @@ export function ProfileAvatar({ size, previewUrl }: ProfileAvatarProps) {
 
   if (isUsablePhoto(photoUrl, failedPhotoUrl)) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- remote avatar of any origin
-      <img
+      <RemoteImage
         src={photoUrl}
         alt=""
         onError={() => setFailedPhotoUrl(photoUrl)}

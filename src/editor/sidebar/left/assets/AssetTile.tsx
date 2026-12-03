@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- asset thumbnails come from the storage provider, a host next.config does not allow-list for next/image */
 import {
   Tooltip,
   TooltipContent,
@@ -7,6 +6,7 @@ import {
 import { cn } from "@/lib/utils";
 import { formatBytes } from "@/utils/format-bytes";
 import type { DragEvent } from "react";
+import { RemoteImage } from "@/components/RemoteImage";
 
 interface AssetTileProps {
   readonly name: string;
@@ -68,7 +68,7 @@ function AssetThumbnail({
         isPressed === true && "ring-2 ring-brand",
       )}
     >
-      <img
+      <RemoteImage
         src={thumbnailUrl}
         alt=""
         loading="lazy"

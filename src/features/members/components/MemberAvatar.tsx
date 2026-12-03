@@ -1,5 +1,6 @@
 import { getMemberInitial } from "@/domain/members";
 import { useState } from "react";
+import { RemoteImage } from "@/components/RemoteImage";
 
 interface MemberAvatarProps {
   readonly fullName: string;
@@ -11,8 +12,7 @@ export function MemberAvatar({ fullName, photoUrl }: MemberAvatarProps) {
 
   if (photoUrl !== null && photoUrl !== failedPhotoUrl) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- remote avatar of any origin
-      <img
+      <RemoteImage
         src={photoUrl}
         alt=""
         onError={() => setFailedPhotoUrl(photoUrl)}

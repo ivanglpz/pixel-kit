@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- previews are local object URLs, which next/image can't optimize */
 import { IconButton } from "@/components/ui/icon-button";
 import { summarizeUploadQueue } from "@/features/assets";
 import type {
@@ -8,6 +7,7 @@ import type {
 } from "@/features/assets";
 import { AlertCircle, RotateCw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { RemoteImage } from "@/components/RemoteImage";
 
 interface UploadQueueProps {
   readonly uploads: AssetUploadsSnapshot;
@@ -143,7 +143,7 @@ function UploadRow(props: UploadRowProps) {
           className="size-6 shrink-0 rounded-sm bg-field"
         />
       ) : (
-        <img
+        <RemoteImage
           src={previewUrl}
           alt=""
           className="size-6 shrink-0 rounded-sm bg-field object-cover"

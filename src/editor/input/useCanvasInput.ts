@@ -141,7 +141,7 @@ function attachCanvasInput(
   if (container === null || core === null) return noop;
   const { isPanDraggable, canEdit, actions } = options;
   const controller = createController(core, isPanDraggable);
-  const unregisterView = registerCanvasContainer(core, container);
+  const unregisterView = registerCanvasContainer(container);
   const detachPointer = attachPointerInput(
     container,
     core,
