@@ -79,6 +79,29 @@ function shootInSeries(
   }, Promise.resolve([]));
 }
 
+function packedResponse(packed: ReturnType<typeof packPageShots>) {
+  return {
+    text: toToon({
+      images: packed.images.map((shot) => ({
+        pageId: shot.pageId,
+        name: shot.name,
+        width: shot.width,
+        height: shot.height,
+        warnings: shot.warnings.join("; "),
+      })),
+      omitted: packed.omitted.map((shot) => ({
+        pageId: shot.pageId,
+        name: shot.name,
+        reason: shot.reason,
+      })),
+    }),
+    images: packed.images.map((shot) => ({
+      base64: shot.base64,
+      mimeType: "image/png" as const,
+    })),
+  };
+}
+
 export const screenshotPagesTool = defineTool({
   name: "screenshot_pages",
   access: "read",
@@ -132,25 +155,6 @@ export const screenshotPagesTool = defineTool({
       input.maxSide,
     );
     const packed = packPageShots(shots, MAX_MCP_RESPONSE_BASE64_CHARS);
-    return {
-      text: toToon({
-        images: packed.images.map((shot) => ({
-          pageId: shot.pageId,
-          name: shot.name,
-          width: shot.width,
-          height: shot.height,
-          warnings: shot.warnings.join("; "),
-        })),
-        omitted: packed.omitted.map((shot) => ({
-          pageId: shot.pageId,
-          name: shot.name,
-          reason: shot.reason,
-        })),
-      }),
-      images: packed.images.map((shot) => ({
-        base64: shot.base64,
-        mimeType: "image/png" as const,
-      })),
-    };
+    return packedResponse(packed);
   },
 });

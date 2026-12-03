@@ -27,6 +27,52 @@ import {
 const MAX_URL_LENGTH = 2048;
 const MAX_IMAGE_MEGABYTES = ASSET_MAX_BYTES / (1024 * 1024);
 
+type FetchedImage = Awaited<ReturnType<typeof fetchOptimizedImage>>;
+type UploadOutcome = Awaited<ReturnType<typeof uploadProjectAssetBytes>>;
+
+function fetchError(
+  fetched: Exclude<FetchedImage, { readonly kind: "ready" }>,
+): AgentToolError {
+  switch (fetched.kind) {
+    case "download-failed":
+      return new AgentToolError(
+        "unreadable",
+        `the image couldn't be downloaded (${fetched.detail}). Check the URL or try another image.`,
+      );
+    case "unsupported-type":
+      return new AgentToolError(
+        "invalid_input",
+        "the URL isn't a PNG, JPEG, WebP or GIF image. Use a direct link to an image file, not a web page or SVG.",
+      );
+    case "too-large":
+      return new AgentToolError(
+        "too_large",
+        `the image is too large: ${fetched.detail}. Use a smaller version.`,
+      );
+  }
+}
+
+function readyBytes(fetched: FetchedImage) {
+  if (fetched.kind === "ready") return fetched.bytes;
+  throw fetchError(fetched);
+}
+
+function uploadedAsset(outcome: UploadOutcome) {
+  if (outcome.kind === "unsupported-type") {
+    throw new AgentToolError(
+      "invalid_input",
+      "the storage didn't accept the image type. Use a PNG, JPEG, WebP or GIF image.",
+    );
+  }
+  if (outcome.kind === "failed") {
+    throw new AgentToolError(
+      "unreadable",
+      `the image storage failed (${outcome.reason}). Try again in a moment.`,
+    );
+  }
+  return outcome.asset;
+}
+
 export const listAssetsTool = defineTool({
   name: "list_assets",
   access: "read",
@@ -95,45 +141,14 @@ export const uploadImageFromUrlTool = defineTool({
       );
     }
 
-    const fetched = await fetchOptimizedImage(url.href);
-    if (fetched.kind === "download-failed") {
-      throw new AgentToolError(
-        "unreadable",
-        `the image couldn't be downloaded (${fetched.detail}). Check the URL or try another image.`,
-      );
-    }
-    if (fetched.kind === "unsupported-type") {
-      throw new AgentToolError(
-        "invalid_input",
-        "the URL isn't a PNG, JPEG, WebP or GIF image. Use a direct link to an image file, not a web page or SVG.",
-      );
-    }
-    if (fetched.kind === "too-large") {
-      throw new AgentToolError(
-        "too_large",
-        `the image is too large: ${fetched.detail}. Use a smaller version.`,
-      );
-    }
-
+    const bytes = readyBytes(await fetchOptimizedImage(url.href));
     const outcome = await uploadProjectAssetBytes({
       project: found.project,
       userId: ctx.userId,
-      bytes: fetched.bytes,
+      bytes,
       name: remoteImageName(url, input.name),
     });
-    if (outcome.kind === "unsupported-type") {
-      throw new AgentToolError(
-        "invalid_input",
-        "the storage didn't accept the image type. Use a PNG, JPEG, WebP or GIF image.",
-      );
-    }
-    if (outcome.kind === "failed") {
-      throw new AgentToolError(
-        "unreadable",
-        `the image storage failed (${outcome.reason}). Try again in a moment.`,
-      );
-    }
-    const { asset } = outcome;
+    const asset = uploadedAsset(outcome);
     return {
       text: toToon({
         asset: {
