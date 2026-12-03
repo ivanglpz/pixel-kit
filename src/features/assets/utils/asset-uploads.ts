@@ -155,6 +155,59 @@ export function uploadQueueReducer(
   return resetFinishedBatch(reduceUploadQueue(state, event));
 }
 
+function startOptimizing(
+  state: UploadQueueState,
+  id: string,
+): UploadQueueState {
+  return updateItem(state, id, (item) =>
+    item.status.kind === "waiting" && countActive(state) < MAX_PARALLEL_UPLOADS
+      ? { kind: "optimizing" }
+      : null,
+  );
+}
+
+function startUploading(state: UploadQueueState, id: string): UploadQueueState {
+  return updateItem(state, id, (item) => {
+    if (item.status.kind === "optimizing") {
+      return { kind: "uploading", progress: 0 };
+    }
+    return item.status.kind === "waiting" &&
+      countActive(state) < MAX_PARALLEL_UPLOADS
+      ? { kind: "uploading", progress: 0 }
+      : null;
+  });
+}
+
+function advanceProgress(
+  state: UploadQueueState,
+  id: string,
+  rawProgress: number,
+): UploadQueueState {
+  return updateItem(state, id, (item) => {
+    if (item.status.kind !== "uploading") return null;
+    const progress = clampProgress(rawProgress);
+    return progress > item.status.progress
+      ? { kind: "uploading", progress }
+      : null;
+  });
+}
+
+function failUpload(
+  state: UploadQueueState,
+  id: string,
+  reason: UploadFailure,
+): UploadQueueState {
+  return updateItem(state, id, (item) =>
+    item.status.kind === "failed" ? null : { kind: "failed", reason },
+  );
+}
+
+function retryUpload(state: UploadQueueState, id: string): UploadQueueState {
+  return updateItem(state, id, (item) =>
+    item.status.kind === "failed" ? { kind: "waiting" } : null,
+  );
+}
+
 function reduceUploadQueue(
   state: UploadQueueState,
   event: UploadQueueEvent,
@@ -163,42 +216,17 @@ function reduceUploadQueue(
     case "enqueue":
       return enqueue(state, event.uploads);
     case "optimize":
-      return updateItem(state, event.id, (item) =>
-        item.status.kind === "waiting" &&
-        countActive(state) < MAX_PARALLEL_UPLOADS
-          ? { kind: "optimizing" }
-          : null,
-      );
+      return startOptimizing(state, event.id);
     case "upload":
-      return updateItem(state, event.id, (item) => {
-        if (item.status.kind === "optimizing") {
-          return { kind: "uploading", progress: 0 };
-        }
-        return item.status.kind === "waiting" &&
-          countActive(state) < MAX_PARALLEL_UPLOADS
-          ? { kind: "uploading", progress: 0 }
-          : null;
-      });
+      return startUploading(state, event.id);
     case "progress":
-      return updateItem(state, event.id, (item) => {
-        if (item.status.kind !== "uploading") return null;
-        const progress = clampProgress(event.progress);
-        return progress > item.status.progress
-          ? { kind: "uploading", progress }
-          : null;
-      });
+      return advanceProgress(state, event.id, event.progress);
     case "succeeded":
       return completeUpload(state, event.id);
     case "failed":
-      return updateItem(state, event.id, (item) =>
-        item.status.kind === "failed"
-          ? null
-          : { kind: "failed", reason: event.reason },
-      );
+      return failUpload(state, event.id, event.reason);
     case "retry":
-      return updateItem(state, event.id, (item) =>
-        item.status.kind === "failed" ? { kind: "waiting" } : null,
-      );
+      return retryUpload(state, event.id);
     case "dismiss":
       return removeItem(state, event.id);
   }

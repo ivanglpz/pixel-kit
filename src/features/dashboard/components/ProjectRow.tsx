@@ -1,11 +1,12 @@
 import type { IProject } from "@/domain/types";
 import { InlineRenameInput } from "@/components/InlineRenameInput";
-import { useRenameProject, useTabs } from "@/editor/projects";
+import { useTabs } from "@/editor/projects";
+import { useInlineProjectRename } from "../hooks/useInlineProjectRename";
 import type { OrganizationRole } from "@/domain/organization-permissions";
 import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import { buildProjectHref } from "@/config/routes";
 import Link from "next/link";
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { ProjectActionsMenu } from "./ProjectActionsMenu";
 import { ProjectPreview } from "@/components/ProjectPreview";
 import { useTranslations } from "next-intl";
@@ -25,62 +26,74 @@ interface ProjectRowProps {
   readonly onDelete: (project: IProject) => void;
 }
 
-export function ProjectRow({
+interface ProjectRowContentProps {
+  readonly project: IProject;
+  readonly name: string;
+  readonly isRenaming: boolean;
+  readonly organizationName: string;
+  readonly now: Date;
+  readonly onRename: (nextName: string) => void;
+  readonly onEndRename: () => void;
+}
+
+function ProjectRowName({
   project,
-  role,
+  name,
+  isRenaming,
+  onRename,
+  onEndRename,
+}: Pick<
+  ProjectRowContentProps,
+  "project" | "name" | "isRenaming" | "onRename" | "onEndRename"
+>) {
+  const t = useTranslations("dashboard");
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <div className="flex h-8 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-field">
+        <ProjectPreview
+          previewUrl={project.previewUrl}
+          imageClassName="size-full object-cover"
+          iconClassName="size-4"
+        />
+      </div>
+      {isRenaming ? (
+        <InlineRenameInput
+          label={project.name}
+          ariaLabel={t("projectName")}
+          onCommit={onRename}
+          onClose={onEndRename}
+          variant="underline"
+        />
+      ) : (
+        <p title={name} className="truncate text-xs font-medium text-text">
+          {name}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ProjectRowContent({
+  project,
+  name,
+  isRenaming,
   organizationName,
   now,
-  onDelete,
-}: ProjectRowProps) {
-  const t = useTranslations("dashboard");
-  const { addTab } = useTabs();
+  onRename,
+  onEndRename,
+}: ProjectRowContentProps) {
   const { formatEditedAt } = usePastDateFormat();
-  const renameProject = useRenameProject();
-
-  const [isRenaming, setIsRenaming] = useState(false);
-
-  const name = renameProject.isPending
-    ? renameProject.variables.name
-    : project.name;
   const edited = formatEditedAt(project.updatedAt, now);
 
-  const handleStartRename = () => setIsRenaming(true);
-  const handleEndRename = () => setIsRenaming(false);
-  const handleRename = (nextName: string) =>
-    renameProject.mutate({
-      _id: project._id,
-      name: nextName,
-    });
-
-  const handleOpen = () => addTab(project);
-  const handleAuxClick = (event: React.MouseEvent) => {
-    if (event.button === MIDDLE_BUTTON) addTab(project);
-  };
-
-  const content = (
+  return (
     <>
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="flex h-8 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-field">
-          <ProjectPreview
-            previewUrl={project.previewUrl}
-            imageClassName="size-full object-cover"
-            iconClassName="size-4"
-          />
-        </div>
-        {isRenaming ? (
-          <InlineRenameInput
-            label={project.name}
-            ariaLabel={t("projectName")}
-            onCommit={handleRename}
-            onClose={handleEndRename}
-            variant="underline"
-          />
-        ) : (
-          <p title={name} className="truncate text-xs font-medium text-text">
-            {name}
-          </p>
-        )}
-      </div>
+      <ProjectRowName
+        project={project}
+        name={name}
+        isRenaming={isRenaming}
+        onRename={onRename}
+        onEndRename={onEndRename}
+      />
       <p className="hidden truncate text-2xs text-subtle md:block">
         {organizationName}
       </p>
@@ -92,6 +105,60 @@ export function ProjectRow({
       </p>
     </>
   );
+}
+
+function ProjectRowBody({
+  project,
+  isRenaming,
+  children,
+}: {
+  readonly project: IProject;
+  readonly isRenaming: boolean;
+  readonly children: ReactNode;
+}) {
+  const { addTab } = useTabs();
+
+  const handleOpen = () => addTab(project);
+  const handleAuxClick = (event: React.MouseEvent) => {
+    if (event.button === MIDDLE_BUTTON) addTab(project);
+  };
+
+  if (isRenaming) return <div className={ROW_CLASS}>{children}</div>;
+
+  return (
+    <Link
+      href={buildProjectHref(project._id)}
+      draggable={false}
+      onClick={handleOpen}
+      onAuxClick={handleAuxClick}
+      className={ROW_CLASS}
+    >
+      {children}
+    </Link>
+  );
+}
+
+export function ProjectRow({
+  project,
+  role,
+  organizationName,
+  now,
+  onDelete,
+}: ProjectRowProps) {
+  const { isRenaming, name, startRename, endRename, commitRename } =
+    useInlineProjectRename(project);
+
+  const content = (
+    <ProjectRowContent
+      project={project}
+      name={name}
+      isRenaming={isRenaming}
+      organizationName={organizationName}
+      now={now}
+      onRename={commitRename}
+      onEndRename={endRename}
+    />
+  );
 
   return (
     <ProjectActionsMenu
@@ -99,22 +166,12 @@ export function ProjectRow({
       role={role}
       className="min-w-0"
       buttonClassName="absolute top-1/2 right-3 -translate-y-1/2"
-      onRename={handleStartRename}
+      onRename={startRename}
       onDelete={onDelete}
     >
-      {isRenaming ? (
-        <div className={ROW_CLASS}>{content}</div>
-      ) : (
-        <Link
-          href={buildProjectHref(project._id)}
-          draggable={false}
-          onClick={handleOpen}
-          onAuxClick={handleAuxClick}
-          className={ROW_CLASS}
-        >
-          {content}
-        </Link>
-      )}
+      <ProjectRowBody project={project} isRenaming={isRenaming}>
+        {content}
+      </ProjectRowBody>
     </ProjectActionsMenu>
   );
 }

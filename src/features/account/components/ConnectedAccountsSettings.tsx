@@ -75,6 +75,136 @@ function useConnectionStatus() {
   };
 }
 
+interface ConnectionActionProps {
+  readonly row: ConnectionRow;
+  readonly isLastProvider: boolean;
+  readonly isConnecting: boolean;
+  readonly lastMethodId: string;
+  readonly onConnect: (provider: OAuthProvider) => void;
+  readonly onDisconnect: (provider: OAuthProvider) => void;
+}
+
+function ConnectButton({
+  row,
+  isConnecting,
+  onConnect,
+}: Pick<ConnectionActionProps, "row" | "isConnecting" | "onConnect">) {
+  const t = useTranslations("settings.connections");
+  const label = OAUTH_PROVIDER_LABELS[row.provider];
+
+  const handleClick = () => onConnect(row.provider);
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="text-xs"
+      aria-label={t("connectLabel", { provider: label })}
+      disabled={isConnecting}
+      onClick={handleClick}
+    >
+      {isConnecting && (
+        <Loader2
+          aria-hidden="true"
+          className="size-3.5 animate-spin motion-reduce:animate-none"
+        />
+      )}
+      {isConnecting ? t("connecting") : t("connect")}
+    </Button>
+  );
+}
+
+function DisconnectButton({
+  row,
+  isLastProvider,
+  lastMethodId,
+  onDisconnect,
+}: Pick<
+  ConnectionActionProps,
+  "row" | "isLastProvider" | "lastMethodId" | "onDisconnect"
+>) {
+  const t = useTranslations("settings.connections");
+  const label = OAUTH_PROVIDER_LABELS[row.provider];
+
+  const handleClick = () => onDisconnect(row.provider);
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="text-xs"
+      aria-label={t("disconnectLabel", { provider: label })}
+      aria-describedby={isLastProvider ? lastMethodId : undefined}
+      disabled={isLastProvider}
+      onClick={handleClick}
+    >
+      {t("disconnect")}
+    </Button>
+  );
+}
+
+function ConnectionAction(props: ConnectionActionProps) {
+  if (props.row.account === null) {
+    return (
+      <ConnectButton
+        row={props.row}
+        isConnecting={props.isConnecting}
+        onConnect={props.onConnect}
+      />
+    );
+  }
+  return (
+    <DisconnectButton
+      row={props.row}
+      isLastProvider={props.isLastProvider}
+      lastMethodId={props.lastMethodId}
+      onDisconnect={props.onDisconnect}
+    />
+  );
+}
+
+interface ConnectionIdentityProps {
+  readonly provider: OAuthProvider;
+  readonly status: string;
+  readonly isLastProvider: boolean;
+  readonly lastMethodId: string;
+}
+
+function ConnectionIdentity({
+  provider,
+  status,
+  isLastProvider,
+  lastMethodId,
+}: ConnectionIdentityProps) {
+  const t = useTranslations("settings.connections");
+  const Mark = PROVIDER_MARKS[provider];
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="grid size-8 shrink-0 place-items-center rounded-md border border-edge bg-panel [&_svg]:size-4"
+      >
+        <Mark />
+      </span>
+      <div className="flex min-w-0 flex-col">
+        <span className="text-xs font-medium">
+          {OAUTH_PROVIDER_LABELS[provider]}
+        </span>
+        <span title={status} className="truncate text-2xs text-subtle">
+          {status}
+        </span>
+        {isLastProvider && (
+          <p id={lastMethodId} className="text-2xs text-subtle">
+            {t("lastMethod")}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ConnectionRowItem({
   row,
   isLastProvider,
@@ -82,68 +212,48 @@ function ConnectionRowItem({
   onConnect,
   onDisconnect,
 }: ConnectionRowItemProps) {
-  const t = useTranslations("settings.connections");
   const readConnectionStatus = useConnectionStatus();
-  const Mark = PROVIDER_MARKS[row.provider];
-  const label = OAUTH_PROVIDER_LABELS[row.provider];
   const lastMethodId = `connection-${row.provider}-last`;
 
   const status = readConnectionStatus(row.account);
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 border-b border-edge py-3 last:border-b-0">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="grid size-8 shrink-0 place-items-center rounded-md border border-edge bg-panel [&_svg]:size-4"
-        >
-          <Mark />
-        </span>
-        <div className="flex min-w-0 flex-col">
-          <span className="text-xs font-medium">{label}</span>
-          <span title={status} className="truncate text-2xs text-subtle">
-            {status}
-          </span>
-          {isLastProvider && (
-            <p id={lastMethodId} className="text-2xs text-subtle">
-              {t("lastMethod")}
-            </p>
-          )}
-        </div>
-      </div>
-      {row.account === null ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="text-xs"
-          aria-label={t("connectLabel", { provider: label })}
-          disabled={isConnecting}
-          onClick={() => onConnect(row.provider)}
-        >
-          {isConnecting && (
-            <Loader2
-              aria-hidden="true"
-              className="size-3.5 animate-spin motion-reduce:animate-none"
-            />
-          )}
-          {isConnecting ? t("connecting") : t("connect")}
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="text-xs"
-          aria-label={t("disconnectLabel", { provider: label })}
-          aria-describedby={isLastProvider ? lastMethodId : undefined}
-          disabled={isLastProvider}
-          onClick={() => onDisconnect(row.provider)}
-        >
-          {t("disconnect")}
-        </Button>
-      )}
+      <ConnectionIdentity
+        provider={row.provider}
+        status={status}
+        isLastProvider={isLastProvider}
+        lastMethodId={lastMethodId}
+      />
+      <ConnectionAction
+        row={row}
+        isLastProvider={isLastProvider}
+        isConnecting={isConnecting}
+        lastMethodId={lastMethodId}
+        onConnect={onConnect}
+        onDisconnect={onDisconnect}
+      />
     </li>
+  );
+}
+
+function ConnectionsError({ onRetry }: { readonly onRetry: () => void }) {
+  const t = useTranslations("settings.connections");
+  return (
+    <div className="flex flex-col items-start gap-2 py-3">
+      <Alert variant="destructive" className="py-2 text-xs">
+        {t("loadError")}
+      </Alert>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="text-xs"
+        onClick={onRetry}
+      >
+        {t("tryAgain")}
+      </Button>
+    </div>
   );
 }
 
@@ -172,22 +282,7 @@ function ConnectionsBody({
     case "loading":
       return <ConnectionsSkeleton />;
     case "error":
-      return (
-        <div className="flex flex-col items-start gap-2 py-3">
-          <Alert variant="destructive" className="py-2 text-xs">
-            {t("loadError")}
-          </Alert>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="text-xs"
-            onClick={onRetry}
-          >
-            {t("tryAgain")}
-          </Button>
-        </div>
-      );
+      return <ConnectionsError onRetry={onRetry} />;
     case "empty":
       return (
         <p role="status" className="py-3 text-xs text-subtle">
@@ -212,15 +307,10 @@ function ConnectionsBody({
   }
 }
 
-export function ConnectedAccountsSettings() {
-  const t = useTranslations("settings.connections");
+function useConnections() {
   const user = useUser();
   const providers = useOAuthProviders();
   const connect = useConnectOAuthAccount();
-
-  const [disconnecting, setDisconnecting] = useState<OAuthProvider | null>(
-    null,
-  );
 
   const isPending = user.isPending || providers.isPending;
   const isError = user.isError || providers.isError;
@@ -243,9 +333,27 @@ export function ConnectedAccountsSettings() {
     });
   };
 
-  const handleCloseDisconnect = () => setDisconnecting(null);
-
   useBfcacheRestore(() => connect.reset());
+
+  return {
+    status,
+    rows,
+    isLastProvider,
+    connectingProvider,
+    handleRetry,
+    handleConnect,
+  };
+}
+
+export function ConnectedAccountsSettings() {
+  const t = useTranslations("settings.connections");
+  const connections = useConnections();
+
+  const [disconnecting, setDisconnecting] = useState<OAuthProvider | null>(
+    null,
+  );
+
+  const handleCloseDisconnect = () => setDisconnecting(null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
@@ -255,12 +363,12 @@ export function ConnectedAccountsSettings() {
       </div>
       <Card className={CARD_CLASS}>
         <ConnectionsBody
-          status={status}
-          rows={rows}
-          isLastProvider={isLastProvider}
-          connectingProvider={connectingProvider}
-          onRetry={handleRetry}
-          onConnect={handleConnect}
+          status={connections.status}
+          rows={connections.rows}
+          isLastProvider={connections.isLastProvider}
+          connectingProvider={connections.connectingProvider}
+          onRetry={connections.handleRetry}
+          onConnect={connections.handleConnect}
           onDisconnect={setDisconnecting}
         />
       </Card>
