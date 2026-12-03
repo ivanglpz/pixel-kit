@@ -1,37 +1,25 @@
-import { withAuth } from "@/db/middleware/auth";
+import { authedRoute } from "@/db/middleware/route";
 import {
   renameOwnedOrganization,
   type OrganizationResponse,
 } from "@/db/organizations";
-import type { NextApiRequest, NextApiResponse } from "next";
 
-type ResponseData =
-  | { message: string; data: OrganizationResponse | null }
-  | { error: string };
+export default authedRoute<{ message: string; data: OrganizationResponse }>({
+  method: "PUT",
+  action: "updating organization",
+  handle: async (req, res) => {
+    const { id, name } = req.body;
+    if (!id || !name) {
+      return res
+        .status(400)
+        .json({ error: "Missing required fields: id and name" });
+    }
 
-async function handler(
-  req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>,
-) {
-  if (req.method !== "PUT") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
-  const { id, name } = req.body;
-
-  if (!id || !name) {
-    return res
-      .status(400)
-      .json({ error: "Missing required fields: id and name" });
-  }
-
-  try {
     const updatedOrganization = await renameOwnedOrganization(
       id,
       req.userId,
       name,
     );
-
     if (!updatedOrganization) {
       return res
         .status(404)
@@ -42,10 +30,5 @@ async function handler(
       message: "Organization updated successfully",
       data: updatedOrganization,
     });
-  } catch (error) {
-    console.error("Error while updating organization:", error);
-    return res.status(500).json({ error: "Internal Server Error" });
-  }
-}
-
-export default withAuth(handler);
+  },
+});

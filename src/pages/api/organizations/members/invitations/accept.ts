@@ -1,28 +1,20 @@
 import { acceptInvitation } from "@/db/invitations";
-import { withAuth } from "@/db/middleware/auth";
+import { authedRoute } from "@/db/middleware/route";
 import type { OrganizationSummary } from "@/domain/organizations";
 import { sanitizeInput } from "@/utils/sanitize";
-import type { NextApiRequest, NextApiResponse } from "next";
 
-type ResponseData =
-  | { data: OrganizationSummary }
-  | { error: string; reason: "invitation-invalid" }
-  | { error: string };
+export default authedRoute<
+  { data: OrganizationSummary },
+  { error: string; reason?: "invitation-invalid" }
+>({
+  method: "POST",
+  action: "accepting invitation",
+  handle: async (req, res) => {
+    const { invitationId } = sanitizeInput(req.body ?? {});
+    if (typeof invitationId !== "string") {
+      return res.status(400).json({ error: "Invalid or missing invitationId" });
+    }
 
-async function handler(
-  req: NextApiRequest & { userId: string },
-  res: NextApiResponse<ResponseData>,
-) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
-  const { invitationId } = sanitizeInput(req.body ?? {});
-  if (typeof invitationId !== "string") {
-    return res.status(400).json({ error: "Invalid or missing invitationId" });
-  }
-
-  try {
     const result = await acceptInvitation(req.userId, invitationId, new Date());
     switch (result.kind) {
       case "accepted":
@@ -37,10 +29,5 @@ async function handler(
           reason: "invitation-invalid",
         });
     }
-  } catch (error) {
-    console.error("Error accepting invitation:", error);
-    return res.status(500).json({ error: "Internal Server Error" });
-  }
-}
-
-export default withAuth(handler);
+  },
+});
