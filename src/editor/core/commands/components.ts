@@ -157,12 +157,18 @@ function cloneVariant(
     if (node === null) return [];
     const isTop = id === sourceId;
     const mappedParentId = node.parentId === null ? null : idMap[node.parentId];
+    const clonedId = idMap[id];
+    const clonedParentId = isTop ? parentId : mappedParentId;
+    if (clonedId === undefined || clonedParentId === undefined) return [];
     return [
       {
-        id: idMap[id],
+        id: clonedId,
         kind: node.kind,
-        parentId: isTop ? parentId : mappedParentId,
-        children: node.children.map((childId) => idMap[childId]),
+        parentId: clonedParentId,
+        children: node.children.flatMap((childId) => {
+          const clonedChildId = idMap[childId];
+          return clonedChildId === undefined ? [] : [clonedChildId];
+        }),
         props: {
           ...node.props,
           x: isTop ? node.props.x + dx : node.props.x,
@@ -224,6 +230,8 @@ function addToSet(
   if (clones.some((clone) => getNode(page, clone.id) !== null)) {
     return rejected("duplicate-id");
   }
+  const clonedTop = clones[0];
+  if (clonedTop === undefined) return rejected("missing-id-map");
   const properties = role.properties.map((candidate, index) =>
     index === 0
       ? { ...candidate, values: [...candidate.values, command.newValue] }
@@ -232,7 +240,7 @@ function addToSet(
   const added = putNodes(startEdit(page), clones);
   const withSet = putNode(added, {
     ...set,
-    children: insertAllAt(set.children, [clones[0].id], null),
+    children: insertAllAt(set.children, [clonedTop.id], null),
     props: {
       ...set.props,
       width: set.props.width + component.props.width + SET_GAP,
@@ -270,6 +278,7 @@ function wrapInSet(
     return rejected("duplicate-id");
   }
   const [top, ...rest] = clones;
+  if (top === undefined) return rejected("missing-id-map");
   const set: NodeRecord = {
     id: command.setId,
     kind: "FRAME",

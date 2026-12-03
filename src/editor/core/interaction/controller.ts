@@ -334,6 +334,7 @@ export function createInputController(
     const hitId = hitTest(index, input.point);
     if (hitId === null) return;
     const hit = view.nodes[hitId];
+    if (hit === undefined) return;
     const textId =
       hit.kind === "INSTANCE"
         ? hitDescendant(index, input.point, hitId, "TEXT")

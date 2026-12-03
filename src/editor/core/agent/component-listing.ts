@@ -82,7 +82,10 @@ function describeProperties(properties: readonly VariantProperty[]): string {
 }
 
 function pageName(index: ComponentIndex, pageId: string): string {
-  return Object.hasOwn(index.pages, pageId) ? index.pages[pageId].name : "";
+  const page = Object.hasOwn(index.pages, pageId)
+    ? index.pages[pageId]
+    : undefined;
+  return page === undefined ? "" : page.name;
 }
 
 function findLayerNode(index: ComponentIndex, id: string): StoredNode | null {
@@ -152,7 +155,7 @@ function ownerName(index: ComponentIndex, entry: ComponentEntry): string {
   if (entry.setId === null || !Object.hasOwn(index.sets, entry.setId)) {
     return entry.name;
   }
-  return index.sets[entry.setId].name;
+  return index.sets[entry.setId]?.name ?? entry.name;
 }
 
 export function toComponentListing(

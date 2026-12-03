@@ -117,9 +117,9 @@ export function resolveTransformBox(
     const node = getNode(page, id);
     return node === null ? [] : [node];
   });
-  if (nodes.length === 0) return null;
+  const [node] = nodes;
+  if (node === undefined) return null;
   if (nodes.length === 1) {
-    const [node] = nodes;
     return {
       world: getWorldMatrix(page, node.id),
       width: node.props.width,

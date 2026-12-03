@@ -18,8 +18,18 @@ import { rejected, type CommandResult, type DuplicateCommand } from "./types";
 function mapId(
   idMap: Readonly<Record<string, string>>,
   id: string | null,
-): string | null {
+): string | null | undefined {
   return id === null ? null : idMap[id];
+}
+
+function mapIds(
+  idMap: Readonly<Record<string, string>>,
+  ids: readonly string[],
+): readonly string[] {
+  return ids.flatMap((id) => {
+    const mapped = idMap[id];
+    return mapped === undefined ? [] : [mapped];
+  });
 }
 
 function cloneRecord(
@@ -27,15 +37,18 @@ function cloneRecord(
   idMap: Readonly<Record<string, string>>,
   isTop: boolean,
   command: DuplicateCommand,
-): NodeRecord {
+): NodeRecord | null {
   const sourceShapeId = record.props.isComponent
     ? record.id
     : record.props.sourceShapeId;
+  const id = idMap[record.id];
+  const parentId = isTop ? record.parentId : mapId(idMap, record.parentId);
+  if (id === undefined || parentId === undefined) return null;
   return {
-    id: idMap[record.id],
+    id,
     kind: record.kind,
-    parentId: isTop ? record.parentId : mapId(idMap, record.parentId),
-    children: record.children.map((childId) => idMap[childId]),
+    parentId,
+    children: mapIds(idMap, record.children),
     props: {
       ...record.props,
       x: isTop ? record.props.x + command.dx : record.props.x,
@@ -52,9 +65,14 @@ function isActiveComponent(record: NodeRecord): boolean {
   return role !== null && role.kind === "component" && role.status === "active";
 }
 
-function toInstance(record: NodeRecord, command: DuplicateCommand): NodeRecord {
+function toInstance(
+  record: NodeRecord,
+  command: DuplicateCommand,
+): NodeRecord | null {
+  const id = command.idMap[record.id];
+  if (id === undefined) return null;
   return {
-    id: command.idMap[record.id],
+    id,
     kind: "INSTANCE",
     parentId: record.parentId,
     children: [],
@@ -76,12 +94,15 @@ function cloneSubtree(
   command: DuplicateCommand,
 ): readonly NodeRecord[] {
   const top = getNode(page, topId);
-  if (top !== null && isActiveComponent(top)) return [toInstance(top, command)];
+  if (top !== null && isActiveComponent(top)) {
+    const instance = toInstance(top, command);
+    return instance === null ? [] : [instance];
+  }
   return collectSubtreeIds(page, topId).flatMap((id) => {
     const record = getNode(page, id);
-    return record === null
-      ? []
-      : [cloneRecord(record, command.idMap, id === topId, command)];
+    if (record === null) return [];
+    const cloned = cloneRecord(record, command.idMap, id === topId, command);
+    return cloned === null ? [] : [cloned];
   });
 }
 
@@ -101,7 +122,7 @@ export function duplicate(
   const hasAllIds = sourceIds.every((id) => Object.hasOwn(command.idMap, id));
   if (!hasAllIds) return rejected("missing-id-map");
 
-  const newIds = sourceIds.map((id) => command.idMap[id]);
+  const newIds = mapIds(command.idMap, sourceIds);
   const hasClash = newIds.some(
     (id, index) => getNode(page, id) !== null || newIds.indexOf(id) !== index,
   );
@@ -116,9 +137,10 @@ export function duplicate(
     .map((id) => getNode(page, id)?.parentId ?? null)
     .filter((parentId, index, all) => all.indexOf(parentId) === index);
   const edit = parentIds.reduce((current, parentId) => {
-    const clonedTops = tops
-      .filter((id) => getNode(page, id)?.parentId === parentId)
-      .map((id) => command.idMap[id]);
+    const clonedTops = mapIds(
+      command.idMap,
+      tops.filter((id) => getNode(page, id)?.parentId === parentId),
+    );
     return replaceChildren(
       current,
       parentId,

@@ -40,6 +40,7 @@ export function groupInLayout(
   }
 
   const [first] = nodes;
+  if (first === undefined) return rejected("empty-selection");
   const parentId = first.parentId;
   if (nodes.some((node) => node.parentId !== parentId)) {
     return rejected("different-parents");

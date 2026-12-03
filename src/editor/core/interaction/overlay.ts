@@ -190,8 +190,9 @@ function topChangedIds(
 ): readonly string[] {
   return ids.flatMap((id) => {
     if (Object.hasOwn(changed, id)) return [id];
-    if (!Object.hasOwn(scene.nodes, id)) return [];
-    return topChangedIds(scene, changed, scene.nodes[id].children);
+    const node = Object.hasOwn(scene.nodes, id) ? scene.nodes[id] : undefined;
+    if (node === undefined) return [];
+    return topChangedIds(scene, changed, node.children);
   });
 }
 

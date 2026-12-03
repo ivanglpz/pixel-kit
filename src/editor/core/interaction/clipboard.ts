@@ -158,12 +158,13 @@ function relinkOrDetach(
   item: ClipboardItem,
   tree: NodeTree,
 ): NodeTree {
-  const isMissing =
+  const detached =
     tree.kind === "INSTANCE" &&
     !isLinkable(index, tree) &&
-    Object.hasOwn(item.detached, tree.id);
-  if (isMissing) {
-    const detached = item.detached[tree.id];
+    Object.hasOwn(item.detached, tree.id)
+      ? item.detached[tree.id]
+      : undefined;
+  if (detached !== undefined) {
     return {
       ...detached,
       id: tree.id,
