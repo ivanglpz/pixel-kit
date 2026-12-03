@@ -1,3 +1,4 @@
+import { projectTemplateId } from "@/config/env";
 import { getDatabase } from "@/db/ports/database";
 import type { OAuthAccountRecord, UserRecord } from "@/db/ports/records";
 import { copyTemplateProject } from "@/db/projectCopy";
@@ -23,8 +24,14 @@ export async function createAccount(account: NewAccount): Promise<UserRecord> {
     ownerId: user.id,
   });
 
+  const templateId = projectTemplateId();
+  if (templateId === null) {
+    console.error("PROJECT_TEMPLATE is not set; new user starts empty");
+    return user;
+  }
+
   const templateCopy = await copyTemplateProject({
-    templateId: process.env.PROJECT_TEMPLATE!,
+    templateId,
     organizationId: organization.id,
     userId: user.id,
   });
