@@ -424,7 +424,7 @@
       "typed": true
     },
     "complexity": {
-      "level": "warn",
+      "level": "error",
       "files": ["src/**/*.{ts,tsx}"],
       "options": [10]
     },
