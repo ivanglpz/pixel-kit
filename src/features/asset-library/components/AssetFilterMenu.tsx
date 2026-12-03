@@ -28,6 +28,59 @@ interface AssetFilterMenuProps {
   readonly onChange: (value: string) => void;
 }
 
+function AssetFilterOptionItem({
+  option,
+}: {
+  readonly option: AssetFilterOption;
+}) {
+  return (
+    <DropdownMenuRadioItem value={option.value} className="gap-2 text-xs">
+      {option.icon}
+      <span className="min-w-0 flex-1 truncate" title={option.label}>
+        {option.label}
+      </span>
+      {option.count !== null && (
+        <span className="text-faint tabular-nums">{option.count}</span>
+      )}
+    </DropdownMenuRadioItem>
+  );
+}
+
+interface AssetFilterTriggerProps {
+  readonly label: string;
+  readonly valueLabel: string;
+  readonly isActive: boolean;
+  readonly isDisabled: boolean;
+}
+
+function AssetFilterTrigger({
+  label,
+  valueLabel,
+  isActive,
+  isDisabled,
+}: AssetFilterTriggerProps) {
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        disabled={isDisabled}
+        title={`${label}: ${valueLabel}`}
+        className={cn(
+          "max-w-48 gap-1 text-xs",
+          isActive && "bg-field text-text",
+        )}
+      >
+        <span className="truncate">
+          <span className="text-subtle">{label}:</span> {valueLabel}
+        </span>
+        <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />
+      </Button>
+    </DropdownMenuTrigger>
+  );
+}
+
 export function AssetFilterMenu({
   label,
   value,
@@ -39,47 +92,20 @@ export function AssetFilterMenu({
   const selected = options.find((option) => option.value === value);
   const valueLabel = selected === undefined ? t("all") : selected.label;
   const isActive = value !== ALL_FILTER_VALUE;
-  const triggerTitle = `${label}: ${valueLabel}`;
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={isDisabled}
-          title={triggerTitle}
-          className={cn(
-            "max-w-48 gap-1 text-xs",
-            isActive && "bg-field text-text",
-          )}
-        >
-          <span className="truncate">
-            <span className="text-subtle">{label}:</span> {valueLabel}
-          </span>
-          <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />
-        </Button>
-      </DropdownMenuTrigger>
+      <AssetFilterTrigger
+        label={label}
+        valueLabel={valueLabel}
+        isActive={isActive}
+        isDisabled={isDisabled}
+      />
       <DropdownMenuContent align="start" className="w-56">
         <div className="max-h-72 overflow-y-auto">
           <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
             {options.map((option) => (
-              <DropdownMenuRadioItem
-                key={option.value}
-                value={option.value}
-                className="gap-2 text-xs"
-              >
-                {option.icon}
-                <span className="min-w-0 flex-1 truncate" title={option.label}>
-                  {option.label}
-                </span>
-                {option.count !== null && (
-                  <span className="text-faint tabular-nums">
-                    {option.count}
-                  </span>
-                )}
-              </DropdownMenuRadioItem>
+              <AssetFilterOptionItem key={option.value} option={option} />
             ))}
           </DropdownMenuRadioGroup>
         </div>

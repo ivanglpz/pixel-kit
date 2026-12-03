@@ -124,7 +124,9 @@ describe("uploadQueueReducer", () => {
     expect(statusOf(state, "d")).toEqual({ kind: "waiting" });
     expect(selectUploadsToStart(state)).toEqual([]);
   });
+});
 
+describe("uploadQueueReducer optimizing and progress", () => {
   it("counts optimizing uploads against the limit", () => {
     const state = reduce([
       enqueueIds(["a", "b", "c", "d"]),
@@ -159,7 +161,9 @@ describe("uploadQueueReducer", () => {
 
     expect(statusOf(state, "a")).toEqual({ kind: "uploading", progress: 60 });
   });
+});
 
+describe("uploadQueueReducer completion", () => {
   it("removes the row when the upload succeeds", () => {
     const state = reduce([
       enqueueIds(["a", "b"]),
@@ -169,7 +173,9 @@ describe("uploadQueueReducer", () => {
 
     expect(state.items.map((item) => item.id)).toEqual(["b"]);
   });
+});
 
+describe("uploadQueueReducer batch summary", () => {
   it("titles the queue with the position in the batch and resets it when the batch ends", () => {
     const started = reduce([
       enqueueIds(["a", "b", "c"]),
@@ -205,7 +211,9 @@ describe("uploadQueueReducer", () => {
       summarizeUploadQueue(reduce([{ kind: "retry", id: "c" }], failedLast)),
     ).toEqual({ kind: "uploading", current: 1, total: 1 });
   });
+});
 
+describe("uploadQueueReducer batch totals", () => {
   it("counts a failed upload in the batch total while the rest keep uploading", () => {
     const state = reduce([
       enqueueIds(["a", "b", "c"]),
@@ -221,7 +229,9 @@ describe("uploadQueueReducer", () => {
       total: 3,
     });
   });
+});
 
+describe("uploadQueueReducer failures and retries", () => {
   it("keeps the reason when the upload fails", () => {
     const state = reduce([
       enqueueIds(["a"]),
@@ -245,7 +255,9 @@ describe("uploadQueueReducer", () => {
 
     expect(statusOf(state, "a")).toEqual({ kind: "waiting" });
   });
+});
 
+describe("uploadQueueReducer dismissed rows", () => {
   it("ignores late events for a dismissed row", () => {
     const dismissed = reduce([
       enqueueIds(["a", "b"]),

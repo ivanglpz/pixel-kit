@@ -2,7 +2,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { Check, Copy } from "lucide-react";
-import type { FocusEvent } from "react";
+import type { FocusEvent, ReactNode } from "react";
 
 interface CopyFieldProps {
   readonly id: string;
@@ -17,6 +17,28 @@ interface CopyFieldProps {
 
 function selectAll(event: FocusEvent<HTMLInputElement>) {
   event.currentTarget.select();
+}
+
+interface CodeDisplayProps {
+  readonly id: string;
+  readonly label: string;
+  readonly value: string;
+  readonly children: ReactNode;
+}
+
+function CodeDisplay({ id, label, value, children }: CodeDisplayProps) {
+  return (
+    <div className="relative">
+      <pre
+        id={id}
+        aria-label={label}
+        className="rounded-md bg-field p-3 pr-10 font-mono text-2xs whitespace-pre-wrap wrap-anywhere text-text"
+      >
+        {value}
+      </pre>
+      <div className="absolute top-1.5 right-1.5">{children}</div>
+    </div>
+  );
 }
 
 export function CopyField({
@@ -41,16 +63,9 @@ export function CopyField({
 
   if (display === "code") {
     return (
-      <div className="relative">
-        <pre
-          id={id}
-          aria-label={label}
-          className="rounded-md bg-field p-3 pr-10 font-mono text-2xs whitespace-pre-wrap wrap-anywhere text-text"
-        >
-          {value}
-        </pre>
-        <div className="absolute top-1.5 right-1.5">{copyButton}</div>
-      </div>
+      <CodeDisplay id={id} label={label} value={value}>
+        {copyButton}
+      </CodeDisplay>
     );
   }
 

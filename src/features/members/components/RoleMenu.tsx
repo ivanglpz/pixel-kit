@@ -23,6 +23,58 @@ interface RoleMenuProps {
   readonly onValueChange: (role: AssignableRole) => void;
 }
 
+interface RoleTriggerLabelProps {
+  readonly value: AssignableRole;
+  readonly isPending: boolean;
+}
+
+function RoleTriggerLabel({ value, isPending }: RoleTriggerLabelProps) {
+  const t = useTranslations("members");
+  return (
+    <>
+      {t(`roles.${value}`)}
+      {isPending ? (
+        <Loader2
+          aria-hidden="true"
+          className="size-3.5 animate-spin motion-reduce:animate-none"
+        />
+      ) : (
+        <ChevronDown aria-hidden="true" className="size-3.5" />
+      )}
+    </>
+  );
+}
+
+interface RoleOptionsProps {
+  readonly value: AssignableRole;
+  readonly onValueChange: (role: AssignableRole) => void;
+}
+
+function RoleOptions({ value, onValueChange }: RoleOptionsProps) {
+  const t = useTranslations("members");
+
+  const handleValueChange = (next: string) => {
+    const role = readAssignableRole(next);
+    if (role === null || role === value) return;
+    onValueChange(role);
+  };
+
+  return (
+    <DropdownMenuRadioGroup value={value} onValueChange={handleValueChange}>
+      {ASSIGNABLE_ROLES.map((role) => (
+        <DropdownMenuRadioItem key={role} value={role} className="items-start">
+          <span className="flex flex-col gap-0.5">
+            <span className="text-xs">{t(`roles.${role}`)}</span>
+            <span className="text-2xs text-subtle">
+              {t(`roleDescriptions.${role}`)}
+            </span>
+          </span>
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+  );
+}
+
 export function RoleMenu({
   value,
   ariaLabel,
@@ -30,13 +82,6 @@ export function RoleMenu({
   isFullWidth,
   onValueChange,
 }: RoleMenuProps) {
-  const t = useTranslations("members");
-  const handleValueChange = (next: string) => {
-    const role = readAssignableRole(next);
-    if (role === null || role === value) return;
-    onValueChange(role);
-  };
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -52,15 +97,7 @@ export function RoleMenu({
             isFullWidth && "w-full justify-between",
           )}
         >
-          {t(`roles.${value}`)}
-          {isPending ? (
-            <Loader2
-              aria-hidden="true"
-              className="size-3.5 animate-spin motion-reduce:animate-none"
-            />
-          ) : (
-            <ChevronDown aria-hidden="true" className="size-3.5" />
-          )}
+          <RoleTriggerLabel value={value} isPending={isPending} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -70,22 +107,7 @@ export function RoleMenu({
           isFullWidth && "w-(--radix-dropdown-menu-trigger-width)",
         )}
       >
-        <DropdownMenuRadioGroup value={value} onValueChange={handleValueChange}>
-          {ASSIGNABLE_ROLES.map((role) => (
-            <DropdownMenuRadioItem
-              key={role}
-              value={role}
-              className="items-start"
-            >
-              <span className="flex flex-col gap-0.5">
-                <span className="text-xs">{t(`roles.${role}`)}</span>
-                <span className="text-2xs text-subtle">
-                  {t(`roleDescriptions.${role}`)}
-                </span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        <RoleOptions value={value} onValueChange={onValueChange} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

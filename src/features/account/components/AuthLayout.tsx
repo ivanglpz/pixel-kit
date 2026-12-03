@@ -12,6 +12,21 @@ interface AuthLayoutProps {
   readonly children: ReactNode;
 }
 
+function AuthHeader() {
+  const t = useTranslations("common");
+  return (
+    <header className="flex h-14 items-center px-6 lg:px-8">
+      <Link
+        href="/"
+        aria-label={t("homeLink")}
+        className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <PixelKitLogo />
+      </Link>
+    </header>
+  );
+}
+
 export function AuthLayout({
   title,
   description,
@@ -19,21 +34,11 @@ export function AuthLayout({
   hero,
   children,
 }: AuthLayoutProps) {
-  const t = useTranslations("common");
-
   return (
     <MotionConfig reducedMotion="user">
       <main className="flex min-h-dvh w-full flex-col overflow-y-auto bg-background text-foreground lg:grid lg:grid-cols-[minmax(420px,520px)_1fr]">
         <div className="order-2 flex flex-1 flex-col lg:order-1">
-          <header className="flex h-14 items-center px-6 lg:px-8">
-            <Link
-              href="/"
-              aria-label={t("homeLink")}
-              className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <PixelKitLogo />
-            </Link>
-          </header>
+          <AuthHeader />
           <motion.section
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
