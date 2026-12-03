@@ -76,7 +76,9 @@ describe("buildConnectSnippets", () => {
       `gemini mcp add --scope user --transport http --header "Authorization: ${AUTHORIZATION}" pixel-kit ${MCP_URL}`,
     );
   });
+});
 
+describe("buildConnectSnippets config files", () => {
   it("builds the Codex TOML table", () => {
     expect(snippetFor("codex", TOKEN).code).toBe(
       [
@@ -105,7 +107,9 @@ describe("buildConnectSnippets", () => {
       },
     });
   });
+});
 
+describe("buildConnectSnippets client commands", () => {
   it("bridges Claude Desktop through mcp-remote without spaces in args", () => {
     const config = JSON.parse(snippetFor("claude-desktop", TOKEN).code);
     const server = config.mcpServers["pixel-kit"];
@@ -130,7 +134,9 @@ describe("buildConnectSnippets", () => {
       headers: { Authorization: AUTHORIZATION },
     });
   });
+});
 
+describe("buildConnectSnippets install links", () => {
   it("links Add to Cursor with the server config in base64", () => {
     const { href } = installLinkFor("cursor");
     expect(
@@ -226,19 +232,19 @@ describe("defaultTokenName", () => {
   });
 });
 
+const STARTED_AT = 1_000_000;
+
+function tokenUsedAt(lastUsedAt: string | null): AccessTokenSummary {
+  return {
+    id: "token-1",
+    name: "Claude Code · 30 nov 2026",
+    prefix: "pk_abc",
+    createdAt: "2026-11-30T12:00:00.000Z",
+    lastUsedAt,
+  };
+}
+
 describe("resolveConnectStatus", () => {
-  const STARTED_AT = 1_000_000;
-
-  function tokenUsedAt(lastUsedAt: string | null): AccessTokenSummary {
-    return {
-      id: "token-1",
-      name: "Claude Code · 30 nov 2026",
-      prefix: "pk_abc",
-      createdAt: "2026-11-30T12:00:00.000Z",
-      lastUsedAt,
-    };
-  }
-
   it("waits while the token was never used", () => {
     expect(
       resolveConnectStatus(tokenUsedAt(null), STARTED_AT + 5000, STARTED_AT),
@@ -261,7 +267,9 @@ describe("resolveConnectStatus", () => {
       ),
     ).toEqual({ kind: "connected" });
   });
+});
 
+describe("resolveConnectStatus timeouts", () => {
   it("times out after 10 minutes without a call", () => {
     expect(
       resolveConnectStatus(

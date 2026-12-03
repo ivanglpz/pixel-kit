@@ -19,24 +19,22 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
-interface AssetTileMenuProps {
-  readonly name: string;
+interface AssetMenuActions {
   readonly organizationAssetsHref: Route | null;
   readonly onInsert: (() => void) | null;
   readonly onUseAsFill: (() => void) | null;
   readonly onDelete: (() => void) | null;
+}
+
+interface AssetTileMenuProps extends AssetMenuActions {
+  readonly name: string;
   readonly children: ReactNode;
 }
 
-export function AssetTileMenu({
-  name,
-  organizationAssetsHref,
-  onInsert,
-  onUseAsFill,
-  onDelete,
-  children,
-}: AssetTileMenuProps) {
+export function AssetTileMenu(props: AssetTileMenuProps) {
   const t = useTranslations("editor.assets.menu");
+  const { name, children } = props;
+
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
@@ -53,68 +51,88 @@ export function AssetTileMenu({
               </IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
-              {onInsert !== null && (
-                <DropdownMenuItem className="text-xs" onSelect={onInsert}>
-                  {t("insert")}
-                </DropdownMenuItem>
-              )}
-              {onUseAsFill !== null && (
-                <DropdownMenuItem className="text-xs" onSelect={onUseAsFill}>
-                  {t("useAsFill")}
-                </DropdownMenuItem>
-              )}
-              {organizationAssetsHref !== null && (
-                <DropdownMenuItem asChild className="text-xs">
-                  <Link href={organizationAssetsHref}>
-                    {t("showInOrganization")}
-                  </Link>
-                </DropdownMenuItem>
-              )}
-              {onDelete !== null && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="text-xs"
-                    onSelect={onDelete}
-                  >
-                    {t("delete")}
-                  </DropdownMenuItem>
-                </>
-              )}
+              <AssetDropdownItems {...props} />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-52">
-        {onInsert !== null && (
-          <ContextMenuItem className="text-xs" onSelect={onInsert}>
-            {t("insert")}
-          </ContextMenuItem>
-        )}
-        {onUseAsFill !== null && (
-          <ContextMenuItem className="text-xs" onSelect={onUseAsFill}>
-            {t("useAsFill")}
-          </ContextMenuItem>
-        )}
-        {organizationAssetsHref !== null && (
-          <ContextMenuItem asChild className="text-xs">
-            <Link href={organizationAssetsHref}>{t("showInOrganization")}</Link>
-          </ContextMenuItem>
-        )}
-        {onDelete !== null && (
-          <>
-            <ContextMenuSeparator />
-            <ContextMenuItem
-              variant="destructive"
-              className="text-xs"
-              onSelect={onDelete}
-            >
-              {t("delete")}
-            </ContextMenuItem>
-          </>
-        )}
+        <AssetContextItems {...props} />
       </ContextMenuContent>
     </ContextMenu>
+  );
+}
+
+function AssetDropdownItems(props: AssetMenuActions) {
+  const t = useTranslations("editor.assets.menu");
+  const { organizationAssetsHref, onInsert, onUseAsFill, onDelete } = props;
+
+  return (
+    <>
+      {onInsert !== null && (
+        <DropdownMenuItem className="text-xs" onSelect={onInsert}>
+          {t("insert")}
+        </DropdownMenuItem>
+      )}
+      {onUseAsFill !== null && (
+        <DropdownMenuItem className="text-xs" onSelect={onUseAsFill}>
+          {t("useAsFill")}
+        </DropdownMenuItem>
+      )}
+      {organizationAssetsHref !== null && (
+        <DropdownMenuItem asChild className="text-xs">
+          <Link href={organizationAssetsHref}>{t("showInOrganization")}</Link>
+        </DropdownMenuItem>
+      )}
+      {onDelete !== null && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            className="text-xs"
+            onSelect={onDelete}
+          >
+            {t("delete")}
+          </DropdownMenuItem>
+        </>
+      )}
+    </>
+  );
+}
+
+function AssetContextItems(props: AssetMenuActions) {
+  const t = useTranslations("editor.assets.menu");
+  const { organizationAssetsHref, onInsert, onUseAsFill, onDelete } = props;
+
+  return (
+    <>
+      {onInsert !== null && (
+        <ContextMenuItem className="text-xs" onSelect={onInsert}>
+          {t("insert")}
+        </ContextMenuItem>
+      )}
+      {onUseAsFill !== null && (
+        <ContextMenuItem className="text-xs" onSelect={onUseAsFill}>
+          {t("useAsFill")}
+        </ContextMenuItem>
+      )}
+      {organizationAssetsHref !== null && (
+        <ContextMenuItem asChild className="text-xs">
+          <Link href={organizationAssetsHref}>{t("showInOrganization")}</Link>
+        </ContextMenuItem>
+      )}
+      {onDelete !== null && (
+        <>
+          <ContextMenuSeparator />
+          <ContextMenuItem
+            variant="destructive"
+            className="text-xs"
+            onSelect={onDelete}
+          >
+            {t("delete")}
+          </ContextMenuItem>
+        </>
+      )}
+    </>
   );
 }

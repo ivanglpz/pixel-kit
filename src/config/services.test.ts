@@ -45,6 +45,45 @@ const INVALID_ENVS: readonly ServiceEnv[] = [
   { GOOGLE_CLIENT_ID: "value-google-id" },
 ];
 
+const PRODUCTION_RESOLUTION = {
+  database: {
+    kind: "ok",
+    adapters: ["mongo"],
+    reason: "detected",
+    evidence: ["MONGO_URI"],
+  },
+  storage: {
+    kind: "ok",
+    adapters: ["cloudinary"],
+    reason: "detected",
+    evidence: [
+      "CLOUDINARY_CLOUD_NAME",
+      "CLOUDINARY_API_KEY",
+      "CLOUDINARY_API_SECRET",
+    ],
+  },
+  analytics: {
+    kind: "ok",
+    adapters: ["posthog", "ga4"],
+    reason: "detected",
+    evidence: [
+      "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN",
+      "NEXT_PUBLIC_GOOGLE_ANALYTIS",
+    ],
+  },
+  auth: {
+    kind: "ok",
+    adapters: ["google", "github"],
+    reason: "detected",
+    evidence: [
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET",
+      "GITHUB_CLIENT_ID",
+      "GITHUB_CLIENT_SECRET",
+    ],
+  },
+};
+
 function invalidMessage(
   resolution: ServiceResolution<readonly string[]>,
 ): string {
@@ -54,46 +93,11 @@ function invalidMessage(
 
 describe("resolveServices", () => {
   it("resolves the production variables to mongo, cloudinary, posthog with ga4 and both OAuth providers", () => {
-    expect(resolveServices(PRODUCTION_ENV)).toEqual({
-      database: {
-        kind: "ok",
-        adapters: ["mongo"],
-        reason: "detected",
-        evidence: ["MONGO_URI"],
-      },
-      storage: {
-        kind: "ok",
-        adapters: ["cloudinary"],
-        reason: "detected",
-        evidence: [
-          "CLOUDINARY_CLOUD_NAME",
-          "CLOUDINARY_API_KEY",
-          "CLOUDINARY_API_SECRET",
-        ],
-      },
-      analytics: {
-        kind: "ok",
-        adapters: ["posthog", "ga4"],
-        reason: "detected",
-        evidence: [
-          "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN",
-          "NEXT_PUBLIC_GOOGLE_ANALYTIS",
-        ],
-      },
-      auth: {
-        kind: "ok",
-        adapters: ["google", "github"],
-        reason: "detected",
-        evidence: [
-          "GOOGLE_CLIENT_ID",
-          "GOOGLE_CLIENT_SECRET",
-          "GITHUB_CLIENT_ID",
-          "GITHUB_CLIENT_SECRET",
-        ],
-      },
-    });
+    expect(resolveServices(PRODUCTION_ENV)).toEqual(PRODUCTION_RESOLUTION);
   });
+});
 
+describe("resolveServices report", () => {
   it("logs one line per service with variable names and never their values", () => {
     const report = describeServices(resolveServices(PRODUCTION_ENV));
     expect(report).toEqual({
@@ -116,7 +120,9 @@ describe("resolveServices", () => {
     expect(report.kind).toBe("invalid");
     expect(report.kind === "invalid" ? report.messages : []).toHaveLength(3);
   });
+});
 
+describe("resolveServices invalid environments", () => {
   it.each(INVALID_ENVS)(
     "never repeats a free-form variable value in an invalid message (%#)",
     (env) => {
@@ -224,7 +230,9 @@ describe("resolveAnalytics", () => {
       reason: "default",
     });
   });
+});
 
+describe("resolveAnalytics forced", () => {
   it("turns everything off when forced to none", () => {
     expect(
       resolveAnalytics({

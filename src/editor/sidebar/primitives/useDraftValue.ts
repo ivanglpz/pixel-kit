@@ -1,10 +1,10 @@
 import { useState } from "react";
 
 interface DraftValue {
-  displayed: string;
-  change: (next: string) => void;
-  commit: () => void;
-  discard: () => void;
+  readonly displayed: string;
+  readonly change: (next: string) => void;
+  readonly commit: () => void;
+  readonly discard: () => void;
 }
 
 export function useDraftValue(

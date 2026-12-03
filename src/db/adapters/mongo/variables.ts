@@ -41,73 +41,87 @@ function organizationFilter(organizationId: string) {
   return { organizationId: new Types.ObjectId(organizationId) };
 }
 
+function listByOrganization(session: MongoSession) {
+  return async (
+    organizationId: string,
+  ): Promise<readonly VariableCollectionRecord[]> => {
+    const rows = await VariableCollectionModel.find(
+      organizationFilter(organizationId),
+    )
+      .session(session)
+      .sort({ _id: 1 })
+      .lean<StoredCollection[]>();
+    return rows.map(toCollectionRecord);
+  };
+}
+
+function findFirst(session: MongoSession) {
+  return async (
+    organizationId: string,
+    collectionId: string | null,
+  ): Promise<VariableCollectionRecord | null> => {
+    const row = await VariableCollectionModel.findOne({
+      ...organizationFilter(organizationId),
+      ...(collectionId === null ? {} : { collectionId }),
+    })
+      .session(session)
+      .sort({ _id: 1 })
+      .lean<StoredCollection>();
+    return row === null ? null : toCollectionRecord(row);
+  };
+}
+
+function insertIfNameFree(session: MongoSession) {
+  return async (collection: VariableCollectionRecord): Promise<void> => {
+    await VariableCollectionModel.updateOne(
+      {
+        ...organizationFilter(collection.organizationId),
+        name: collection.name,
+      },
+      {
+        $setOnInsert: {
+          collectionId: collection.collectionId,
+          ...toStoredFields(collection),
+        },
+      },
+      { upsert: true, ...sessionOptions(session) },
+    );
+  };
+}
+
+function replaceAtRev(session: MongoSession) {
+  return async (
+    organizationId: string,
+    collectionId: string,
+    rev: number,
+    fields: VariableCollectionFields,
+  ): Promise<boolean> => {
+    const written = await VariableCollectionModel.updateOne(
+      { ...organizationFilter(organizationId), collectionId, rev },
+      { $set: toStoredFields(fields) },
+      sessionOptions(session),
+    );
+    return written.matchedCount === 1;
+  };
+}
+
+function removeForOrganization(session: MongoSession) {
+  return async (organizationId: string): Promise<void> => {
+    await VariableCollectionModel.deleteMany(
+      organizationFilter(organizationId),
+      sessionOptions(session),
+    );
+  };
+}
+
 export function createMongoVariables(
   session: MongoSession,
 ): VariablesRepository {
   return {
-    async listByOrganization(
-      organizationId: string,
-    ): Promise<readonly VariableCollectionRecord[]> {
-      const rows = await VariableCollectionModel.find(
-        organizationFilter(organizationId),
-      )
-        .session(session)
-        .sort({ _id: 1 })
-        .lean<StoredCollection[]>();
-      return rows.map(toCollectionRecord);
-    },
-
-    async findFirst(
-      organizationId: string,
-      collectionId: string | null,
-    ): Promise<VariableCollectionRecord | null> {
-      const row = await VariableCollectionModel.findOne({
-        ...organizationFilter(organizationId),
-        ...(collectionId === null ? {} : { collectionId }),
-      })
-        .session(session)
-        .sort({ _id: 1 })
-        .lean<StoredCollection>();
-      return row === null ? null : toCollectionRecord(row);
-    },
-
-    async insertIfNameFree(
-      collection: VariableCollectionRecord,
-    ): Promise<void> {
-      await VariableCollectionModel.updateOne(
-        {
-          ...organizationFilter(collection.organizationId),
-          name: collection.name,
-        },
-        {
-          $setOnInsert: {
-            collectionId: collection.collectionId,
-            ...toStoredFields(collection),
-          },
-        },
-        { upsert: true, ...sessionOptions(session) },
-      );
-    },
-
-    async replaceAtRev(
-      organizationId: string,
-      collectionId: string,
-      rev: number,
-      fields: VariableCollectionFields,
-    ): Promise<boolean> {
-      const written = await VariableCollectionModel.updateOne(
-        { ...organizationFilter(organizationId), collectionId, rev },
-        { $set: toStoredFields(fields) },
-        sessionOptions(session),
-      );
-      return written.matchedCount === 1;
-    },
-
-    async deleteForOrganization(organizationId: string): Promise<void> {
-      await VariableCollectionModel.deleteMany(
-        organizationFilter(organizationId),
-        sessionOptions(session),
-      );
-    },
+    listByOrganization: listByOrganization(session),
+    findFirst: findFirst(session),
+    insertIfNameFree: insertIfNameFree(session),
+    replaceAtRev: replaceAtRev(session),
+    deleteForOrganization: removeForOrganization(session),
   };
 }

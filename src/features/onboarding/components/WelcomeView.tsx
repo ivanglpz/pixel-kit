@@ -61,10 +61,60 @@ function PathCard({
   );
 }
 
+type ChoosePath = (path: OnboardingPath) => () => void;
+
+function WelcomePathCards({ choose }: { readonly choose: ChoosePath }) {
+  const t = useTranslations("onboarding.welcome");
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <PathCard
+        href={buildConnectHref()}
+        icon={Sparkles}
+        actionIcon={ArrowRight}
+        title={t("mcpTitle")}
+        description={t("mcpDescription")}
+        action={t("mcpAction")}
+        onClick={choose("mcp")}
+      />
+      {TEMPLATES.length > 0 && (
+        <PathCard
+          href={`#${TEMPLATES_SECTION_ID}`}
+          icon={Copy}
+          actionIcon={ArrowDown}
+          title={t("templateTitle")}
+          description={t("templateDescription")}
+          action={t("templateAction")}
+          onClick={null}
+        />
+      )}
+    </div>
+  );
+}
+
+function TemplatesSection() {
+  const t = useTranslations("onboarding.welcome");
+  return (
+    <section
+      id={TEMPLATES_SECTION_ID}
+      aria-labelledby="templates-heading"
+      className="flex scroll-mt-6 flex-col gap-4"
+    >
+      <h2 id="templates-heading" className="text-sm font-semibold">
+        {t("templatesHeading")}
+      </h2>
+      <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
+        {TEMPLATES.map((design) => (
+          <TemplateCard key={design.slug} design={design} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function WelcomeView() {
   const t = useTranslations("onboarding.welcome");
 
-  const choose = (path: OnboardingPath) => () =>
+  const choose: ChoosePath = (path) => () =>
     track("onboarding_path_chosen", { path });
 
   return (
@@ -74,44 +124,8 @@ export function WelcomeView() {
           <h1 className="text-base font-semibold">{t("title")}</h1>
           <p className="text-xs text-subtle">{t("subtitle")}</p>
         </header>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <PathCard
-            href={buildConnectHref()}
-            icon={Sparkles}
-            actionIcon={ArrowRight}
-            title={t("mcpTitle")}
-            description={t("mcpDescription")}
-            action={t("mcpAction")}
-            onClick={choose("mcp")}
-          />
-          {TEMPLATES.length > 0 && (
-            <PathCard
-              href={`#${TEMPLATES_SECTION_ID}`}
-              icon={Copy}
-              actionIcon={ArrowDown}
-              title={t("templateTitle")}
-              description={t("templateDescription")}
-              action={t("templateAction")}
-              onClick={null}
-            />
-          )}
-        </div>
-        {TEMPLATES.length > 0 && (
-          <section
-            id={TEMPLATES_SECTION_ID}
-            aria-labelledby="templates-heading"
-            className="flex scroll-mt-6 flex-col gap-4"
-          >
-            <h2 id="templates-heading" className="text-sm font-semibold">
-              {t("templatesHeading")}
-            </h2>
-            <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
-              {TEMPLATES.map((design) => (
-                <TemplateCard key={design.slug} design={design} />
-              ))}
-            </ul>
-          </section>
-        )}
+        <WelcomePathCards choose={choose} />
+        {TEMPLATES.length > 0 && <TemplatesSection />}
         <div className="flex justify-center">
           <Button asChild variant="link" size="sm" className="text-subtle">
             <Link href={buildHomeHref()} onClick={choose("skip")}>

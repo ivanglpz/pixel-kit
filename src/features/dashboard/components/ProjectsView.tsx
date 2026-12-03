@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import type { IProject } from "@/domain/types";
+import type { DeepReadonly } from "@/domain/readonly";
 import { useDashboardPrefs } from "@/features/dashboard/hooks/useDashboardPrefs";
 import {
   useOrganizations,
@@ -9,7 +10,10 @@ import type { OrganizationAvailability } from "@/features/organizations";
 import { useRouteRedirect } from "@/hooks/useRouteRedirect";
 import { useProjects } from "@/hooks/useProjects";
 import { buildNewProjectHref, buildOrganizationHref } from "@/config/routes";
-import { canManageProjects } from "@/domain/organization-permissions";
+import {
+  canManageProjects,
+  type OrganizationRole,
+} from "@/domain/organization-permissions";
 import type { OrganizationSummary } from "@/domain/organizations";
 import { findOrganization } from "@/domain/project-list";
 import {
@@ -52,32 +56,26 @@ function getUnallowedNewProjectRedirect(
   return buildOrganizationHref(organization._id);
 }
 
-export function ProjectsView({
-  organizationId,
-  isCreatingProject,
-}: ProjectsViewProps) {
-  const t = useTranslations("dashboard");
-  const router = useRouter();
-
+function useActiveOrganization(organizationId: string | null) {
   const organizations = useOrganizations();
-  const { sort, view } = useDashboardPrefs();
-
-  const [query, setQuery] = useState("");
-  const [projectToDelete, setProjectToDelete] = useState<IProject | null>(null);
-  const [now] = useState(() => new Date());
-
-  const projects = useProjects(
-    findOrganization(organizations.data ?? [], organizationId)?._id ?? null,
-  );
 
   const activeOrganization = findOrganization(
     organizations.data ?? [],
     organizationId,
   );
+
+  return { organizations, activeOrganization };
+}
+
+function useProjectsData(organizationId: string | null, query: string) {
+  const router = useRouter();
+  const { organizations, activeOrganization } =
+    useActiveOrganization(organizationId);
+  const { sort, view } = useDashboardPrefs();
+  const projects = useProjects(activeOrganization?._id ?? null);
+
   const isOrganizationMissing =
     router.isReady && organizations.isSuccess && activeOrganization === null;
-  const role = activeOrganization === null ? "viewer" : activeOrganization.role;
-  const canCreate = canManageProjects(activeOrganization?.role ?? null);
   const allProjects: readonly IProject[] = projects.data ?? [];
   const visibleProjects = sortProjects(
     filterProjectsByName(allProjects, query),
@@ -94,24 +92,52 @@ export function ProjectsView({
     visibleCount: visibleProjects.length,
   });
 
-  const handleRetry = () => {
+  const retry = () => {
     if (organizations.isError) void organizations.refetch();
     if (projects.isError) void projects.refetch();
   };
-  const handleOpenCreate = () => {
+
+  return {
+    activeOrganization,
+    isOrganizationsLoaded: organizations.isSuccess,
+    visibleProjects,
+    status,
+    view,
+    retry,
+  };
+}
+
+function useProjectsNavigation(activeOrganization: OrganizationSummary | null) {
+  const router = useRouter();
+
+  const openCreate = () => {
     if (activeOrganization === null) return;
     void router.push(buildNewProjectHref(activeOrganization._id));
   };
-  const handleCreateOpenChange = (open: boolean) => {
+  const changeCreateOpen = (open: boolean) => {
     if (open || activeOrganization === null) return;
     void router.replace(buildOrganizationHref(activeOrganization._id));
   };
-  const handleClearSearch = () => setQuery("");
-  const handleCloseDelete = () => setProjectToDelete(null);
 
+  return { openCreate, changeCreateOpen };
+}
+
+function useProjectsEffects({
+  organizationId,
+  isCreatingProject,
+  activeOrganization,
+  isOrganizationsLoaded,
+  canCreate,
+}: {
+  readonly organizationId: string | null;
+  readonly isCreatingProject: boolean;
+  readonly activeOrganization: OrganizationSummary | null;
+  readonly isOrganizationsLoaded: boolean;
+  readonly canCreate: boolean;
+}) {
   useRememberOrganization(
     organizationId,
-    getOrganizationAvailability(organizations.isSuccess, activeOrganization),
+    getOrganizationAvailability(isOrganizationsLoaded, activeOrganization),
   );
   useRouteRedirect(
     getUnallowedNewProjectRedirect(
@@ -120,96 +146,239 @@ export function ProjectsView({
       canCreate,
     ),
   );
+}
+
+function useProjectsViewState({
+  organizationId,
+  isCreatingProject,
+}: ProjectsViewProps) {
+  const [query, setQuery] = useState("");
+  const [projectToDelete, setProjectToDelete] = useState<IProject | null>(null);
+  const [now] = useState(() => new Date());
+  const data = useProjectsData(organizationId, query);
+  const { openCreate, changeCreateOpen } = useProjectsNavigation(
+    data.activeOrganization,
+  );
+
+  const { activeOrganization, isOrganizationsLoaded } = data;
+  const role = activeOrganization === null ? "viewer" : activeOrganization.role;
+  const canCreate = canManageProjects(activeOrganization?.role ?? null);
+
+  const closeDelete = () => setProjectToDelete(null);
+  const clearSearch = () => setQuery("");
+
+  useProjectsEffects({
+    organizationId,
+    isCreatingProject,
+    activeOrganization,
+    isOrganizationsLoaded,
+    canCreate,
+  });
+
+  return {
+    ...data,
+    query,
+    now,
+    role,
+    canCreate,
+    isCreateOpen: isCreatingProject && canCreate,
+    projectToDelete,
+    setQuery,
+    clearSearch,
+    setProjectToDelete,
+    closeDelete,
+    openCreate,
+    changeCreateOpen,
+  };
+}
+
+type ProjectsViewState = DeepReadonly<ReturnType<typeof useProjectsViewState>>;
+
+interface ProjectsStateProps {
+  readonly state: ProjectsViewState;
+}
+
+interface ProjectsHeaderProps {
+  readonly canCreate: boolean;
+  readonly activeOrganizationId: string | null;
+  readonly query: string;
+  readonly onQueryChange: (query: string) => void;
+  readonly onCreate: () => void;
+}
+
+function ProjectsHeader({
+  canCreate,
+  activeOrganizationId,
+  query,
+  onQueryChange,
+  onCreate,
+}: ProjectsHeaderProps) {
+  const t = useTranslations("dashboard");
+  return (
+    <div className="sticky top-0 z-10 flex flex-col gap-4 bg-bg pt-6 pb-2">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-base font-semibold">{t("projects")}</h1>
+        {canCreate && (
+          <Button
+            type="button"
+            size="sm"
+            title={t("newProjectShortcut")}
+            aria-keyshortcuts="N"
+            className="bg-brand text-xs text-on-brand hover:bg-brand/90"
+            onClick={onCreate}
+          >
+            <Plus aria-hidden="true" />
+            {t("empty.newProject")}
+          </Button>
+        )}
+      </div>
+      <InvitationsBanner />
+      <ProjectsToolbar
+        activeOrganizationId={activeOrganizationId}
+        query={query}
+        canCreate={canCreate}
+        onQueryChange={onQueryChange}
+        onCreate={onCreate}
+      />
+    </div>
+  );
+}
+
+interface ProjectsCollectionProps {
+  readonly projects: readonly IProject[];
+  readonly role: OrganizationRole;
+  readonly now: Date;
+  readonly onDelete: (project: IProject) => void;
+}
+
+function ProjectsGrid({
+  projects,
+  role,
+  now,
+  onDelete,
+}: ProjectsCollectionProps) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4 max-[420px]:grid-cols-1">
+      {projects.map((project) => (
+        <ProjectCard
+          key={project._id}
+          project={project}
+          role={role}
+          now={now}
+          onDelete={onDelete}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ProjectsList({
+  projects,
+  role,
+  now,
+  organizationName,
+  onDelete,
+}: ProjectsCollectionProps & { readonly organizationName: string }) {
+  const t = useTranslations("dashboard");
+  return (
+    <div className="flex flex-col">
+      <div
+        className={`${PROJECT_ROW_GRID_CLASS} h-8 border-b border-edge bg-bg pr-12 pl-3 text-2xs text-subtle md:pr-3`}
+      >
+        <span>{t("columns.name")}</span>
+        <span className="hidden md:block">{t("columns.organization")}</span>
+        <span>{t("columns.edited")}</span>
+      </div>
+      {projects.map((project) => (
+        <ProjectRow
+          key={project._id}
+          project={project}
+          role={role}
+          organizationName={organizationName}
+          now={now}
+          onDelete={onDelete}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ProjectsResults({ state }: ProjectsStateProps) {
+  const { status, view, activeOrganization } = state;
+  if (status !== "ready") return null;
+  if (view === "grid") {
+    return (
+      <ProjectsGrid
+        projects={state.visibleProjects}
+        role={state.role}
+        now={state.now}
+        onDelete={state.setProjectToDelete}
+      />
+    );
+  }
+  if (activeOrganization === null) return null;
+  return (
+    <ProjectsList
+      projects={state.visibleProjects}
+      role={state.role}
+      now={state.now}
+      organizationName={activeOrganization.name}
+      onDelete={state.setProjectToDelete}
+    />
+  );
+}
+
+function ProjectsContent({ state }: ProjectsStateProps) {
+  const { activeOrganization } = state;
+  return (
+    <div className="min-h-0 overflow-y-auto bg-bg">
+      <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-6 pb-6">
+        <ProjectsHeader
+          canCreate={state.canCreate}
+          activeOrganizationId={activeOrganization?._id ?? null}
+          query={state.query}
+          onQueryChange={state.setQuery}
+          onCreate={state.openCreate}
+        />
+        <ProjectsStates
+          status={state.status}
+          view={state.view}
+          query={state.query}
+          organizationName={activeOrganization?.name ?? null}
+          canCreate={state.canCreate}
+          onRetry={state.retry}
+          onCreate={state.openCreate}
+          onClearSearch={state.clearSearch}
+        />
+        <ProjectsResults state={state} />
+      </div>
+    </div>
+  );
+}
+
+function ProjectsDialogs({ state }: ProjectsStateProps) {
+  return (
+    <>
+      <CreateProjectDialog
+        open={state.isCreateOpen}
+        defaultOrganizationId={state.activeOrganization?._id ?? null}
+        onOpenChange={state.changeCreateOpen}
+      />
+      <DeleteProjectDialog
+        project={state.projectToDelete}
+        onClose={state.closeDelete}
+      />
+    </>
+  );
+}
+
+export function ProjectsView(props: ProjectsViewProps) {
+  const state = useProjectsViewState(props);
 
   return (
     <>
-      <div className="min-h-0 overflow-y-auto bg-bg">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-6 pb-6">
-          <div className="sticky top-0 z-10 flex flex-col gap-4 bg-bg pt-6 pb-2">
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="text-base font-semibold">{t("projects")}</h1>
-              {canCreate && (
-                <Button
-                  type="button"
-                  size="sm"
-                  title={t("newProjectShortcut")}
-                  aria-keyshortcuts="N"
-                  className="bg-brand text-xs text-on-brand hover:bg-brand/90"
-                  onClick={handleOpenCreate}
-                >
-                  <Plus aria-hidden="true" />
-                  {t("empty.newProject")}
-                </Button>
-              )}
-            </div>
-            <InvitationsBanner />
-            <ProjectsToolbar
-              activeOrganizationId={activeOrganization?._id ?? null}
-              query={query}
-              canCreate={canCreate}
-              onQueryChange={setQuery}
-              onCreate={handleOpenCreate}
-            />
-          </div>
-          <ProjectsStates
-            status={status}
-            view={view}
-            query={query}
-            organizationName={activeOrganization?.name ?? null}
-            canCreate={canCreate}
-            onRetry={handleRetry}
-            onCreate={handleOpenCreate}
-            onClearSearch={handleClearSearch}
-          />
-          {status === "ready" && view === "grid" && (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4 max-[420px]:grid-cols-1">
-              {visibleProjects.map((project) => (
-                <ProjectCard
-                  key={project._id}
-                  project={project}
-                  role={role}
-                  now={now}
-                  onDelete={setProjectToDelete}
-                />
-              ))}
-            </div>
-          )}
-          {status === "ready" &&
-            view === "list" &&
-            activeOrganization !== null && (
-              <div className="flex flex-col">
-                <div
-                  className={`${PROJECT_ROW_GRID_CLASS} h-8 border-b border-edge bg-bg pr-12 pl-3 text-2xs text-subtle md:pr-3`}
-                >
-                  <span>{t("columns.name")}</span>
-                  <span className="hidden md:block">
-                    {t("columns.organization")}
-                  </span>
-                  <span>{t("columns.edited")}</span>
-                </div>
-                {visibleProjects.map((project) => (
-                  <ProjectRow
-                    key={project._id}
-                    project={project}
-                    role={role}
-                    organizationName={activeOrganization.name}
-                    now={now}
-                    onDelete={setProjectToDelete}
-                  />
-                ))}
-              </div>
-            )}
-        </div>
-      </div>
-      <CreateProjectDialog
-        open={isCreatingProject && canCreate}
-        defaultOrganizationId={activeOrganization?._id ?? null}
-        onOpenChange={handleCreateOpenChange}
-      />
-      <DeleteProjectDialog
-        project={projectToDelete}
-        onClose={handleCloseDelete}
-      />
+      <ProjectsContent state={state} />
+      <ProjectsDialogs state={state} />
     </>
   );
 }

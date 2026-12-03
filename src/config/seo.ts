@@ -277,6 +277,15 @@ export function projectJsonLd(input: {
   };
 }
 
+function galleryPublisher(gallery: PublicOrganizationGallery): JsonLd {
+  return {
+    "@type": "Organization",
+    name: gallery.name,
+    ...(gallery.description === "" ? {} : { description: gallery.description }),
+    ...(gallery.websiteUrl === "" ? {} : { sameAs: [gallery.websiteUrl] }),
+  };
+}
+
 export function organizationGalleryJsonLd(input: {
   readonly gallery: PublicOrganizationGallery;
   readonly name: string;
@@ -295,14 +304,7 @@ export function organizationGalleryJsonLd(input: {
       siteUrl,
     ),
     inLanguage: locale,
-    publisher: {
-      "@type": "Organization",
-      name: gallery.name,
-      ...(gallery.description === ""
-        ? {}
-        : { description: gallery.description }),
-      ...(gallery.websiteUrl === "" ? {} : { sameAs: [gallery.websiteUrl] }),
-    },
+    publisher: galleryPublisher(gallery),
     isPartOf: { "@type": "WebSite", name: SITE_NAME, url: siteUrl },
     mainEntity: {
       "@type": "ItemList",

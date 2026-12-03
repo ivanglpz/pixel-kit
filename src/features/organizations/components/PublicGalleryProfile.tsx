@@ -17,6 +17,103 @@ interface PublicGalleryProfileProps {
   readonly actions: ReactNode | null;
 }
 
+function GalleryAvatar({
+  name,
+  isCompact,
+}: {
+  readonly name: string;
+  readonly isCompact: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-2xl bg-text font-semibold text-bg",
+        isCompact ? "size-11 text-sm" : "size-14 text-lg sm:size-16",
+      )}
+    >
+      {getInitials(name)}
+    </span>
+  );
+}
+
+function GalleryHeading({
+  name,
+  isCompact,
+}: {
+  readonly name: string;
+  readonly isCompact: boolean;
+}) {
+  const HeadingTag = isCompact ? "p" : "h1";
+  return (
+    <HeadingTag
+      className={cn(
+        "font-semibold tracking-tight break-words text-text",
+        isCompact ? "text-base" : "text-2xl sm:text-3xl",
+      )}
+    >
+      {name}
+    </HeadingTag>
+  );
+}
+
+interface GalleryMetaProps {
+  readonly projectCount: number | null;
+  readonly websiteUrl: string;
+}
+
+function GalleryMeta({ projectCount, websiteUrl }: GalleryMetaProps) {
+  const t = useTranslations("publicGallery");
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
+      {projectCount !== null && (
+        <span className="tabular-nums">
+          {t("designsCount", { count: projectCount })}
+        </span>
+      )}
+      {websiteUrl !== "" && (
+        <a
+          href={websiteUrl}
+          target="_blank"
+          rel="noopener noreferrer nofollow ugc"
+          aria-label={t("website", {
+            label: websiteLabel(websiteUrl),
+          })}
+          className="inline-flex min-w-0 items-center gap-1 rounded-sm text-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand/60"
+        >
+          <Globe aria-hidden="true" className="size-3.5 shrink-0" />
+          <span className="truncate">{websiteLabel(websiteUrl)}</span>
+        </a>
+      )}
+    </div>
+  );
+}
+
+interface GalleryDescriptionProps {
+  readonly text: string | null;
+  readonly isEmpty: boolean;
+  readonly isCompact: boolean;
+}
+
+function GalleryDescription({
+  text,
+  isEmpty,
+  isCompact,
+}: GalleryDescriptionProps) {
+  if (text === null) return null;
+  return (
+    <p
+      className={cn(
+        "max-w-2xl break-words whitespace-pre-line",
+        isCompact ? "text-xs" : "text-sm",
+        isEmpty ? "text-faint italic" : "text-subtle",
+      )}
+    >
+      {text}
+    </p>
+  );
+}
+
 export function PublicGalleryProfile({
   profile,
   projectCount,
@@ -24,8 +121,6 @@ export function PublicGalleryProfile({
   isCompact,
   actions,
 }: PublicGalleryProfileProps) {
-  const t = useTranslations("publicGallery");
-  const HeadingTag = isCompact ? "p" : "h1";
   const description =
     profile.description === "" ? emptyDescription : profile.description;
 
@@ -37,60 +132,18 @@ export function PublicGalleryProfile({
       )}
     >
       <div className="flex min-w-0 items-start gap-4">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex shrink-0 items-center justify-center rounded-2xl bg-text font-semibold text-bg",
-            isCompact ? "size-11 text-sm" : "size-14 text-lg sm:size-16",
-          )}
-        >
-          {getInitials(profile.name)}
-        </span>
+        <GalleryAvatar name={profile.name} isCompact={isCompact} />
         <div className="flex min-w-0 flex-col gap-1.5">
-          <HeadingTag
-            className={cn(
-              "font-semibold tracking-tight break-words text-text",
-              isCompact ? "text-base" : "text-2xl sm:text-3xl",
-            )}
-          >
-            {profile.name}
-          </HeadingTag>
-          {description !== null && (
-            <p
-              className={cn(
-                "max-w-2xl break-words whitespace-pre-line",
-                isCompact ? "text-xs" : "text-sm",
-                profile.description === ""
-                  ? "text-faint italic"
-                  : "text-subtle",
-              )}
-            >
-              {description}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
-            {projectCount !== null && (
-              <span className="tabular-nums">
-                {t("designsCount", { count: projectCount })}
-              </span>
-            )}
-            {profile.websiteUrl !== "" && (
-              <a
-                href={profile.websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer nofollow ugc"
-                aria-label={t("website", {
-                  label: websiteLabel(profile.websiteUrl),
-                })}
-                className="inline-flex min-w-0 items-center gap-1 rounded-sm text-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand/60"
-              >
-                <Globe aria-hidden="true" className="size-3.5 shrink-0" />
-                <span className="truncate">
-                  {websiteLabel(profile.websiteUrl)}
-                </span>
-              </a>
-            )}
-          </div>
+          <GalleryHeading name={profile.name} isCompact={isCompact} />
+          <GalleryDescription
+            text={description}
+            isEmpty={profile.description === ""}
+            isCompact={isCompact}
+          />
+          <GalleryMeta
+            projectCount={projectCount}
+            websiteUrl={profile.websiteUrl}
+          />
         </div>
       </div>
       {actions}

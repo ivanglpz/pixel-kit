@@ -9,7 +9,7 @@ function userMessage(text: string) {
   };
 }
 
-export function registerPrompts(server: McpServer): void {
+function registerDesignPrompt(server: McpServer): void {
   server.registerPrompt(
     "design_page",
     {
@@ -35,6 +35,9 @@ export function registerPrompts(server: McpServer): void {
         ].join("\n"),
       ),
   );
+}
+
+function registerReviewPrompt(server: McpServer): void {
   server.registerPrompt(
     "review_page",
     {
@@ -56,4 +59,9 @@ export function registerPrompts(server: McpServer): void {
         ].join("\n"),
       ),
   );
+}
+
+export function registerPrompts(server: McpServer): void {
+  registerDesignPrompt(server);
+  registerReviewPrompt(server);
 }

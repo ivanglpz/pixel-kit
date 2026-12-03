@@ -57,7 +57,9 @@ describe("callCostOf", () => {
       ),
     ).toEqual({ kind: "ok", cost: 1 });
   });
+});
 
+describe("callCostOf batches", () => {
   it("adds up every message of a batch", () => {
     const batch = [
       toolCall("screenshot", 1),
@@ -74,7 +76,9 @@ describe("callCostOf", () => {
   it("charges at least the default cost for an empty batch", () => {
     expect(callCostOf([], COSTS, MAX_COST)).toEqual({ kind: "ok", cost: 1 });
   });
+});
 
+describe("callCostOf limits", () => {
   it("marks a batch that costs more than the limit as too expensive", () => {
     const batch = Array.from({ length: 25 }, (_, index) =>
       toolCall("screenshot", index),

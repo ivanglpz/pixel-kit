@@ -197,6 +197,38 @@ const FEATURE_VALUES = {
   logos: LOGO_SET_COUNT,
 } as const;
 
+interface FeatureCardProps {
+  readonly feature: Feature;
+  readonly index: number;
+}
+
+function FeatureCard({
+  feature: { key, Illustration },
+  index,
+}: FeatureCardProps) {
+  const t = useTranslations("landing.features");
+
+  return (
+    <motion.li
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 0.4, delay: index * 0.06 }}
+      className="flex flex-col gap-5 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5"
+    >
+      <Illustration />
+      <div className="px-1 pb-1">
+        <h3 className="text-base font-semibold text-foreground">
+          {t(`${key}Title`, FEATURE_VALUES)}
+        </h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(`${key}Description`, FEATURE_VALUES)}
+        </p>
+      </div>
+    </motion.li>
+  );
+}
+
 export function HomeFeatures() {
   const t = useTranslations("landing.features");
 
@@ -217,25 +249,8 @@ export function HomeFeatures() {
           </h2>
         </div>
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ key, Illustration }, index) => (
-            <motion.li
-              key={key}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.4, delay: index * 0.06 }}
-              className="flex flex-col gap-5 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5"
-            >
-              <Illustration />
-              <div className="px-1 pb-1">
-                <h3 className="text-base font-semibold text-foreground">
-                  {t(`${key}Title`, FEATURE_VALUES)}
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t(`${key}Description`, FEATURE_VALUES)}
-                </p>
-              </div>
-            </motion.li>
+          {FEATURES.map((feature, index) => (
+            <FeatureCard key={feature.key} feature={feature} index={index} />
           ))}
         </ul>
       </div>

@@ -9,7 +9,7 @@ interface TokenRowProps {
   readonly onRevoke: (token: AccessTokenSummary) => void;
 }
 
-export function TokenRow({ token, now, onRevoke }: TokenRowProps) {
+function useTokenMeta(token: AccessTokenSummary, now: Date) {
   const t = useTranslations("settings.tokens");
   const { formatPastDate } = usePastDateFormat();
 
@@ -21,12 +21,21 @@ export function TokenRow({ token, now, onRevoke }: TokenRowProps) {
     lastUsed === null
       ? t("neverUsed")
       : t("lastUsed", { when: lastUsed.label });
-  const meta = `${token.prefix} · ${createdText} · ${usageText}`;
   const createdTitle = t("created", { when: created.title });
   const metaTitle =
     lastUsed === null
       ? createdTitle
       : `${createdTitle} · ${t("lastUsed", { when: lastUsed.title })}`;
+
+  return {
+    meta: `${token.prefix} · ${createdText} · ${usageText}`,
+    metaTitle,
+  };
+}
+
+export function TokenRow({ token, now, onRevoke }: TokenRowProps) {
+  const t = useTranslations("settings.tokens");
+  const { meta, metaTitle } = useTokenMeta(token, now);
 
   const handleRevoke = () => onRevoke(token);
 

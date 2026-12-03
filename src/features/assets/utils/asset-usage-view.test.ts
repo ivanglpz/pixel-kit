@@ -198,7 +198,9 @@ describe("summarizeAssetDeletion", () => {
     expect(hasDeletionFailure(summary, "server")).toBe(true);
     expect(hasDeletionFailure(summary, "forbidden")).toBe(false);
   });
+});
 
+describe("summarizeAssetDeletion batches", () => {
   it("[B1] pairs each settled request with the ids it tried to delete", () => {
     expect(
       toAssetDeletionBatches(

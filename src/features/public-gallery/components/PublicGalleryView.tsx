@@ -110,8 +110,50 @@ function PublicGalleryLoadMore({
   );
 }
 
-export function PublicGalleryView({ gallery, now }: PublicGalleryViewProps) {
+function PublicGalleryHero({
+  gallery,
+}: {
+  readonly gallery: PublicGalleryViewProps["gallery"];
+}) {
   const t = useTranslations("publicGallery");
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-xs font-medium text-subtle">{t("eyebrow")}</p>
+      <PublicGalleryProfile
+        profile={gallery}
+        projectCount={gallery.projectCount}
+        emptyDescription={null}
+        isCompact={false}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <PublicGalleryShareButton slug={gallery.slug} />
+            <MakeWithAiButton
+              source="gallery"
+              variant="default"
+              compact={false}
+            />
+          </div>
+        }
+      />
+    </div>
+  );
+}
+
+function PublicGalleryFooter() {
+  const t = useTranslations("publicGallery");
+  return (
+    <footer className="border-t border-border/70">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-6">
+        <p className="text-xs text-subtle">{t("madeWith")}</p>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/login">{t("tryIt")}</Link>
+        </Button>
+      </div>
+    </footer>
+  );
+}
+
+export function PublicGalleryView({ gallery, now }: PublicGalleryViewProps) {
   const { projects, hasMore, isLoadingMore, hasLoadMoreError, loadMore } =
     usePublicGalleryProjects(gallery.slug, gallery);
 
@@ -119,25 +161,7 @@ export function PublicGalleryView({ gallery, now }: PublicGalleryViewProps) {
     <div className="flex min-h-dvh flex-col bg-bg text-text">
       <PublicGalleryHeader />
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
-        <div className="flex flex-col gap-3">
-          <p className="text-xs font-medium text-subtle">{t("eyebrow")}</p>
-          <PublicGalleryProfile
-            profile={gallery}
-            projectCount={gallery.projectCount}
-            emptyDescription={null}
-            isCompact={false}
-            actions={
-              <div className="flex flex-wrap items-center gap-2">
-                <PublicGalleryShareButton slug={gallery.slug} />
-                <MakeWithAiButton
-                  source="gallery"
-                  variant="default"
-                  compact={false}
-                />
-              </div>
-            }
-          />
-        </div>
+        <PublicGalleryHero gallery={gallery} />
         {projects.length === 0 ? (
           <PublicGalleryEmpty name={gallery.name} />
         ) : (
@@ -155,14 +179,7 @@ export function PublicGalleryView({ gallery, now }: PublicGalleryViewProps) {
           />
         )}
       </main>
-      <footer className="border-t border-border/70">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-6">
-          <p className="text-xs text-subtle">{t("madeWith")}</p>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/login">{t("tryIt")}</Link>
-          </Button>
-        </div>
-      </footer>
+      <PublicGalleryFooter />
     </div>
   );
 }

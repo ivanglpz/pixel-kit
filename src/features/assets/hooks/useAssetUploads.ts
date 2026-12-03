@@ -8,7 +8,11 @@ import {
 import { prependAssetToPages } from "@/features/assets/utils/asset-list";
 import type { AssetListPage, AssetSummary } from "@/domain/assets";
 import { ASSET_MAX_FILES_PER_BATCH } from "@/domain/assets";
-import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import {
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { ASSET_FACETS_QUERY_KEY } from "./useOrganizationAssetFacets";
@@ -16,10 +20,27 @@ import { ASSETS_QUERY_KEY } from "./asset-pages-query";
 
 const NO_UPLOADS: AssetUploadsSnapshot = assetUploadsStore.getServerSnapshot();
 
-export function useAssetUploads(projectId: string | null) {
-  const t = useTranslations("assets.uploads");
-  const queryClient = useQueryClient();
-  const uploads = useStore({
+function showUploadedAsset(
+  queryClient: QueryClient,
+  uploadProjectId: string,
+  asset: AssetSummary,
+) {
+  queryClient.setQueriesData<InfiniteData<AssetListPage, number>>(
+    {
+      queryKey: [
+        ASSETS_QUERY_KEY,
+        { kind: "project", projectId: uploadProjectId },
+        { sort: "newest" },
+      ],
+    },
+    (data) => (data === undefined ? data : prependAssetToPages(data, asset)),
+  );
+  void queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
+  void queryClient.invalidateQueries({ queryKey: [ASSET_FACETS_QUERY_KEY] });
+}
+
+function useProjectUploads(projectId: string | null) {
+  return useStore({
     subscribe: assetUploadsStore.subscribe,
     getSnapshot: () =>
       projectId === null
@@ -27,31 +48,18 @@ export function useAssetUploads(projectId: string | null) {
         : assetUploadsStore.getSnapshot(projectId),
     getServerSnapshot: assetUploadsStore.getServerSnapshot,
   });
+}
 
-  const showUploaded = (uploadProjectId: string, asset: AssetSummary) => {
-    queryClient.setQueriesData<InfiniteData<AssetListPage, number>>(
-      {
-        queryKey: [
-          ASSETS_QUERY_KEY,
-          { kind: "project", projectId: uploadProjectId },
-          { sort: "newest" },
-        ],
-      },
-      (data) => (data === undefined ? data : prependAssetToPages(data, asset)),
-    );
-    void queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
-    void queryClient.invalidateQueries({ queryKey: [ASSET_FACETS_QUERY_KEY] });
-  };
+function useEnqueueUploads(projectId: string | null) {
+  const t = useTranslations("assets.uploads");
+  const queryClient = useQueryClient();
 
-  const enqueue = (
-    files: readonly File[],
-    handlers: UploadHandlers | null,
-  ): boolean => {
+  return (files: readonly File[], handlers: UploadHandlers | null): boolean => {
     if (projectId === null || files.length === 0) return false;
     const validation = assetUploadsStore.enqueue(projectId, files, {
       onUploaded: (asset, file) => {
         track("asset_uploaded");
-        showUploaded(projectId, asset);
+        showUploadedAsset(queryClient, projectId, asset);
         handlers?.onUploaded(asset, file);
       },
       onFailed: (failure, file) => {
@@ -68,6 +76,11 @@ export function useAssetUploads(projectId: string | null) {
       toast.error(t("overflow", { max: ASSET_MAX_FILES_PER_BATCH }));
     return true;
   };
+}
+
+export function useAssetUploads(projectId: string | null) {
+  const uploads = useProjectUploads(projectId);
+  const enqueue = useEnqueueUploads(projectId);
 
   const retry = (uploadId: string) => {
     if (projectId !== null) assetUploadsStore.retry(projectId, uploadId);

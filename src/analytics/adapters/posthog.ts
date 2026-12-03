@@ -9,6 +9,23 @@ import {
 } from "@/utils/analytics";
 import posthog from "posthog-js";
 
+function initPosthog(config: AnalyticsConfig): void {
+  posthog.init(config.token, {
+    api_host: ANALYTICS_PROXY_PATH,
+    ui_host: posthogHosts(config.region).ui,
+    capture_pageview: "history_change",
+    capture_pageleave: true,
+    person_profiles: "identified_only",
+    capture_exceptions: true,
+    rageclick: true,
+    session_recording: {
+      maskAllInputs: true,
+      blockClass: ANALYTICS_RECORDING_BLOCK_CLASS,
+    },
+  });
+  posthog.register({ app: ANALYTICS_APP_NAME });
+}
+
 export function createPosthogAdapter(
   config: AnalyticsConfig,
 ): AnalyticsClientAdapter {
@@ -17,20 +34,7 @@ export function createPosthogAdapter(
     capabilities: POSTHOG_CAPABILITIES,
     init() {
       if (posthog.__loaded) return;
-      posthog.init(config.token, {
-        api_host: ANALYTICS_PROXY_PATH,
-        ui_host: posthogHosts(config.region).ui,
-        capture_pageview: "history_change",
-        capture_pageleave: true,
-        person_profiles: "identified_only",
-        capture_exceptions: true,
-        rageclick: true,
-        session_recording: {
-          maskAllInputs: true,
-          blockClass: ANALYTICS_RECORDING_BLOCK_CLASS,
-        },
-      });
-      posthog.register({ app: ANALYTICS_APP_NAME });
+      initPosthog(config);
     },
     track(event, properties) {
       if (!posthog.__loaded) return;
