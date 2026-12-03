@@ -95,6 +95,17 @@ function parseWebsite(value: string): URL | null {
   }
 }
 
+function isAcceptableWebsite(url: URL | null): url is URL {
+  return (
+    url !== null &&
+    WEBSITE_PROTOCOLS.includes(url.protocol) &&
+    url.hostname.includes(".") &&
+    url.username === "" &&
+    url.password === "" &&
+    url.href.length <= ORGANIZATION_WEBSITE_MAX_LENGTH
+  );
+}
+
 function checkWebsite(value: unknown): FieldCheck<string> {
   if (isBlank(value)) return { kind: "valid", value: "" };
   if (typeof value !== "string") {
@@ -105,14 +116,7 @@ function checkWebsite(value: unknown): FieldCheck<string> {
     ? trimmed
     : `https://${trimmed}`;
   const url = parseWebsite(withProtocol);
-  const isValid =
-    url !== null &&
-    WEBSITE_PROTOCOLS.includes(url.protocol) &&
-    url.hostname.includes(".") &&
-    url.username === "" &&
-    url.password === "" &&
-    url.href.length <= ORGANIZATION_WEBSITE_MAX_LENGTH;
-  return isValid && url !== null
+  return isAcceptableWebsite(url)
     ? { kind: "valid", value: url.href }
     : { kind: "invalid", reason: "invalid-website" };
 }

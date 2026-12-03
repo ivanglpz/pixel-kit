@@ -87,13 +87,14 @@ describe("resolveCallbackIntent", () => {
   });
 });
 
+const connect = {
+  nonce: NONCE,
+  provider: "github",
+  intent: { kind: "connect", userId: "me", returnPath: "/app" },
+};
+
 describe("parseOAuthStatePayload and parseAccountLinkResult", () => {
-  it("accept the valid shapes and reject unknown values", () => {
-    const connect = {
-      nonce: NONCE,
-      provider: "github",
-      intent: { kind: "connect", userId: "me", returnPath: "/app" },
-    };
+  it("accept the valid shapes", () => {
     expect(parseOAuthStatePayload({ ...connect, iat: 1, exp: 2 })).toEqual(
       connect,
     );
@@ -104,6 +105,12 @@ describe("parseOAuthStatePayload and parseAccountLinkResult", () => {
         intent: { kind: "login" },
       }),
     ).toEqual({ nonce: NONCE, provider: "google", intent: { kind: "login" } });
+  });
+
+});
+
+describe("parseOAuthStatePayload rejections", () => {
+  it("reject unknown payload values", () => {
     expect(
       parseOAuthStatePayload({ ...connect, intent: { kind: "steal" } }),
     ).toBeNull();
@@ -125,7 +132,12 @@ describe("parseOAuthStatePayload and parseAccountLinkResult", () => {
     expect(parseOAuthStatePayload({ ...connect, nonce: "short" })).toBeNull();
     expect(parseOAuthStatePayload("token")).toBeNull();
     expect(parseOAuthStatePayload(null)).toBeNull();
+  });
 
+});
+
+describe("parseAccountLinkResult", () => {
+  it("parse account link results", () => {
     const failed = {
       kind: "failed",
       provider: "google",
