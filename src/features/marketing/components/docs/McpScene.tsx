@@ -77,12 +77,84 @@ interface ClientSceneProps {
   readonly steps: readonly SceneStep[];
 }
 
+interface SceneTerminalProps {
+  readonly snippets: SceneSnippets;
+  readonly lines: readonly VisibleLine[];
+}
+
+function SceneTerminal({ snippets, lines }: SceneTerminalProps) {
+  const { client, example } = snippets;
+
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        className="flex h-9 items-center gap-3 border-b border-zinc-800 bg-zinc-900 px-3"
+      >
+        <span className="flex w-12 shrink-0 gap-1.5">
+          <span className="size-2.5 rounded-full bg-zinc-700" />
+          <span className="size-2.5 rounded-full bg-zinc-700" />
+          <span className="size-2.5 rounded-full bg-zinc-700" />
+        </span>
+        <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-xs font-medium text-zinc-300">
+          <AgentLogo client={client} className="size-3.5 shrink-0" />
+          <span className="truncate">{example.label}</span>
+        </span>
+        <span className="w-12 shrink-0" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="flex h-72 flex-col p-4 font-mono text-[11px] leading-relaxed sm:text-xs"
+      >
+        <div className="flex max-h-full min-h-0 flex-col justify-end gap-1 overflow-hidden">
+          {lines.map((line) => (
+            <TerminalLine key={line.id} line={line} />
+          ))}
+          {lines.length === 0 && (
+            <p className={LINE_STYLES.command}>
+              <span className={TERMINAL_CARET} />
+            </p>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function SceneCopy({ snippets }: { readonly snippets: SceneSnippets }) {
+  const tConnect = useTranslations("settings.connect");
+  const { client, real } = snippets;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted-foreground">
+        {tConnect(`instructions.${real.instruction.key}`, {
+          path: real.instruction.path,
+          alternative: "no",
+        })}
+      </p>
+      <CopyField
+        id={`scene-${client}`}
+        label={tConnect("setup", { client: real.label })}
+        value={real.code}
+        copyLabel={tConnect(`copy.${real.codeKind}`)}
+        copiedMessage={tConnect(`copied.${real.codeKind}`)}
+        display="code"
+        autoFocus={false}
+        onCopy={() =>
+          track("mcp_command_copied", {
+            client: real.client,
+            surface: "docs",
+          })
+        }
+      />
+    </div>
+  );
+}
+
 function ClientScene({ snippets, steps }: ClientSceneProps) {
   const t = useTranslations("docs.clips.scene");
-  const tConnect = useTranslations("settings.connect");
   const { containerRef, tick } = useScenePlayback(sceneLength(steps));
-
-  const { client, example, real } = snippets;
   const frame = sceneFrame(steps, tick);
 
   return (
@@ -90,63 +162,12 @@ function ClientScene({ snippets, steps }: ClientSceneProps) {
       <div
         ref={containerRef}
         role="img"
-        aria-label={t("label", { client: example.label })}
+        aria-label={t("label", { client: snippets.example.label })}
         className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-lg"
       >
-        <div
-          aria-hidden="true"
-          className="flex h-9 items-center gap-3 border-b border-zinc-800 bg-zinc-900 px-3"
-        >
-          <span className="flex w-12 shrink-0 gap-1.5">
-            <span className="size-2.5 rounded-full bg-zinc-700" />
-            <span className="size-2.5 rounded-full bg-zinc-700" />
-            <span className="size-2.5 rounded-full bg-zinc-700" />
-          </span>
-          <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-xs font-medium text-zinc-300">
-            <AgentLogo client={client} className="size-3.5 shrink-0" />
-            <span className="truncate">{example.label}</span>
-          </span>
-          <span className="w-12 shrink-0" />
-        </div>
-        <div
-          aria-hidden="true"
-          className="flex h-72 flex-col p-4 font-mono text-[11px] leading-relaxed sm:text-xs"
-        >
-          <div className="flex max-h-full min-h-0 flex-col justify-end gap-1 overflow-hidden">
-            {frame.lines.map((line) => (
-              <TerminalLine key={line.id} line={line} />
-            ))}
-            {frame.lines.length === 0 && (
-              <p className={LINE_STYLES.command}>
-                <span className={TERMINAL_CARET} />
-              </p>
-            )}
-          </div>
-        </div>
+        <SceneTerminal snippets={snippets} lines={frame.lines} />
       </div>
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          {tConnect(`instructions.${real.instruction.key}`, {
-            path: real.instruction.path,
-            alternative: "no",
-          })}
-        </p>
-        <CopyField
-          id={`scene-${client}`}
-          label={tConnect("setup", { client: real.label })}
-          value={real.code}
-          copyLabel={tConnect(`copy.${real.codeKind}`)}
-          copiedMessage={tConnect(`copied.${real.codeKind}`)}
-          display="code"
-          autoFocus={false}
-          onCopy={() =>
-            track("mcp_command_copied", {
-              client: real.client,
-              surface: "docs",
-            })
-          }
-        />
-      </div>
+      <SceneCopy snippets={snippets} />
     </div>
   );
 }

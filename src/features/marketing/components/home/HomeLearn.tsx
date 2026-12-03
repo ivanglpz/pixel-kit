@@ -41,6 +41,24 @@ function LandingClips() {
   );
 }
 
+function LearnActions() {
+  const t = useTranslations("landing.learn");
+
+  return (
+    <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+      <Button asChild size="lg" className="max-sm:w-full">
+        <Link href={buildGuestHref()}>
+          {t("primaryCta")}
+          <ArrowRight />
+        </Link>
+      </Button>
+      <Button asChild size="lg" variant="outline" className="max-sm:w-full">
+        <Link href={DOCS_PATH}>{t("allTutorials")}</Link>
+      </Button>
+    </div>
+  );
+}
+
 export function HomeLearn() {
   const t = useTranslations("landing.learn");
 
@@ -64,22 +82,7 @@ export function HomeLearn() {
               {t("description")}
             </p>
           </div>
-          <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg" className="max-sm:w-full">
-              <Link href={buildGuestHref()}>
-                {t("primaryCta")}
-                <ArrowRight />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="max-sm:w-full"
-            >
-              <Link href={DOCS_PATH}>{t("allTutorials")}</Link>
-            </Button>
-          </div>
+          <LearnActions />
         </div>
         <LandingClips />
         <TutorialCards />
