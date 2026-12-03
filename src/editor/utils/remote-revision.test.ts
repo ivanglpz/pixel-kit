@@ -4,52 +4,10 @@ import {
   isExternalChangeDialogOpen,
 } from "@/editor/utils/remote-revision";
 
+type DecisionInput = Parameters<typeof decideRemoteRevision>[0];
+type DialogInput = Parameters<typeof isExternalChangeDialogOpen>[0];
+
 const IDLE = { hasUnsavedChanges: false, isSaving: false };
-
-describe("decideRemoteRevision", () => {
-  it("ignores a remote rev that is equal or older", () => {
-    expect(decideRemoteRevision({ ...IDLE, remoteRev: 4, localRev: 4 })).toBe(
-      "none",
-    );
-    expect(decideRemoteRevision({ ...IDLE, remoteRev: 3, localRev: 4 })).toBe(
-      "none",
-    );
-  });
-
-  it("reloads a newer rev when there are no local changes", () => {
-    expect(decideRemoteRevision({ ...IDLE, remoteRev: 5, localRev: 4 })).toBe(
-      "reload",
-    );
-  });
-
-  it("asks when a newer rev arrives over local changes", () => {
-    expect(
-      decideRemoteRevision({
-        remoteRev: 5,
-        localRev: 4,
-        hasUnsavedChanges: true,
-        isSaving: false,
-      }),
-    ).toBe("ask");
-  });
-
-  it("waits while a save is in flight", () => {
-    expect(
-      decideRemoteRevision({
-        remoteRev: 5,
-        localRev: 4,
-        hasUnsavedChanges: true,
-        isSaving: true,
-      }),
-    ).toBe("wait");
-  });
-
-  it("does nothing until both revs are known", () => {
-    expect(
-      decideRemoteRevision({ ...IDLE, remoteRev: null, localRev: 4 }),
-    ).toBe("none");
-  });
-});
 
 const CLOSED = {
   wasOpen: false,
@@ -60,65 +18,64 @@ const CLOSED = {
   hasChoiceFailed: false,
 } as const;
 
-describe("isExternalChangeDialogOpen", () => {
+const decide = (overrides: Partial<DecisionInput>) =>
+  decideRemoteRevision({ ...IDLE, remoteRev: 5, localRev: 4, ...overrides });
+
+const isOpen = (overrides: Partial<DialogInput>) =>
+  isExternalChangeDialogOpen({ ...CLOSED, ...overrides });
+
+describe("decideRemoteRevision without local changes", () => {
+  it("ignores a remote rev that is equal or older", () => {
+    expect(decide({ remoteRev: 4 })).toBe("none");
+    expect(decide({ remoteRev: 3 })).toBe("none");
+  });
+
+  it("reloads a newer rev when there are no local changes", () => {
+    expect(decide({})).toBe("reload");
+  });
+
+  it("does nothing until both revs are known", () => {
+    expect(decide({ remoteRev: null })).toBe("none");
+  });
+});
+
+describe("decideRemoteRevision with local changes", () => {
+  it("asks when a newer rev arrives over local changes", () => {
+    expect(decide({ hasUnsavedChanges: true })).toBe("ask");
+  });
+
+  it("waits while a save is in flight", () => {
+    expect(decide({ hasUnsavedChanges: true, isSaving: true })).toBe("wait");
+  });
+});
+
+describe("isExternalChangeDialogOpen when opening", () => {
   it("stays closed when an auto reload has nothing to protect", () => {
-    expect(isExternalChangeDialogOpen({ ...CLOSED, decision: "reload" })).toBe(
-      false,
-    );
+    expect(isOpen({ decision: "reload" })).toBe(false);
   });
 
   it("opens when a newer rev arrives over local changes", () => {
-    expect(
-      isExternalChangeDialogOpen({
-        ...CLOSED,
-        decision: "ask",
-        hasUnsavedChanges: true,
-      }),
-    ).toBe(true);
+    expect(isOpen({ decision: "ask", hasUnsavedChanges: true })).toBe(true);
   });
 
   it("opens on a save conflict only while there are local changes", () => {
-    expect(
-      isExternalChangeDialogOpen({
-        ...CLOSED,
-        hasConflict: true,
-        hasUnsavedChanges: true,
-      }),
-    ).toBe(true);
-    expect(isExternalChangeDialogOpen({ ...CLOSED, hasConflict: true })).toBe(
-      false,
-    );
+    expect(isOpen({ hasConflict: true, hasUnsavedChanges: true })).toBe(true);
+    expect(isOpen({ hasConflict: true })).toBe(false);
   });
+});
 
+describe("isExternalChangeDialogOpen when already open", () => {
   it("stays open after a conflict when the changes are undone", () => {
-    expect(
-      isExternalChangeDialogOpen({
-        ...CLOSED,
-        wasOpen: true,
-        hasConflict: true,
-      }),
-    ).toBe(true);
-    expect(
-      isExternalChangeDialogOpen({
-        ...CLOSED,
-        wasOpen: true,
-        decision: "reload",
-      }),
-    ).toBe(true);
+    expect(isOpen({ wasOpen: true, hasConflict: true })).toBe(true);
+    expect(isOpen({ wasOpen: true, decision: "reload" })).toBe(true);
   });
 
   it("stays open while a choice runs or after it fails", () => {
-    expect(
-      isExternalChangeDialogOpen({ ...CLOSED, isChoicePending: true }),
-    ).toBe(true);
-    expect(
-      isExternalChangeDialogOpen({ ...CLOSED, hasChoiceFailed: true }),
-    ).toBe(true);
+    expect(isOpen({ isChoicePending: true })).toBe(true);
+    expect(isOpen({ hasChoiceFailed: true })).toBe(true);
   });
 
   it("closes once the choice is resolved", () => {
-    expect(isExternalChangeDialogOpen({ ...CLOSED, wasOpen: true })).toBe(
-      false,
-    );
+    expect(isOpen({ wasOpen: true })).toBe(false);
   });
 });
