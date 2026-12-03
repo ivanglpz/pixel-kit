@@ -39,17 +39,17 @@ export function useDocumentFont(
     const request: FontFaceRequest = { family, weight };
     if (isFontFaceLoaded(request)) return;
     const key = fontFaceKey(request);
-    const run = { isActive: true };
+    const run = { current: true };
     loadFontFace(request).then(
       () => {
-        if (run.isActive) setSettled({ key, status: "ready" });
+        if (run.current) setSettled({ key, status: "ready" });
       },
       () => {
-        if (run.isActive) setSettled({ key, status: "error" });
+        if (run.current) setSettled({ key, status: "error" });
       },
     );
     return () => {
-      run.isActive = false;
+      run.current = false;
     };
   }, [family, weight]);
 

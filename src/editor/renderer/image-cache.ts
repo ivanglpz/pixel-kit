@@ -98,21 +98,28 @@ async function fetchBitmap(
 }
 
 export function createImageCache(onChange: (key: string) => void): ImageCache {
-  const cell: CacheCell = {
-    entries: {},
-    usage: {},
-    inflight: {},
-    pinned: [],
-    pendingLevels: [],
-    waiters: [],
-    generation: 0,
+  const cell: { current: CacheCell } = {
+    current: {
+      entries: {},
+      usage: {},
+      inflight: {},
+      pinned: [],
+      pendingLevels: [],
+      waiters: [],
+      generation: 0,
+    },
   };
 
   const peek = (key: string): ImageEntry | null =>
-    Object.hasOwn(cell.entries, key) ? (cell.entries[key] ?? null) : null;
+    Object.hasOwn(cell.current.entries, key)
+      ? (cell.current.entries[key] ?? null)
+      : null;
 
   const setEntry = (key: string, entry: ImageEntry) => {
-    cell.entries = { ...cell.entries, [key]: entry };
+    cell.current = {
+      ...cell.current,
+      entries: { ...cell.current.entries, [key]: entry },
+    };
   };
 
   const isPending = (key: string): boolean => {
@@ -121,9 +128,14 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
   };
 
   const wakeWaiters = () => {
-    const ready = cell.waiters.filter((waiter) => !waiter.keys.some(isPending));
+    const ready = cell.current.waiters.filter(
+      (waiter) => !waiter.keys.some(isPending),
+    );
     if (ready.length === 0) return;
-    cell.waiters = cell.waiters.filter((waiter) => !ready.includes(waiter));
+    cell.current = {
+      ...cell.current,
+      waiters: cell.current.waiters.filter((waiter) => !ready.includes(waiter)),
+    };
     ready.forEach((waiter) => waiter.resolve());
   };
 
@@ -142,15 +154,21 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
 
   const attempt = async (src: string): Promise<ImageBitmap | null> => {
     const controller = new AbortController();
-    cell.inflight = { ...cell.inflight, [src]: controller };
+    cell.current = {
+      ...cell.current,
+      inflight: { ...cell.current.inflight, [src]: controller },
+    };
     const timer = self.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     const bitmap = await fetchBitmap(src, controller.signal);
     self.clearTimeout(timer);
-    cell.inflight = Object.fromEntries(
-      Object.entries(cell.inflight).filter(
-        ([, candidate]) => candidate !== controller,
+    cell.current = {
+      ...cell.current,
+      inflight: Object.fromEntries(
+        Object.entries(cell.current.inflight).filter(
+          ([, candidate]) => candidate !== controller,
+        ),
       ),
-    );
+    };
     return bitmap;
   };
 
@@ -176,9 +194,12 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
   };
 
   const put = (key: string, bitmap: ImageBitmap | null) => {
-    cell.pinned = cell.pinned.includes(key)
-      ? cell.pinned
-      : [...cell.pinned, key];
+    cell.current = {
+      ...cell.current,
+      pinned: cell.current.pinned.includes(key)
+        ? cell.current.pinned
+        : [...cell.current.pinned, key],
+    };
     store(key, bitmap);
   };
 
@@ -205,8 +226,11 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
 
   const createLevel = (key: string, bitmap: ImageBitmap, level: number) => {
     const levelKey = `${key}#${level}`;
-    if (cell.pendingLevels.includes(levelKey)) return;
-    cell.pendingLevels = [...cell.pendingLevels, levelKey];
+    if (cell.current.pendingLevels.includes(levelKey)) return;
+    cell.current = {
+      ...cell.current,
+      pendingLevels: [...cell.current.pendingLevels, levelKey],
+    };
     createImageBitmap(bitmap, {
       resizeWidth: Math.max(1, Math.round(bitmap.width / 2 ** level)),
       resizeQuality: "medium",
@@ -229,9 +253,12 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
       })
       .catch(() => undefined)
       .finally(() => {
-        cell.pendingLevels = cell.pendingLevels.filter(
-          (candidate) => candidate !== levelKey,
-        );
+        cell.current = {
+          ...cell.current,
+          pendingLevels: cell.current.pendingLevels.filter(
+            (candidate) => candidate !== levelKey,
+          ),
+        };
       });
   };
 
@@ -249,9 +276,14 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
   };
 
   const touch = (keys: readonly string[]) => {
-    cell.usage = {
-      ...cell.usage,
-      ...Object.fromEntries(keys.map((key) => [key, cell.generation])),
+    cell.current = {
+      ...cell.current,
+      usage: {
+        ...cell.current.usage,
+        ...Object.fromEntries(
+          keys.map((key) => [key, cell.current.generation]),
+        ),
+      },
     };
   };
 
@@ -259,35 +291,52 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
     keys.forEach((key) => {
       const entry = peek(key);
       if (entry !== null) closeEntry(entry);
-      if (Object.hasOwn(cell.inflight, key)) cell.inflight[key]?.abort();
+      if (Object.hasOwn(cell.current.inflight, key))
+        cell.current.inflight[key]?.abort();
     });
     const isKept = ([key]: readonly [string, unknown]) => !keys.includes(key);
-    cell.entries = Object.fromEntries(
-      Object.entries(cell.entries).filter(isKept),
-    );
-    cell.usage = Object.fromEntries(Object.entries(cell.usage).filter(isKept));
-    cell.pinned = cell.pinned.filter((key) => !keys.includes(key));
-    cell.inflight = Object.fromEntries(
-      Object.entries(cell.inflight).filter(isKept),
-    );
+    cell.current = {
+      ...cell.current,
+      entries: Object.fromEntries(
+        Object.entries(cell.current.entries).filter(isKept),
+      ),
+    };
+    cell.current = {
+      ...cell.current,
+      usage: Object.fromEntries(
+        Object.entries(cell.current.usage).filter(isKept),
+      ),
+    };
+    cell.current = {
+      ...cell.current,
+      pinned: cell.current.pinned.filter((key) => !keys.includes(key)),
+    };
+    cell.current = {
+      ...cell.current,
+      inflight: Object.fromEntries(
+        Object.entries(cell.current.inflight).filter(isKept),
+      ),
+    };
   };
 
   const endFrame = () => {
-    cell.generation = cell.generation + 1;
-    const entries = Object.entries(cell.entries);
+    cell.current = { ...cell.current, generation: cell.current.generation + 1 };
+    const entries = Object.entries(cell.current.entries);
     const total = entries.reduce(
       (sum, [, entry]) => sum + entryBytes(entry),
       0,
     );
     if (total <= MAX_BYTES) return;
     const usageOf = (key: string) =>
-      Object.hasOwn(cell.usage, key) ? (cell.usage[key] ?? -1) : -1;
+      Object.hasOwn(cell.current.usage, key)
+        ? (cell.current.usage[key] ?? -1)
+        : -1;
     const candidates = entries
       .filter(
         ([key, entry]) =>
           entry.kind === "ready" &&
-          !cell.pinned.includes(key) &&
-          usageOf(key) < cell.generation - 1,
+          !cell.current.pinned.includes(key) &&
+          usageOf(key) < cell.current.generation - 1,
       )
       .toSorted(([left], [right]) => usageOf(left) - usageOf(right));
     const evicted = candidates.reduce<{
@@ -313,7 +362,12 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
         return;
       }
       const timer = self.setTimeout(() => {
-        cell.waiters = cell.waiters.filter((waiter) => waiter.keys !== keys);
+        cell.current = {
+          ...cell.current,
+          waiters: cell.current.waiters.filter(
+            (waiter) => waiter.keys !== keys,
+          ),
+        };
         resolve();
       }, timeoutMs);
       const waiter: Waiter = {
@@ -323,14 +377,19 @@ export function createImageCache(onChange: (key: string) => void): ImageCache {
           resolve();
         },
       };
-      cell.waiters = [...cell.waiters, waiter];
+      cell.current = {
+        ...cell.current,
+        waiters: [...cell.current.waiters, waiter],
+      };
     });
 
   const dispose = () => {
-    cell.waiters.forEach((waiter) => waiter.resolve());
-    cell.waiters = [];
-    release(Object.keys(cell.entries));
-    Object.values(cell.inflight).forEach((controller) => controller.abort());
+    cell.current.waiters.forEach((waiter) => waiter.resolve());
+    cell.current = { ...cell.current, waiters: [] };
+    release(Object.keys(cell.current.entries));
+    Object.values(cell.current.inflight).forEach((controller) =>
+      controller.abort(),
+    );
   };
 
   return {

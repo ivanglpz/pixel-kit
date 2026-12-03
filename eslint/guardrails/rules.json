@@ -7,9 +7,7 @@
   "rules": {
     "@typescript-eslint/ban-ts-comment": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
           "ts-ignore": true,
@@ -22,35 +20,25 @@
     },
     "@typescript-eslint/no-explicit-any": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "@typescript-eslint/no-floating-promises": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "typed": true
     },
     "@typescript-eslint/no-non-null-assertion": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "@typescript-eslint/prefer-readonly": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "typed": true
     },
     "@typescript-eslint/prefer-readonly-parameter-types": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
           "ignoreInferredTypes": true,
@@ -113,16 +101,12 @@
             {
               "from": "package",
               "package": "bson",
-              "name": [
-                "ObjectId"
-              ]
+              "name": ["ObjectId"]
             },
             {
               "from": "package",
               "package": "@iconify/types",
-              "name": [
-                "IconifyJSON"
-              ]
+              "name": ["IconifyJSON"]
             },
             {
               "from": "package",
@@ -192,61 +176,42 @@
             {
               "from": "file",
               "path": "src/editor/renderer/draw/env.ts",
-              "name": [
-                "RasterContext"
-              ]
+              "name": ["RasterContext"]
             },
             {
               "from": "package",
               "package": "mongodb",
-              "name": [
-                "ClientSession",
-                "AnyBulkWriteOperation"
-              ]
+              "name": ["ClientSession", "AnyBulkWriteOperation"]
             },
             {
               "from": "package",
               "package": "@napi-rs/canvas",
-              "name": [
-                "SKRSContext2D",
-                "Image",
-                "Canvas"
-              ]
+              "name": ["SKRSContext2D", "Image", "Canvas"]
             },
             {
               "from": "package",
               "package": "lucide-react",
-              "name": [
-                "LucideIcon"
-              ]
+              "name": ["LucideIcon"]
             },
             {
               "from": "package",
               "package": "@tanstack/query-core",
-              "name": [
-                "UseMutationResult"
-              ]
+              "name": ["UseMutationResult"]
             },
             {
               "from": "package",
               "package": "@tanstack/react-query",
-              "name": [
-                "UseMutationResult"
-              ]
+              "name": ["UseMutationResult"]
             },
             {
               "from": "package",
               "package": "@modelcontextprotocol/sdk",
-              "name": [
-                "McpServer"
-              ]
+              "name": ["McpServer"]
             },
             {
               "from": "package",
               "package": "zod",
-              "name": [
-                "ZodError"
-              ]
+              "name": ["ZodError"]
             },
             {
               "from": "package",
@@ -426,18 +391,12 @@
             {
               "from": "package",
               "package": "@radix-ui/react-label",
-              "name": [
-                "PrimitiveLabelProps",
-                "LabelProps"
-              ]
+              "name": ["PrimitiveLabelProps", "LabelProps"]
             },
             {
               "from": "package",
               "package": "@radix-ui/react-separator",
-              "name": [
-                "PrimitiveDivProps",
-                "SeparatorProps"
-              ]
+              "name": ["PrimitiveDivProps", "SeparatorProps"]
             },
             {
               "from": "package",
@@ -452,16 +411,12 @@
             {
               "from": "package",
               "package": "clsx",
-              "name": [
-                "ClassValue"
-              ]
+              "name": ["ClassValue"]
             },
             {
               "from": "file",
               "path": "src/pages/_app.tsx",
-              "name": [
-                "NextPageWithLayout"
-              ]
+              "name": ["NextPageWithLayout"]
             }
           ]
         }
@@ -470,40 +425,25 @@
     },
     "complexity": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
-      "options": [
-        10
-      ]
+      "files": ["src/**/*.{ts,tsx}"],
+      "options": [10]
     },
     "guardrails/cache-policy-constant": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/client-imports-server": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/effects-in-hooks": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
-      "ignores": [
-        "**/hooks/**",
-        "**/use*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"],
+      "ignores": ["**/hooks/**", "**/use*.{ts,tsx}"]
     },
     "guardrails/env-through-config": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "ignores": [
         "**/config/**",
         "**/*.config.{ts,js,mjs,cjs}",
@@ -514,15 +454,11 @@
     },
     "guardrails/hook-body-order": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/import-boundaries": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "options": [
         [
           {
@@ -540,15 +476,11 @@
     },
     "guardrails/no-comments": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-default-export": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "ignores": [
         "**/*.config.{ts,mjs,js,cjs,mts}",
         "**/*.config.{ts,mjs,js,cjs,mts}",
@@ -560,56 +492,49 @@
     },
     "guardrails/no-delete": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-enum": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-let": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-manual-memoization": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-member-assignment": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"],
+      "ignores": [
+        "src/editor/renderer/draw/**",
+        "src/editor/renderer/server/**",
+        "src/editor/renderer/canvas-renderer.ts",
+        "src/editor/renderer/surface.ts",
+        "src/editor/renderer/raster.ts",
+        "src/editor/renderer/icon-bitmap.ts",
+        "src/utils/opt-img.ts",
+        "src/db/adapters/mongo/connection.ts",
+        "src/db/adapters/mongo/mongo.contract.test.ts"
+      ],
+      "reason": "Canvas 2D (ctx.fillStyle, canvas.width, ...) only works by assigning properties of the context or canvas; the renderer mutates them on purpose for performance. connection.ts caches the Mongo connection on globalThis to survive HMR."
     },
     "guardrails/no-module-cache": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
-      "ignores": [
-        "src/editor/renderer/**",
-        "src/editor/bridge/**"
-      ]
+      "files": ["src/**/*.{ts,tsx}"],
+      "ignores": ["src/editor/renderer/**", "src/editor/bridge/**"]
     },
     "guardrails/no-mutating-array-methods": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "typed": true
     },
     "guardrails/no-process-exit": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "ignores": [
         "**/cli.{ts,js,mjs}",
         "**/bin/**",
@@ -619,39 +544,27 @@
     },
     "guardrails/no-state-mutation": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-unnecessary-use-client": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/pure-components": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/query-key-constant": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/require-disable-reason": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/restrict-timers": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "ignores": [
         "**/hooks/**",
         "**/use*.{ts,tsx}",
@@ -662,15 +575,11 @@
     },
     "guardrails/rules-of-hooks": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/thin-api-routes": {
       "level": "error",
-      "files": [
-        "**/pages/api/**/*.{ts,tsx}"
-      ],
+      "files": ["**/pages/api/**/*.{ts,tsx}"],
       "options": [
         {
           "max": 40
@@ -690,9 +599,7 @@
     },
     "max-lines-per-function": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
           "max": 40,
@@ -703,20 +610,28 @@
     },
     "no-console": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "no-param-reassign": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
           "props": true
         }
-      ]
+      ],
+      "ignores": [
+        "src/editor/renderer/draw/**",
+        "src/editor/renderer/server/**",
+        "src/editor/renderer/canvas-renderer.ts",
+        "src/editor/renderer/surface.ts",
+        "src/editor/renderer/raster.ts",
+        "src/editor/renderer/icon-bitmap.ts",
+        "src/utils/opt-img.ts",
+        "src/db/adapters/mongo/connection.ts",
+        "src/db/adapters/mongo/mongo.contract.test.ts"
+      ],
+      "reason": "Canvas 2D (ctx.fillStyle, canvas.width, ...) only works by assigning properties of the context or canvas; the renderer mutates them on purpose for performance. connection.ts caches the Mongo connection on globalThis to survive HMR."
     }
   }
 }

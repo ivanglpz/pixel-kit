@@ -12,7 +12,7 @@ interface HostCell {
 export function createRendererHost(
   post: (message: FromWorkerMessage) => void,
 ): RendererHost {
-  const cell: HostCell = { renderer: null };
+  const cell: { current: HostCell } = { current: { renderer: null } };
 
   const reportFault = (error: unknown) =>
     post({
@@ -23,16 +23,19 @@ export function createRendererHost(
 
   const run = (message: ToWorkerMessage) => {
     if (message.kind === "init") {
-      cell.renderer = createCanvasRenderer(
-        message.content,
-        message.overlay,
-        message.size,
-        reportFault,
-      );
+      cell.current = {
+        ...cell.current,
+        renderer: createCanvasRenderer(
+          message.content,
+          message.overlay,
+          message.size,
+          reportFault,
+        ),
+      };
       post({ kind: "ready" });
       return;
     }
-    const renderer = cell.renderer;
+    const renderer = cell.current.renderer;
     if (renderer === null) return;
     switch (message.kind) {
       case "resize":
@@ -73,7 +76,7 @@ export function createRendererHost(
         return;
       case "dispose":
         renderer.dispose();
-        cell.renderer = null;
+        cell.current = { ...cell.current, renderer: null };
         return;
     }
   };

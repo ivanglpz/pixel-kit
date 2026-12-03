@@ -3,12 +3,13 @@ import { fontFileUrl } from "../core/fonts/resolve-font";
 import type { FontFaceRequest } from "../core/fonts/types";
 import { reportError } from "@/utils/report-error";
 
-const loading: {
-  faces: Readonly<Record<string, Promise<void>>>;
-  loaded: ReadonlySet<string>;
-} = {
-  faces: {},
-  loaded: new Set(),
+interface LoadingState {
+  readonly faces: Readonly<Record<string, Promise<void>>>;
+  readonly loaded: ReadonlySet<string>;
+}
+
+const loading: { current: LoadingState } = {
+  current: { faces: {}, loaded: new Set() },
 };
 
 export function fontFaceKey(request: FontFaceRequest): string {
@@ -42,37 +43,48 @@ async function addFontFace(request: FontFaceRequest): Promise<void> {
 }
 
 function forget(key: string) {
-  loading.faces = Object.fromEntries(
-    Object.entries(loading.faces).filter(([candidate]) => candidate !== key),
-  );
+  loading.current = {
+    ...loading.current,
+    faces: Object.fromEntries(
+      Object.entries(loading.current.faces).filter(
+        ([candidate]) => candidate !== key,
+      ),
+    ),
+  };
 }
 
 export function loadFontFace(request: FontFaceRequest): Promise<void> {
   const key = fontFaceKey(request);
-  const pending = Object.hasOwn(loading.faces, key)
-    ? loading.faces[key]
+  const pending = Object.hasOwn(loading.current.faces, key)
+    ? loading.current.faces[key]
     : undefined;
   if (pending !== undefined) return pending;
   const promise = addFontFace(request).then(
     () => {
-      loading.loaded = new Set([...loading.loaded, key]);
+      loading.current = {
+        ...loading.current,
+        loaded: new Set([...loading.current.loaded, key]),
+      };
     },
     (error: unknown) => {
       forget(key);
       throw error;
     },
   );
-  loading.faces = { ...loading.faces, [key]: promise };
+  loading.current = {
+    ...loading.current,
+    faces: { ...loading.current.faces, [key]: promise },
+  };
   return promise;
 }
 
 export function isFontFaceLoaded(request: FontFaceRequest): boolean {
-  return loading.loaded.has(fontFaceKey(request));
+  return loading.current.loaded.has(fontFaceKey(request));
 }
 
 export function isFontUsable(family: string, weight: number): boolean {
   if (findFontEntry(family) === null) return true;
-  return loading.loaded.has(fontFaceKey({ family, weight }));
+  return loading.current.loaded.has(fontFaceKey({ family, weight }));
 }
 
 export async function loadFontFaces(

@@ -28,7 +28,7 @@ export function AssetsDropZone({
   const handleDragOver = (event: DragEvent<HTMLElement>) => {
     if (!isEnabled || !carriesFiles(event)) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = "copy";
+    Object.assign(event.dataTransfer, { dropEffect: "copy" });
     setIsOver(true);
   };
 

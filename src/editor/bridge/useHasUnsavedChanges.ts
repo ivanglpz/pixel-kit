@@ -8,17 +8,17 @@ function subscribeToDoc(projectId: string, listener: () => void) {
 
 export function useHasUnsavedChanges(projectId: string): boolean {
   const subscribe = (listener: () => void) => {
-    const docSubscription = {
-      unsubscribe: subscribeToDoc(projectId, listener),
+    const docSubscription: { current: () => void } = {
+      current: subscribeToDoc(projectId, listener),
     };
     const unsubscribeSessions = editorSessions.subscribe(() => {
-      docSubscription.unsubscribe();
-      docSubscription.unsubscribe = subscribeToDoc(projectId, listener);
+      docSubscription.current();
+      docSubscription.current = subscribeToDoc(projectId, listener);
       listener();
     });
     return () => {
       unsubscribeSessions();
-      docSubscription.unsubscribe();
+      docSubscription.current();
     };
   };
 

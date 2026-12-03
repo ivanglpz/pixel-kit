@@ -38,11 +38,8 @@ export interface ProjectPagePayload {
 }
 
 export class ProjectPageMovedError extends Error {
-  readonly rev: number;
-
-  constructor(rev: number) {
+  constructor(readonly rev: number) {
     super("The project has a newer revision");
-    this.rev = rev;
   }
 }
 
