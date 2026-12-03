@@ -1,4 +1,3 @@
-import type { File as FormidableFile } from "formidable";
 import {
   ASSET_MAX_BYTES,
   validateAssetUpload,
@@ -27,7 +26,10 @@ function rejected(
 }
 
 interface ParsedUpload {
-  readonly file: FormidableFile;
+  readonly filePath: string;
+  readonly name: string;
+  readonly mimeType: string | null;
+  readonly sizeBytes: number;
   readonly projectId: string;
 }
 
@@ -47,14 +49,19 @@ async function readUpload(
   const projectId = readFormField(form.fields, "projectId");
   return projectId === null
     ? rejected(400, "Missing projectId", "missing-project")
-    : { file, projectId };
+    : {
+        filePath: file.filepath,
+        name: file.originalFilename ?? file.newFilename,
+        mimeType: file.mimetype,
+        sizeBytes: file.size,
+        projectId,
+      };
 }
 
 async function storeUpload(
   upload: ParsedUpload,
   userId: string,
 ): Promise<AssetUploadRequestResult> {
-  const { file } = upload;
   const found = await findProjectAssetAccess(userId, upload.projectId);
   if (found.kind === "not-found") {
     return rejected(404, "Project not found", "project-not-found");
@@ -63,8 +70,8 @@ async function storeUpload(
     return rejected(403, "Not authorized", "forbidden");
   }
   const validation = validateAssetUpload({
-    mimeType: file.mimetype,
-    sizeBytes: file.size,
+    mimeType: upload.mimeType,
+    sizeBytes: upload.sizeBytes,
   });
   if (validation.kind === "invalid") {
     return rejected(400, "Invalid image", validation.reason);
@@ -73,8 +80,8 @@ async function storeUpload(
     project: found.project,
     userId,
     file: {
-      filePath: file.filepath,
-      name: file.originalFilename ?? file.newFilename,
+      filePath: upload.filePath,
+      name: upload.name,
     },
   });
   return outcome.kind === "uploaded"
@@ -100,7 +107,7 @@ function rejectedUpload(
 function isParsed(
   value: ParsedUpload | AssetUploadRequestResult,
 ): value is ParsedUpload {
-  return "file" in value;
+  return "filePath" in value;
 }
 
 export async function receiveAssetUpload(
