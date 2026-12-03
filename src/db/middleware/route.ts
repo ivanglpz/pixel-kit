@@ -9,12 +9,23 @@ interface ErrorBody {
 
 export type AuthedRequest = NextApiRequest & { userId: string };
 
-interface AuthedRouteOptions<Body> {
+interface FailureBodies<Failure> {
+  readonly methodNotAllowed: Failure;
+  readonly serverError: Failure;
+}
+
+const DEFAULT_FAILURES: FailureBodies<ErrorBody> = {
+  methodNotAllowed: { error: "Method not allowed" },
+  serverError: { error: "Internal Server Error" },
+};
+
+interface AuthedRouteOptions<Body, Failure> {
   readonly method: HttpMethod | readonly HttpMethod[];
   readonly action: string;
+  readonly failures?: FailureBodies<Failure>;
   readonly handle: (
     req: AuthedRequest,
-    res: NextApiResponse<Body | ErrorBody>,
+    res: NextApiResponse<Body | Failure>,
   ) => Promise<unknown>;
 }
 
@@ -27,17 +38,21 @@ function allows(
     : allowed.some((candidate) => candidate === method);
 }
 
-export function authedRoute<Body>(options: AuthedRouteOptions<Body>) {
-  return withAuth<Body | ErrorBody>(async (req, res) => {
+export function authedRoute<Body, Failure = ErrorBody>(
+  options: AuthedRouteOptions<Body, Failure>,
+) {
+  const failures =
+    options.failures ?? (DEFAULT_FAILURES as FailureBodies<Failure>);
+  return withAuth<Body | Failure>(async (req, res) => {
     if (!allows(options.method, req.method)) {
-      res.status(405).json({ error: "Method not allowed" });
+      res.status(405).json(failures.methodNotAllowed);
       return;
     }
     try {
       await options.handle(req, res);
     } catch (error) {
       console.error(`Error while ${options.action}:`, error);
-      res.status(500).json({ error: "Internal Server Error" });
+      res.status(500).json(failures.serverError);
     }
   });
 }
