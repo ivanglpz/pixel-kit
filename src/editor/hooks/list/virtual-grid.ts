@@ -252,6 +252,47 @@ function verticalMove(
   return { kind: "index", index: cellAtColumn(targetRow, column) };
 }
 
+function pageStep(current: number, pageRows: number, key: FocusKey): number {
+  const page = Math.max(1, pageRows);
+  return key === "PageUp" ? -Math.min(current, page) : page;
+}
+
+function moveWithinRow(
+  row: CellsRow,
+  index: number,
+  total: number,
+  key: FocusKey,
+): FocusMove | null {
+  if (key === "ArrowLeft") {
+    return index > 0 ? { kind: "index", index: index - 1 } : { kind: "none" };
+  }
+  if (key === "ArrowRight") {
+    return index < total - 1
+      ? { kind: "index", index: index + 1 }
+      : { kind: "none" };
+  }
+  if (key === "Home") return { kind: "index", index: row.firstIndex };
+  if (key === "End") {
+    return { kind: "index", index: row.firstIndex + row.items.length - 1 };
+  }
+  return null;
+}
+
+function moveAcrossRows(
+  cellRows: readonly CellsRow[],
+  current: number,
+  column: number,
+  key: FocusKey,
+  pageRows: number,
+): FocusMove {
+  if (key === "ArrowUp") return verticalMove(cellRows, current, column, -1);
+  if (key === "ArrowDown") return verticalMove(cellRows, current, column, 1);
+  if (key === "PageUp" && current === 0) return { kind: "none" };
+  if (key !== "PageUp" && key !== "PageDown") return { kind: "none" };
+  const step = pageStep(current, pageRows, key);
+  return verticalMove(cellRows, current, column, step);
+}
+
 export function moveFocus(
   rows: readonly PickerRow[],
   index: number,
@@ -260,38 +301,17 @@ export function moveFocus(
 ): FocusMove {
   const cellRows = rows.filter(isCellsRow);
   const current = cellRows.findIndex((row) => containsIndex(row, index));
-  if (current === -1) return { kind: "none" };
   const row = cellRows[current];
   if (row === undefined) return { kind: "none" };
-  const column = index - row.firstIndex;
-  const total = itemCount(rows);
-  switch (key) {
-    case "ArrowLeft":
-      return index > 0 ? { kind: "index", index: index - 1 } : { kind: "none" };
-    case "ArrowRight":
-      return index < total - 1
-        ? { kind: "index", index: index + 1 }
-        : { kind: "none" };
-    case "Home":
-      return { kind: "index", index: row.firstIndex };
-    case "End":
-      return { kind: "index", index: row.firstIndex + row.items.length - 1 };
-    case "ArrowUp":
-      return verticalMove(cellRows, current, column, -1);
-    case "ArrowDown":
-      return verticalMove(cellRows, current, column, 1);
-    case "PageUp":
-      return current === 0
-        ? { kind: "none" }
-        : verticalMove(
-            cellRows,
-            current,
-            column,
-            -Math.min(current, Math.max(1, pageRows)),
-          );
-    case "PageDown":
-      return verticalMove(cellRows, current, column, Math.max(1, pageRows));
-  }
+  const inRow = moveWithinRow(row, index, itemCount(rows), key);
+  if (inRow !== null) return inRow;
+  return moveAcrossRows(
+    cellRows,
+    current,
+    index - row.firstIndex,
+    key,
+    pageRows,
+  );
 }
 
 export function isFocusKey(key: string): key is FocusKey {
