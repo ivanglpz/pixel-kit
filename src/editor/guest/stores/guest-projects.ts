@@ -41,10 +41,12 @@ interface GuestStorageCell {
   memory: ReadonlyMap<string, GuestRecord>;
 }
 
-const cell: GuestStorageCell = {
+const createCell = (): GuestStorageCell => ({
   database: null,
   memory: new Map(),
-};
+});
+
+const cell = createCell();
 
 const { subscribe, notify } = createListeners({ storageEvents: false });
 

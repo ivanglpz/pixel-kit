@@ -157,6 +157,18 @@ interface ImportStateInput {
   readonly organizationsReady: boolean;
 }
 
+function resolvePartialState(
+  summary: GuestImportSummary,
+  records: readonly GuestRecord[],
+): GuestImportState {
+  const failed = toFailedProjects(summary, records);
+  const [only] = failed;
+  if (records.length === 1 && only !== undefined && failed.length === 1) {
+    return { kind: "error", failure: only.reason };
+  }
+  return { kind: "partial", failed };
+}
+
 function resolveImportState({
   local,
   startFailure,
@@ -173,16 +185,7 @@ function resolveImportState({
     return { kind: "importing", count: summary.importedCount };
   }
   if (summary.kind === "partial") {
-    const failed = toFailedProjects(summary, local.records);
-    const [only] = failed;
-    if (
-      local.records.length === 1 &&
-      only !== undefined &&
-      failed.length === 1
-    ) {
-      return { kind: "error", failure: only.reason };
-    }
-    return { kind: "partial", failed };
+    return resolvePartialState(summary, local.records);
   }
   if (local.records.length === 1) {
     return { kind: "importing", count: 1 };
