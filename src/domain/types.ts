@@ -1,25 +1,25 @@
 export type MODE = "DESIGN_MODE";
 
 export type IUser = {
-  userId: string;
-  email: string;
-  fullName: string;
-  photoUrl: string | null;
-  createdAt: string;
+  readonly userId: string;
+  readonly email: string;
+  readonly fullName: string;
+  readonly photoUrl: string | null;
+  readonly createdAt: string;
 };
 
 export type IProject = {
-  _id: string;
-  name: string;
-  isPublic: boolean;
-  organization: string;
-  previewUrl: string;
-  createdBy: Omit<IUser, "createdAt">;
-  rev: number;
-  version: number;
-  mode: MODE;
-  createdAt: string;
-  updatedAt: string;
+  readonly _id: string;
+  readonly name: string;
+  readonly isPublic: boolean;
+  readonly organization: string;
+  readonly previewUrl: string;
+  readonly createdBy: Omit<IUser, "createdAt">;
+  readonly rev: number;
+  readonly version: number;
+  readonly mode: MODE;
+  readonly createdAt: string;
+  readonly updatedAt: string;
 };
 
 export type IProjectSaved = Pick<IProject, "_id" | "updatedAt" | "rev">;

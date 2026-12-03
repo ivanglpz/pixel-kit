@@ -1,21 +1,21 @@
 import mongoose, { Schema, type Types } from "mongoose";
 
 export interface StoredVariableMode {
-  id: string;
-  name: string;
+  readonly id: string;
+  readonly name: string;
 }
 
 export interface VariableCollectionDocument {
-  _id: Types.ObjectId;
-  collectionId: string;
-  organizationId: Types.ObjectId;
-  name: string;
-  modes: StoredVariableMode[];
-  defaultModeId: string;
-  variables: unknown[];
-  rev: number;
-  createdAt: Date;
-  updatedAt: Date;
+  readonly _id: Types.ObjectId;
+  readonly collectionId: string;
+  readonly organizationId: Types.ObjectId;
+  readonly name: string;
+  readonly modes: readonly StoredVariableMode[];
+  readonly defaultModeId: string;
+  readonly variables: readonly unknown[];
+  readonly rev: number;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
 }
 
 const VariableModeSchema = new Schema<StoredVariableMode>(

@@ -6,21 +6,21 @@ import {
 } from "@/domain/assets";
 
 export interface AssetDocument {
-  _id: Types.ObjectId;
-  organizationId: Types.ObjectId;
-  projectId: Types.ObjectId;
-  uploadedBy: Types.ObjectId;
-  purpose: AssetPurpose;
-  provider: StorageProviderId;
-  storageKey: string;
-  url: string;
-  name: string;
-  mimeType: string;
-  sizeBytes: number;
-  width: number;
-  height: number;
-  createdAt: Date;
-  updatedAt: Date;
+  readonly _id: Types.ObjectId;
+  readonly organizationId: Types.ObjectId;
+  readonly projectId: Types.ObjectId;
+  readonly uploadedBy: Types.ObjectId;
+  readonly purpose: AssetPurpose;
+  readonly provider: StorageProviderId;
+  readonly storageKey: string;
+  readonly url: string;
+  readonly name: string;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+  readonly width: number;
+  readonly height: number;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
 }
 
 const AssetSchema = new Schema<AssetDocument>(
