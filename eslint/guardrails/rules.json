@@ -667,7 +667,7 @@
       ]
     },
     "guardrails/thin-api-routes": {
-      "level": "warn",
+      "level": "error",
       "files": [
         "**/pages/api/**/*.{ts,tsx}"
       ],

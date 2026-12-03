@@ -21,6 +21,19 @@ const DEFAULT_FAILURES: FailureBodies<ErrorBody> = {
   serverError: { error: "Internal Server Error" },
 };
 
+export interface ReasonedFailure {
+  readonly error: string;
+  readonly reason: string;
+}
+
+export const REASONED_FAILURES: FailureBodies<ReasonedFailure> = {
+  methodNotAllowed: {
+    error: "Method not allowed",
+    reason: "method-not-allowed",
+  },
+  serverError: { error: "Internal Server Error", reason: "server-error" },
+};
+
 interface AuthedRouteOptions<Body, Failure> {
   readonly method: HttpMethod | readonly HttpMethod[];
   readonly action: string;
@@ -66,6 +79,7 @@ interface PublicReadRouteOptions<Body> {
     res: NextApiResponse<Body | ErrorBody>,
   ) => Promise<unknown>;
   readonly action: string;
+  readonly serverMessage?: string;
 }
 
 export function publicReadRoute<Body>(options: PublicReadRouteOptions<Body>) {
@@ -83,7 +97,9 @@ export function publicReadRoute<Body>(options: PublicReadRouteOptions<Body>) {
     } catch (error) {
       reportError(`Error while ${options.action}:`, error);
       res.setHeader("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
-      res.status(500).json({ error: "Internal Server Error" });
+      res
+        .status(500)
+        .json({ error: options.serverMessage ?? "Internal Server Error" });
     }
   };
 }
