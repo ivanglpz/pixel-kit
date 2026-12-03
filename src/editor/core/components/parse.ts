@@ -22,7 +22,9 @@ function asString(value: unknown): string | null {
 
 function asStrings(value: unknown): readonly string[] | null {
   if (!Array.isArray(value)) return null;
-  const items = value.filter((item): item is string => typeof item === "string");
+  const items = value.filter(
+    (item): item is string => typeof item === "string",
+  );
   return items.length === value.length ? items : null;
 }
 
@@ -90,7 +92,9 @@ function readOverride(value: unknown): InstanceOverride | null {
   const raw = value.value;
   switch (value.prop) {
     case "text":
-      return typeof raw === "string" ? { path, prop: "text", value: raw } : null;
+      return typeof raw === "string"
+        ? { path, prop: "text", value: raw }
+        : null;
     case "image": {
       const image = readImageRef(raw);
       return image === null ? null : { path, prop: "image", value: image };

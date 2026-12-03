@@ -7,9 +7,7 @@
   "rules": {
     "@typescript-eslint/ban-ts-comment": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
           "ts-ignore": true,
@@ -22,35 +20,25 @@
     },
     "@typescript-eslint/no-explicit-any": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "@typescript-eslint/no-floating-promises": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "typed": true
     },
     "@typescript-eslint/no-non-null-assertion": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "@typescript-eslint/prefer-readonly": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "typed": true
     },
     "@typescript-eslint/prefer-readonly-parameter-types": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
           "ignoreInferredTypes": true,
@@ -144,43 +132,27 @@
             {
               "from": "package",
               "package": "mongoose",
-              "name": [
-                "Types",
-                "ClientSession",
-                "FilterQuery",
-                "Document"
-              ]
+              "name": ["Types", "ClientSession", "FilterQuery", "Document"]
             },
             {
               "from": "package",
               "package": "mongodb",
-              "name": [
-                "ClientSession",
-                "AnyBulkWriteOperation"
-              ]
+              "name": ["ClientSession", "AnyBulkWriteOperation"]
             },
             {
               "from": "package",
               "package": "@napi-rs/canvas",
-              "name": [
-                "SKRSContext2D",
-                "Image",
-                "Canvas"
-              ]
+              "name": ["SKRSContext2D", "Image", "Canvas"]
             },
             {
               "from": "package",
               "package": "@modelcontextprotocol/sdk",
-              "name": [
-                "McpServer"
-              ]
+              "name": ["McpServer"]
             },
             {
               "from": "package",
               "package": "zod",
-              "name": [
-                "ZodError"
-              ]
+              "name": ["ZodError"]
             }
           ]
         }
@@ -189,40 +161,25 @@
     },
     "complexity": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
-      "options": [
-        10
-      ]
+      "files": ["src/**/*.{ts,tsx}"],
+      "options": [10]
     },
     "guardrails/cache-policy-constant": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/client-imports-server": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/effects-in-hooks": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
-      "ignores": [
-        "**/hooks/**",
-        "**/use*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"],
+      "ignores": ["**/hooks/**", "**/use*.{ts,tsx}"]
     },
     "guardrails/env-through-config": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "ignores": [
         "**/config/**",
         "**/*.config.{ts,js,mjs,cjs}",
@@ -233,15 +190,11 @@
     },
     "guardrails/hook-body-order": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/import-boundaries": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "options": [
         [
           {
@@ -259,15 +212,11 @@
     },
     "guardrails/no-comments": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-default-export": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "ignores": [
         "**/*.config.{ts,mjs,js,cjs,mts}",
         "**/*.config.{ts,mjs,js,cjs,mts}",
@@ -279,56 +228,37 @@
     },
     "guardrails/no-delete": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-enum": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-let": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-manual-memoization": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-member-assignment": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-module-cache": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
-      "ignores": [
-        "src/editor/renderer/**",
-        "src/editor/bridge/**"
-      ]
+      "files": ["src/**/*.{ts,tsx}"],
+      "ignores": ["src/editor/renderer/**", "src/editor/bridge/**"]
     },
     "guardrails/no-mutating-array-methods": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "typed": true
     },
     "guardrails/no-process-exit": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "ignores": [
         "**/cli.{ts,js,mjs}",
         "**/bin/**",
@@ -338,39 +268,27 @@
     },
     "guardrails/no-state-mutation": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-unnecessary-use-client": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/pure-components": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/query-key-constant": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/require-disable-reason": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/restrict-timers": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "ignores": [
         "**/hooks/**",
         "**/use*.{ts,tsx}",
@@ -381,15 +299,11 @@
     },
     "guardrails/rules-of-hooks": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/thin-api-routes": {
       "level": "warn",
-      "files": [
-        "**/pages/api/**/*.{ts,tsx}"
-      ],
+      "files": ["**/pages/api/**/*.{ts,tsx}"],
       "options": [
         {
           "max": 40
@@ -398,9 +312,7 @@
     },
     "guardrails/thin-routes": {
       "level": "warn",
-      "files": [
-        "**/pages/**/*.{ts,tsx}"
-      ],
+      "files": ["**/pages/**/*.{ts,tsx}"],
       "options": [
         {
           "max": 60
@@ -409,9 +321,7 @@
     },
     "max-lines-per-function": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
           "max": 40,
@@ -422,15 +332,11 @@
     },
     "no-console": {
       "level": "error",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "files": ["src/**/*.{ts,tsx}"]
     },
     "no-param-reassign": {
       "level": "warn",
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {
           "props": true

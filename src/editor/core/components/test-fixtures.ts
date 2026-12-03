@@ -46,8 +46,7 @@ export function instance(
       width: 120,
       height: 40,
       ...props,
-      instance:
-        componentId === null ? null : { componentId, overrides },
+      instance: componentId === null ? null : { componentId, overrides },
     },
     "INSTANCE",
   );
