@@ -128,6 +128,9 @@ describe("decideRoleChange and decideMemberRemoval", () => {
     });
   });
 
+});
+
+describe("decideRoleChange and decideMemberRemoval roles", () => {
   it.each(["owner", "member", "superuser"])(
     "denies giving the role %s",
     (role) => {

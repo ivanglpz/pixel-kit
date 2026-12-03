@@ -104,120 +104,163 @@ function buildVsCodeInstallLink(url: string, authorization: string): string {
   return `vscode:mcp/install?${encodeURIComponent(config)}`;
 }
 
+interface SnippetContext {
+  readonly url: string;
+  readonly authorization: string;
+  readonly hasToken: boolean;
+}
+
+const TERMINAL_INSTRUCTION = {
+  key: "terminal",
+  path: "",
+  isAlternative: false,
+} as const;
+
+function claudeCodeSnippet(context: SnippetContext): ConnectSnippet {
+  return {
+    client: "claude-code",
+    label: "Claude Code",
+    instruction: TERMINAL_INSTRUCTION,
+    codeKind: "command",
+    code: `claude mcp add --transport http --scope user ${MCP_SERVER_NAME} ${context.url} --header "Authorization: ${context.authorization}"`,
+    installLink: null,
+  };
+}
+
+function codexSnippet(context: SnippetContext): ConnectSnippet {
+  return {
+    client: "codex",
+    label: "Codex",
+    instruction: {
+      key: "file",
+      path: "~/.codex/config.toml",
+      isAlternative: false,
+    },
+    codeKind: "config",
+    code: [
+      `[mcp_servers.${MCP_SERVER_NAME}]`,
+      `url = "${context.url}"`,
+      `http_headers = { Authorization = "${context.authorization}" }`,
+    ].join("\n"),
+    installLink: null,
+  };
+}
+
+function cursorSnippet(context: SnippetContext): ConnectSnippet {
+  const { url, authorization, hasToken } = context;
+  return {
+    client: "cursor",
+    label: "Cursor",
+    instruction: {
+      key: "file",
+      path: "~/.cursor/mcp.json",
+      isAlternative: hasToken,
+    },
+    codeKind: "config",
+    code: toJson({
+      mcpServers: {
+        [MCP_SERVER_NAME]: { url, headers: { Authorization: authorization } },
+      },
+    }),
+    installLink: hasToken
+      ? { href: buildCursorInstallLink(url, authorization) }
+      : null,
+  };
+}
+
+function vscodeSnippet(context: SnippetContext): ConnectSnippet {
+  const { url, authorization, hasToken } = context;
+  return {
+    client: "vscode",
+    label: "VS Code",
+    instruction: { ...TERMINAL_INSTRUCTION, isAlternative: hasToken },
+    codeKind: "command",
+    code: `code --add-mcp '${JSON.stringify({ name: MCP_SERVER_NAME, type: "http", url, headers: { Authorization: authorization } })}'`,
+    installLink: hasToken
+      ? { href: buildVsCodeInstallLink(url, authorization) }
+      : null,
+  };
+}
+
+function windsurfSnippet(context: SnippetContext): ConnectSnippet {
+  return {
+    client: "windsurf",
+    label: "Windsurf",
+    instruction: {
+      key: "fileRefresh",
+      path: "~/.codeium/windsurf/mcp_config.json",
+      isAlternative: false,
+    },
+    codeKind: "config",
+    code: toJson({
+      mcpServers: {
+        [MCP_SERVER_NAME]: {
+          serverUrl: context.url,
+          headers: { Authorization: context.authorization },
+        },
+      },
+    }),
+    installLink: null,
+  };
+}
+
+function claudeDesktopSnippet(context: SnippetContext): ConnectSnippet {
+  return {
+    client: "claude-desktop",
+    label: "Claude Desktop",
+    instruction: {
+      key: "claudeDesktop",
+      path: "claude_desktop_config.json",
+      isAlternative: false,
+    },
+    codeKind: "config",
+    code: toJson({
+      mcpServers: {
+        [MCP_SERVER_NAME]: {
+          command: "npx",
+          args: [
+            "-y",
+            "mcp-remote",
+            context.url,
+            "--header",
+            "Authorization:${AUTH_HEADER}",
+          ],
+          env: { AUTH_HEADER: context.authorization },
+        },
+      },
+    }),
+    installLink: null,
+  };
+}
+
+function geminiCliSnippet(context: SnippetContext): ConnectSnippet {
+  return {
+    client: "gemini-cli",
+    label: "Gemini CLI",
+    instruction: TERMINAL_INSTRUCTION,
+    codeKind: "command",
+    code: `gemini mcp add --scope user --transport http --header "Authorization: ${context.authorization}" ${MCP_SERVER_NAME} ${context.url}`,
+    installLink: null,
+  };
+}
+
 export function buildConnectSnippets(
   origin: string,
   token: string | null,
 ): readonly ConnectSnippet[] {
-  const url = `${origin}${MCP_PATH}`;
-  const authorization = `Bearer ${token ?? TOKEN_PLACEHOLDER}`;
-  const hasToken = token !== null;
-  const terminal = { key: "terminal", path: "", isAlternative: false } as const;
+  const context: SnippetContext = {
+    url: `${origin}${MCP_PATH}`,
+    authorization: `Bearer ${token ?? TOKEN_PLACEHOLDER}`,
+    hasToken: token !== null,
+  };
   return [
-    {
-      client: "claude-code",
-      label: "Claude Code",
-      instruction: terminal,
-      codeKind: "command",
-      code: `claude mcp add --transport http --scope user ${MCP_SERVER_NAME} ${url} --header "Authorization: ${authorization}"`,
-      installLink: null,
-    },
-    {
-      client: "codex",
-      label: "Codex",
-      instruction: {
-        key: "file",
-        path: "~/.codex/config.toml",
-        isAlternative: false,
-      },
-      codeKind: "config",
-      code: [
-        `[mcp_servers.${MCP_SERVER_NAME}]`,
-        `url = "${url}"`,
-        `http_headers = { Authorization = "${authorization}" }`,
-      ].join("\n"),
-      installLink: null,
-    },
-    {
-      client: "cursor",
-      label: "Cursor",
-      instruction: {
-        key: "file",
-        path: "~/.cursor/mcp.json",
-        isAlternative: hasToken,
-      },
-      codeKind: "config",
-      code: toJson({
-        mcpServers: {
-          [MCP_SERVER_NAME]: { url, headers: { Authorization: authorization } },
-        },
-      }),
-      installLink: hasToken
-        ? { href: buildCursorInstallLink(url, authorization) }
-        : null,
-    },
-    {
-      client: "vscode",
-      label: "VS Code",
-      instruction: { ...terminal, isAlternative: hasToken },
-      codeKind: "command",
-      code: `code --add-mcp '${JSON.stringify({ name: MCP_SERVER_NAME, type: "http", url, headers: { Authorization: authorization } })}'`,
-      installLink: hasToken
-        ? { href: buildVsCodeInstallLink(url, authorization) }
-        : null,
-    },
-    {
-      client: "windsurf",
-      label: "Windsurf",
-      instruction: {
-        key: "fileRefresh",
-        path: "~/.codeium/windsurf/mcp_config.json",
-        isAlternative: false,
-      },
-      codeKind: "config",
-      code: toJson({
-        mcpServers: {
-          [MCP_SERVER_NAME]: {
-            serverUrl: url,
-            headers: { Authorization: authorization },
-          },
-        },
-      }),
-      installLink: null,
-    },
-    {
-      client: "claude-desktop",
-      label: "Claude Desktop",
-      instruction: {
-        key: "claudeDesktop",
-        path: "claude_desktop_config.json",
-        isAlternative: false,
-      },
-      codeKind: "config",
-      code: toJson({
-        mcpServers: {
-          [MCP_SERVER_NAME]: {
-            command: "npx",
-            args: [
-              "-y",
-              "mcp-remote",
-              url,
-              "--header",
-              "Authorization:${AUTH_HEADER}",
-            ],
-            env: { AUTH_HEADER: authorization },
-          },
-        },
-      }),
-      installLink: null,
-    },
-    {
-      client: "gemini-cli",
-      label: "Gemini CLI",
-      instruction: terminal,
-      codeKind: "command",
-      code: `gemini mcp add --scope user --transport http --header "Authorization: ${authorization}" ${MCP_SERVER_NAME} ${url}`,
-      installLink: null,
-    },
+    claudeCodeSnippet(context),
+    codexSnippet(context),
+    cursorSnippet(context),
+    vscodeSnippet(context),
+    windsurfSnippet(context),
+    claudeDesktopSnippet(context),
+    geminiCliSnippet(context),
   ];
 }
 
