@@ -2,7 +2,7 @@
   "rules": {
     "complexity": 55,
     "guardrails/no-member-assignment": 356,
-    "guardrails/thin-api-routes": 20,
+    "guardrails/thin-api-routes": 8,
     "guardrails/thin-routes": 17,
     "max-lines-per-function": 357,
     "no-param-reassign": 82
