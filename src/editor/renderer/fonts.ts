@@ -49,7 +49,10 @@ function forget(key: string) {
 
 export function loadFontFace(request: FontFaceRequest): Promise<void> {
   const key = fontFaceKey(request);
-  if (Object.hasOwn(loading.faces, key)) return loading.faces[key];
+  const pending = Object.hasOwn(loading.faces, key)
+    ? loading.faces[key]
+    : undefined;
+  if (pending !== undefined) return pending;
   const promise = addFontFace(request).then(
     () => {
       loading.loaded = new Set([...loading.loaded, key]);
@@ -81,5 +84,5 @@ export async function loadFontFaces(
       reportError("Font face failed to load", requests[index], result.reason);
     }
   });
-  return requests.filter((_, index) => results[index].status === "rejected");
+  return requests.filter((_, index) => results[index]?.status === "rejected");
 }

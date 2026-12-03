@@ -151,8 +151,8 @@ function rasterizeWithin(
   deadline: number,
   rasterize: (coord: TileCoord) => void,
 ): readonly TileCoord[] {
-  if (coords.length === 0) return [];
   const [next, ...rest] = coords;
+  if (next === undefined) return [];
   rasterize(next);
   if (performance.now() >= deadline) return rest;
   return rasterizeWithin(rest, deadline, rasterize);
@@ -165,9 +165,10 @@ function changedBounds(
   const previousBounds = [
     ...diff.upserts.map((node) => node.id),
     ...diff.removes,
-  ].flatMap((id) =>
-    Object.hasOwn(previous, id) ? [nodeBounds(previous[id])] : [],
-  );
+  ].flatMap((id) => {
+    const node = Object.hasOwn(previous, id) ? previous[id] : undefined;
+    return node === undefined ? [] : [nodeBounds(node)];
+  });
   return [...diff.upserts.map(nodeBounds), ...previousBounds];
 }
 
@@ -250,6 +251,7 @@ export function createCanvasRenderer(
   const imageKeysOf = (visible: VisibleIds): readonly string[] =>
     Object.keys(visible).flatMap((id) => {
       const node = cell.nodes[id];
+      if (node === undefined) return [];
       if (node.kind === "IMAGE") return [node.src];
       if (node.kind === "ICON") return [node.source];
       return [];
@@ -493,11 +495,14 @@ export function createCanvasRenderer(
           };
     const hidden = hiddenIdsOf(cell.nodes, next);
     if (!hasSameIds(cell.hidden, hidden)) {
-      const changedIds = [
+      const changedNodes = [
         ...Object.keys(cell.hidden ?? {}),
         ...Object.keys(hidden ?? {}),
-      ].filter((id) => Object.hasOwn(cell.nodes, id));
-      tiles.invalidate(changedIds.map((id) => nodeBounds(cell.nodes[id])));
+      ].flatMap((id) => {
+        const node = Object.hasOwn(cell.nodes, id) ? cell.nodes[id] : undefined;
+        return node === undefined ? [] : [node];
+      });
+      tiles.invalidate(changedNodes.map(nodeBounds));
       cell.hidden = hidden;
       scheduleFrame();
     }

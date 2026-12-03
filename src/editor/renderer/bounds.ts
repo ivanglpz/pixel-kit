@@ -59,7 +59,7 @@ export function nodeBounds(node: RenderNode): Bounds {
   const padding = strokePadding(node) + shadowPadding(node);
   const extent = localExtent(node);
   const [a, b, c, d, e, f] = node.world;
-  const corners = [
+  const corners: readonly (readonly [number, number])[] = [
     [extent.left - padding, extent.top - padding],
     [extent.right + padding, extent.top - padding],
     [extent.right + padding, extent.bottom + padding],

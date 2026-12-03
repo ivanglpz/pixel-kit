@@ -95,7 +95,9 @@ export function addComponentVariant(
     newValue: labels.next(valueCount + 1),
   });
   if (result.kind !== "ok") return false;
-  core.select([idMap[sourceId]]);
+  const copyId = idMap[sourceId];
+  if (copyId === undefined) return false;
+  core.select([copyId]);
   return true;
 }
 

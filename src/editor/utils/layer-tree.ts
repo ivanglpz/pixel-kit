@@ -99,7 +99,8 @@ export function flattenLayers(
 }
 
 function blockEnd(rows: readonly FlatLayer[], position: number): number {
-  const depth = rows[position].depth;
+  const depth = rows[position]?.depth;
+  if (depth === undefined) return rows.length;
   const next = rows.findIndex(
     (row, candidate) => candidate > position && row.depth <= depth,
   );

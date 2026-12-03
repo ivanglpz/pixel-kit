@@ -19,8 +19,8 @@ function collectSubtree(
   ids: readonly string[],
 ): readonly RenderNode[] {
   return ids.flatMap((id) => {
-    if (!Object.hasOwn(nodes, id)) return [];
-    const node = nodes[id];
+    const node = Object.hasOwn(nodes, id) ? nodes[id] : undefined;
+    if (node === undefined) return [];
     return [node, ...collectSubtree(nodes, node.children)];
   });
 }

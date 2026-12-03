@@ -40,7 +40,12 @@ export function drawRaster<TSurface>(
 ): RasterOutcome<TSurface> {
   const { nodes, request } = input;
   const roots = request.rootIds.filter((id) => Object.hasOwn(nodes, id));
-  const bounds = unionBounds(roots.map((id) => nodeBounds(nodes[id])));
+  const bounds = unionBounds(
+    roots.flatMap((id) => {
+      const node = nodes[id];
+      return node === undefined ? [] : [nodeBounds(node)];
+    }),
+  );
   if (bounds === null) return { kind: "empty" };
 
   const frame = planRasterFrame(bounds, request);

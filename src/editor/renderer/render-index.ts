@@ -63,16 +63,19 @@ export function updateRenderIndex(
     touchedIds.map((id): [string, true] => [id, true]),
   );
   const staleKeys = touchedIds
-    .flatMap((id) =>
-      Object.hasOwn(index.boundsById, id) ? cellKeys(index.boundsById[id]) : [],
-    )
+    .flatMap((id) => {
+      const known = Object.hasOwn(index.boundsById, id)
+        ? index.boundsById[id]
+        : undefined;
+      return known === undefined ? [] : cellKeys(known);
+    })
     .filter((key, position, keys) => keys.indexOf(key) === position);
   const strippedCells = {
     ...index.cells,
     ...Object.fromEntries(
       staleKeys.map((key) => [
         key,
-        index.cells[key].filter((id) => !Object.hasOwn(touched, id)),
+        (index.cells[key] ?? []).filter((id) => !Object.hasOwn(touched, id)),
       ]),
     ),
   };
@@ -93,7 +96,9 @@ export function updateRenderIndex(
       Object.entries(grouped).map(([key, items]) => [
         key,
         [
-          ...(Object.hasOwn(strippedCells, key) ? strippedCells[key] : []),
+          ...((Object.hasOwn(strippedCells, key)
+            ? strippedCells[key]
+            : undefined) ?? []),
           ...(items ?? []).map((item) => item.id),
         ],
       ]),
@@ -119,11 +124,14 @@ export function updateRenderIndex(
 
 export function queryRenderIndex(index: RenderIndex, rect: Bounds): VisibleIds {
   const ids = [OVERSIZED_CELL, ...cellKeys(rect)].flatMap((key) =>
-    Object.hasOwn(index.cells, key) ? index.cells[key] : [],
+    Object.hasOwn(index.cells, key) ? (index.cells[key] ?? []) : [],
   );
   return Object.fromEntries(
     ids
-      .filter((id) => intersectsBounds(index.boundsById[id], rect))
+      .filter((id) => {
+        const bounds = index.boundsById[id];
+        return bounds !== undefined && intersectsBounds(bounds, rect);
+      })
       .map((id): [string, true] => [id, true]),
   );
 }

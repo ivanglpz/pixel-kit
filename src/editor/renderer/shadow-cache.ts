@@ -65,8 +65,10 @@ export function createShadowCache(): ShadowCache {
   const cell: CacheCell = { sprites: {}, generation: 0 };
 
   const get = (node: RenderNode, scale: number): ShadowSprite | null => {
-    if (!Object.hasOwn(cell.sprites, node.id)) return null;
-    const sprite = cell.sprites[node.id];
+    const sprite = Object.hasOwn(cell.sprites, node.id)
+      ? cell.sprites[node.id]
+      : undefined;
+    if (sprite === undefined) return null;
     return hasSameShadowLook(sprite.node, node) && sprite.scale === scale
       ? sprite
       : null;
@@ -79,9 +81,10 @@ export function createShadowCache(): ShadowCache {
       canvas,
       lastUsed: cell.generation,
     };
-    if (Object.hasOwn(cell.sprites, node.id)) {
-      releaseSurface(cell.sprites[node.id].canvas);
-    }
+    const previous = Object.hasOwn(cell.sprites, node.id)
+      ? cell.sprites[node.id]
+      : undefined;
+    if (previous !== undefined) releaseSurface(previous.canvas);
     cell.sprites = { ...cell.sprites, [node.id]: sprite };
     return sprite;
   };
@@ -90,11 +93,14 @@ export function createShadowCache(): ShadowCache {
     cell.sprites = {
       ...cell.sprites,
       ...Object.fromEntries(
-        nodeIds.flatMap((id) =>
-          Object.hasOwn(cell.sprites, id)
-            ? [[id, { ...cell.sprites[id], lastUsed: cell.generation }]]
-            : [],
-        ),
+        nodeIds.flatMap((id) => {
+          const sprite = Object.hasOwn(cell.sprites, id)
+            ? cell.sprites[id]
+            : undefined;
+          return sprite === undefined
+            ? []
+            : [[id, { ...sprite, lastUsed: cell.generation }]];
+        }),
       ),
     };
   };

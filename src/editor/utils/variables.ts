@@ -99,9 +99,12 @@ export function readVariableValue(
   modeId: string,
   defaultModeId: string,
 ): VariableValue | null {
-  if (Object.hasOwn(variable.values, modeId)) return variable.values[modeId];
+  const own = Object.hasOwn(variable.values, modeId)
+    ? variable.values[modeId]
+    : undefined;
+  if (own !== undefined) return own;
   return Object.hasOwn(variable.values, defaultModeId)
-    ? variable.values[defaultModeId]
+    ? (variable.values[defaultModeId] ?? null)
     : null;
 }
 
@@ -351,7 +354,7 @@ export function withTextStyleFamily(
   const fontWeight =
     weights.length === 0 || weights.includes(style.fontWeight)
       ? style.fontWeight
-      : weights[0];
+      : (weights[0] ?? style.fontWeight);
   return { ...style, fontFamily, fontWeight };
 }
 

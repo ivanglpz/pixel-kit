@@ -28,7 +28,8 @@ function dependencyPrefixes(): readonly string[] {
   if (!isRecord(manifest) || !isRecord(manifest.dependencies)) return [];
   return Object.keys(manifest.dependencies).flatMap((name) => {
     const match = ICONIFY_PACKAGE.exec(name);
-    return match === null ? [] : [match[1]];
+    const prefix = match?.[1];
+    return prefix === undefined ? [] : [prefix];
   });
 }
 

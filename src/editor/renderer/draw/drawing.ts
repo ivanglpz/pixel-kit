@@ -13,9 +13,12 @@ export function drawStroke(env: DrawEnv, node: DrawRenderNode) {
   ctx.lineCap = node.lineCap;
   ctx.lineJoin = node.lineJoin;
   ctx.beginPath();
-  ctx.moveTo(points[0], points[1]);
+  const [startX, startY] = points;
+  if (startX === undefined || startY === undefined) return;
+  ctx.moveTo(startX, startY);
   points.slice(2).forEach((value, index) => {
-    if (index % 2 === 0) ctx.lineTo(value, points[index + 3]);
+    const y = points[index + 3];
+    if (index % 2 === 0 && y !== undefined) ctx.lineTo(value, y);
   });
   strokeCurrentPath(env, node);
 }
