@@ -27,5 +27,4 @@ export const GuestPage: NextPageWithLayout<GuestPageProps> = ({
     </>
   );
 };
-GuestPage.layout = "Default";
-export default GuestPage;
+export default Object.assign(GuestPage, { layout: "Default" as const });

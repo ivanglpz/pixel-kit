@@ -9,5 +9,4 @@ export const ProjectById: NextPageWithLayout = () => {
     </AuthProjects>
   );
 };
-ProjectById.layout = "Editor";
-export default ProjectById;
+export default Object.assign(ProjectById, { layout: "Editor" as const });

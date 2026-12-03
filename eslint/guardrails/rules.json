@@ -507,7 +507,7 @@
       "files": ["src/**/*.{ts,tsx}"]
     },
     "guardrails/no-member-assignment": {
-      "level": "warn",
+      "level": "error",
       "files": ["src/**/*.{ts,tsx}"],
       "ignores": [
         "src/editor/renderer/draw/**",
@@ -613,7 +613,7 @@
       "files": ["src/**/*.{ts,tsx}"]
     },
     "no-param-reassign": {
-      "level": "warn",
+      "level": "error",
       "files": ["src/**/*.{ts,tsx}"],
       "options": [
         {

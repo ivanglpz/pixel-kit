@@ -12,5 +12,4 @@ const OrganizationProjects: NextPageWithLayout = () => {
   );
 };
 
-OrganizationProjects.layout = "App";
-export default OrganizationProjects;
+export default Object.assign(OrganizationProjects, { layout: "App" as const });

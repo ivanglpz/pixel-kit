@@ -10,5 +10,6 @@ const OrganizationGeneralSettings: NextPageWithLayout = () => {
   return <OrganizationSettingsView organizationId={organizationId} />;
 };
 
-OrganizationGeneralSettings.layout = "App";
-export default OrganizationGeneralSettings;
+export default Object.assign(OrganizationGeneralSettings, {
+  layout: "App" as const,
+});

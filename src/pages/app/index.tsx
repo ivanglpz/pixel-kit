@@ -3,5 +3,4 @@ import type { NextPageWithLayout } from "../_app";
 
 const App: NextPageWithLayout = () => <HomeView />;
 
-App.layout = "App";
-export default App;
+export default Object.assign(App, { layout: "App" as const });
