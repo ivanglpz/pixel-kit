@@ -150,9 +150,9 @@ export function callbackPath(provider: OAuthProvider): string {
 }
 
 export function requestOrigin(headers: {
-  readonly host?: string | readonly string[];
-  readonly "x-forwarded-host"?: string | readonly string[];
-  readonly "x-forwarded-proto"?: string | readonly string[];
+  readonly host?: string | readonly string[] | undefined;
+  readonly "x-forwarded-host"?: string | readonly string[] | undefined;
+  readonly "x-forwarded-proto"?: string | readonly string[] | undefined;
 }): string | null {
   const first = (value: string | readonly string[] | undefined) =>
     readString((Array.isArray(value) ? value[0] : value)?.split(",")[0]);
