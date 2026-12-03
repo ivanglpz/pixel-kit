@@ -3,7 +3,11 @@ import {
   getActiveStorageProvider,
   getStorageProvider,
 } from "@/storage/registry";
-import type { StorageFailureReason, StorageProvider } from "@/storage/types";
+import type {
+  StorageFailureReason,
+  StorageProvider,
+  StoredObject,
+} from "@/storage/types";
 import {
   ASSET_FACET_FILE_TYPES,
   ASSET_THUMBNAIL_TRANSFORM,
@@ -17,6 +21,7 @@ import {
   withCacheBust,
   type AssetFacets,
   type AssetListPage,
+  type AssetMimeType,
   type ProjectThumbnail,
   type AssetSort,
   type AssetSummary,
@@ -208,6 +213,39 @@ async function removeOrLog(
   }
 }
 
+async function insertUploadedAsset(
+  provider: StorageProvider,
+  assetId: string,
+  input: {
+    readonly project: AssetProject;
+    readonly userId: string;
+    readonly file: IncomingAssetFile;
+  },
+  stored: StoredObject,
+  mimeType: AssetMimeType,
+): Promise<AssetRecord> {
+  const db = await getDatabase();
+  return db.assets
+    .insert(assetId, {
+      organizationId: input.project.organizationId,
+      projectId: input.project.projectId,
+      uploadedById: input.userId,
+      purpose: "upload",
+      provider: provider.id,
+      storageKey: stored.key,
+      url: withCacheBust(stored.url, Date.now()),
+      name: input.file.name,
+      mimeType,
+      sizeBytes: stored.sizeBytes,
+      width: stored.width,
+      height: stored.height,
+    })
+    .catch(async (error: unknown) => {
+      await removeOrLog(provider, stored.key);
+      throw error;
+    });
+}
+
 export async function uploadProjectAsset(input: {
   readonly project: AssetProject;
   readonly userId: string;
@@ -232,28 +270,37 @@ export async function uploadProjectAsset(input: {
     return { kind: "unsupported-type" };
   }
 
-  const db = await getDatabase();
-  const created = await db.assets
-    .insert(assetId, {
-      organizationId: input.project.organizationId,
-      projectId: input.project.projectId,
-      uploadedById: input.userId,
-      purpose: "upload",
-      provider: provider.id,
-      storageKey: stored.value.key,
-      url: withCacheBust(stored.value.url, Date.now()),
-      name: input.file.name,
-      mimeType: storedMimeType,
-      sizeBytes: stored.value.sizeBytes,
-      width: stored.value.width,
-      height: stored.value.height,
-    })
-    .catch(async (error: unknown) => {
-      await removeOrLog(provider, stored.value.key);
-      throw error;
-    });
-
+  const created = await insertUploadedAsset(
+    provider,
+    assetId,
+    input,
+    stored.value,
+    storedMimeType,
+  );
   return { kind: "uploaded", asset: await toAssetSummaryOf(created) };
+}
+
+async function upsertThumbnailRow(
+  provider: StorageProvider,
+  input: { readonly project: AssetProject; readonly userId: string },
+  stored: StoredObject,
+  mimeType: AssetMimeType,
+  url: string,
+): Promise<void> {
+  const db = await getDatabase();
+  await db.assets.upsertThumbnail({
+    organizationId: input.project.organizationId,
+    projectId: input.project.projectId,
+    uploadedById: input.userId,
+    provider: provider.id,
+    storageKey: stored.key,
+    url,
+    name: THUMBNAIL_NAME,
+    mimeType,
+    sizeBytes: stored.sizeBytes,
+    width: stored.width,
+    height: stored.height,
+  });
 }
 
 export async function saveProjectThumbnail(input: {
@@ -279,20 +326,7 @@ export async function saveProjectThumbnail(input: {
   }
 
   const url = withCacheBust(stored.value.url, Date.now());
-  const db = await getDatabase();
-  await db.assets.upsertThumbnail({
-    organizationId: input.project.organizationId,
-    projectId: input.project.projectId,
-    uploadedById: input.userId,
-    provider: provider.id,
-    storageKey: stored.value.key,
-    url,
-    name: THUMBNAIL_NAME,
-    mimeType: storedMimeType,
-    sizeBytes: stored.value.sizeBytes,
-    width: stored.value.width,
-    height: stored.value.height,
-  });
+  await upsertThumbnailRow(provider, input, stored.value, storedMimeType, url);
 
   return {
     kind: "saved",
