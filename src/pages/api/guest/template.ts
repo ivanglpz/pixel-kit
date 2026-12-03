@@ -1,3 +1,4 @@
+import { projectTemplateId } from "@/config/env";
 import { getDatabase } from "@/db/ports/database";
 import { readDocumentState } from "@/db/projectDocument";
 import { serializeProject, type SerializedProject } from "@/editor/document";
@@ -16,7 +17,7 @@ type ResponseData =
   | { error: string };
 
 function readTemplateId(): string | null {
-  const templateId = process.env.PROJECT_TEMPLATE;
+  const templateId = projectTemplateId();
   return isEntityId(templateId) ? templateId : null;
 }
 
