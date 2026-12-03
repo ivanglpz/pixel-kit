@@ -3,5 +3,4 @@ import type { NextPageWithLayout } from "@/pages/_app";
 
 const RemixPage: NextPageWithLayout = () => <RemixView />;
 
-RemixPage.layout = "App";
-export default RemixPage;
+export default Object.assign(RemixPage, { layout: "App" as const });

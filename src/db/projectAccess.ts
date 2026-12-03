@@ -21,20 +21,15 @@ interface GrantedProjectAccess {
 class AllowedProjectAccess implements GrantedProjectAccess {
   readonly #brand = "allowed-project-access";
   readonly kind = "allowed";
-  readonly userId: string;
-  readonly projectId: string;
-  readonly projectName: string;
-  readonly organizationId: string;
-  readonly role: OrganizationRole;
-  readonly canEdit: boolean;
+  declare readonly userId: string;
+  declare readonly projectId: string;
+  declare readonly projectName: string;
+  declare readonly organizationId: string;
+  declare readonly role: OrganizationRole;
+  declare readonly canEdit: boolean;
 
   constructor(granted: GrantedProjectAccess) {
-    this.userId = granted.userId;
-    this.projectId = granted.projectId;
-    this.projectName = granted.projectName;
-    this.organizationId = granted.organizationId;
-    this.role = granted.role;
-    this.canEdit = granted.canEdit;
+    Object.assign(this, granted);
   }
 }
 

@@ -51,6 +51,5 @@ const PrivacyPage: NextPageWithLayout = () => {
     </LegalLayout>
   );
 };
-PrivacyPage.layout = "Default";
 
-export default PrivacyPage;
+export default Object.assign(PrivacyPage, { layout: "Default" as const });

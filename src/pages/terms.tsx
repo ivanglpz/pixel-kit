@@ -40,6 +40,5 @@ const TermsPage: NextPageWithLayout = () => {
     </LegalLayout>
   );
 };
-TermsPage.layout = "Default";
 
-export default TermsPage;
+export default Object.assign(TermsPage, { layout: "Default" as const });

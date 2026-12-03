@@ -30,6 +30,5 @@ const DocsPage: NextPageWithLayout = () => {
     </>
   );
 };
-DocsPage.layout = "Default";
 
-export default DocsPage;
+export default Object.assign(DocsPage, { layout: "Default" as const });
