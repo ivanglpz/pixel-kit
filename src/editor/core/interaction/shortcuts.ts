@@ -33,6 +33,16 @@ const TOOL_KEYS: Readonly<Record<string, Tool>> = {
 
 const DELETE_KEYS = ["Delete", "Backspace"];
 
+function resolveToolShortcut(
+  input: KeyInput,
+  key: string,
+): ShortcutAction | null {
+  const isPlainKey = !input.shiftKey && !input.altKey;
+  const tool =
+    isPlainKey && Object.hasOwn(TOOL_KEYS, key) ? TOOL_KEYS[key] : undefined;
+  return tool === undefined ? null : { kind: "setTool", tool };
+}
+
 function resolveEditShortcut(
   input: KeyInput,
   hasSelection: boolean,
@@ -45,15 +55,7 @@ function resolveEditShortcut(
   if (input.shiftKey && key === "a") {
     return hasSelection ? { kind: "group" } : null;
   }
-  const tool = resolveToolKey(input, key);
-  return tool === undefined ? null : { kind: "setTool", tool };
-}
-
-function resolveToolKey(input: KeyInput, key: string): Tool | undefined {
-  const isPlainKey = !input.shiftKey && !input.altKey;
-  return isPlainKey && Object.hasOwn(TOOL_KEYS, key)
-    ? TOOL_KEYS[key]
-    : undefined;
+  return resolveToolShortcut(input, key);
 }
 
 function resolveHistoryShortcut(

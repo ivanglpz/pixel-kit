@@ -158,12 +158,12 @@ interface ImportStateInput {
 }
 
 function resolvePartialState(
-  summary: Extract<GuestImportSummary, { kind: "partial" }>,
-  local: Extract<LocalProjects, { kind: "ready" }>,
+  summary: GuestImportSummary,
+  records: readonly GuestRecord[],
 ): GuestImportState {
-  const failed = toFailedProjects(summary, local.records);
+  const failed = toFailedProjects(summary, records);
   const [only] = failed;
-  if (local.records.length === 1 && only !== undefined && failed.length === 1) {
+  if (records.length === 1 && only !== undefined && failed.length === 1) {
     return { kind: "error", failure: only.reason };
   }
   return { kind: "partial", failed };
@@ -184,7 +184,9 @@ function resolveImportState({
   if (summary.kind === "done") {
     return { kind: "importing", count: summary.importedCount };
   }
-  if (summary.kind === "partial") return resolvePartialState(summary, local);
+  if (summary.kind === "partial") {
+    return resolvePartialState(summary, local.records);
+  }
   if (local.records.length === 1) {
     return { kind: "importing", count: 1 };
   }

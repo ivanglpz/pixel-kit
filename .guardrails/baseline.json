@@ -1,13 +1,11 @@
 {
-  "version": 1,
   "rules": {
-    "complexity": 56,
-    "guardrails/env-through-config": 3,
-    "guardrails/no-member-assignment": 357,
-    "guardrails/no-module-cache": 2,
-    "guardrails/thin-api-routes": 36,
-    "guardrails/thin-routes": 21,
-    "max-lines-per-function": 358,
-    "no-param-reassign": 83
-  }
+    "complexity": 55,
+    "guardrails/no-member-assignment": 356,
+    "guardrails/thin-api-routes": 20,
+    "guardrails/thin-routes": 17,
+    "max-lines-per-function": 357,
+    "no-param-reassign": 82
+  },
+  "version": 1
 }

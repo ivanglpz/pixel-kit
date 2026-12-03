@@ -34,7 +34,7 @@
       "typed": true
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "level": "warn",
+      "level": "error",
       "files": [
         "src/**/*.{ts,tsx}"
       ]
@@ -500,7 +500,7 @@
       ]
     },
     "guardrails/env-through-config": {
-      "level": "warn",
+      "level": "error",
       "files": [
         "src/**/*.{ts,tsx}"
       ],
@@ -589,7 +589,7 @@
       ]
     },
     "guardrails/no-module-cache": {
-      "level": "warn",
+      "level": "error",
       "files": [
         "src/**/*.{ts,tsx}"
       ],

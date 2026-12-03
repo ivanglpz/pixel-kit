@@ -1,4 +1,4 @@
-import { IS_PRODUCTION } from "@/config/seo";
+import { isProduction } from "@/config/env";
 import { useRef, useSyncExternalStore } from "react";
 import type { EditorSnapshot } from "../core/session";
 import type { Topic } from "../core/store";
@@ -16,7 +16,7 @@ function warnIfUnstable<Selected>(
   snapshot: EditorSnapshot,
   selected: Selected,
 ) {
-  if (IS_PRODUCTION) return;
+  if (isProduction()) return;
   if (Object.is(select(snapshot), selected)) return;
   reportError(
     "useCoreSelector: the selector returned a new reference for the same snapshot. Return primitives or references taken from the snapshot.",

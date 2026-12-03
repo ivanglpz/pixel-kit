@@ -1,3 +1,4 @@
+import { googleVerification } from "@/config/env";
 import { readGa4Config } from "@/analytics/adapters/ga4.config";
 import { LOCALES, toLocale } from "@/i18n/config";
 import {
@@ -13,6 +14,7 @@ import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
   OG_LOCALES,
+  readOptionalEnv,
   serializeJsonLd,
   SITE_NAME,
   siteCardPath,
@@ -20,7 +22,6 @@ import {
   truncateDescription,
   type JsonLd,
   type SeoImage,
-  GOOGLE_VERIFICATION,
 } from "@/config/seo";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -43,6 +44,8 @@ const GA4_CONFIG = activeAnalytics(
 ).includes("ga4")
   ? readGa4Config(PUBLIC_ANALYTICS_ENV)
   : null;
+
+const GOOGLE_VERIFICATION = readOptionalEnv(googleVerification());
 
 const INDEX_ROBOTS =
   "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
