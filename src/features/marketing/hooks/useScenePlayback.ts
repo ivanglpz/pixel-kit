@@ -19,7 +19,8 @@ interface PlaybackCell {
   playing: readonly string[];
 }
 
-const cell: PlaybackCell = { ratios: new Map(), playing: [] };
+const createCell = (): PlaybackCell => ({ ratios: new Map(), playing: [] });
+const cell = createCell();
 const listeners = createListeners({ storageEvents: false });
 
 function reportRatio(id: string, ratio: number | null) {
