@@ -678,7 +678,7 @@
       ]
     },
     "guardrails/thin-routes": {
-      "level": "warn",
+      "level": "error",
       "files": [
         "**/pages/**/*.{ts,tsx}"
       ],
