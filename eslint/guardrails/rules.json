@@ -59,8 +59,127 @@
             {
               "from": "lib",
               "name": [
+                "AbortSignal",
+                "Event",
+                "KeyboardEvent",
+                "PointerEvent",
+                "MouseEvent",
+                "WheelEvent",
+                "ClipboardEvent",
+                "DragEvent",
+                "FocusEvent",
+                "UIEvent",
+                "BeforeUnloadEvent",
+                "PageTransitionEvent",
+                "MessageEvent",
+                "ErrorEvent",
+                "Element",
+                "HTMLElement",
+                "HTMLCanvasElement",
+                "HTMLInputElement",
+                "HTMLDivElement",
+                "HTMLButtonElement",
+                "HTMLAnchorElement",
+                "HTMLTextAreaElement",
+                "HTMLFormElement",
+                "Image",
+                "Node",
+                "DataTransfer",
+                "DOMException",
+                "IDBDatabase",
+                "IDBTransaction",
+                "IDBOpenDBRequest",
+                "IDBObjectStore",
+                "URL",
+                "Request",
+                "RequestInit",
+                "Uint8Array",
+                "Uint8ClampedArray",
+                "Transferable",
+                "CanvasImageSource",
                 "RegExp",
                 "Error"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@types/react",
+              "name": [
+                "ReactNode",
+                "ReactElement",
+                "RefObject",
+                "MouseEvent",
+                "KeyboardEvent",
+                "ChangeEvent",
+                "FocusEvent",
+                "PointerEvent",
+                "DragEvent",
+                "UIEvent",
+                "FormEvent",
+                "ComponentProps",
+                "SyntheticEvent"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "next",
+              "name": [
+                "NextApiRequest",
+                "NextApiResponse",
+                "NextRequest",
+                "NextResponse",
+                "AppProps"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@types/node",
+              "name": [
+                "Buffer",
+                "IncomingMessage",
+                "ServerResponse",
+                "IncomingHttpHeaders"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "mongoose",
+              "name": [
+                "Types",
+                "ClientSession",
+                "FilterQuery",
+                "Document"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "mongodb",
+              "name": [
+                "ClientSession",
+                "AnyBulkWriteOperation"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@napi-rs/canvas",
+              "name": [
+                "SKRSContext2D",
+                "Image",
+                "Canvas"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "@modelcontextprotocol/sdk",
+              "name": [
+                "McpServer"
+              ]
+            },
+            {
+              "from": "package",
+              "package": "zod",
+              "name": [
+                "ZodError"
               ]
             }
           ]

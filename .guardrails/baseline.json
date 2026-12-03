@@ -2,7 +2,7 @@
   "version": 1,
   "rules": {
     "@typescript-eslint/no-non-null-assertion": 2,
-    "@typescript-eslint/prefer-readonly-parameter-types": 751,
+    "@typescript-eslint/prefer-readonly-parameter-types": 289,
     "complexity": 56,
     "guardrails/env-through-config": 6,
     "guardrails/no-member-assignment": 357,
