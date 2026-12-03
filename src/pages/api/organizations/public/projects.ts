@@ -3,9 +3,8 @@ import {
   PUBLIC_MISSING_CACHE_CONTROL,
   PUBLIC_PAGE_CACHE_CONTROL,
 } from "@/utils/cache-control";
-import { readOrganizationSlugParam } from "@/domain/organization-slug";
 import type { PublicGalleryPage } from "@/domain/organization-visibility";
-import { decodePublicGalleryCursor } from "@/domain/public-gallery-cursor";
+import { parsePublicGalleryQuery } from "@/domain/public-gallery-query";
 import { reportError } from "@/utils/report-error";
 import { sanitizeInput } from "@/utils/sanitize";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -23,15 +22,14 @@ export default async function handler(
   }
 
   const { slug: slugParam, cursor: cursorParam } = sanitizeInput(req.query);
-  const slug = readOrganizationSlugParam(slugParam);
-  const cursor = decodePublicGalleryCursor(cursorParam);
-  if (slug === null || (cursorParam !== undefined && cursor === null)) {
+  const query = parsePublicGalleryQuery(slugParam, cursorParam);
+  if (query.kind === "invalid") {
     res.status(400).json({ error: "Missing or invalid gallery parameters" });
     return;
   }
 
   try {
-    const page = await findPublicOrganizationProjects(slug, cursor);
+    const page = await findPublicOrganizationProjects(query.slug, query.cursor);
     if (page === null) {
       res.setHeader("Cache-Control", PUBLIC_MISSING_CACHE_CONTROL);
       res.status(404).json({ error: "Public organization not found" });
