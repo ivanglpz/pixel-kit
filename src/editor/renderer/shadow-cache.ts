@@ -62,11 +62,13 @@ function spriteBytes(sprite: ShadowSprite): number {
 }
 
 export function createShadowCache(): ShadowCache {
-  const cell: CacheCell = { sprites: {}, generation: 0 };
+  const cell: { current: CacheCell } = {
+    current: { sprites: {}, generation: 0 },
+  };
 
   const get = (node: RenderNode, scale: number): ShadowSprite | null => {
-    const sprite = Object.hasOwn(cell.sprites, node.id)
-      ? cell.sprites[node.id]
+    const sprite = Object.hasOwn(cell.current.sprites, node.id)
+      ? cell.current.sprites[node.id]
       : undefined;
     if (sprite === undefined) return null;
     return hasSameShadowLook(sprite.node, node) && sprite.scale === scale
@@ -79,35 +81,41 @@ export function createShadowCache(): ShadowCache {
       node,
       scale,
       canvas,
-      lastUsed: cell.generation,
+      lastUsed: cell.current.generation,
     };
-    const previous = Object.hasOwn(cell.sprites, node.id)
-      ? cell.sprites[node.id]
+    const previous = Object.hasOwn(cell.current.sprites, node.id)
+      ? cell.current.sprites[node.id]
       : undefined;
     if (previous !== undefined) releaseSurface(previous.canvas);
-    cell.sprites = { ...cell.sprites, [node.id]: sprite };
+    cell.current = {
+      ...cell.current,
+      sprites: { ...cell.current.sprites, [node.id]: sprite },
+    };
     return sprite;
   };
 
   const touch = (nodeIds: readonly string[]) => {
-    cell.sprites = {
-      ...cell.sprites,
-      ...Object.fromEntries(
-        nodeIds.flatMap((id) => {
-          const sprite = Object.hasOwn(cell.sprites, id)
-            ? cell.sprites[id]
-            : undefined;
-          return sprite === undefined
-            ? []
-            : [[id, { ...sprite, lastUsed: cell.generation }]];
-        }),
-      ),
+    cell.current = {
+      ...cell.current,
+      sprites: {
+        ...cell.current.sprites,
+        ...Object.fromEntries(
+          nodeIds.flatMap((id) => {
+            const sprite = Object.hasOwn(cell.current.sprites, id)
+              ? cell.current.sprites[id]
+              : undefined;
+            return sprite === undefined
+              ? []
+              : [[id, { ...sprite, lastUsed: cell.current.generation }]];
+          }),
+        ),
+      },
     };
   };
 
   const endFrame = () => {
-    cell.generation = cell.generation + 1;
-    const entries = Object.entries(cell.sprites);
+    cell.current = { ...cell.current, generation: cell.current.generation + 1 };
+    const entries = Object.entries(cell.current.sprites);
     const total = entries.reduce(
       (sum, [, sprite]) => sum + spriteBytes(sprite),
       0,
@@ -132,14 +140,17 @@ export function createShadowCache(): ShadowCache {
     entries
       .filter(([id]) => !keptIds.includes(id))
       .forEach(([, sprite]) => releaseSurface(sprite.canvas));
-    cell.sprites = Object.fromEntries(kept.entries);
+    cell.current = {
+      ...cell.current,
+      sprites: Object.fromEntries(kept.entries),
+    };
   };
 
   const clear = () => {
-    Object.values(cell.sprites).forEach((sprite) =>
+    Object.values(cell.current.sprites).forEach((sprite) =>
       releaseSurface(sprite.canvas),
     );
-    cell.sprites = {};
+    cell.current = { ...cell.current, sprites: {} };
   };
 
   return { get, put, touch, endFrame, clear };

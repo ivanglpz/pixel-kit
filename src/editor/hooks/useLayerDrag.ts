@@ -56,7 +56,9 @@ export function useLayerDrag(
   const handleFrame = useEffectEvent(() => {
     const container = containerRef.current;
     if (container === null) return;
-    container.scrollTop += autoScrollStep(container, clientYRef.current);
+    container.scrollBy({
+      top: autoScrollStep(container, clientYRef.current),
+    });
     const pointerY = contentY(container, clientYRef.current);
     setDrag((current) =>
       current === null || current.pointerY === pointerY
@@ -75,12 +77,12 @@ export function useLayerDrag(
   useEffect(() => {
     if (!isDragging) return;
 
-    const state = { frame: 0 };
+    const state = { current: 0 };
     const tick = () => {
       handleFrame();
-      state.frame = requestAnimationFrame(tick);
+      state.current = requestAnimationFrame(tick);
     };
-    state.frame = requestAnimationFrame(tick);
+    state.current = requestAnimationFrame(tick);
 
     const handlePointerMove = (event: PointerEvent) => {
       clientYRef.current = event.clientY;
@@ -93,7 +95,7 @@ export function useLayerDrag(
     window.addEventListener("pointercancel", handlePointerCancel);
 
     return () => {
-      cancelAnimationFrame(state.frame);
+      cancelAnimationFrame(state.current);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
       window.removeEventListener("pointercancel", handlePointerCancel);

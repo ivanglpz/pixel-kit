@@ -30,11 +30,8 @@ export type ProjectOp =
     };
 
 export class UnloadedBaselineError extends Error {
-  readonly pageId: string;
-
-  constructor(pageId: string) {
+  constructor(readonly pageId: string) {
     super(`The saved copy of page ${pageId} isn't loaded yet`);
-    this.pageId = pageId;
   }
 }
 

@@ -48,7 +48,8 @@ export function attachDropInput(
   const handleDragOver = (event: DragEvent) => {
     if (!isAcceptedDrag(event.dataTransfer, acceptsComponents)) return;
     event.preventDefault();
-    if (event.dataTransfer !== null) event.dataTransfer.dropEffect = "copy";
+    if (event.dataTransfer !== null)
+      Object.assign(event.dataTransfer, { dropEffect: "copy" });
   };
 
   const handleDrop = (event: DragEvent) => {

@@ -22,11 +22,8 @@ export interface GuestImportResponse {
 export type { GuestImportFailure };
 
 export class GuestImportError extends Error {
-  readonly reason: GuestImportFailure;
-
-  constructor(reason: GuestImportFailure) {
+  constructor(readonly reason: GuestImportFailure) {
     super(`The guest project import failed (${reason})`);
-    this.reason = reason;
   }
 }
 

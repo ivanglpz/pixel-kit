@@ -156,13 +156,16 @@ export function rowOffsets(
   rows: readonly PickerRow[],
   cellRowHeight: number,
 ): readonly number[] {
-  const offsets = new Float64Array(rows.length + 1);
-  rows.forEach((row, index) => {
-    const previous = offsets.at(index);
-    if (previous === undefined) return;
-    offsets[index + 1] = previous + rowHeight(row, cellRowHeight);
-  });
-  return Array.from(offsets);
+  return rows.reduce<{
+    readonly total: number;
+    readonly offsets: readonly number[];
+  }>(
+    (state, row) => {
+      const total = state.total + rowHeight(row, cellRowHeight);
+      return { total, offsets: [...state.offsets, total] };
+    },
+    { total: 0, offsets: [0] },
+  ).offsets;
 }
 
 export function rowAt(offsets: readonly number[], y: number): number {

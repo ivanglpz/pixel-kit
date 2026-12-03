@@ -10,7 +10,7 @@ export function AssetFileInput({ inputRef, onFiles }: AssetFileInputProps) {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
     const files = [...(input.files ?? [])];
-    input.value = "";
+    Object.assign(input, { value: "" });
     if (files.length > 0) onFiles(files);
   };
 

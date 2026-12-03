@@ -19,52 +19,64 @@ export function connectCore(
   renderer: Renderer,
   isReadOnly: boolean,
 ): () => void {
-  const cell: ConnectionCell = {
-    doc: null,
-    scene: null,
-    isFlushScheduled: false,
-    frameHandle: 0,
-    isOverlayScheduled: false,
-    overlayHandle: 0,
+  const cell: { current: ConnectionCell } = {
+    current: {
+      doc: null,
+      scene: null,
+      isFlushScheduled: false,
+      frameHandle: 0,
+      isOverlayScheduled: false,
+      overlayHandle: 0,
+    },
   };
 
   const flush = () => {
-    cell.isFlushScheduled = false;
+    cell.current = { ...cell.current, isFlushScheduled: false };
     const { doc, caches } = core.getSnapshot();
-    if (doc === cell.doc) return;
-    cell.doc = doc;
+    if (doc === cell.current.doc) return;
+    cell.current = { ...cell.current, doc: doc };
     const page = getCurrentPage(doc);
     if (page === null) return;
 
     const scene = buildScene(
       page,
-      cell.scene,
+      cell.current.scene,
       buildComponentIndex(doc, caches),
     );
-    const diff = diffScene(cell.scene, scene);
-    const isNewPage = cell.scene === null || cell.scene.pageId !== scene.pageId;
-    cell.scene = scene;
+    const diff = diffScene(cell.current.scene, scene);
+    const isNewPage =
+      cell.current.scene === null || cell.current.scene.pageId !== scene.pageId;
+    cell.current = { ...cell.current, scene: scene };
     if (isNewPage) renderer.setViewport(page.viewport);
     if (!isEmptyDiff(diff)) renderer.applyDiff(diff);
   };
 
   const schedule = () => {
-    if (cell.isFlushScheduled) return;
-    cell.isFlushScheduled = true;
-    cell.frameHandle = requestAnimationFrame(flush);
+    if (cell.current.isFlushScheduled) return;
+    cell.current = { ...cell.current, isFlushScheduled: true };
+    cell.current = {
+      ...cell.current,
+      frameHandle: requestAnimationFrame(flush),
+    };
   };
 
   const flushOverlay = () => {
-    cell.isOverlayScheduled = false;
+    cell.current = { ...cell.current, isOverlayScheduled: false };
     renderer.setOverlay(
-      buildOverlay(core.getSnapshot(), { scene: cell.scene, isReadOnly }),
+      buildOverlay(core.getSnapshot(), {
+        scene: cell.current.scene,
+        isReadOnly,
+      }),
     );
   };
 
   const scheduleOverlay = () => {
-    if (cell.isOverlayScheduled) return;
-    cell.isOverlayScheduled = true;
-    cell.overlayHandle = requestAnimationFrame(flushOverlay);
+    if (cell.current.isOverlayScheduled) return;
+    cell.current = { ...cell.current, isOverlayScheduled: true };
+    cell.current = {
+      ...cell.current,
+      overlayHandle: requestAnimationFrame(flushOverlay),
+    };
   };
 
   const syncViewport = () => {
@@ -86,7 +98,7 @@ export function connectCore(
     unsubscribeSelection();
     unsubscribeInteraction();
     unsubscribeOverlayDoc();
-    cancelAnimationFrame(cell.frameHandle);
-    cancelAnimationFrame(cell.overlayHandle);
+    cancelAnimationFrame(cell.current.frameHandle);
+    cancelAnimationFrame(cell.current.overlayHandle);
   };
 }

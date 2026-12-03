@@ -28,9 +28,10 @@ const INITIAL_HEALTH: RendererHealth = {
 
 function createLayer(isInteractive: boolean): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
-  canvas.className = isInteractive
-    ? CANVAS_CLASS
-    : `${CANVAS_CLASS} pointer-events-none`;
+  canvas.setAttribute(
+    "class",
+    isInteractive ? CANVAS_CLASS : `${CANVAS_CLASS} pointer-events-none`,
+  );
   return canvas;
 }
 

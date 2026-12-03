@@ -46,7 +46,7 @@ export function useVirtualGrid(
   const scrollTo = (top: number) => {
     const container = containerRef.current;
     if (container === null) return;
-    container.scrollTop = top;
+    container.scrollTo({ top });
     setScrollTop(top);
   };
 

@@ -39,11 +39,11 @@ export interface PastePlan {
 }
 
 export function createClipboardStore(): ClipboardStore {
-  const cell: { entry: ClipboardEntry | null } = { entry: null };
+  const cell: { current: ClipboardEntry | null } = { current: null };
   return {
-    get: () => cell.entry,
+    get: () => cell.current,
     set: (entry) => {
-      cell.entry = entry;
+      cell.current = entry;
     },
   };
 }

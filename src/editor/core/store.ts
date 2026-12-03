@@ -36,25 +36,33 @@ function uniqueTopics(topics: readonly Topic[]): readonly Topic[] {
 }
 
 export function createStore<State>(initial: State): Store<State> {
-  const cell: Cell<State> = { state: initial, subscriptions: [] };
+  const cell: { current: Cell<State> } = {
+    current: { state: initial, subscriptions: [] },
+  };
 
-  const getState = () => cell.state;
+  const getState = () => cell.current.state;
 
   const setState = (next: State, topics: readonly Topic[]) => {
-    cell.state = next;
+    cell.current = { ...cell.current, state: next };
     const changed = uniqueTopics(topics);
-    cell.subscriptions
+    cell.current.subscriptions
       .filter((subscription) => changed.includes(subscription.topic))
       .forEach((subscription) => subscription.listener());
   };
 
   const subscribe = (topic: Topic, listener: Listener) => {
     const subscription: Subscription = { topic, listener };
-    cell.subscriptions = [...cell.subscriptions, subscription];
+    cell.current = {
+      ...cell.current,
+      subscriptions: [...cell.current.subscriptions, subscription],
+    };
     return () => {
-      cell.subscriptions = cell.subscriptions.filter(
-        (candidate) => candidate !== subscription,
-      );
+      cell.current = {
+        ...cell.current,
+        subscriptions: cell.current.subscriptions.filter(
+          (candidate) => candidate !== subscription,
+        ),
+      };
     };
   };
 
