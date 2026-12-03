@@ -29,6 +29,9 @@ describe("decideVisibilityUpdate", () => {
     });
   });
 
+});
+
+describe("decideVisibilityUpdate missing slug", () => {
   it("refuses to publish without a slug", () => {
     expect(
       decideVisibilityUpdate({
@@ -52,6 +55,9 @@ describe("decideVisibilityUpdate", () => {
     });
   });
 
+});
+
+describe("decideVisibilityUpdate private organizations", () => {
   it("keeps a private organization without a slug", () => {
     expect(
       decideVisibilityUpdate({
@@ -88,6 +94,9 @@ describe("decideVisibilityUpdate", () => {
     });
   });
 
+});
+
+describe("decideVisibilityUpdate invalid input", () => {
   it("rejects an invalid slug with its reason", () => {
     expect(
       decideVisibilityUpdate({
@@ -125,9 +134,9 @@ describe("decideVisibilityUpdate", () => {
   });
 });
 
-describe("decideVisibilityUpdate profile fields", () => {
-  const base = { isPublic: true, slug: "acme" };
+const base = { isPublic: true, slug: "acme" };
 
+describe("decideVisibilityUpdate profile fields", () => {
   it("trims the description and keeps it", () => {
     const decision = decideVisibilityUpdate({
       ...NO_PROFILE_FIELDS,
@@ -150,6 +159,9 @@ describe("decideVisibilityUpdate profile fields", () => {
     ).toEqual({ kind: "invalid", reason: "description-too-long" });
   });
 
+});
+
+describe("decideVisibilityUpdate website", () => {
   it("adds https to a bare website and normalizes it", () => {
     expect(
       decideVisibilityUpdate({
