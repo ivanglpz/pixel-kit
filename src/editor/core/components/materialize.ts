@@ -21,7 +21,9 @@ interface MaterializeInput {
 function mappedId(input: MaterializeInput, path: string): string | null {
   if (path === "") return input.instance.id;
   const virtualId = instanceChildId(input.instance.id, path);
-  return Object.hasOwn(input.idMap, virtualId) ? input.idMap[virtualId] : null;
+  return Object.hasOwn(input.idMap, virtualId)
+    ? (input.idMap[virtualId] ?? null)
+    : null;
 }
 
 function nestedInstance(
@@ -32,14 +34,13 @@ function nestedInstance(
 ): NodeTree {
   const virtualId = instanceChildId(input.instance.id, path);
   const resolvedNode = Object.hasOwn(input.resolved.nodes, virtualId)
-    ? input.resolved.nodes[virtualId]
+    ? (input.resolved.nodes[virtualId] ?? null)
     : null;
   const outer =
     input.instance.props.instance === null
       ? []
       : rebaseOverrides(input.instance.props.instance.overrides, path);
-  const inner =
-    source.props.instance === null ? null : source.props.instance;
+  const inner = source.props.instance === null ? null : source.props.instance;
   const placement =
     resolvedNode === null
       ? source.props
@@ -80,8 +81,10 @@ function materializeNode(
     return nestedInstance(input, source, path, id);
   }
   const virtualId = instanceChildId(input.instance.id, path);
-  if (!Object.hasOwn(input.resolved.nodes, virtualId)) return null;
-  const resolvedNode = input.resolved.nodes[virtualId];
+  const resolvedNode = Object.hasOwn(input.resolved.nodes, virtualId)
+    ? input.resolved.nodes[virtualId]
+    : undefined;
+  if (resolvedNode === undefined) return null;
   const children = source.children.flatMap((childId) => {
     const child = getNode(input.componentPage, childId);
     if (child === null) return [];
@@ -139,10 +142,12 @@ export function materializeInstance(
   if (resolved.status !== "ok" || entry === null || source === null) {
     return emptyFrame(instance);
   }
+  const componentPage = index.pages[entry.pageId];
+  if (componentPage === undefined) return emptyFrame(instance);
   const tree = materializeNode(
     {
       page,
-      componentPage: index.pages[entry.pageId],
+      componentPage,
       resolved,
       instance,
       idMap,

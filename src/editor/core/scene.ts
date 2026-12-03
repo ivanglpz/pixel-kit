@@ -261,8 +261,11 @@ function findReusable(
   if (previous === null || !Object.hasOwn(previous.inputs, renderId)) {
     return null;
   }
-  if (!hasSameInputs(previous.inputs[renderId], inputs)) return null;
-  return previous.nodes[renderId];
+  const previousInputs = previous.inputs[renderId];
+  if (previousInputs === undefined || !hasSameInputs(previousInputs, inputs)) {
+    return null;
+  }
+  return previous.nodes[renderId] ?? null;
 }
 
 interface BuildContext {
@@ -324,7 +327,9 @@ function buildSubtree(
     node,
     owner,
     world,
-    children: visibleResults.map((result) => result[0].render.id),
+    children: visibleResults.flatMap(([head]) =>
+      head === undefined ? [] : [head.render.id],
+    ),
   };
   const render =
     findReusable(context.previous, renderId, inputs) ??
@@ -349,7 +354,9 @@ export function buildScene(
   return {
     pageId: page.id,
     background: page.color,
-    rootIds: visibleRoots.map((result) => result[0].render.id),
+    rootIds: visibleRoots.flatMap(([head]) =>
+      head === undefined ? [] : [head.render.id],
+    ),
     nodes: Object.fromEntries(built.map(({ render }) => [render.id, render])),
     inputs: Object.fromEntries(
       built.map(({ render, inputs }) => [render.id, inputs]),

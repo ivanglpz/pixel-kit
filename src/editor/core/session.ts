@@ -245,7 +245,11 @@ export function createEditorCore(initial: DocumentState): EditorCore {
 
   const transaction = (commands: readonly Command[]): DispatchResult => {
     const current = store.getState();
-    if (commands.some((command) => command.pageId !== commands[0].pageId)) {
+    const [first] = commands;
+    if (
+      first !== undefined &&
+      commands.some((command) => command.pageId !== first.pageId)
+    ) {
       return { kind: "rejected", reason: "cross-page-transaction" };
     }
     const outcome = runTransaction(current.doc, commands);

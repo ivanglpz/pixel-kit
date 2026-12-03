@@ -38,6 +38,9 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
       - run: pnpm typecheck
+      - run: pnpm exec guardrails check --json
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
       - name: Mongo con replica set para el contrato de DB
         run: |
           docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all

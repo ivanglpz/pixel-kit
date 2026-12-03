@@ -107,8 +107,10 @@ function pickOwnProps(host: NodeProps): Partial<NodeProps> {
 }
 
 function pageOf(index: ComponentIndex, pageId: string): PageState | null {
-  if (!Object.hasOwn(index.pages, pageId)) return null;
-  const page = index.pages[pageId];
+  const page = Object.hasOwn(index.pages, pageId)
+    ? index.pages[pageId]
+    : undefined;
+  if (page === undefined) return null;
   return isPagePending(page) ? null : page;
 }
 
@@ -289,7 +291,10 @@ function walk(input: WalkInput): Expansion {
     id,
     kind: source.kind,
     parentId: null,
-    children: expanded.map((child) => child.nodes[0].id),
+    children: expanded.flatMap((child) => {
+      const [first] = child.nodes;
+      return first === undefined ? [] : [first.id];
+    }),
     version: source.version,
     sourceId: source.id,
     path,
@@ -356,12 +361,12 @@ function linkParents(
     nodes.flatMap((node) => node.children.map((childId) => [childId, node.id])),
   );
   return Object.fromEntries(
-    nodes.map((node) => [
-      node.id,
-      Object.hasOwn(parents, node.id)
-        ? { ...node, parentId: parents[node.id] }
-        : node,
-    ]),
+    nodes.map((node) => {
+      const parentId = Object.hasOwn(parents, node.id)
+        ? parents[node.id]
+        : undefined;
+      return [node.id, parentId === undefined ? node : { ...node, parentId }];
+    }),
   );
 }
 
@@ -389,11 +394,14 @@ function runLayout(
   return {
     ...nodes,
     ...Object.fromEntries(
-      moved.flatMap((record) =>
-        Object.hasOwn(nodes, record.id)
-          ? [[record.id, { ...nodes[record.id], props: record.props }]]
-          : [],
-      ),
+      moved.flatMap((record) => {
+        const current = Object.hasOwn(nodes, record.id)
+          ? nodes[record.id]
+          : undefined;
+        return current === undefined
+          ? []
+          : [[record.id, { ...current, props: record.props }]];
+      }),
     ),
   };
 }
@@ -432,7 +440,9 @@ function computeInstance(
   const source =
     entry === null ? null : readNode(index, entry.pageId, entry.id);
   const nodes =
-    expansion.status === "ok" && needsLayout(root, overrides, source)
+    expansion.status === "ok" &&
+    root !== undefined &&
+    needsLayout(root, overrides, source)
       ? runLayout(hostPage, instance.id, linked)
       : linked;
   return {
@@ -496,5 +506,7 @@ export function resolvedChild(
   resolved: ResolvedInstance,
   id: string,
 ): ResolvedNode | null {
-  return Object.hasOwn(resolved.nodes, id) ? resolved.nodes[id] : null;
+  return Object.hasOwn(resolved.nodes, id)
+    ? (resolved.nodes[id] ?? null)
+    : null;
 }

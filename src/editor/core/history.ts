@@ -43,9 +43,10 @@ export function createHistory(): HistoryState {
 }
 
 function getPageHistory(history: HistoryState, pageId: string): PageHistory {
-  return Object.hasOwn(history.pages, pageId)
+  const pageHistory = Object.hasOwn(history.pages, pageId)
     ? history.pages[pageId]
-    : EMPTY_PAGE_HISTORY;
+    : undefined;
+  return pageHistory === undefined ? EMPTY_PAGE_HISTORY : pageHistory;
 }
 
 function setPageHistory(

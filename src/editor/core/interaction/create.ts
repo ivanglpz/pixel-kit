@@ -38,7 +38,13 @@ export function appendDrawPoint(
 ): readonly number[] {
   const lastX = points[points.length - 2];
   const lastY = points[points.length - 1];
-  if (Math.hypot(point.x - lastX, point.y - lastY) * scale < 1) return points;
+  if (
+    lastX !== undefined &&
+    lastY !== undefined &&
+    Math.hypot(point.x - lastX, point.y - lastY) * scale < 1
+  ) {
+    return points;
+  }
   return [...points, point.x, point.y];
 }
 

@@ -48,7 +48,7 @@ export function findIndexedVariable(
   variableId: string,
 ): IndexedVariable | null {
   return Object.hasOwn(index.variables, variableId)
-    ? index.variables[variableId]
+    ? (index.variables[variableId] ?? null)
     : null;
 }
 
@@ -63,9 +63,9 @@ function readModeValue(
   modeId: string,
 ): VariableValue | null {
   const { values } = entry.variable;
-  if (Object.hasOwn(values, modeId)) return values[modeId];
+  if (Object.hasOwn(values, modeId)) return values[modeId] ?? null;
   return Object.hasOwn(values, entry.defaultModeId)
-    ? values[entry.defaultModeId]
+    ? (values[entry.defaultModeId] ?? null)
     : null;
 }
 

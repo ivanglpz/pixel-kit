@@ -39,6 +39,7 @@ export type InstanceLink =
 
 function groupName(index: ComponentIndex, pageId: string, id: string): string {
   const page = index.pages[pageId];
+  if (page === undefined) return "";
   const node = getNode(page, id);
   const parent =
     node === null || node.parentId === null
