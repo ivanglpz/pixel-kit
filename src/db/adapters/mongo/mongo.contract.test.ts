@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { testMongoUri } from "@/config/env";
 import {
   describeDatabaseContract,
   type DatabaseContractRunner,
@@ -6,7 +7,7 @@ import {
 import { connectMongo } from "./connection";
 import { MONGO_DATABASE } from "./database";
 
-const TEST_MONGO_URI = process.env.TEST_MONGO_URI?.trim();
+const TEST_MONGO_URI = testMongoUri();
 
 function createMongoRunner(uri: string): DatabaseContractRunner {
   return {

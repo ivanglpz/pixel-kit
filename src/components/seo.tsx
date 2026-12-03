@@ -1,3 +1,4 @@
+import { googleVerification } from "@/config/env";
 import { readGa4Config } from "@/analytics/adapters/ga4.config";
 import { LOCALES, toLocale } from "@/i18n/config";
 import {
@@ -44,9 +45,7 @@ const GA4_CONFIG = activeAnalytics(
   ? readGa4Config(PUBLIC_ANALYTICS_ENV)
   : null;
 
-const GOOGLE_VERIFICATION = readOptionalEnv(
-  process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION,
-);
+const GOOGLE_VERIFICATION = readOptionalEnv(googleVerification());
 
 const INDEX_ROBOTS =
   "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
