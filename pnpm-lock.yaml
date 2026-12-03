@@ -210,6 +210,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 5.1.1
         version: 5.1.1(vitest@5.1.1)
+      '@whil/guardrails':
+        specifier: 0.2.0
+        version: 0.2.0
       eslint:
         specifier: 10.14.0
         version: 10.14.0(jiti@2.6.1)
@@ -2318,6 +2321,11 @@ packages:
 
   '@vitest/spy@5.1.1':
     resolution: {integrity: sha512-6K8C6alQG1/Yc8/ZI22iJS7JEsxPdVzqtqDq+/xM4Z0mGVykemMVjLhqMy/q6/IHYG3kKD8hKSwRen/ZdyI9vQ==}
+
+  '@whil/guardrails@0.2.0':
+    resolution: {integrity: sha512-KFJODnr/3BYThTSCKns1mTYO6jLHLdaZlywTVUmPE+ii6pZG3skiWARnbjPA+Qw59kwnwTXmyRJWAgxNkZStzQ==}
+    engines: {node: '>=22'}
+    hasBin: true
 
   accepts@2.0.0:
     resolution: {integrity: sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng==}
@@ -6222,6 +6230,8 @@ snapshots:
       vite: 8.3.8(@types/node@24.5.2)(jiti@2.6.1)(tsx@4.19.4)
 
   '@vitest/spy@5.1.1': {}
+
+  '@whil/guardrails@0.2.0': {}
 
   accepts@2.0.0:
     dependencies:
