@@ -8,7 +8,7 @@ import {
   type HeroBeat,
   type HeroDesignId,
 } from "@/features/marketing/utils/hero-script";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import type { ComponentType, CSSProperties } from "react";
 
@@ -39,7 +39,6 @@ const FRAME_SHADOW: Readonly<Record<HeroDesignId, string>> = {
 
 const FADE_IN = { opacity: 0, y: 8, scale: 0.98 } as const;
 const FADE_SHOWN = { opacity: 1, y: 0, scale: 1 } as const;
-const FADE_OUT = { opacity: 0, y: -8, scale: 0.98 } as const;
 const FADE_TRANSITION = { duration: 0.35, ease: "easeOut" } as const;
 
 function scaleStyle(scale: number | null): CSSProperties {
@@ -56,7 +55,6 @@ function Frame({ design, beat, animated }: HeroScreenProps) {
     <motion.div
       initial={animated ? FADE_IN : false}
       animate={FADE_SHOWN}
-      exit={FADE_OUT}
       transition={FADE_TRANSITION}
       className="relative size-full"
     >
@@ -92,14 +90,12 @@ export function HeroCanvas({ beat, animated }: HeroCanvasProps) {
           ...scaleStyle(scale),
         }}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          <Frame
-            key={design.id}
-            design={design}
-            beat={beat}
-            animated={animated}
-          />
-        </AnimatePresence>
+        <Frame
+          key={design.id}
+          design={design}
+          beat={beat}
+          animated={animated}
+        />
       </div>
     </div>
   );

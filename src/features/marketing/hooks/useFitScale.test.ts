@@ -11,4 +11,9 @@ describe("resolveScale", () => {
       0.88,
     );
   });
+
+  it("stays unresolved while the canvas has no area", () => {
+    expect(resolveScale({ w: 0, h: 500 }, { w: 600, h: 400 })).toBeNull();
+    expect(resolveScale({ w: 500, h: 0 }, { w: 600, h: 400 })).toBeNull();
+  });
 });
