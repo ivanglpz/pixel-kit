@@ -2677,6 +2677,12 @@ export const es: Messages = {
         zoomIn: "Acercar",
         zoomOut: "Alejar",
         zoomToFit: "Ajustar a la vista",
+        minimizeLeftSidebar: "Minimizar barra de capas",
+        showLeftSidebar: "Mostrar barra de capas",
+        minimizeRightSidebar: "Minimizar barra de propiedades",
+        showRightSidebar: "Mostrar barra de propiedades",
+        minimizeAllPanels: "Minimizar todos los paneles",
+        showAllPanels: "Mostrar todos los paneles",
       },
     },
     load: {

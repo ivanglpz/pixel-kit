@@ -6,6 +6,7 @@ import {
   resolveGridColumns,
   resolveSidebarShortcut,
   serializeSidebarLayout,
+  hasExpandedSide,
   toggleBoth,
   toggleSide,
   type SidebarShortcutInput,
@@ -52,6 +53,14 @@ describe("toggles", () => {
   it("compacts both when any is expanded and expands both otherwise", () => {
     expect(toggleBoth(COMPACT_LEFT)).toEqual(COMPACT_BOTH);
     expect(toggleBoth(COMPACT_BOTH)).toEqual(EXPANDED_LAYOUT);
+  });
+});
+
+describe("hasExpandedSide", () => {
+  it("is true while any side is expanded", () => {
+    expect(hasExpandedSide(EXPANDED_LAYOUT)).toBe(true);
+    expect(hasExpandedSide(COMPACT_LEFT)).toBe(true);
+    expect(hasExpandedSide(COMPACT_BOTH)).toBe(false);
   });
 });
 

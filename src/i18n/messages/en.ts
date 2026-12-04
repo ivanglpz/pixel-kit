@@ -2647,6 +2647,12 @@ export const en = {
         zoomIn: "Zoom in",
         zoomOut: "Zoom out",
         zoomToFit: "Zoom to fit",
+        minimizeLeftSidebar: "Minimize layers sidebar",
+        showLeftSidebar: "Show layers sidebar",
+        minimizeRightSidebar: "Minimize properties sidebar",
+        showRightSidebar: "Show properties sidebar",
+        minimizeAllPanels: "Minimize all panels",
+        showAllPanels: "Show all panels",
       },
     },
     load: {

@@ -76,9 +76,12 @@ export function toggleSide(
   return withSideMode(layout, side, flipMode(layout[side]));
 }
 
+export function hasExpandedSide(layout: SidebarLayout): boolean {
+  return layout.left === "expanded" || layout.right === "expanded";
+}
+
 export function toggleBoth(layout: SidebarLayout): SidebarLayout {
-  const anyExpanded = layout.left === "expanded" || layout.right === "expanded";
-  const mode: SidebarMode = anyExpanded ? "compact" : "expanded";
+  const mode: SidebarMode = hasExpandedSide(layout) ? "compact" : "expanded";
   return { left: mode, right: mode };
 }
 
