@@ -33,7 +33,7 @@ describe("planPublicGalleryPage", () => {
   });
 
   it("still renders when the route lookup fails", async () => {
-    vi.mocked(findGalleryLookup).mockImplementation(async () => {
+    vi.mocked(findGalleryLookup).mockImplementation(() => {
       throw new Error("down");
     });
     expect((await planPublicGalleryPage(REQUEST)).kind).toBe("page");
