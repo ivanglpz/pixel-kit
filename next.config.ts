@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/config";
+import { LEGACY_DOCS_REDIRECTS } from "./src/config/legacy-redirects";
 import { SECURITY_TXT_PATH, SECURITY_TXT_ROUTE } from "./src/config/trust";
 import {
   buildAnalyticsRewrites,
@@ -68,9 +69,7 @@ const nextConfig: NextConfig = {
   i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE },
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   skipTrailingSlashRedirect: true,
-  redirects: async () => [
-    { source: "/docs/editor", destination: "/docs/clips", permanent: true },
-  ],
+  redirects: async () => [...LEGACY_DOCS_REDIRECTS],
   rewrites: async () => [
     ...WELL_KNOWN_REWRITES,
     { source: SECURITY_TXT_PATH, destination: SECURITY_TXT_ROUTE },

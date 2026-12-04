@@ -1,7 +1,6 @@
 export { AuthCanvasHero } from "./components/AuthCanvasHero";
-export { DocsHub } from "./components/docs/DocsHub";
-export { McpGuide } from "./components/docs/McpGuide";
-export { TutorialArticle } from "./components/docs/TutorialArticle";
+export { McpGuide } from "./components/tutorials/McpGuide";
+export { TutorialArticle } from "./components/tutorials/TutorialArticle";
 export { HomeCta } from "./components/home/HomeCta";
 export { HomeFeatures } from "./components/home/HomeFeatures";
 export { HomeFooter } from "./components/home/HomeFooter";
@@ -18,7 +17,7 @@ export { ContactLink } from "./components/legal/ContactLink";
 export { LegalLayout } from "./components/legal/LegalLayout";
 export { LegalSection } from "./components/legal/LegalSection";
 export { CONTACT_EMAIL } from "./utils/legal";
-export { ClipsGuide } from "./components/docs/ClipsGuide";
+export { ClipsGuide } from "./components/tutorials/ClipsGuide";
 export { ConnectAiView } from "./components/trust/ConnectAiView";
 export { SecurityContactView } from "./components/trust/SecurityContactView";
 export { SecurityView } from "./components/trust/SecurityView";
