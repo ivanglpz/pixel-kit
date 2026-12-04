@@ -650,14 +650,14 @@ function variablesUseClip(): Script {
       pause(10),
       move(UI.fillVariable),
       click((world) => ({ ...world, popover: "fillVariables" })),
-      move(variableOptionPoint(0)),
+      move(variableOptionPoint(UI.fillVariable, 0)),
       click((world) => ({
         ...updateLayer(world, "card", { fillVar: "brand" }),
         popover: "none",
       })),
       move(UI.radiusVariable),
       click((world) => ({ ...world, popover: "radiusVariables" })),
-      move(variableOptionPoint(0)),
+      move(variableOptionPoint(UI.radiusVariable, 0)),
       click((world) => ({
         ...updateLayer(world, "card", { radiusVar: "radius-lg" }),
         popover: "none",
