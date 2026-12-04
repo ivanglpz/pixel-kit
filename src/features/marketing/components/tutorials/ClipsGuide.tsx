@@ -1,9 +1,10 @@
+import { LOGIN_PATH } from "@/config/trust";
 import { ClipCard } from "@/features/marketing/components/tutorials/ClipCard";
 import { LazyMcpScene } from "@/features/marketing/components/tutorials/LazyClips";
 import { Button } from "@/components/ui/button";
 import { TutorialCards } from "@/features/marketing/components/tutorials/TutorialCards";
 import { MCP_GUIDE_PATH } from "@/domain/access-tokens";
-import { ISSUES_URL } from "@/config/tutorials";
+import { ISSUES_URL } from "@/config/links";
 import { buildGuestHref } from "@/config/routes";
 import {
   CLIP_GROUPS,
@@ -50,7 +51,7 @@ function ClipsHeader() {
           </Link>
         </Button>
         <Button asChild size="lg" variant="outline" className="max-sm:w-full">
-          <Link href="/login">{t("loginCta")}</Link>
+          <Link href={LOGIN_PATH}>{t("loginCta")}</Link>
         </Button>
       </div>
     </header>

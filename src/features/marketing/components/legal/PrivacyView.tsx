@@ -1,3 +1,4 @@
+import { PRIVACY_PATH } from "@/config/trust";
 import { useTranslations } from "next-intl";
 import { BulletList } from "../trust/BulletList";
 import { CONTACT_EMAIL, LEGAL_OPERATOR } from "../../utils/legal";
@@ -99,7 +100,7 @@ export function PrivacyView() {
       title={t("title")}
       seoTitle={tSeo("title")}
       seoDescription={tSeo("description")}
-      path="/privacy"
+      path={PRIVACY_PATH}
       intro={t("intro")}
       isDraft
     >

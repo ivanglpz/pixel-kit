@@ -18,12 +18,6 @@ export type ArticleTutorialSlug = Exclude<TutorialSlug, "mcp">;
 export const ARTICLE_TUTORIAL_SLUGS: readonly ArticleTutorialSlug[] =
   TUTORIAL_SLUGS.filter((slug): slug is ArticleTutorialSlug => slug !== "mcp");
 
-const REPOSITORY_URL = "https://github.com/ivanglpz/pixel-kit";
-
-export const SELF_HOSTING_GUIDE_URL = `${REPOSITORY_URL}/blob/main/SELF_HOSTING.md`;
-
-export const ISSUES_URL = `${REPOSITORY_URL}/issues`;
-
 export function tutorialPath(slug: TutorialSlug): Route {
   return `/tutorials/${slug}` as Route;
 }

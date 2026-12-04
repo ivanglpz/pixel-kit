@@ -1,6 +1,7 @@
+import { LOGIN_PATH } from "@/config/trust";
 import { ConnectInstructions, CopyField } from "@/features/account";
 import { Button } from "@/components/ui/button";
-import { MCP_PATH, TOKEN_PLACEHOLDER } from "@/domain/access-tokens";
+import { mcpServerUrl, TOKEN_PLACEHOLDER } from "@/domain/access-tokens";
 import { TUTORIALS_PATH } from "@/config/tutorials";
 import { SITE_URL } from "@/config/seo";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
@@ -60,7 +61,7 @@ const PROBLEMS = [
   "rateLimited",
 ] as const;
 
-const MCP_URL = `${SITE_URL}${MCP_PATH}`;
+const MCP_URL = mcpServerUrl(SITE_URL);
 const AUTHORIZATION_HEADER = `Authorization: Bearer ${TOKEN_PLACEHOLDER}`;
 
 interface GuideSectionProps {
@@ -246,7 +247,7 @@ function TokenSection() {
       <p className="text-sm">{t("token.note")}</p>
       <div className="flex flex-wrap gap-3">
         <Button asChild>
-          <Link href="/login">{t("token.login")}</Link>
+          <Link href={LOGIN_PATH}>{t("token.login")}</Link>
         </Button>
       </div>
     </GuideSection>

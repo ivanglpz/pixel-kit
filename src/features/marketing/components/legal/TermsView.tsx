@@ -1,8 +1,6 @@
+import { TERMS_PATH } from "@/config/trust";
 import { useTranslations } from "next-intl";
-import {
-  CONTACT_EMAIL,
-  LEGAL_OPERATOR,
-} from "../../utils/legal";
+import { CONTACT_EMAIL, LEGAL_OPERATOR } from "../../utils/legal";
 import { ContactLink } from "./ContactLink";
 import { LegalLayout } from "./LegalLayout";
 import { LegalSection } from "./LegalSection";
@@ -53,7 +51,7 @@ export function TermsView() {
       title={t("title")}
       seoTitle={tSeo("title")}
       seoDescription={tSeo("description")}
-      path="/terms"
+      path={TERMS_PATH}
       intro={t("intro")}
       isDraft
     >

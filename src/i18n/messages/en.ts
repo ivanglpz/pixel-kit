@@ -302,13 +302,12 @@ export const en = {
         title: "The connector address",
         body: "Both assistants ask for this address (it uses Streamable HTTP):",
       },
+      approve: "Sign in to Pixel Kit when asked and approve the connection.",
       claude: {
         title: "Claude",
         steps: {
           open: "Open Settings and go to Connectors.",
           add: "Choose Add custom connector, name it Pixel Kit and paste the address above.",
-          approve:
-            "Sign in to Pixel Kit when asked and approve the connection.",
           use: "In a new chat, enable the Pixel Kit connector and ask for something to design.",
         },
       },
@@ -317,8 +316,6 @@ export const en = {
         steps: {
           open: "Open Settings and go to Apps and connectors, then turn on developer mode in Advanced settings.",
           add: "Create a new connector, name it Pixel Kit and paste the address above.",
-          approve:
-            "Sign in to Pixel Kit when asked and approve the connection.",
           use: "In a new chat, add the Pixel Kit connector and ask for something to design.",
         },
       },
@@ -330,7 +327,6 @@ export const en = {
       examples: {
         title: "Things to try",
         items: {
-          list: "List my Pixel Kit projects.",
           landing:
             "Design a landing page for a coffee shop on a new page and show me a screenshot.",
           review:

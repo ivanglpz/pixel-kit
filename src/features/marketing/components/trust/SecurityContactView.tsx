@@ -1,4 +1,4 @@
-import { SECURITY_TXT_PATH } from "@/config/trust";
+import { SECURITY_CONTACT_PATH, SECURITY_TXT_PATH } from "@/config/trust";
 import { ContactLink } from "@/features/marketing/components/legal/ContactLink";
 import { LegalLayout } from "@/features/marketing/components/legal/LegalLayout";
 import { LegalSection } from "@/features/marketing/components/legal/LegalSection";
@@ -29,7 +29,7 @@ export function SecurityContactView() {
       title={t("title")}
       seoTitle={tSeo("title")}
       seoDescription={tSeo("description")}
-      path="/security/contact"
+      path={SECURITY_CONTACT_PATH}
       intro={t("intro")}
       isDraft={false}
     >

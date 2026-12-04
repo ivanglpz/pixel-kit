@@ -1,3 +1,4 @@
+import { LOGIN_PATH } from "@/config/trust";
 import { DotGrid } from "@/features/marketing/components/canvas-art/DotGrid";
 import { Floating } from "@/features/marketing/components/canvas-art/Floating";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,7 @@ function CtaButtons() {
         </Link>
       </Button>
       <Button asChild size="lg" variant="outline" className="max-sm:w-full">
-        <Link href="/login">{tCommon("login")}</Link>
+        <Link href={LOGIN_PATH}>{tCommon("login")}</Link>
       </Button>
     </div>
   );

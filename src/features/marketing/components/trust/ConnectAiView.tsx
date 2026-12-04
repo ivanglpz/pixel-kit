@@ -1,6 +1,6 @@
-import { MCP_GUIDE_PATH, MCP_PATH } from "@/domain/access-tokens";
+import { MCP_GUIDE_PATH, mcpServerUrl } from "@/domain/access-tokens";
 import { SITE_URL } from "@/config/seo";
-import { SECURITY_PATH } from "@/config/trust";
+import { CONNECT_AI_PATH, SECURITY_PATH } from "@/config/trust";
 import { CopyField } from "@/features/account";
 import { LegalLayout } from "@/features/marketing/components/legal/LegalLayout";
 import { LegalSection } from "@/features/marketing/components/legal/LegalSection";
@@ -9,11 +9,11 @@ import { BulletList } from "./BulletList";
 import { TrustLink } from "./TrustLink";
 import { TrustRelated } from "./TrustRelated";
 
-const MCP_URL = `${SITE_URL}${MCP_PATH}`;
+const MCP_URL = mcpServerUrl(SITE_URL);
 
 const STEPS = ["open", "add", "approve", "use"] as const;
 
-const EXAMPLES = ["list", "landing", "review"] as const;
+const EXAMPLES = ["landing", "review"] as const;
 
 function UrlSection() {
   const t = useTranslations("trust.connect");
@@ -36,22 +36,20 @@ function UrlSection() {
   );
 }
 
-function ClaudeSection() {
-  const t = useTranslations("trust.connect.claude");
+function AssistantSection({
+  assistant,
+}: Readonly<{ assistant: "claude" | "chatgpt" }>) {
+  const t = useTranslations("trust.connect");
+  const tAssistant = useTranslations(`trust.connect.${assistant}`);
 
   return (
-    <LegalSection title={t("title")}>
-      <BulletList ordered items={STEPS.map((step) => t(`steps.${step}`))} />
-    </LegalSection>
-  );
-}
-
-function ChatgptSection() {
-  const t = useTranslations("trust.connect.chatgpt");
-
-  return (
-    <LegalSection title={t("title")}>
-      <BulletList ordered items={STEPS.map((step) => t(`steps.${step}`))} />
+    <LegalSection title={tAssistant("title")}>
+      <BulletList
+        ordered
+        items={STEPS.map((step) =>
+          step === "approve" ? t("approve") : tAssistant(`steps.${step}`),
+        )}
+      />
     </LegalSection>
   );
 }
@@ -71,12 +69,16 @@ function CodingSection() {
 
 function ExamplesSection() {
   const t = useTranslations("trust.connect.examples");
+  const tPrompts = useTranslations("docs.mcp.check.prompts");
 
   return (
     <LegalSection title={t("title")}>
       <BulletList
         ordered={false}
-        items={EXAMPLES.map((example) => t(`items.${example}`))}
+        items={[
+          tPrompts("list"),
+          ...EXAMPLES.map((example) => t(`items.${example}`)),
+        ]}
       />
     </LegalSection>
   );
@@ -104,7 +106,7 @@ export function ConnectAiView() {
       title={t("title")}
       seoTitle={tSeo("title")}
       seoDescription={tSeo("description")}
-      path="/connect-ai"
+      path={CONNECT_AI_PATH}
       intro={t("intro")}
       isDraft={false}
     >
@@ -112,8 +114,8 @@ export function ConnectAiView() {
         <p>{t("before.body")}</p>
       </LegalSection>
       <UrlSection />
-      <ClaudeSection />
-      <ChatgptSection />
+      <AssistantSection assistant="claude" />
+      <AssistantSection assistant="chatgpt" />
       <CodingSection />
       <ExamplesSection />
       <DisconnectSection />

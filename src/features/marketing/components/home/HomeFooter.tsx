@@ -3,8 +3,15 @@ import { Github, Twitter } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
+import { AUTHOR_GITHUB_URL, AUTHOR_X_URL } from "@/config/links";
 import { TUTORIALS_PATH } from "@/config/tutorials";
-import { CONNECT_AI_PATH, SECURITY_PATH } from "@/config/trust";
+import {
+  CONNECT_AI_PATH,
+  LOGIN_PATH,
+  PRIVACY_PATH,
+  SECURITY_PATH,
+  TERMS_PATH,
+} from "@/config/trust";
 
 const LINK_CLASS =
   "rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
@@ -16,7 +23,7 @@ function SocialLinks() {
   return (
     <div className="flex gap-2">
       <a
-        href="https://github.com/ivanglpz"
+        href={AUTHOR_GITHUB_URL}
         target="_blank"
         rel="noreferrer"
         aria-label="GitHub"
@@ -25,7 +32,7 @@ function SocialLinks() {
         <Github className="size-4" />
       </a>
       <a
-        href="https://x.com/ivanglpz"
+        href={AUTHOR_X_URL}
         target="_blank"
         rel="noreferrer"
         aria-label="X"
@@ -60,7 +67,7 @@ const FOOTER_GROUPS = [
       { href: "/#showcase", id: "showcase" },
       { href: "/#features", id: "features" },
       { href: "/#mcp", id: "mcp" },
-      { href: "/login", id: "login" },
+      { href: LOGIN_PATH, id: "login" },
     ],
   },
   {
@@ -74,8 +81,8 @@ const FOOTER_GROUPS = [
   {
     key: "legal",
     links: [
-      { href: "/privacy", id: "privacy" },
-      { href: "/terms", id: "terms" },
+      { href: PRIVACY_PATH, id: "privacy" },
+      { href: TERMS_PATH, id: "terms" },
     ],
   },
 ] as const satisfies readonly {
@@ -124,7 +131,11 @@ function FooterNav() {
   );
 }
 
-export function HomeFooter() {
+interface HomeFooterProps {
+  readonly showSocials?: boolean;
+}
+
+export function HomeFooter({ showSocials = true }: HomeFooterProps) {
   const t = useTranslations("landing.footer");
 
   return (
@@ -137,7 +148,7 @@ export function HomeFooter() {
               {t("tagline")}
             </p>
           </div>
-          <SocialLinks />
+          {showSocials && <SocialLinks />}
         </div>
         <FooterNav />
       </div>

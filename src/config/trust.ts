@@ -6,6 +6,12 @@ export const SECURITY_CONTACT_PATH: Route = "/security/contact";
 
 export const CONNECT_AI_PATH: Route = "/connect-ai";
 
+export const PRIVACY_PATH: Route = "/privacy";
+
+export const TERMS_PATH: Route = "/terms";
+
+export const LOGIN_PATH: Route = "/login";
+
 export const SECURITY_TXT_PATH = "/.well-known/security.txt";
 
 export const SECURITY_TXT_ROUTE = "/security-txt";

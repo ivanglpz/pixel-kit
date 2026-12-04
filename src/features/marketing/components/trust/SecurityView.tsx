@@ -1,4 +1,4 @@
-import { SECURITY_CONTACT_PATH } from "@/config/trust";
+import { SECURITY_CONTACT_PATH, SECURITY_PATH } from "@/config/trust";
 import { LegalLayout } from "@/features/marketing/components/legal/LegalLayout";
 import { LegalSection } from "@/features/marketing/components/legal/LegalSection";
 import { useTranslations } from "next-intl";
@@ -80,7 +80,7 @@ export function SecurityView() {
       title={t("title")}
       seoTitle={tSeo("title")}
       seoDescription={tSeo("description")}
-      path="/security"
+      path={SECURITY_PATH}
       intro={t("intro")}
       isDraft={false}
     >
