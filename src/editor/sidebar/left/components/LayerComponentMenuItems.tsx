@@ -6,7 +6,10 @@ import {
 import * as Lucide from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  parseOverrideProps,
   selectComponentIdOf,
+  selectLayerComponentRole,
+  selectLayerOverrideProps,
   selectUsageInstances,
   selectUsagePages,
   type LayerComponentRole,
@@ -17,6 +20,45 @@ import {
   CREATE_COMPONENT_SHORTCUT_LABEL,
   DETACH_INSTANCE_SHORTCUT_LABEL,
 } from "../../../constants/shortcuts";
+
+export interface LayerComponentInfo {
+  readonly role: LayerComponentRole;
+  readonly overrideKey: string;
+  readonly instances: number;
+  readonly pages: number;
+}
+
+const OVERRIDE_ROLES: readonly LayerComponentRole[] = [
+  "instance",
+  "broken-instance",
+  "instance-child",
+];
+
+export function hasLayerOverrides(
+  role: LayerComponentRole,
+  overrideKey: string,
+) {
+  return (
+    parseOverrideProps(overrideKey).length > 0 && OVERRIDE_ROLES.includes(role)
+  );
+}
+
+export function useLayerComponentInfo(nodeId: string): LayerComponentInfo {
+  const role = useCoreSelector("doc", (snapshot) =>
+    selectLayerComponentRole(snapshot, nodeId),
+  );
+  const overrideKey = useCoreSelector("doc", (snapshot) =>
+    selectLayerOverrideProps(snapshot, nodeId),
+  );
+  const instances = useCoreSelector("doc", (snapshot) =>
+    selectUsageInstances(snapshot, nodeId),
+  );
+  const pages = useCoreSelector("doc", (snapshot) =>
+    selectUsagePages(snapshot, nodeId),
+  );
+
+  return { role, overrideKey, instances, pages };
+}
 
 interface NodeMenuItemsProps {
   readonly nodeId: string;

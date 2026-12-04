@@ -20,6 +20,12 @@ import {
   type ClipboardMode,
   type ClipboardStore,
 } from "./clipboard";
+import {
+  planArrange,
+  planDuplicate,
+  selectableRootIds,
+  type ArrangeDirection,
+} from "./canvas-menu";
 import { advanceCreate, buildCreatedNode, type CreateDefaults } from "./create";
 import {
   hasCrossedThreshold,
@@ -78,6 +84,12 @@ export interface InputController {
   readonly cut: () => string | null;
   readonly paste: (token: string) => boolean;
   readonly insertNodes: (nodes: readonly NodeTree[]) => void;
+  readonly contextMenu: (input: PointerInput) => void;
+  readonly duplicate: () => void;
+  readonly group: () => void;
+  readonly arrange: (direction: ArrangeDirection) => void;
+  readonly selectAll: () => void;
+  readonly deleteSelection: () => void;
 }
 
 interface ControllerContext {
@@ -541,6 +553,47 @@ function insertNodes(ctx: ControllerContext, nodes: readonly NodeTree[]) {
   if (result.kind === "ok") ctx.core.select(nodes.map((node) => node.id));
 }
 
+function contextMenuAt(ctx: ControllerContext, input: PointerInput) {
+  const { doc, selectedIds } = ctx.core.getSnapshot();
+  const page = getCurrentPage(doc);
+  if (page === null) return;
+  const hitId = hitTest(ctx.indexFor(page), input.point);
+  if (hitId === null) {
+    ctx.core.select([]);
+    return;
+  }
+  if (!selectedIds.includes(hitId)) ctx.core.select([hitId]);
+}
+
+function duplicateSelection(ctx: ControllerContext) {
+  const page = getCurrentPage(ctx.core.getSnapshot().doc);
+  if (page === null) return;
+  const plan = planDuplicate(
+    page,
+    ctx.core.getSnapshot().selectedIds,
+    ctx.options.createId,
+  );
+  if (plan.commands.length === 0) return;
+  const result = ctx.core.transaction(plan.commands);
+  if (result.kind === "ok") ctx.core.select(plan.resultIds);
+}
+
+function arrangeSelection(ctx: ControllerContext, direction: ArrangeDirection) {
+  const page = getCurrentPage(ctx.core.getSnapshot().doc);
+  if (page === null) return;
+  const commands = planArrange(
+    page,
+    ctx.core.getSnapshot().selectedIds,
+    direction,
+  );
+  if (commands.length > 0) ctx.core.transaction(commands);
+}
+
+function selectEverything(ctx: ControllerContext) {
+  const page = getCurrentPage(ctx.core.getSnapshot().doc);
+  if (page !== null) ctx.core.select(selectableRootIds(page));
+}
+
 export function createInputController(
   core: EditorCore,
   options: InputControllerOptions,
@@ -562,5 +615,11 @@ export function createInputController(
     cut: () => cut(ctx),
     paste: (token) => paste(ctx, token),
     insertNodes: (nodes) => insertNodes(ctx, nodes),
+    contextMenu: (input) => contextMenuAt(ctx, input),
+    duplicate: () => duplicateSelection(ctx),
+    group: () => groupSelection(ctx),
+    arrange: (direction) => arrangeSelection(ctx, direction),
+    selectAll: () => selectEverything(ctx),
+    deleteSelection: () => deleteSelection(ctx),
   };
 }
