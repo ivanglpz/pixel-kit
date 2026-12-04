@@ -163,15 +163,14 @@ describe("defineTool errors", () => {
 });
 
 describe("defineTool invalid input", () => {
-  it("explains invalid input and names the tool to call again", async () => {
+  it("rejects invalid input as an error that names the field", async () => {
     const result = await call(
       demoTool(async () => ({ text: "x" }), false),
       { count: 0 },
     );
 
     expect(result.isError).toBe(true);
-    expect(textOf(result.content)).toMatch(/^invalid_input: count /);
-    expect(textOf(result.content)).toContain("call demo_tool again");
+    expect(textOf(result.content)).toContain("count");
   });
 });
 
@@ -210,17 +209,13 @@ describe("defineTool audit of failures", () => {
     expect(entry).toMatchObject({ outcome: "error", errorCode: "forbidden" });
   });
 
-  it("records invalid input as an error", async () => {
-    await call(
-      demoTool(async () => ({ text: "x" }), false),
-      { count: 0 },
-    );
+  it("does not run or record a call the SDK rejects as invalid", async () => {
+    const run = vi.fn(async () => ({ text: "x" }));
 
-    const [entry] = vi.mocked(recordAgentCall).mock.calls[0] ?? [];
-    expect(entry).toMatchObject({
-      outcome: "error",
-      errorCode: "invalid_input",
-    });
+    await call(demoTool(run, false), { count: 0 });
+
+    expect(run).not.toHaveBeenCalled();
+    expect(recordAgentCall).not.toHaveBeenCalled();
   });
 });
 
