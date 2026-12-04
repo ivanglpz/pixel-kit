@@ -168,9 +168,10 @@ async function writesAndDeletesInChunks(db: DatabaseAccess): Promise<void> {
   ).toHaveLength(BULK_NODE_COUNT - DELETED_NODE_COUNT);
 
   await db().documents.deleteForProjects([project.id]);
-  expect(
-    await db().documents.readRows(project.id, { pageId: null }),
-  ).toEqual({ pages: [], nodes: [] });
+  expect(await db().documents.readRows(project.id, { pageId: null })).toEqual({
+    pages: [],
+    nodes: [],
+  });
 }
 
 async function rollsBackFailedTransaction(db: DatabaseAccess): Promise<void> {
@@ -187,9 +188,7 @@ async function rollsBackFailedTransaction(db: DatabaseAccess): Promise<void> {
     }),
   ).rejects.toThrow("contract rollback");
   expect(created.current).not.toBeNull();
-  expect(
-    await db().organizations.findById(String(created.current)),
-  ).toBeNull();
+  expect(await db().organizations.findById(String(created.current))).toBeNull();
 }
 
 async function keepsSlugsUnique(db: DatabaseAccess): Promise<void> {
@@ -227,9 +226,9 @@ async function rejectsRepeatedGuestImport(db: DatabaseAccess): Promise<void> {
       newProject(organization.id, user.id, { guestImportId }),
     ),
   ).rejects.toThrow();
-  expect(
-    await db().projects.findByGuestImport(user.id, guestImportId),
-  ).toEqual(imported);
+  expect(await db().projects.findByGuestImport(user.id, guestImportId)).toEqual(
+    imported,
+  );
   await db().projects.create(newProject(organization.id, user.id, {}));
   await db().projects.create(newProject(organization.id, user.id, {}));
 }
@@ -261,7 +260,24 @@ async function chargesTokenWindow(db: DatabaseAccess): Promise<void> {
   expect(await db().accessTokens.chargeLiveWindow(hash, charge)).not.toBeNull();
   expect(await db().accessTokens.chargeLiveWindow(hash, charge)).not.toBeNull();
   expect(await db().accessTokens.chargeLiveWindow(hash, charge)).toBeNull();
-  expect(await db().accessTokens.findWindow(hash)).toMatchObject({ count: 2 });
+  expect(await db().accessTokens.findWindow(hash, new Date())).toMatchObject({
+    count: 2,
+  });
+}
+
+async function bindsManualTokenToEverything(db: DatabaseAccess): Promise<void> {
+  const { user } = await createOwner(db);
+  const hash = `contract-${randomUUID()}`;
+  await db().accessTokens.create({
+    userId: user.id,
+    name: "Contract token",
+    hash,
+    prefix: "pk_contract",
+  });
+  const charge = contractCharge(new Date());
+  expect(await db().accessTokens.chargeLiveWindow(hash, charge)).toMatchObject({
+    binding: { kind: "manual" },
+  });
 }
 
 async function filtersProjectNamesLiterally(db: DatabaseAccess): Promise<void> {
@@ -278,6 +294,185 @@ async function filtersProjectNamesLiterally(db: DatabaseAccess): Promise<void> {
     offset: 0,
   });
   expect(found.map((project) => project.id)).toEqual([literal.id]);
+}
+
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+async function consumesAuthorizationCodeOnce(
+  db: DatabaseAccess,
+): Promise<void> {
+  const { user, organization } = await createOwner(db);
+  const now = new Date();
+  const hash = `code-${randomUUID()}`;
+  await db().oauth.createCode({
+    hash,
+    clientId: "contract-client",
+    userId: user.id,
+    organizationId: organization.id,
+    scopes: ["mcp:read", "mcp:edit"],
+    redirectUri: "https://claude.ai/api/mcp/auth_callback",
+    codeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+    expiresAt: new Date(now.getTime() + ONE_HOUR_MS),
+  });
+  expect(await db().oauth.consumeCode(hash, now)).toMatchObject({
+    userId: user.id,
+    organizationId: organization.id,
+    scopes: ["mcp:read", "mcp:edit"],
+  });
+  expect(await db().oauth.consumeCode(hash, now)).toBeNull();
+}
+
+async function refusesExpiredAuthorizationCode(
+  db: DatabaseAccess,
+): Promise<void> {
+  const { user, organization } = await createOwner(db);
+  const now = new Date();
+  const hash = `code-${randomUUID()}`;
+  await db().oauth.createCode({
+    hash,
+    clientId: "contract-client",
+    userId: user.id,
+    organizationId: organization.id,
+    scopes: ["mcp:read"],
+    redirectUri: "https://claude.ai/api/mcp/auth_callback",
+    codeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+    expiresAt: new Date(now.getTime() - 1),
+  });
+  expect(await db().oauth.consumeCode(hash, now)).toBeNull();
+}
+
+async function rotatesRefreshOnce(db: DatabaseAccess): Promise<void> {
+  const { user, organization } = await createOwner(db);
+  const now = new Date();
+  const first = `refresh-${randomUUID()}`;
+  const second = `refresh-${randomUUID()}`;
+  const grant = await db().oauth.createGrant({
+    userId: user.id,
+    clientId: "contract-client",
+    clientName: "Contract client",
+    organizationId: organization.id,
+    scopes: ["mcp:read"],
+    refreshHash: first,
+    refreshExpiresAt: new Date(now.getTime() + ONE_HOUR_MS),
+    createdAt: now,
+  });
+  const rotation = {
+    presentedHash: first,
+    nextHash: second,
+    nextExpiresAt: new Date(now.getTime() + ONE_HOUR_MS),
+    now,
+  };
+  expect(await db().oauth.rotateRefresh(rotation)).toMatchObject({
+    id: grant.id,
+    refreshHash: second,
+    previousRefreshHash: first,
+  });
+  expect(await db().oauth.rotateRefresh(rotation)).toBeNull();
+  expect(await db().oauth.findGrantByRefresh(first)).toMatchObject({
+    id: grant.id,
+  });
+}
+
+interface GrantFixture {
+  readonly userId: string;
+  readonly grantId: string;
+  readonly organizationId: string;
+  readonly hash: string;
+  readonly now: Date;
+  readonly charge: ReturnType<typeof contractCharge>;
+}
+
+function contractCharge(now: Date) {
+  return {
+    now,
+    cost: 1,
+    expiredUntil: new Date(now.getTime() - CONTRACT_TIMEOUT_MS),
+    maxCountBeforeCharge: 10,
+  };
+}
+
+async function createGrantWithToken(
+  db: DatabaseAccess,
+  tokenExpiresInMs: number,
+): Promise<GrantFixture> {
+  const { user, organization } = await createOwner(db);
+  const now = new Date();
+  const grant = await db().oauth.createGrant({
+    userId: user.id,
+    clientId: "contract-client",
+    clientName: "Contract client",
+    organizationId: organization.id,
+    scopes: ["mcp:read"],
+    refreshHash: `refresh-${randomUUID()}`,
+    refreshExpiresAt: new Date(now.getTime() + ONE_HOUR_MS),
+    createdAt: now,
+  });
+  const hash = `contract-${randomUUID()}`;
+  await db().accessTokens.createForGrant({
+    userId: user.id,
+    grantId: grant.id,
+    organizationId: organization.id,
+    scopes: ["mcp:read"],
+    name: "Contract client",
+    hash,
+    prefix: "pk_contract",
+    expiresAt: new Date(now.getTime() + tokenExpiresInMs),
+    issuedAt: now,
+  });
+  return {
+    userId: user.id,
+    grantId: grant.id,
+    organizationId: organization.id,
+    hash,
+    now,
+    charge: contractCharge(now),
+  };
+}
+
+async function revokesGrantAndItsTokens(db: DatabaseAccess): Promise<void> {
+  const fixture = await createGrantWithToken(db, ONE_HOUR_MS);
+  const { userId, grantId, hash, now, charge } = fixture;
+  expect(await db().accessTokens.chargeLiveWindow(hash, charge)).toMatchObject({
+    binding: {
+      kind: "grant",
+      organizationId: fixture.organizationId,
+      scopes: ["mcp:read"],
+    },
+  });
+  expect(await db().oauth.listActiveGrants(userId)).toHaveLength(1);
+  expect(await db().oauth.revokeGrantForUser(userId, grantId, now)).toBe(true);
+  await db().accessTokens.revokeForGrant(grantId, now);
+  expect(await db().accessTokens.chargeLiveWindow(hash, charge)).toBeNull();
+  expect(await db().oauth.listActiveGrants(userId)).toHaveLength(0);
+}
+
+async function supersedesPreviousGrantToken(db: DatabaseAccess): Promise<void> {
+  const first = await createGrantWithToken(db, ONE_HOUR_MS);
+  const { hash, charge, grantId, userId, organizationId, now } = first;
+  await db().accessTokens.chargeLiveWindow(hash, charge);
+  await db().accessTokens.chargeLiveWindow(hash, charge);
+  const nextHash = `contract-${randomUUID()}`;
+  await db().accessTokens.createForGrant({
+    userId,
+    grantId,
+    organizationId,
+    scopes: ["mcp:read"],
+    name: "Contract client",
+    hash: nextHash,
+    prefix: "pk_contract",
+    expiresAt: new Date(now.getTime() + ONE_HOUR_MS),
+    issuedAt: now,
+  });
+  expect(await db().accessTokens.chargeLiveWindow(hash, charge)).toBeNull();
+  expect(await db().accessTokens.findWindow(nextHash, now)).toMatchObject({
+    count: 2,
+  });
+}
+
+async function refusesExpiredGrantToken(db: DatabaseAccess): Promise<void> {
+  const { hash, now, charge } = await createGrantWithToken(db, -1);
+  expect(await db().accessTokens.chargeLiveWindow(hash, charge)).toBeNull();
+  expect(await db().accessTokens.findWindow(hash, now)).toBeNull();
 }
 
 async function findsPublicAuthorNames(db: DatabaseAccess): Promise<void> {
@@ -307,6 +502,20 @@ function describeConstraints(db: DatabaseAccess): void {
   it("refuses to link an OAuth identity that belongs to another user", () =>
     refusesForeignOAuthIdentity(db));
   it("charges a token window up to its limit", () => chargesTokenWindow(db));
+  it("consumes an authorization code only once", () =>
+    consumesAuthorizationCodeOnce(db));
+  it("refuses an expired authorization code", () =>
+    refusesExpiredAuthorizationCode(db));
+  it("rotates a refresh token once and keeps the previous hash for reuse detection", () =>
+    rotatesRefreshOnce(db));
+  it("revokes a grant together with its access tokens", () =>
+    revokesGrantAndItsTokens(db));
+  it("refuses an expired grant access token", () =>
+    refusesExpiredGrantToken(db));
+  it("revokes the earlier grant token and keeps its rate window", () =>
+    supersedesPreviousGrantToken(db));
+  it("binds a manual token to every organization and permission", () =>
+    bindsManualTokenToEverything(db));
 }
 
 function describeQueries(db: DatabaseAccess): void {

@@ -1,6 +1,7 @@
 import { listUserOrganizations } from "@/db/organizations";
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { defineTool } from "../define-tool";
+import { isOrganizationAllowed } from "../project-context";
 import { toToon } from "../encode";
 
 export const listOrganizationsTool = defineTool({
@@ -16,11 +17,15 @@ export const listOrganizationsTool = defineTool({
     const organizations = await listUserOrganizations(ctx.userId);
     return {
       text: toToon({
-        organizations: organizations.map((organization) => ({
-          id: organization._id,
-          name: organization.name,
-          role: organization.role,
-        })),
+        organizations: organizations
+          .filter((organization) =>
+            isOrganizationAllowed(ctx, organization._id),
+          )
+          .map((organization) => ({
+            id: organization._id,
+            name: organization.name,
+            role: organization.role,
+          })),
       }),
     };
   },

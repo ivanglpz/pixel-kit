@@ -246,6 +246,7 @@ export const listVariablesTool = defineTool({
 export const createVariableTool = defineTool({
   name: "create_variable",
   access: "destructive",
+  permission: "edit",
   openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Create variable",
@@ -291,6 +292,7 @@ export const createVariableTool = defineTool({
 export const updateVariableTool = defineTool({
   name: "update_variable",
   access: "destructive",
+  permission: "edit",
   openWorld: false,
   cost: DEFAULT_CALL_COST,
   title: "Update variable",

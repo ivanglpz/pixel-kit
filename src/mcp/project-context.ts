@@ -3,6 +3,7 @@ import { loadAgentDocument } from "@/db/agentProjects";
 import { findMembership, type Membership } from "@/db/organizationMembers";
 import {
   authorizeProject,
+  findProjectOrganizationId,
   type AllowedProjectAccess,
   type ProjectPermission,
 } from "@/db/projectAccess";
@@ -23,11 +24,20 @@ export function projectNotFound(projectId: string): AgentToolError {
   );
 }
 
+export function isOrganizationAllowed(
+  ctx: AgentContext,
+  organizationId: string,
+): boolean {
+  return ctx.organizationId === null || ctx.organizationId === organizationId;
+}
+
 export async function requireOrganization(
   ctx: AgentContext,
   organizationId: string,
 ): Promise<Membership> {
-  const membership = await findMembership(ctx.userId, organizationId);
+  const membership = isOrganizationAllowed(ctx, organizationId)
+    ? await findMembership(ctx.userId, organizationId)
+    : null;
   if (membership === null) {
     throw new AgentToolError(
       "not_found",
@@ -42,6 +52,12 @@ export async function requireProjectAccess(
   projectId: string,
   permission: ProjectPermission,
 ): Promise<AllowedProjectAccess> {
+  if (ctx.organizationId !== null) {
+    const organizationId = await findProjectOrganizationId(projectId);
+    if (organizationId === null || organizationId !== ctx.organizationId) {
+      throw projectNotFound(projectId);
+    }
+  }
   const access = await authorizeProject(ctx.userId, projectId, permission);
   if (access.kind === "not-found") throw projectNotFound(projectId);
   if (access.kind === "forbidden") {
