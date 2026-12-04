@@ -1451,6 +1451,9 @@ export const es: Messages = {
         undo: "Deshacer",
         redo: "Rehacer",
         fit: "Ajustar el lienzo a la pantalla",
+        toggleLeftSidebar: "Minimizar o expandir la barra izquierda",
+        toggleRightSidebar: "Minimizar o expandir la barra derecha",
+        toggleSidebars: "Minimizar o expandir ambas barras",
         createComponent: "Crear componente",
         detachInstance: "Desvincular instancia",
       },
@@ -2316,6 +2319,11 @@ export const es: Messages = {
     },
     sidebar: {
       left: "Barra lateral izquierda",
+      right: "Barra lateral derecha",
+      leftRail: "Barra lateral izquierda, compacta",
+      rightRail: "Barra lateral derecha, compacta",
+      collapse: "Minimizar barra lateral",
+      expand: "Expandir barra lateral",
       tabs: {
         layers: "Capas",
         assets: "Recursos",

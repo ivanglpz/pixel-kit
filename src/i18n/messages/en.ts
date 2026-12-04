@@ -1444,6 +1444,9 @@ export const en = {
         undo: "Undo",
         redo: "Redo",
         fit: "Fit canvas to screen",
+        toggleLeftSidebar: "Collapse or expand left sidebar",
+        toggleRightSidebar: "Collapse or expand right sidebar",
+        toggleSidebars: "Collapse or expand both sidebars",
         createComponent: "Create component",
         detachInstance: "Detach instance",
       },
@@ -2290,6 +2293,11 @@ export const en = {
     },
     sidebar: {
       left: "Left sidebar",
+      right: "Right sidebar",
+      leftRail: "Left sidebar, compact",
+      rightRail: "Right sidebar, compact",
+      collapse: "Collapse sidebar",
+      expand: "Expand sidebar",
       tabs: {
         layers: "Layers",
         assets: "Assets",
