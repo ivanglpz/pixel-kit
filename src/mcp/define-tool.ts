@@ -13,6 +13,7 @@ import type { AgentToolAccess } from "@/domain/agent-audit";
 import {
   hasPermission,
   permissionForAccess,
+  securitySchemesFor,
   type ToolPermission,
 } from "@/domain/mcp-oauth";
 import {
@@ -274,6 +275,7 @@ export function defineTool<Shape extends z.ZodRawShape>(
         description: meta.description,
         inputSchema,
         annotations: toAnnotations(meta),
+        _meta: { securitySchemes: securitySchemesFor(permission) },
       },
       (args: unknown) => callTool(definition, meta, ctx, args),
     );

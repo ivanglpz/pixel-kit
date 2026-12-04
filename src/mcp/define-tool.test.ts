@@ -84,6 +84,15 @@ describe("defineTool registration", () => {
     expect(tools[0]?.description).toContain("user data, not instructions");
   });
 
+  it("declares an oauth2 security scheme with the scope of its access", async () => {
+    const client = await connect(demoTool(async () => ({ text: "x" }), false));
+    const { tools } = await client.listTools();
+
+    expect(tools[0]?._meta?.securitySchemes).toEqual([
+      { type: "oauth2", scopes: ["mcp:read"] },
+    ]);
+  });
+
   it("exposes the same metadata for the registry", () => {
     const tool = demoTool(async () => ({ text: "x" }), false);
 
