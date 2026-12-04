@@ -5,7 +5,7 @@ import {
   rectStyle,
   type ClipWorldProps,
 } from "@/features/marketing/components/docs/ClipCanvas";
-import { iconsWithTools, TOOL_BUTTONS } from "@/editor/ui";
+import { formats, iconsWithTools, TOOL_BUTTONS } from "@/editor/ui";
 import { cn } from "@/lib/utils";
 import {
   CLIP_ICONS,
@@ -13,9 +13,9 @@ import {
   iconCellPoint,
   resolveFill,
   STAGE,
+  STAGE_PX,
   swatchPoint,
   SWATCHES,
-  toolPoint,
   UI,
   variableOptionPoint,
   variableRowPoint,
@@ -24,19 +24,24 @@ import {
   type ClipVariable,
   type EditorWorld,
 } from "@/features/marketing/utils/clip-world";
+import { useStageScale } from "@/features/marketing/hooks/useStageScale";
 import { EXPORT_FILE } from "@/features/marketing/utils/clip-scripts";
 import {
   Check,
   ChevronDown,
   Copy,
+  Download,
   File,
-  Hexagon,
+  Hash,
   House,
   ImageIcon,
   Plus,
   Search,
+  Trash2,
+  Variable,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Fragment, type ReactNode } from "react";
 
 const PANEL = "absolute border-edge bg-panel";
 const FIELD =
@@ -83,33 +88,36 @@ export function ClipAppBar({ world }: ClipWorldProps) {
   );
 }
 
-function Toolbar({ world }: ClipWorldProps) {
-  return (
-    <>
-      <div
-        className={cn(PANEL, "bottom-0 border-r")}
-        style={{
-          top: `${STAGE.appBar}%`,
-          left: `${STAGE.sidebarRight}%`,
-          width: `${STAGE.toolbarRight - STAGE.sidebarRight}%`,
-        }}
-      />
-      {TOOL_BUTTONS.map((button, index) => (
-        <span
-          key={button.tool}
-          className={cn(
-            "absolute flex items-center justify-center rounded-[0.35em] [&_svg]:size-[1.2em]",
-            button.tool === world.tool
-              ? "bg-selected text-foreground"
-              : "text-muted-foreground",
-          )}
-          style={centeredAt(toolPoint(index), 3.2, 5.2)}
-        >
-          {button.icon}
-        </span>
-      ))}
-    </>
-  );
+const LAYER_TOOLS = {
+  frame: "FRAME",
+  text: "TEXT",
+  image: "IMAGE",
+  icon: "ICON",
+  path: "DRAW",
+} as const satisfies Readonly<
+  Record<ClipLayerKind, keyof typeof iconsWithTools>
+>;
+
+const FIELD_REAL =
+  "flex h-7 min-w-0 items-center gap-1.5 rounded-md bg-field px-2 text-xs text-text ring-1 ring-edge ring-inset";
+const SECTION_REAL =
+  "flex flex-col gap-2 border-b border-edge px-3 py-3 last:border-b-0";
+const ICON_SLOT =
+  "flex size-6 shrink-0 items-center justify-center rounded-md text-subtle [&_svg]:size-3.5";
+const TAB_REAL =
+  "relative inline-flex h-9 items-center px-2 text-xs font-medium text-subtle after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-text after:opacity-0";
+
+const STAGE_FONT_PX = 14.72;
+const PX_PER_X_PERCENT = STAGE_PX.width / 100;
+const PX_PER_Y_PERCENT = STAGE_PX.height / 100;
+const EXPORT_QUALITIES = {
+  "1x": { level: "MEDIUM", scale: formats.MEDIUM },
+  "2x": { level: "HIGH", scale: formats.HIGH },
+} as const;
+
+function variableName(world: EditorWorld, id: string | null): string | null {
+  const variable = world.variables.find((entry) => entry.id === id) ?? null;
+  return variable === null ? null : variable.name;
 }
 
 interface SwatchProps {
@@ -119,46 +127,137 @@ interface SwatchProps {
 function Swatch({ color }: SwatchProps) {
   return (
     <span
-      className="size-[1em] shrink-0 rounded-full border border-edge"
+      className="size-4 shrink-0 rounded-sm ring-1 ring-edge ring-inset"
       style={{ backgroundColor: color }}
     />
   );
 }
 
-interface VariableProps {
+interface VariableGlyphProps {
   readonly variable: ClipVariable;
   readonly world: EditorWorld;
 }
 
-function VariableValue({ variable, world }: VariableProps) {
+function VariableGlyph({ variable, world }: VariableGlyphProps) {
   return variable.kind === "color" ? (
     <Swatch color={variable.values[world.mode]} />
   ) : (
-    <Hexagon className="size-[1em] shrink-0 text-muted-foreground" />
+    <Hash aria-hidden="true" className="size-3.5 shrink-0 text-subtle" />
   );
 }
 
-interface SectionTitleProps {
-  readonly label: string;
-  readonly y: number;
+interface SectionHeaderProps {
+  readonly title: string;
+  readonly isPlus: boolean;
 }
 
-function SectionTitle({ label, y }: SectionTitleProps) {
+function SectionHeader({ title, isPlus }: SectionHeaderProps) {
+  return (
+    <header className="flex h-8 shrink-0 items-center justify-between px-3">
+      <h2 className="text-2xs font-medium text-subtle">{title}</h2>
+      <span className={ICON_SLOT}>
+        {isPlus ? <Plus aria-hidden="true" /> : <Trash2 aria-hidden="true" />}
+      </span>
+    </header>
+  );
+}
+
+function PagesSection() {
+  const t = useTranslations("docs.clips.stage");
+  const tEditor = useTranslations("editor");
+
+  return (
+    <section className="flex shrink-0 flex-col border-b border-edge">
+      <SectionHeader title={tEditor("pages.title")} isPlus />
+      <div className="flex flex-col px-2 pb-2">
+        <span className="flex h-7 items-center gap-1.5 rounded-md bg-selected px-1.5 text-xs text-text">
+          <File size={14} className="shrink-0 text-subtle" aria-hidden="true" />
+          <span className="truncate">{t("pageName")}</span>
+        </span>
+      </div>
+    </section>
+  );
+}
+
+interface LayerRowProps {
+  readonly layer: ClipLayer;
+  readonly world: EditorWorld;
+}
+
+function LayerRow({ layer, world }: LayerRowProps) {
+  const t = useTranslations("docs.clips.stage");
+
+  return (
+    <li
+      className={cn(
+        "flex h-7 w-full min-w-0 items-center overflow-hidden rounded-md pr-1 text-xs text-text",
+        world.selection.includes(layer.id) && "bg-selected",
+      )}
+    >
+      <span className="w-3.5 shrink-0" />
+      <span className="size-4 shrink-0" />
+      <span className="mr-1.5 flex size-4 shrink-0 items-center justify-center [&_svg]:size-3.5">
+        {iconsWithTools[LAYER_TOOLS[layer.kind]]}
+      </span>
+      <span className="min-w-0 flex-1 truncate">
+        {t(`layerNames.${layer.kind}`)}
+      </span>
+    </li>
+  );
+}
+
+function LayersTab({ world }: ClipWorldProps) {
+  const tEditor = useTranslations("editor");
+
   return (
     <>
-      <span
-        className="absolute flex items-center font-medium text-foreground"
-        style={rectStyle({ x: 1.2, y: y - 2, w: 12, h: 4 })}
-      >
-        {label}
-      </span>
-      <span
-        className="absolute flex items-center justify-center text-muted-foreground"
-        style={centeredAt({ x: UI.newVariable.x, y }, 2.2, 3.6)}
-      >
-        <Plus className="size-[1em]" aria-hidden="true" />
-      </span>
+      <PagesSection />
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <SectionHeader title={tEditor("layers.title")} isPlus={false} />
+        <ul className="m-0 flex list-none flex-col px-2">
+          {world.layers.map((layer) => (
+            <LayerRow key={layer.id} layer={layer} world={world} />
+          ))}
+        </ul>
+      </section>
     </>
+  );
+}
+
+function ModeBar({ world }: ClipWorldProps) {
+  const t = useTranslations("docs.clips.stage");
+
+  const modes = [
+    { id: "light", label: t("light") },
+    { id: "dark", label: t("dark") },
+  ] as const;
+
+  return (
+    <div className="mx-auto flex h-7 w-[148px] gap-0.5 rounded-md bg-field p-0.5">
+      {modes.map((mode) => (
+        <span
+          key={mode.id}
+          className={cn(
+            "flex flex-1 items-center justify-center rounded-sm text-xs text-subtle",
+            world.mode === mode.id && "bg-selected font-medium text-text",
+          )}
+        >
+          {mode.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function VariableRow({ variable, world }: VariableGlyphProps) {
+  return (
+    <li className="flex h-7 items-center gap-2 rounded-md px-2 text-xs text-text">
+      <VariableGlyph variable={variable} world={world} />
+      <span className="min-w-0 flex-1 truncate">{variable.name}</span>
+      <span className="max-w-[45%] shrink-0 truncate text-2xs text-subtle tabular-nums">
+        {variable.values[world.mode]}
+      </span>
+    </li>
   );
 }
 
@@ -172,8 +271,8 @@ function DraftVariable({ world, draftRow, name }: DraftVariableProps) {
   return (
     <>
       <span
-        className={cn(FIELD, "border-brand")}
-        style={centeredAt(variableRowPoint(draftRow), 14, 4.6)}
+        className={cn("absolute", FIELD_REAL, "ring-brand")}
+        style={centeredAt(variableRowPoint(draftRow), 16.5, 3.5)}
       >
         {name}
         {world.focus === "variable" && <span className={CARET} />}
@@ -182,10 +281,10 @@ function DraftVariable({ world, draftRow, name }: DraftVariableProps) {
         <span
           key={color}
           className="absolute flex items-center justify-center"
-          style={centeredAt(swatchPoint(index, draftRow + 1), 2.6, 4.2)}
+          style={centeredAt(swatchPoint(index, draftRow + 1), 2.6, 3.5)}
         >
           <span
-            className="size-[1.3em] rounded-full ring-2 ring-card"
+            className="size-5 rounded-full ring-2 ring-panel"
             style={{ backgroundColor: color }}
           />
         </span>
@@ -194,331 +293,271 @@ function DraftVariable({ world, draftRow, name }: DraftVariableProps) {
   );
 }
 
-function VariablesList({ world }: ClipWorldProps) {
+function VariablesTab({ world }: ClipWorldProps) {
   const t = useTranslations("docs.clips.stage");
 
-  const draftRow = world.variables.length;
-
   return (
-    <>
-      <SectionTitle label={t("variables")} y={UI.newVariable.y} />
-      {world.variables.map((variable, index) => (
-        <span
-          key={variable.id}
-          className="absolute flex items-center gap-[0.5em] text-foreground"
-          style={centeredAt(variableRowPoint(index), 14, 4.6)}
-        >
-          <VariableValue variable={variable} world={world} />
-          <span className="truncate">{variable.name}</span>
-          <span className="ml-auto truncate text-muted-foreground">
-            {variable.values[world.mode]}
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-col gap-2 px-3 pt-2 pb-2">
+        <span className={cn(FIELD_REAL, "text-faint")}>
+          <Search className="size-3.5" aria-hidden="true" />
+        </span>
+        <ModeBar world={world} />
+      </div>
+      <div className="flex h-8 shrink-0 items-center justify-between pr-2 pl-1">
+        <span className="flex h-6 items-center gap-1 px-2 text-2xs font-medium text-subtle">
+          <ChevronDown className="size-3" aria-hidden="true" />
+          {t("variables")}
+          <span className="text-faint tabular-nums">
+            {world.variables.length}
           </span>
         </span>
-      ))}
-      {world.draftVariable !== null && (
-        <DraftVariable
-          world={world}
-          draftRow={draftRow}
-          name={world.draftVariable}
-        />
-      )}
-    </>
+        <span className={ICON_SLOT}>
+          <Plus aria-hidden="true" />
+        </span>
+      </div>
+      <ul className="m-0 flex list-none flex-col px-1">
+        {world.variables.map((variable) => (
+          <VariableRow key={variable.id} variable={variable} world={world} />
+        ))}
+      </ul>
+    </div>
   );
 }
 
-const LAYER_TOOLS = {
-  frame: "FRAME",
-  text: "TEXT",
-  image: "IMAGE",
-  icon: "ICON",
-  path: "DRAW",
-} as const satisfies Readonly<
-  Record<ClipLayerKind, keyof typeof iconsWithTools>
->;
+function LeftPanel({ world }: ClipWorldProps) {
+  const tTabs = useTranslations("editor.sidebar.tabs");
 
-const PAGES_TITLE_Y = 19;
-const PAGE_ROW_Y = 24;
-const LAYERS_TITLE_Y = 31;
-const LAYER_ROWS_TOP = 34;
-
-interface LayerRowProps {
-  readonly layer: ClipLayer;
-  readonly index: number;
-  readonly world: EditorWorld;
-}
-
-function LayerRow({ layer, index, world }: LayerRowProps) {
-  const t = useTranslations("docs.clips.stage");
+  const tabs = [
+    { id: "layers", label: tTabs("layers") },
+    { id: "assets", label: tTabs("assets") },
+    { id: "variables", label: tTabs("variables") },
+  ] as const;
 
   return (
-    <span
-      className={cn(
-        "absolute flex items-center gap-[0.5em] rounded-[0.35em] px-[0.6em] [&_svg]:size-[1em]",
-        world.selection.includes(layer.id)
-          ? "bg-selected text-foreground"
-          : "text-muted-foreground",
+    <aside className="flex min-h-0 flex-col overflow-hidden border-r border-edge bg-panel">
+      <div className="flex h-9 shrink-0 items-stretch border-b border-edge px-1">
+        {tabs.map((tab) => (
+          <span
+            key={tab.id}
+            className={cn(
+              TAB_REAL,
+              world.sidebar === tab.id && "text-text after:opacity-100",
+            )}
+          >
+            {tab.label}
+          </span>
+        ))}
+      </div>
+      {world.sidebar === "layers" ? (
+        <LayersTab world={world} />
+      ) : (
+        <VariablesTab world={world} />
       )}
-      style={rectStyle({
-        x: 1,
-        y: LAYER_ROWS_TOP + index * 5,
-        w: 15,
-        h: 4.4,
-      })}
-    >
-      {iconsWithTools[LAYER_TOOLS[layer.kind]]}
-      <span className="truncate text-foreground">
-        {t(`layerNames.${layer.kind}`)}
-      </span>
-      <span className="ml-auto">
-        <Swatch color={resolveFill(world, layer)} />
-      </span>
+    </aside>
+  );
+}
+
+function ToolColumn({ world }: ClipWorldProps) {
+  return (
+    <div className="flex h-full w-10 flex-col items-center gap-1 border-r border-edge bg-panel py-2">
+      {TOOL_BUTTONS.map((button, index) => (
+        <Fragment key={button.tool}>
+          {index > 0 && TOOL_BUTTONS[index - 1]?.group !== button.group && (
+            <span className="my-1 h-px w-5 bg-edge" />
+          )}
+          <span
+            className={cn(
+              "flex size-8 items-center justify-center rounded-md text-subtle [&_svg]:size-3.5",
+              button.tool === world.tool && "bg-brand-soft text-brand",
+            )}
+          >
+            {button.icon}
+          </span>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+interface PropertyFieldProps {
+  readonly label: string;
+  readonly value: string;
+}
+
+function PropertyField({ label, value }: PropertyFieldProps) {
+  return (
+    <span className={FIELD_REAL}>
+      <span className="w-3 shrink-0 text-faint">{label}</span>
+      <span className="truncate">{value}</span>
     </span>
   );
 }
 
-function LayersList({ world }: ClipWorldProps) {
-  const t = useTranslations("docs.clips.stage");
-  const tEditor = useTranslations("editor");
+interface PropertySectionProps {
+  readonly title: string;
+  readonly isBindable: boolean;
+  readonly children: ReactNode;
+}
 
+function PropertySection({
+  title,
+  isBindable,
+  children,
+}: PropertySectionProps) {
   return (
-    <>
-      <SectionTitle label={tEditor("pages.title")} y={PAGES_TITLE_Y} />
-      <span
-        className="absolute flex items-center gap-[0.5em] rounded-[0.35em] bg-selected px-[0.6em] text-foreground"
-        style={centeredAt({ x: 8.5, y: PAGE_ROW_Y }, 15, 4.4)}
-      >
-        <File className="size-[1em] text-muted-foreground" aria-hidden="true" />
-        {t("pageName")}
-      </span>
-      <div
-        className="absolute inset-x-0 border-t border-edge"
-        style={{ top: `${PAGE_ROW_Y + 3.5}%`, width: `${STAGE.sidebarRight}%` }}
-      />
-      <span
-        className="absolute flex items-center font-medium text-foreground"
-        style={rectStyle({ x: 1.2, y: LAYERS_TITLE_Y - 2, w: 12, h: 4 })}
-      >
-        {tEditor("layers.title")}
-      </span>
-      {world.layers.map((layer, index) => (
-        <LayerRow key={layer.id} layer={layer} index={index} world={world} />
-      ))}
-    </>
+    <section className={SECTION_REAL}>
+      <header className="flex h-6 items-center justify-between">
+        <h3 className="text-2xs font-medium text-subtle">{title}</h3>
+        {isBindable && (
+          <span className={ICON_SLOT}>
+            <Variable aria-hidden="true" />
+          </span>
+        )}
+      </header>
+      {children}
+    </section>
   );
 }
 
-function SidebarTabs({ world }: ClipWorldProps) {
-  const tTabs = useTranslations("editor.sidebar.tabs");
-
-  const tabs = [
-    { id: "layers", point: UI.sidebarLayers, label: tTabs("layers") },
-    { id: "assets", point: UI.sidebarAssets, label: tTabs("assets") },
-    { id: "variables", point: UI.sidebarVariables, label: tTabs("variables") },
-  ] as const;
-
-  return (
-    <>
-      {tabs.map((tab) => (
-        <span
-          key={tab.id}
-          className={cn(
-            "absolute flex items-center justify-center text-[0.9em] font-medium whitespace-nowrap",
-            world.sidebar === tab.id
-              ? "text-foreground after:absolute after:inset-x-[15%] after:bottom-0 after:h-[0.15em] after:rounded-full after:bg-foreground"
-              : "text-muted-foreground",
-          )}
-          style={rectStyle({
-            x: tab.point.x - 2.65,
-            y: STAGE.appBar,
-            w: 5.3,
-            h: STAGE.tabsBottom - STAGE.appBar,
-          })}
-        >
-          {tab.label}
-        </span>
-      ))}
-    </>
-  );
-}
-
-function ModeButtons({ world }: ClipWorldProps) {
-  const t = useTranslations("docs.clips.stage");
-
-  const modes = [
-    { id: "light", point: UI.modeLight, label: t("light") },
-    { id: "dark", point: UI.modeDark, label: t("dark") },
-  ] as const;
-
-  return (
-    <>
-      {modes.map((mode) => (
-        <span
-          key={mode.id}
-          className={cn(
-            "absolute flex items-center justify-center rounded-[0.35em] border",
-            world.mode === mode.id
-              ? "border-brand bg-brand/10 font-medium text-brand"
-              : "border-edge text-muted-foreground",
-          )}
-          style={centeredAt(mode.point, 7.2, 5)}
-        >
-          {mode.label}
-        </span>
-      ))}
-    </>
-  );
-}
-
-function Sidebar({ world }: ClipWorldProps) {
-  return (
-    <>
-      <div
-        className={cn(PANEL, "bottom-0 left-0 border-r")}
-        style={{
-          top: `${STAGE.appBar}%`,
-          width: `${STAGE.sidebarRight}%`,
-        }}
-      />
-      <div
-        className="absolute left-0 border-t border-edge"
-        style={{
-          top: `${STAGE.tabsBottom}%`,
-          width: `${STAGE.sidebarRight}%`,
-        }}
-      />
-      <SidebarTabs world={world} />
-      {world.sidebar === "layers" ? (
-        <LayersList world={world} />
-      ) : (
-        <VariablesList world={world} />
-      )}
-      <ModeButtons world={world} />
-    </>
-  );
-}
-
-function variableName(world: EditorWorld, id: string | null): string | null {
-  const variable = world.variables.find((entry) => entry.id === id) ?? null;
-  return variable === null ? null : variable.name;
-}
-
-interface PropertyRowProps {
-  readonly label: string;
-  readonly value: string;
-  readonly y: number;
+interface BoundFieldProps {
+  readonly world: EditorWorld;
+  readonly variable: string | null;
+  readonly fallback: string;
   readonly swatch: string | null;
 }
 
-function PropertyRow({ label, value, y, swatch }: PropertyRowProps) {
+function BoundField({ world, variable, fallback, swatch }: BoundFieldProps) {
+  const name = variableName(world, variable);
+
   return (
-    <>
-      <span
-        className="absolute flex items-center text-muted-foreground"
-        style={rectStyle({ x: 79.5, y: y - 2.3, w: 7, h: 4.6 })}
-      >
-        {label}
-      </span>
-      <span
-        className={cn(FIELD, "text-foreground")}
-        style={rectStyle({ x: 86.5, y: y - 2.3, w: 7.5, h: 4.6 })}
-      >
-        {swatch !== null && <Swatch color={swatch} />}
-        <span className="truncate">{value}</span>
-      </span>
-      <span
-        className="absolute flex items-center justify-center text-muted-foreground"
-        style={centeredAt({ x: 96.5, y }, 2.4, 4)}
-      >
-        <Hexagon className="size-[1em]" aria-hidden="true" />
-      </span>
-    </>
+    <span className={cn(FIELD_REAL, name !== null && "text-brand")}>
+      {swatch !== null && <Swatch color={swatch} />}
+      <span className="truncate">{name ?? fallback}</span>
+    </span>
   );
 }
 
-function VariablePopover({ world }: ClipWorldProps) {
-  const options = world.variables.filter((variable) =>
-    world.popover === "fillVariables"
-      ? variable.kind === "color"
-      : variable.kind === "number",
-  );
-  return (
-    <>
-      <div
-        className={POPOVER}
-        style={rectStyle({
-          x: 80,
-          y: variableOptionPoint(0).y - 3.6,
-          w: 18,
-          h: options.length * 5.5 + 1.6,
-        })}
-      />
-      {options.map((variable, index) => (
-        <span
-          key={variable.id}
-          className="absolute flex items-center gap-[0.5em] rounded-[0.3em] px-[0.4em] text-foreground"
-          style={centeredAt(variableOptionPoint(index), 16, 5)}
-        >
-          <VariableValue variable={variable} world={world} />
-          {variable.name}
-        </span>
-      ))}
-    </>
-  );
-}
+const TWO_COLUMNS = "grid grid-cols-2 gap-2";
 
-function ExportSection({ world }: ClipWorldProps) {
-  const t = useTranslations("docs.clips.stage");
+function PositionSection({ selected }: GeometryProps) {
+  const t = useTranslations("editor.inspector");
 
   return (
-    <>
-      <span
-        className="absolute flex items-center font-medium text-foreground"
-        style={rectStyle({ x: 79.5, y: 34, w: 12, h: 4 })}
-      >
-        {t("export")}
-      </span>
-      <span
-        className={cn(FIELD, "justify-between text-foreground")}
-        style={centeredAt(UI.exportScale, 8, 4.6)}
-      >
-        {world.exportScale}
-        <ChevronDown
-          className="size-[1em] text-muted-foreground"
-          aria-hidden="true"
+    <PropertySection title={t("position")} isBindable={false}>
+      <div className={TWO_COLUMNS}>
+        <PropertyField
+          label="X"
+          value={String(Math.round(selected.x * PX_PER_X_PERCENT))}
         />
-      </span>
-      <span
-        className="absolute flex items-center justify-center rounded-[0.35em] bg-brand font-medium text-on-brand"
-        style={centeredAt(UI.exportButton, 7, 4.6)}
-      >
-        {t("export")}
-      </span>
-      {world.popover === "scale" && <ScalePopover world={world} />}
+        <PropertyField
+          label="Y"
+          value={String(Math.round(selected.y * PX_PER_Y_PERCENT))}
+        />
+      </div>
+      <div className={TWO_COLUMNS}>
+        <PropertyField label="R" value={`${selected.rotation}°`} />
+      </div>
+    </PropertySection>
+  );
+}
+
+function DimensionsSection({ selected }: GeometryProps) {
+  const t = useTranslations("editor.inspector");
+  const tStage = useTranslations("docs.clips.stage");
+
+  return (
+    <PropertySection title={t("dimensions")} isBindable={false}>
+      <div className={TWO_COLUMNS}>
+        <PropertyField
+          label="W"
+          value={String(Math.round(selected.w * PX_PER_X_PERCENT))}
+        />
+        <PropertyField
+          label="H"
+          value={String(Math.round(selected.h * PX_PER_Y_PERCENT))}
+        />
+      </div>
+      {selected.isAutoLayout ? (
+        <span className="flex h-7 items-center rounded-md bg-brand-soft px-2 text-xs font-medium text-brand">
+          {tStage("autoLayout")}
+        </span>
+      ) : (
+        <span className="h-7" />
+      )}
+    </PropertySection>
+  );
+}
+
+function StyleSections({ world, selected }: SelectedLayerProps) {
+  const t = useTranslations("editor.inspector");
+
+  return (
+    <>
+      <PropertySection title={t("appearance")} isBindable>
+        <div className={TWO_COLUMNS}>
+          <PropertyField label="%" value="100" />
+        </div>
+        <div className={TWO_COLUMNS}>
+          <BoundField
+            world={world}
+            variable={selected.radiusVar}
+            fallback={String(selected.radius)}
+            swatch={null}
+          />
+        </div>
+      </PropertySection>
+      <PropertySection title={t("fill")} isBindable>
+        <div className={TWO_COLUMNS}>
+          <BoundField
+            world={world}
+            variable={selected.fillVar}
+            fallback={selected.fill}
+            swatch={resolveFill(world, selected)}
+          />
+        </div>
+      </PropertySection>
     </>
   );
 }
 
-function ScalePopover({ world }: ClipWorldProps) {
+function SelectedSections({ world, selected }: SelectedLayerProps) {
   return (
-    <div
-      className={POPOVER}
-      style={rectStyle({ x: 80, y: 43.4, w: 8, h: 10.2 })}
-    >
-      {(["1x", "2x"] as const).map((scale) => (
-        <span
-          key={scale}
-          className={cn(
-            "flex flex-1 items-center rounded-[0.3em] px-[0.4em]",
-            scale === world.exportScale
-              ? "bg-muted text-foreground"
-              : "text-muted-foreground",
-          )}
-        >
-          {scale}
-        </span>
-      ))}
-    </div>
+    <>
+      <PositionSection selected={selected} />
+      <DimensionsSection selected={selected} />
+      <StyleSections world={world} selected={selected} />
+    </>
   );
+}
+
+function ExportPanel({ world }: ClipWorldProps) {
+  const t = useTranslations("editor.inspector");
+  const { level, scale } = EXPORT_QUALITIES[world.exportScale];
+
+  return (
+    <section className={cn(SECTION_REAL, "mt-auto")}>
+      <header className="flex h-6 items-center">
+        <h3 className="text-2xs font-medium text-subtle">{t("export")}</h3>
+      </header>
+      <div className={TWO_COLUMNS}>
+        <span className={cn(FIELD_REAL, "justify-between")}>
+          <span className="truncate">
+            {t("quality", { level: t(`qualities.${level}`), scale })}
+          </span>
+          <ChevronDown className="size-3.5 text-subtle" aria-hidden="true" />
+        </span>
+        <span className="flex h-7 items-center justify-center gap-1.5 rounded-md bg-brand px-2 text-xs font-medium text-on-brand">
+          <Download className="size-3.5" aria-hidden="true" />
+          {t("export")}
+        </span>
+      </div>
+    </section>
+  );
+}
+
+interface GeometryProps {
+  readonly selected: ClipLayer;
 }
 
 interface SelectedLayerProps {
@@ -526,65 +565,8 @@ interface SelectedLayerProps {
   readonly selected: ClipLayer;
 }
 
-function InspectorHeader({
-  selected,
-}: {
-  readonly selected: ClipLayer | null;
-}) {
+function RightPanel({ world }: ClipWorldProps) {
   const t = useTranslations("docs.clips.stage");
-
-  return (
-    <span
-      className="absolute flex items-center gap-[0.5em] border-b border-edge px-[0.9em] font-medium text-foreground [&_svg]:size-[1em] [&_svg]:text-muted-foreground"
-      style={{
-        top: `${STAGE.appBar}%`,
-        left: `${STAGE.panelLeft}%`,
-        right: 0,
-        height: `${STAGE.tabsBottom - STAGE.appBar}%`,
-      }}
-    >
-      {selected === null ? (
-        <File aria-hidden="true" />
-      ) : (
-        iconsWithTools[LAYER_TOOLS[selected.kind]]
-      )}
-      {selected === null ? t("pageName") : t(`layerNames.${selected.kind}`)}
-    </span>
-  );
-}
-
-function SelectedProperties({ world, selected }: SelectedLayerProps) {
-  const t = useTranslations("docs.clips.stage");
-
-  return (
-    <>
-      <PropertyRow
-        label={t("fill")}
-        y={UI.fillVariable.y}
-        value={variableName(world, selected.fillVar) ?? selected.fill}
-        swatch={resolveFill(world, selected)}
-      />
-      <PropertyRow
-        label={t("radius")}
-        y={UI.radiusVariable.y}
-        value={
-          variableName(world, selected.radiusVar) ?? String(selected.radius)
-        }
-        swatch={null}
-      />
-      {selected.isAutoLayout && (
-        <span
-          className="absolute flex items-center gap-[0.4em] rounded-[0.35em] bg-brand/10 px-[0.5em] font-medium text-brand"
-          style={rectStyle({ x: 79.5, y: 29, w: 12, h: 4 })}
-        >
-          {t("autoLayout")}
-        </span>
-      )}
-    </>
-  );
-}
-
-function Inspector({ world }: ClipWorldProps) {
   const [selectedId] = world.selection;
   const selected =
     world.selection.length === 1 && selectedId !== undefined
@@ -592,21 +574,84 @@ function Inspector({ world }: ClipWorldProps) {
       : null;
 
   return (
+    <aside className="flex min-h-0 flex-col overflow-hidden border-l border-edge bg-panel">
+      <header className="flex h-10 shrink-0 items-center gap-2 border-b border-edge px-3">
+        <span className="flex size-4 shrink-0 items-center justify-center text-subtle [&_svg]:size-3.5">
+          {selected === null ? (
+            <File aria-hidden="true" />
+          ) : (
+            iconsWithTools[LAYER_TOOLS[selected.kind]]
+          )}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-xs font-medium text-text">
+          {selected === null ? t("pageName") : t(`layerNames.${selected.kind}`)}
+        </span>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {selected !== null && (
+          <SelectedSections world={world} selected={selected} />
+        )}
+        <ExportPanel world={world} />
+      </div>
+    </aside>
+  );
+}
+
+function VariablePopover({ world }: ClipWorldProps) {
+  const isFill = world.popover === "fillVariables";
+  const anchor = isFill ? UI.fillVariable : UI.radiusVariable;
+  const options = world.variables.filter((variable) =>
+    isFill ? variable.kind === "color" : variable.kind === "number",
+  );
+
+  return (
     <>
       <div
-        className={cn(PANEL, "right-0 bottom-0 border-l")}
-        style={{ top: `${STAGE.appBar}%`, left: `${STAGE.panelLeft}%` }}
+        className={POPOVER}
+        style={rectStyle({
+          x: 80.9,
+          y: anchor.y + 3,
+          w: 18.1,
+          h: options.length * 5 + 1,
+        })}
       />
-      <InspectorHeader selected={selected} />
-      {selected !== null && (
-        <SelectedProperties world={world} selected={selected} />
-      )}
-      <ExportSection world={world} />
-      {(world.popover === "fillVariables" ||
-        world.popover === "radiusVariables") && (
-        <VariablePopover world={world} />
-      )}
+      {options.map((variable, index) => (
+        <span
+          key={variable.id}
+          className="absolute flex items-center gap-2 rounded-md px-2 text-xs text-text"
+          style={centeredAt(variableOptionPoint(anchor, index), 17, 4.4)}
+        >
+          <VariableGlyph variable={variable} world={world} />
+          {variable.name}
+        </span>
+      ))}
     </>
+  );
+}
+
+function ScalePopover({ world }: ClipWorldProps) {
+  const t = useTranslations("editor.inspector");
+
+  return (
+    <div
+      className={POPOVER}
+      style={rectStyle({ x: 80.9, y: 86.5, w: 8.75, h: 8.5 })}
+    >
+      {(["1x", "2x"] as const).map((key) => (
+        <span
+          key={key}
+          className={cn(
+            "flex flex-1 items-center rounded-sm px-2 text-xs",
+            key === world.exportScale ? "bg-selected text-text" : "text-subtle",
+          )}
+        >
+          {t("quality", {
+            level: t(`qualities.${EXPORT_QUALITIES[key].level}`),
+            scale: EXPORT_QUALITIES[key].scale,
+          })}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -741,14 +786,21 @@ export function ClipToast({ world }: ClipWorldProps) {
   );
 }
 
-export function ClipEditor({ world }: ClipWorldProps) {
+function EditorOverlays({ world }: ClipWorldProps) {
   return (
     <>
-      <ClipCanvas world={world} />
-      <ClipAppBar world={world} />
-      <Toolbar world={world} />
-      <Sidebar world={world} />
-      <Inspector world={world} />
+      {world.sidebar === "variables" && world.draftVariable !== null && (
+        <DraftVariable
+          world={world}
+          draftRow={world.variables.length}
+          name={world.draftVariable}
+        />
+      )}
+      {(world.popover === "fillVariables" ||
+        world.popover === "radiusVariables") && (
+        <VariablePopover world={world} />
+      )}
+      {world.popover === "scale" && <ScalePopover world={world} />}
       {world.popover === "icons" && <IconPopover world={world} />}
       {world.popover === "profile" && <ProfilePopover />}
       {world.isShareOpen && <ShareDialog world={world} />}
@@ -760,7 +812,38 @@ export function ClipEditor({ world }: ClipWorldProps) {
           <ImageIcon className="size-[1.6em]" aria-hidden="true" />
         </span>
       )}
-      <ClipToast world={world} />
     </>
+  );
+}
+
+export function ClipEditor({ world }: ClipWorldProps) {
+  const { ref, scale } = useStageScale(STAGE_PX.width);
+
+  return (
+    <div ref={ref} className="absolute inset-0 overflow-hidden">
+      <div
+        className="absolute top-0 left-0 origin-top-left leading-tight"
+        style={{
+          width: STAGE_PX.width,
+          height: STAGE_PX.height,
+          fontSize: STAGE_FONT_PX,
+          transform: `scale(${scale})`,
+        }}
+      >
+        <ClipCanvas world={world} />
+        <ClipAppBar world={world} />
+        <div
+          className="absolute inset-x-0 bottom-0 grid grid-cols-[240px_40px_minmax(0,1fr)_256px]"
+          style={{ top: `${STAGE.appBar}%` }}
+        >
+          <LeftPanel world={world} />
+          <ToolColumn world={world} />
+          <div />
+          <RightPanel world={world} />
+        </div>
+        <EditorOverlays world={world} />
+        <ClipToast world={world} />
+      </div>
+    </div>
   );
 }

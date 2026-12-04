@@ -5,6 +5,7 @@ export {
   type ShortcutGroup,
   type ShortcutId,
 } from "./constants/shortcuts";
+export { formats } from "./constants/formats";
 export { TOOL_BUTTONS } from "./constants/tools";
 export type { Tool } from "./core/types";
 export { FONT_PREVIEW_SCALES, previewFontFace } from "./constants/fonts";

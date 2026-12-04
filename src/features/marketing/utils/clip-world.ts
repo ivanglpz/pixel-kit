@@ -94,28 +94,29 @@ export interface EditorWorld {
   readonly isSettling: boolean;
 }
 
+export const STAGE_PX = { width: 1280, height: 800 } as const;
+
 export const STAGE = {
   appBar: 8,
-  sidebarRight: 17,
-  toolbarRight: 21.5,
-  panelLeft: 78,
-  tabsBottom: 15,
+  sidebarRight: 18.75,
+  toolbarRight: 21.875,
+  panelLeft: 80,
 } as const;
 
-export const CANVAS_CENTER: ScenePoint = { x: 49.75, y: 54 };
+export const CANVAS_CENTER: ScenePoint = { x: 50.9375, y: 54 };
 
 export const UI = {
-  sidebarLayers: { x: 3.2, y: 11.5 },
-  sidebarAssets: { x: 8.5, y: 11.5 },
-  sidebarVariables: { x: 13.8, y: 11.5 },
-  newVariable: { x: 15, y: 19 },
-  modeLight: { x: 4.6, y: 93 },
-  modeDark: { x: 12.4, y: 93 },
-  fillVariable: { x: 96.5, y: 19 },
-  radiusVariable: { x: 96.5, y: 26 },
-  exportScale: { x: 84, y: 41 },
-  exportScaleOption: { x: 84, y: 51 },
-  exportButton: { x: 94, y: 41 },
+  sidebarLayers: { x: 2.4, y: 10.25 },
+  sidebarAssets: { x: 6.5, y: 10.25 },
+  sidebarVariables: { x: 11.2, y: 10.25 },
+  newVariable: { x: 17.2, y: 24.5 },
+  modeLight: { x: 6.5, y: 19.75 },
+  modeDark: { x: 12.3, y: 19.75 },
+  fillVariable: { x: 98.1, y: 61.4 },
+  radiusVariable: { x: 98.1, y: 46.25 },
+  exportScale: { x: 85.3, y: 96.75 },
+  exportScaleOption: { x: 85.3, y: 92.25 },
+  exportButton: { x: 94.7, y: 96.75 },
   share: { x: 90.5, y: 4 },
   avatar: { x: 97.5, y: 4 },
   profileSettings: { x: 91, y: 15 },
@@ -135,23 +136,28 @@ export function rotationHandlePoint(bounds: SceneRect): ScenePoint {
   return { x: bounds.x + bounds.w / 2, y: bounds.y - ROTATE_OFFSET };
 }
 
+const TOOL_ROWS_Y = [11, 17.1, 21.6, 26.1, 30.6, 36.75] as const;
+
 export function toolPoint(index: number): ScenePoint {
   return {
     x: (STAGE.sidebarRight + STAGE.toolbarRight) / 2,
-    y: 12 + index * 7,
+    y: TOOL_ROWS_Y[index] ?? TOOL_ROWS_Y[0],
   };
 }
 
 export function variableRowPoint(index: number): ScenePoint {
-  return { x: 8.5, y: 25 + index * 6 };
+  return { x: 9.4, y: 28.25 + index * 3.5 };
 }
 
 export function swatchPoint(index: number, row: number): ScenePoint {
-  return { x: 3 + index * 3.5, y: variableRowPoint(row).y };
+  return { x: 2.3 + index * 2, y: variableRowPoint(row).y };
 }
 
-export function variableOptionPoint(index: number): ScenePoint {
-  return { x: 89, y: 25 + index * 5.5 };
+export function variableOptionPoint(
+  anchor: ScenePoint,
+  index: number,
+): ScenePoint {
+  return { x: 90, y: anchor.y + 6 + index * 5 };
 }
 
 export function iconCellPoint(index: number): ScenePoint {
