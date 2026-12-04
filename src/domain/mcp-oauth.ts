@@ -456,6 +456,7 @@ export interface AuthorizationServerMetadata {
   readonly code_challenge_methods_supported: readonly string[];
   readonly token_endpoint_auth_methods_supported: readonly string[];
   readonly revocation_endpoint_auth_methods_supported: readonly string[];
+  readonly authorization_response_iss_parameter_supported: boolean;
 }
 
 export function buildAuthorizationServerMetadata(
@@ -473,12 +474,43 @@ export function buildAuthorizationServerMetadata(
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none"],
     revocation_endpoint_auth_methods_supported: ["none"],
+    authorization_response_iss_parameter_supported: true,
   };
 }
 
-export function buildWwwAuthenticate(origin: string): string {
-  const metadata = `${origin}${PROTECTED_RESOURCE_METADATA_PATH}${MCP_RESOURCE_PATH}`;
-  return `Bearer realm="pixel-kit", resource_metadata="${metadata}"`;
+export interface OAuth2SecurityScheme {
+  readonly type: "oauth2";
+  readonly scopes: readonly McpScope[];
+}
+
+export function securitySchemesFor(
+  permission: ToolPermission,
+): readonly OAuth2SecurityScheme[] {
+  return [{ type: "oauth2", scopes: [scopeForPermission(permission)] }];
+}
+
+export interface AuthChallenge {
+  readonly error: "invalid_token";
+  readonly description: string;
+}
+
+export const MISSING_TOKEN_CHALLENGE: AuthChallenge = {
+  error: "invalid_token",
+  description: "Connect your pixel-kit account to use this tool.",
+};
+
+export function resourceMetadataUrl(origin: string): string {
+  return `${origin}${PROTECTED_RESOURCE_METADATA_PATH}${MCP_RESOURCE_PATH}`;
+}
+
+export function buildWwwAuthenticate(
+  origin: string,
+  challenge: AuthChallenge | null = null,
+): string {
+  const base = `Bearer realm="pixel-kit", resource_metadata="${resourceMetadataUrl(origin)}"`;
+  if (challenge === null) return base;
+  const description = challenge.description.replaceAll('"', "'");
+  return `${base}, error="${challenge.error}", error_description="${description}"`;
 }
 
 export interface ConnectionSummary {

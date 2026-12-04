@@ -11,6 +11,11 @@ import { captureServerEvent } from "@/analytics/server";
 import { readClientIp } from "@/analytics/client-ip";
 import { buildWwwAuthenticate } from "@/domain/mcp-oauth";
 import { requestOrigin } from "@/domain/oauth";
+import {
+  DISCOVERY_CONTEXT,
+  isPublicMcpBody,
+  toolAuthChallengeBody,
+} from "@/mcp/auth-challenge";
 
 type AgentHandler = (
   req: NextApiRequest,
@@ -45,6 +50,9 @@ function rejectUnauthorized(req: NextApiRequest, res: NextApiResponse) {
     "WWW-Authenticate",
     origin === null ? 'Bearer realm="pixel-kit"' : buildWwwAuthenticate(origin),
   );
+  const challengeBody =
+    origin === null ? null : toolAuthChallengeBody(origin, req.body);
+  if (challengeBody !== null) return res.status(401).json(challengeBody);
   sendJsonRpcError(
     req,
     res,
@@ -60,6 +68,9 @@ const BATCH_TOO_LARGE_MESSAGE = `batch_too_large: a request can cost at most ${M
 export function withAccessToken(costOf: CallCost, handler: AgentHandler) {
   return async (req: NextApiRequest, res: NextApiResponse) => {
     const token = readBearerToken(req.headers.authorization);
+    if (token === null && isPublicMcpBody(req.body)) {
+      return handler(req, res, DISCOVERY_CONTEXT);
+    }
     if (token === null) return rejectUnauthorized(req, res);
     const cost = costOf(req);
     if (cost.kind === "too-expensive") {
