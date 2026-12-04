@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/config";
+import { SECURITY_TXT_PATH, SECURITY_TXT_ROUTE } from "./src/config/trust";
 import {
   buildAnalyticsRewrites,
   resolvePosthogRegion,
@@ -69,6 +70,7 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   rewrites: async () => [
     ...WELL_KNOWN_REWRITES,
+    { source: SECURITY_TXT_PATH, destination: SECURITY_TXT_ROUTE },
     ...((process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ?? "").trim().length > 0
       ? buildAnalyticsRewrites(
           resolvePosthogRegion(process.env.NEXT_PUBLIC_POSTHOG_HOST),

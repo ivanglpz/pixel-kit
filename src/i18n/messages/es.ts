@@ -38,6 +38,21 @@ export const es: Messages = {
       description:
         "Qué datos guarda Pixel Kit, para qué, con quién se comparten y cómo borrar tu cuenta.",
     },
+    security: {
+      title: "Seguridad y privacidad · Pixel Kit",
+      description:
+        "Qué puede ver y hacer el conector de Pixel Kit, cómo inicia sesión, cómo revocarlo y los límites de los asistentes de IA.",
+    },
+    securityContact: {
+      title: "Contacto de seguridad · Pixel Kit",
+      description:
+        "Cómo reportar un problema de seguridad en Pixel Kit y qué esperar.",
+    },
+    connect: {
+      title: "Conecta Pixel Kit con Claude y ChatGPT · Pixel Kit",
+      description:
+        "Paso a paso: añade el conector de Pixel Kit a Claude o ChatGPT para que tu asistente de IA diseñe en tu lienzo.",
+    },
     terms: {
       title: "Términos de uso · Pixel Kit",
       description:
@@ -65,11 +80,18 @@ export const es: Messages = {
     },
   },
   legal: {
-    updated: "Última actualización: 29 de noviembre de 2026",
+    updated: "Última actualización: 3 de diciembre de 2026",
+    pending: "[pendiente: lo completa el operador]",
+    draftNotice:
+      "Borrador: este texto describe lo que Pixel Kit hace hoy y está pendiente de revisión final. Lo marcado como pendiente no es definitivo.",
     privacy: {
       title: "Política de privacidad",
       intro:
-        "Pixel Kit es un editor de diseño que funciona en tu navegador. Esta política explica qué datos guardamos, para qué y cómo puedes borrarlos. Solo recogemos lo que la app necesita para funcionar.",
+        "Pixel Kit es un editor de diseño que funciona en tu navegador y que asistentes de IA pueden usar mediante un conector. Esta política explica qué datos guardamos, para qué, quién los ve y cómo puedes borrarlos. Solo recogemos lo que la app necesita para funcionar.",
+      operator: {
+        title: "Quién es responsable",
+        body: "Pixel Kit lo opera {operator}. Para cualquier tema sobre tus datos, escribe a <mail>{email}</mail>.",
+      },
       data: {
         title: "Qué guardamos",
         intro: "Cuando usas Pixel Kit guardamos:",
@@ -80,17 +102,50 @@ export const es: Messages = {
             "Tu trabajo: proyectos, páginas, capas, variables y las organizaciones que creas o a las que te unes.",
           images:
             "Las imágenes que subes y las miniaturas de los proyectos, guardadas en Cloudinary.",
+          session:
+            "Una cookie de sesión que mantiene tu acceso, y los tokens de acceso que creas para conectar herramientas de IA (de cada token guardamos solo un hash, nunca el token).",
           analytics:
-            "Analítica de uso con PostHog: páginas que visitas y acciones en la app (por ejemplo, crear un proyecto), más datos técnicos como el navegador y la ubicación aproximada.",
+            "Analítica de uso con PostHog o Google Analytics, según cómo esté configurado el servicio: páginas que visitas y acciones en la app (por ejemplo, crear un proyecto), más datos técnicos como el navegador y la ubicación aproximada. Las grabaciones de sesión de PostHog ocultan lo que escribes.",
+          connector:
+            "La actividad del conector de IA: qué herramienta llamó un asistente en tu cuenta y cuándo. El contenido de tus conversaciones con el asistente nunca nos llega.",
         },
       },
       use: {
         title: "Para qué lo usamos",
-        body: "Solo para que Pixel Kit funcione: iniciar tu sesión, guardar y mostrar tus diseños, compartirlos con quien elijas y saber qué funciones se usan para mejorarlas. No vendemos tus datos ni los usamos para publicidad.",
+        body: "Solo para que Pixel Kit funcione: iniciar tu sesión, guardar y mostrar tus diseños, compartirlos con quien elijas, proteger el servicio contra abusos y saber qué funciones se usan para mejorarlas. No vendemos tus datos, no los usamos para publicidad y no usamos tus diseños para entrenar modelos de IA.",
       },
       sharing: {
         title: "Con quién lo compartimos",
-        body: "Solo con los servicios sobre los que funciona Pixel Kit: nuestros proveedores de base de datos y hosting, Cloudinary para las imágenes, PostHog para la analítica, OpenAI para el contenido que envías a las ayudas con IA, y Google o GitHub cuando entras con ellos. Los diseños que haces públicos los puede ver cualquiera con el enlace.",
+        intro:
+          "Solo con los servicios sobre los que funciona Pixel Kit, cada uno para su propio fin. Los diseños que haces públicos los puede ver cualquiera con el enlace.",
+        items: {
+          hosting:
+            "Nuestros proveedores de hosting y base de datos, para ejecutar la app y guardar tus datos.",
+          images: "Cloudinary, para guardar y servir imágenes.",
+          analytics:
+            "PostHog o Google Analytics, para medir cómo se usa la app.",
+          signin: "Google o GitHub, cuando eliges entrar con ellos.",
+        },
+      },
+      ai: {
+        title: "Asistentes de IA y el conector",
+        body: "Cuando conectas un asistente de IA como Claude o ChatGPT, lo autorizas a actuar en tu cuenta. Lo que lee de Pixel Kit (nombres de proyectos, capas, textos, imágenes) se envía al proveedor de ese asistente bajo sus propios términos y política de privacidad, que no controlamos. Puedes desconectarlo cuando quieras desde Ajustes. Pixel Kit no envía tus diseños a ningún proveedor de IA por su cuenta.",
+      },
+      retention: {
+        title: "Cuánto tiempo lo guardamos",
+        body: "Mientras tu cuenta esté abierta. Cuando la borras, eliminamos tu cuenta, proyectos e imágenes. Las copias que tengan proveedores como el de analítica siguen su propia retención.",
+      },
+      rights: {
+        title: "Tus opciones",
+        body: "Puedes pedirnos una copia de tus datos, que los corrijamos o que los borremos. También puedes revocar el acceso del conector, hacer privados tus diseños y cerrar sesión cuando quieras. Según dónde vivas, la ley puede darte derechos adicionales; escríbenos y te respondemos.",
+      },
+      children: {
+        title: "Menores",
+        body: "Pixel Kit no está dirigido a menores y no recogemos sus datos a sabiendas. Si crees que un menor tiene una cuenta, escríbenos y la borraremos.",
+      },
+      transfers: {
+        title: "Transferencias internacionales",
+        body: "Nuestros proveedores pueden tratar datos en países distintos al tuyo. Elegimos proveedores que los protegen con garantías estándar.",
       },
       deletion: {
         title: "Borrar tu cuenta",
@@ -105,21 +160,37 @@ export const es: Messages = {
       title: "Términos de uso",
       intro:
         "Al usar Pixel Kit aceptas estos términos. Son cortos y simples a propósito.",
+      operator: {
+        title: "Quién presta el servicio",
+        body: "Pixel Kit lo presta {operator}.",
+      },
       use: {
         title: "Usar Pixel Kit",
         body: "Necesitas una cuenta para diseñar. Cuida tu acceso y no uses Pixel Kit para infringir la ley, dañar a otros, subir malware ni sobrecargar o atacar el servicio.",
       },
       content: {
         title: "Tu contenido",
-        body: "Lo que creas es tuyo. Solo nos das el permiso necesario para guardarlo, mostrarlo y procesarlo para que la app funcione, incluido mostrar los diseños que haces públicos.",
+        body: "Lo que creas es tuyo. Solo nos das el permiso necesario para guardarlo, mostrarlo y procesarlo para que la app funcione, incluido mostrar los diseños que haces públicos. Sube solo lo que tengas derecho a usar.",
+      },
+      connector: {
+        title: "Asistentes de IA y tokens de acceso",
+        body: "Puedes dejar que un asistente o herramienta de IA actúe en tu cuenta mediante el conector. Todo lo que haga con tu acceso cuenta como hecho por ti: revisa lo que pide hacer, mantén privados los tokens de acceso y revoca los que ya no uses. No uses el conector para extraer datos en masa, sobrecargar o atacar el servicio; las llamadas tienen límite de frecuencia.",
       },
       service: {
         title: "El servicio",
         body: "Pixel Kit se ofrece tal cual, sin garantías. Las funciones pueden cambiar y el servicio puede caerse o perder datos, así que guarda copias de tu trabajo importante. En la medida que lo permita la ley, no respondemos por daños derivados de su uso.",
       },
+      thirdParties: {
+        title: "Servicios de terceros",
+        body: "Pixel Kit funciona con servicios que no controlamos, como Google, GitHub y el asistente de IA que elijas. Su uso se rige por sus propios términos.",
+      },
       termination: {
         title: "Cerrar tu cuenta",
         body: "Puedes dejar de usar Pixel Kit y pedirnos que borremos tu cuenta cuando quieras. Podemos suspender las cuentas que incumplan estos términos.",
+      },
+      law: {
+        title: "Ley aplicable",
+        body: "Estos términos se rigen por las leyes de {jurisdiction}.",
       },
       changes: {
         title: "Cambios",
@@ -128,6 +199,154 @@ export const es: Messages = {
       contact: {
         title: "Contacto",
         body: "Dudas sobre estos términos: <mail>{email}</mail>.",
+      },
+    },
+  },
+  trust: {
+    nav: {
+      security: "Seguridad y privacidad",
+      contact: "Contacto de seguridad",
+      connect: "Conectar con Claude y ChatGPT",
+      privacy: "Política de privacidad",
+      terms: "Términos de uso",
+      related: "Más sobre confianza",
+    },
+    security: {
+      title: "Seguridad y privacidad",
+      intro:
+        "Pixel Kit deja que un asistente de IA como Claude o ChatGPT lea y edite tus diseños. Esta página explica, sin lenguaje de marketing, qué puede ver, qué puede hacer, cómo mantienes el control y dónde están los límites.",
+      sees: {
+        title: "Qué puede ver el conector",
+        body: "Cuando conectas un asistente, puede usar las herramientas que expone Pixel Kit, sobre la cuenta que lo autorizó y nada más.",
+        items: {
+          designs:
+            "Tus proyectos, páginas, capas, textos y variables, en las organizaciones a las que perteneces.",
+          organizations:
+            "Los nombres de tus organizaciones y proyectos, para saber dónde trabajar.",
+          assets:
+            "Las imágenes subidas a tus organizaciones (nombres y enlaces) y las capturas de tus páginas que pida.",
+        },
+        not: "No ve tu contraseña, los datos de tu proveedor de acceso, los proyectos privados de otras personas ni tu conversación con el asistente. Solo recibimos las llamadas a herramientas que hace el asistente.",
+      },
+      uses: {
+        title: "Qué hacemos con eso",
+        body: "Respondemos la llamada a la herramienta y nada más: el asistente recibe los datos que pidió y, si pediste una edición, se guarda en tu proyecto. Registramos qué herramienta se llamó, cuándo y con qué resultado, para que puedas revisarlo. No vendemos estos datos, no los usamos para publicidad y no los usamos para entrenar modelos de IA. Lo que el asistente haga después con los datos lo rigen los términos de su proveedor.",
+      },
+      auth: {
+        title: "Cómo inicia sesión",
+        body: "Tú autorizas cada conexión desde tu cuenta de Pixel Kit. El asistente nunca ve tu contraseña ni tus credenciales de Google o GitHub. Claude y ChatGPT se conectan con OAuth: apruebas en una pantalla de Pixel Kit y el asistente recibe un token de acceso limitado. Las herramientas de código pueden usar un token de acceso personal que creas en Ajustes; guardamos solo su hash y se muestra una vez. Una conexión puede hacer lo que tú puedes hacer en Pixel Kit, no más.",
+      },
+      revoke: {
+        title: "Cómo revocar el acceso",
+        body: "Abre Ajustes, luego Integraciones, y revoca la conexión o el token. Deja de funcionar al instante. También puedes quitar el conector desde Claude o ChatGPT. Si sospechas que un token se filtró, revócalo primero y crea otro.",
+      },
+      destructive: {
+        title: "Acciones que borran cosas",
+        body: "Algunas herramientas pueden borrar datos. Están marcadas como destructivas, así que los asistentes te preguntan antes de ejecutarlas, y Pixel Kit no borra en la primera llamada: primero le dice al asistente qué se borraría y solo borra cuando la misma llamada se repite con una confirmación explícita que nombra el objetivo.",
+        items: {
+          project: "Borrar un proyecto.",
+          page: "Borrar una página.",
+          variable: "Borrar una variable.",
+          layers: "Quitar capas al editar una página.",
+        },
+      },
+      limits: {
+        title: "Límites, con honestidad",
+        body: "Ninguna plataforma puede garantizar protección total contra la inyección de prompts: un texto dentro de un diseño, como el nombre de una capa o un párrafo copiado, podría intentar dirigir a un asistente. Devolvemos ese contenido como dato, separado con claridad de nuestros propios mensajes, pero es el asistente quien decide qué hacer con él.",
+        tips: {
+          title: "Qué puedes hacer",
+          review:
+            "Lee lo que el asistente pide hacer antes de aprobarlo, sobre todo los borrados.",
+          scope:
+            "Usa una organización aparte para el trabajo que dejas editar a un asistente.",
+          copies:
+            "Guarda una copia de los proyectos importantes: puedes duplicarlos en el editor.",
+          revoke:
+            "Revoca las conexiones y tokens que no uses y revisa la actividad en Ajustes.",
+        },
+      },
+      report: {
+        title: "¿Encontraste un problema?",
+        body: "Cuéntanoslo en la página de contacto de seguridad. Leemos cada reporte.",
+        link: "Contacto de seguridad",
+      },
+    },
+    contact: {
+      title: "Contacto de seguridad",
+      intro:
+        "Si encontraste una vulnerabilidad o algo que pone en riesgo los datos de los usuarios, cuéntanoslo. Esta página explica cómo.",
+      how: {
+        title: "Cómo reportar",
+        body: "Escribe a <mail>{email}</mail>. Usa un asunto claro y cuéntanos qué encontraste, cómo reproducirlo y qué impacto crees que tiene. No incluyas datos personales de otras personas. Si prefieres enviarlo en privado, dilo y te respondemos con una forma de hacerlo.",
+      },
+      scope: {
+        title: "Qué reportar",
+        body: "Cualquier cosa que permita leer, cambiar o borrar datos ajenos, saltarse el inicio de sesión, un token del conector o una confirmación de borrado, hacer que el conector llegue a redes internas, o inyectar instrucciones a un asistente mediante contenido de Pixel Kit.",
+      },
+      rules: {
+        title: "Reglas básicas",
+        body: "Prueba solo con tus propias cuentas y datos. No accedas a datos ajenos, no degrades el servicio ni publiques los detalles antes de que podamos arreglarlo. Si sigues estas reglas y actúas de buena fe, no tomaremos acciones contra ti.",
+      },
+      response: {
+        title: "Qué esperar",
+        body: "Confirmamos que recibimos tu reporte y te mantenemos al tanto mientras trabajamos en él.",
+      },
+      file: {
+        title: "security.txt",
+        body: "La misma información, en el formato estándar para herramientas, está en <link>{path}</link>.",
+      },
+    },
+    connect: {
+      title: "Conecta Pixel Kit con Claude y ChatGPT",
+      intro:
+        "Deja que tu asistente de IA lea y diseñe en tus proyectos de Pixel Kit. Toma un minuto y puedes desconectarlo cuando quieras.",
+      before: {
+        title: "Antes de empezar",
+        body: "Necesitas una cuenta de Pixel Kit. Inicia sesión primero para poder aprobar la conexión.",
+      },
+      url: {
+        title: "La dirección del conector",
+        body: "Los dos asistentes piden esta dirección (usa Streamable HTTP):",
+      },
+      claude: {
+        title: "Claude",
+        steps: {
+          open: "Abre Ajustes y ve a Conectores.",
+          add: "Elige Añadir conector personalizado, ponle el nombre Pixel Kit y pega la dirección de arriba.",
+          approve:
+            "Inicia sesión en Pixel Kit cuando te lo pida y aprueba la conexión.",
+          use: "En un chat nuevo, activa el conector de Pixel Kit y pide algo para diseñar.",
+        },
+      },
+      chatgpt: {
+        title: "ChatGPT",
+        steps: {
+          open: "Abre Ajustes y ve a Apps y conectores; activa el modo desarrollador en Ajustes avanzados.",
+          add: "Crea un conector nuevo, ponle el nombre Pixel Kit y pega la dirección de arriba.",
+          approve:
+            "Inicia sesión en Pixel Kit cuando te lo pida y aprueba la conexión.",
+          use: "En un chat nuevo, añade el conector de Pixel Kit y pide algo para diseñar.",
+        },
+      },
+      coding: {
+        title: "Herramientas de código",
+        body: "Claude Code, Codex, Cursor y otras se conectan con un token de acceso personal. La guía de configuración tiene los comandos listos para copiar.",
+        link: "Abrir la guía de configuración",
+      },
+      examples: {
+        title: "Cosas para probar",
+        items: {
+          list: "Lista mis proyectos de Pixel Kit.",
+          landing:
+            "Diseña una landing para una cafetería en una página nueva y muéstrame una captura.",
+          review:
+            "Mira mi página Dashboard y dime qué textos son demasiado pequeños para leerse.",
+        },
+      },
+      disconnect: {
+        title: "Desconectar",
+        body: "Revócalo en Pixel Kit, en Ajustes, Integraciones, o quita el conector desde Claude o ChatGPT. Lee qué puede y qué no puede hacer el conector en la página de seguridad.",
+        link: "Seguridad y privacidad",
       },
     },
   },
@@ -377,6 +596,8 @@ export const es: Messages = {
       copyright: "© Pixel Kit",
       privacy: "Privacidad",
       terms: "Términos",
+      security: "Seguridad",
+      connect: "Conectar IA",
     },
   },
   docs: {

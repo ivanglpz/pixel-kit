@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { DOCS_PATH } from "@/config/docs";
+import { CONNECT_AI_PATH, SECURITY_PATH } from "@/config/trust";
 
 const LINK_CLASS =
   "rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
@@ -36,6 +37,27 @@ function SocialLinks() {
   );
 }
 
+const TRUST_LINKS = [
+  { href: SECURITY_PATH, key: "security" },
+  { href: CONNECT_AI_PATH, key: "connect" },
+  { href: "/privacy", key: "privacy" },
+  { href: "/terms", key: "terms" },
+] as const;
+
+function TrustNav() {
+  const t = useTranslations("landing.footer");
+
+  return (
+    <>
+      {TRUST_LINKS.map((link) => (
+        <Link key={link.key} href={link.href} className={LINK_CLASS}>
+          {t(link.key)}
+        </Link>
+      ))}
+    </>
+  );
+}
+
 function FooterNav() {
   const t = useTranslations("landing.footer");
   const tHeader = useTranslations("landing.header");
@@ -64,12 +86,7 @@ function FooterNav() {
       <Link href="/login" className={LINK_CLASS}>
         {tCommon("signup")}
       </Link>
-      <Link href="/privacy" className={LINK_CLASS}>
-        {t("privacy")}
-      </Link>
-      <Link href="/terms" className={LINK_CLASS}>
-        {t("terms")}
-      </Link>
+      <TrustNav />
       <SocialLinks />
     </nav>
   );
