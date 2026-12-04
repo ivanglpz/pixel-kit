@@ -45,6 +45,15 @@ describe("parseRemoteImageUrl hosts", () => {
     expect(parseRemoteImageUrl("https://[fec0::1]/a.png")).toBeNull();
   });
 
+  it("rejects blocked hosts written with a trailing dot", () => {
+    expect(parseRemoteImageUrl("https://localhost./a.png")).toBeNull();
+    expect(parseRemoteImageUrl("https://localhost.../a.png")).toBeNull();
+    expect(parseRemoteImageUrl("https://127.0.0.1./a.png")).toBeNull();
+    expect(
+      parseRemoteImageUrl("https://metadata.google.internal./a.png"),
+    ).toBeNull();
+  });
+
   it("accepts a public IP literal", () => {
     expect(parseRemoteImageUrl("https://93.184.216.34/a.png")).not.toBeNull();
   });

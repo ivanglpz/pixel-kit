@@ -1,3 +1,4 @@
+import { LOGIN_PATH, PRIVACY_PATH, TERMS_PATH } from "@/config/trust";
 import { Seo } from "@/components/seo";
 import type { OAuthProvider } from "@/domain/oauth";
 import { useTranslations } from "next-intl";
@@ -18,7 +19,7 @@ const LEGAL_LINK_CLASS =
 
 function TermsLink(chunks: ReactNode) {
   return (
-    <Link href="/terms" className={LEGAL_LINK_CLASS}>
+    <Link href={TERMS_PATH} className={LEGAL_LINK_CLASS}>
       {chunks}
     </Link>
   );
@@ -26,7 +27,7 @@ function TermsLink(chunks: ReactNode) {
 
 function PrivacyLink(chunks: ReactNode) {
   return (
-    <Link href="/privacy" className={LEGAL_LINK_CLASS}>
+    <Link href={PRIVACY_PATH} className={LEGAL_LINK_CLASS}>
       {chunks}
     </Link>
   );
@@ -43,7 +44,7 @@ export function LoginView({ oauthProviders, hero }: LoginViewProps) {
       <Seo
         title={tSeo("title")}
         description={tSeo("description")}
-        path="/login"
+        path={LOGIN_PATH}
         image={null}
         type="website"
         noindex={false}

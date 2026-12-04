@@ -11,6 +11,9 @@ export type ShortcutId =
   | "undo"
   | "redo"
   | "fit"
+  | "toggleLeftSidebar"
+  | "toggleRightSidebar"
+  | "toggleSidebars"
   | "createComponent"
   | "detachInstance";
 
@@ -77,6 +80,21 @@ export const EDITOR_SHORTCUTS: readonly EditorShortcut[] = [
     id: "fit",
     group: "View",
     combos: [["Shift", "1"]],
+  },
+  {
+    id: "toggleLeftSidebar",
+    group: "View",
+    combos: [[MOD_KEY, "Alt", "1"]],
+  },
+  {
+    id: "toggleRightSidebar",
+    group: "View",
+    combos: [[MOD_KEY, "Alt", "2"]],
+  },
+  {
+    id: "toggleSidebars",
+    group: "View",
+    combos: [[MOD_KEY, "\\"]],
   },
   ...COMPONENT_SHORTCUTS,
 ];

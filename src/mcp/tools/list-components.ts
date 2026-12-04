@@ -40,6 +40,8 @@ export const listComponentsTool = defineTool({
   name: "list_components",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "List components",
   description: [

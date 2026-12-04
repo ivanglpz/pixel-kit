@@ -18,6 +18,7 @@ import {
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
 import {
+  History,
   KeyRound,
   Keyboard,
   Link2,
@@ -28,6 +29,7 @@ import {
 } from "lucide-react";
 import { useRef, useState, type RefObject } from "react";
 import { AccessTokensSettings } from "./AccessTokensSettings";
+import { AgentActivitySettings } from "./AgentActivitySettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { ConnectedAccountsSettings } from "./ConnectedAccountsSettings";
 import { ProfileSettings } from "./ProfileSettings";
@@ -39,7 +41,8 @@ export type SettingsSectionId =
   | "connections"
   | "appearance"
   | "shortcuts"
-  | "tokens";
+  | "tokens"
+  | "activity";
 
 type LeaveBlocker = "profile" | "token";
 
@@ -76,7 +79,10 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
   },
   {
     id: "integrations",
-    items: [{ id: "tokens", icon: KeyRound }],
+    items: [
+      { id: "tokens", icon: KeyRound },
+      { id: "activity", icon: History },
+    ],
   },
 ];
 
@@ -122,6 +128,7 @@ function SettingsSectionView({
   if (section === "tokens") {
     return <AccessTokensSettings onRevealChange={onTokenRevealChange} />;
   }
+  if (section === "activity") return <AgentActivitySettings />;
   return <ShortcutsSettings />;
 }
 

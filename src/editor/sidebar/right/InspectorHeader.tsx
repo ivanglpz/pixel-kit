@@ -16,6 +16,7 @@ import { CREATE_COMPONENT_SHORTCUT_LABEL } from "../../constants/shortcuts";
 import type { NodeKind } from "../../core/types";
 import { iconsWithTools } from "@/editor/toolbar/tool-icons";
 import type { InspectorMode } from "../../utils/inspector";
+import { SidebarCollapseButton } from "../layout/SidebarCollapseButton";
 import { useTranslations } from "next-intl";
 
 interface InspectorHeaderProps {
@@ -108,6 +109,7 @@ export function InspectorHeader({ mode }: InspectorHeaderProps) {
       {mode === "selection" && canCreateComponent ? (
         <CreateComponentButton />
       ) : null}
+      <SidebarCollapseButton side="right" className="size-6" />
     </header>
   );
 }

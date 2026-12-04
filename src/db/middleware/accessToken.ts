@@ -9,6 +9,8 @@ import { verifyToken, type AgentContext } from "../accessTokens";
 import { getDatabase } from "../ports/database";
 import { captureServerEvent } from "@/analytics/server";
 import { readClientIp } from "@/analytics/client-ip";
+import { buildWwwAuthenticate } from "@/domain/mcp-oauth";
+import { requestOrigin } from "@/domain/oauth";
 
 type AgentHandler = (
   req: NextApiRequest,
@@ -38,12 +40,16 @@ function sendJsonRpcError(
 }
 
 function rejectUnauthorized(req: NextApiRequest, res: NextApiResponse) {
-  res.setHeader("WWW-Authenticate", 'Bearer realm="pixel-kit"');
+  const origin = requestOrigin(req.headers);
+  res.setHeader(
+    "WWW-Authenticate",
+    origin === null ? 'Bearer realm="pixel-kit"' : buildWwwAuthenticate(origin),
+  );
   sendJsonRpcError(
     req,
     res,
     401,
-    "unauthorized: missing, revoked or unknown access token. Create one in pixel-kit Settings → Access tokens.",
+    "unauthorized: missing, expired, revoked or unknown access token. Connect through OAuth or create a token in pixel-kit Settings → Access tokens.",
   );
 }
 

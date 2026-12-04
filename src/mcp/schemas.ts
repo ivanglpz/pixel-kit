@@ -363,3 +363,16 @@ export const operationSchema = z.discriminatedUnion("kind", [
 ]);
 
 export type OperationInput = z.output<typeof operationSchema>;
+
+const MAX_CONFIRM_LENGTH = 64;
+
+export const confirmSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_CONFIRM_LENGTH)
+  .nullable()
+  .default(null)
+  .describe(
+    "Leave null on the first call to get a preview of what would be deleted. To delete, repeat the call with the confirm code that preview returned.",
+  );

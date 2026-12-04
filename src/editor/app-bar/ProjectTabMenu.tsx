@@ -6,7 +6,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { Copy, Pencil, X, XSquare } from "lucide-react";
+import { Copy, Pencil, Settings2, X, XSquare } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
@@ -16,6 +16,7 @@ interface ProjectTabMenuProps {
   readonly onRename: () => void;
   readonly onTogglePublic: () => void;
   readonly onCopyLink: () => void;
+  readonly onOpenSettings: () => void;
   readonly onClose: () => void;
   readonly onCloseOthers: (() => void) | null;
   readonly children: ReactNode;
@@ -27,11 +28,30 @@ interface ShareItemsProps {
   readonly onRename: () => void;
   readonly onTogglePublic: () => void;
   readonly onCopyLink: () => void;
+  readonly onOpenSettings: () => void;
 }
 
 interface CloseItemsProps {
   readonly onClose: () => void;
   readonly onCloseOthers: (() => void) | null;
+}
+
+function SettingsItem({
+  canEdit,
+  onOpenSettings,
+}: Pick<ShareItemsProps, "canEdit" | "onOpenSettings">) {
+  const t = useTranslations("editor.tab");
+
+  return (
+    <ContextMenuItem
+      className="text-xs"
+      disabled={!canEdit}
+      onSelect={onOpenSettings}
+    >
+      <Settings2 size={14} />
+      {t("settings")}
+    </ContextMenuItem>
+  );
 }
 
 function ShareItems({
@@ -40,6 +60,7 @@ function ShareItems({
   onRename,
   onTogglePublic,
   onCopyLink,
+  onOpenSettings,
 }: ShareItemsProps) {
   const t = useTranslations("editor.tab");
 
@@ -69,6 +90,7 @@ function ShareItems({
         <Copy size={14} />
         {t("copyLink")}
       </ContextMenuItem>
+      <SettingsItem canEdit={canEdit} onOpenSettings={onOpenSettings} />
     </>
   );
 }
@@ -102,6 +124,7 @@ export function ProjectTabMenu({
   onRename,
   onTogglePublic,
   onCopyLink,
+  onOpenSettings,
   onClose,
   onCloseOthers,
   children,
@@ -119,6 +142,7 @@ export function ProjectTabMenu({
           onRename={onRename}
           onTogglePublic={onTogglePublic}
           onCopyLink={onCopyLink}
+          onOpenSettings={onOpenSettings}
         />
         <ContextMenuSeparator />
         <CloseItems onClose={onClose} onCloseOthers={onCloseOthers} />

@@ -149,11 +149,13 @@ export function callbackPath(provider: OAuthProvider): string {
   return `/api/auth/${provider}/callback`;
 }
 
-export function requestOrigin(headers: {
+export interface OriginHeaders {
   readonly host?: string | readonly string[] | undefined;
   readonly "x-forwarded-host"?: string | readonly string[] | undefined;
   readonly "x-forwarded-proto"?: string | readonly string[] | undefined;
-}): string | null {
+}
+
+export function requestOrigin(headers: OriginHeaders): string | null {
   const first = (value: string | readonly string[] | undefined) =>
     readString((Array.isArray(value) ? value[0] : value)?.split(",")[0]);
   const host = first(headers["x-forwarded-host"]) ?? first(headers.host);

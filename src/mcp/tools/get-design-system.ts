@@ -10,6 +10,8 @@ export const getDesignSystemTool = defineTool({
   name: "get_design_system",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Get design system",
   description: [
@@ -17,7 +19,7 @@ export const getDesignSystemTool = defineTool({
     "componentsPageId is the page that holds the components, or null when the project has none yet (create it with create_page role components, or let make_component create it).",
     "collections, modes and variables are the same as list_variables.",
     COMPONENT_LISTING_HELP,
-    "Call it before a redesign and reuse what it lists instead of drawing new layers.",
+    "It shows what a redesign can reuse instead of drawing new layers.",
   ].join(" "),
   input: {
     projectId: projectIdSchema,

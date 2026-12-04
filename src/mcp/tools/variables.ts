@@ -24,9 +24,15 @@ import {
 import { canManageProjects } from "@/domain/organization-permissions";
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { AgentToolError, defineTool } from "../define-tool";
+import { gateDeletion, previewText } from "../delete-gate";
 import { toToon } from "../encode";
 import { requireOrganization, requireProject } from "../project-context";
-import { organizationIdSchema, projectIdSchema, querySchema } from "../schemas";
+import {
+  confirmSchema,
+  organizationIdSchema,
+  projectIdSchema,
+  querySchema,
+} from "../schemas";
 
 const MAX_VARIABLE_REF_LENGTH = 200;
 const MAX_MODE_VALUES = 20;
@@ -216,6 +222,8 @@ export const listVariablesTool = defineTool({
   name: "list_variables",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "List variables",
   description: [
@@ -245,8 +253,10 @@ export const listVariablesTool = defineTool({
 
 export const createVariableTool = defineTool({
   name: "create_variable",
-  access: "destructive",
+  access: "write",
   openWorld: false,
+  idempotent: false,
+  returnsUserContent: false,
   cost: DEFAULT_CALL_COST,
   title: "Create variable",
   description:
@@ -291,7 +301,10 @@ export const createVariableTool = defineTool({
 export const updateVariableTool = defineTool({
   name: "update_variable",
   access: "destructive",
+  permission: "edit",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Update variable",
   description:
@@ -339,14 +352,33 @@ export const updateVariableTool = defineTool({
   },
 });
 
+interface DeletableVariable {
+  readonly id: string;
+  readonly name: string;
+  readonly type: string;
+}
+
+function variableDeletionPreview(
+  variable: DeletableVariable,
+  layersUsing: number | null,
+  code: string,
+): string {
+  return previewText("delete_variable", code, {
+    variable: { id: variable.id, name: variable.name, type: variable.type },
+    layersUsing,
+  });
+}
+
 export const deleteVariableTool = defineTool({
   name: "delete_variable",
   access: "destructive",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Delete variable",
   description:
-    "Deletes a variable from the organization. Layers bound to it keep their current look; get_nodes shows the binding as missing. Pass projectId to learn how many layers of that project used it.",
+    "Deletes a variable from the organization. Layers bound to it keep their current look and show the binding as missing in get_nodes. The first call deletes nothing and returns a preview with a confirm code; deleting needs a second call with that code. Pass projectId to count the layers of that project that use the variable.",
   input: {
     organizationId: organizationIdSchema,
     variable: variableRefSchema,
@@ -354,6 +386,7 @@ export const deleteVariableTool = defineTool({
       .nullable()
       .default(null)
       .describe("Project to count the layers that use it, or null"),
+    confirm: confirmSchema,
   },
   run: async (ctx, input) => {
     const membership = await requireVariableEditor(ctx, input.organizationId);
@@ -365,6 +398,18 @@ export const deleteVariableTool = defineTool({
       membership.organizationId,
       entry.variable.id,
     );
+    const gate = gateDeletion({
+      ctx,
+      tool: "delete_variable",
+      targetId: entry.variable.id,
+      state: `${entry.variable.id}:${entry.variable.name}`,
+      confirm: input.confirm,
+    });
+    if (gate.kind === "preview") {
+      return {
+        text: variableDeletionPreview(entry.variable, layersUsing, gate.code),
+      };
+    }
     const saved = requireApplied(
       await applyVariableChanges(
         membership.organizationId,

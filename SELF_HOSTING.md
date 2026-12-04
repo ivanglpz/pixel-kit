@@ -8,17 +8,18 @@ pixel-kit is one Next.js app: the editor, the API and the MCP server run in the 
 
 Needs Node 24 and pnpm 11, and MongoDB 6+ as a **replica set**, because the app uses transactions. Atlas already is one; with your own `mongod`, start it with `--replSet rs0` and run `rs.initiate()` once.
 
-| Variable                                                               | Required    | What it is                                                      |
-| ---------------------------------------------------------------------- | ----------- | --------------------------------------------------------------- |
-| `MONGO_URI`                                                            | Yes         | MongoDB connection string                                       |
-| `JWT_SECRET`                                                           | Yes         | Long random string that signs sessions (`openssl rand -hex 32`) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes         | Uploaded images and thumbnails                                  |
-| `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`                            | One pair    | Google sign-in, callback `<origin>/api/auth/google/callback`    |
-| `GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET`                            | One pair    | GitHub sign-in, callback `<origin>/api/auth/github/callback`    |
-| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST`        | No          | PostHog analytics                                               |
-| `NEXT_PUBLIC_GOOGLE_ANALYTIS`                                          | No          | Google Analytics id (spelled this way in the code)              |
-| `NEXT_PUBLIC_SITE_URL`                                                 | Recommended | Public address, used for canonical links and social cards       |
-| `PROJECT_TEMPLATE`                                                     | No          | Id of a project copied into every new account                   |
+| Variable                                                               | Required    | What it is                                                                      |
+| ---------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------- |
+| `MONGO_URI`                                                            | Yes         | MongoDB connection string                                                       |
+| `JWT_SECRET`                                                           | Yes         | Long random string that signs sessions (`openssl rand -hex 32`)                 |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes         | Uploaded images and thumbnails                                                  |
+| `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`                            | One pair    | Google sign-in, callback `<origin>/api/auth/google/callback`                    |
+| `GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET`                            | One pair    | GitHub sign-in, callback `<origin>/api/auth/github/callback`                    |
+| `OPENAI_APPS_CHALLENGE`                                                | No          | Domain-verification token OpenAI serves at `/.well-known/openai-apps-challenge` |
+| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST`        | No          | PostHog analytics                                                               |
+| `NEXT_PUBLIC_GOOGLE_ANALYTIS`                                          | No          | Google Analytics id (spelled this way in the code)                              |
+| `NEXT_PUBLIC_SITE_URL`                                                 | Recommended | Public address, used for canonical links and social cards                       |
+| `PROJECT_TEMPLATE`                                                     | No          | Id of a project copied into every new account                                   |
 
 At least one OAuth pair is required. `NEXT_PUBLIC_*` values are baked in by `pnpm build`, so set them before building. Analytics only runs with `NODE_ENV=production`.
 

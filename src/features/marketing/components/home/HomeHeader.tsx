@@ -1,6 +1,7 @@
+import { LOGIN_PATH } from "@/config/trust";
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
-import { DOCS_PATH } from "@/config/docs";
+import { TUTORIALS_PATH } from "@/config/tutorials";
 import { buildGuestHref } from "@/config/routes";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -10,7 +11,7 @@ const NAV_LINKS = [
   { href: "/#features", labelKey: "features" },
   { href: "/#mcp", labelKey: "mcp" },
   { href: "/#teams", labelKey: "teams" },
-  { href: DOCS_PATH, labelKey: "docs" },
+  { href: TUTORIALS_PATH, labelKey: "docs" },
 ] as const;
 
 function HeaderNav() {
@@ -41,7 +42,7 @@ function HeaderActions() {
   return (
     <div className="ml-auto flex items-center gap-1.5">
       <Button asChild variant="ghost" size="sm">
-        <Link href="/login">{tCommon("login")}</Link>
+        <Link href={LOGIN_PATH}>{tCommon("login")}</Link>
       </Button>
       <Button asChild size="sm">
         <Link href={buildGuestHref()}>{t("tryEditor")}</Link>

@@ -2,7 +2,11 @@ export const ACCESS_TOKEN_LIMIT = 10;
 export const ACCESS_TOKEN_NAME_MAX_LENGTH = 60;
 export const TOKEN_PLACEHOLDER = "<your-token>";
 export const MCP_PATH = "/api/mcp";
-export const MCP_GUIDE_PATH = "/docs/mcp";
+export const MCP_GUIDE_PATH = "/tutorials/mcp";
+
+export function mcpServerUrl(origin: string): string {
+  return `${origin}${MCP_PATH}`;
+}
 
 export interface AccessTokenSummary {
   readonly id: string;
@@ -249,7 +253,7 @@ export function buildConnectSnippets(
   token: string | null,
 ): readonly ConnectSnippet[] {
   const context: SnippetContext = {
-    url: `${origin}${MCP_PATH}`,
+    url: mcpServerUrl(origin),
     authorization: `Bearer ${token ?? TOKEN_PLACEHOLDER}`,
     hasToken: token !== null,
   };

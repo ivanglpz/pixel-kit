@@ -13,6 +13,7 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ConnectInstructions } from "./ConnectInstructions";
+import { ConnectionsCard } from "./ConnectionsCard";
 import { CreateTokenForm } from "./CreateTokenForm";
 import { NewTokenReveal } from "./NewTokenReveal";
 import { RevokeTokenDialog } from "./RevokeTokenDialog";
@@ -205,6 +206,20 @@ function TokensHeader() {
   );
 }
 
+function describeTokenList(
+  data: readonly AccessTokenSummary[] | undefined,
+  isPending: boolean,
+  isError: boolean,
+) {
+  const savedTokens: readonly AccessTokenSummary[] = data ?? [];
+  const listStatus = resolveTokenListStatus({
+    isPending,
+    isError,
+    tokenCount: savedTokens.length,
+  });
+  return { savedTokens, listStatus };
+}
+
 export function AccessTokensSettings({
   onRevealChange,
 }: AccessTokensSettingsProps) {
@@ -215,12 +230,11 @@ export function AccessTokensSettings({
   );
   const [now] = useState(() => new Date());
 
-  const savedTokens: readonly AccessTokenSummary[] = tokens.data ?? [];
-  const listStatus = resolveTokenListStatus({
-    isPending: tokens.isPending,
-    isError: tokens.isError,
-    tokenCount: savedTokens.length,
-  });
+  const { savedTokens, listStatus } = describeTokenList(
+    tokens.data,
+    tokens.isPending,
+    tokens.isError,
+  );
 
   const handleRetry = () => void tokens.refetch();
 
@@ -244,6 +258,7 @@ export function AccessTokensSettings({
         onRetry={handleRetry}
         onRevoke={setRevokingToken}
       />
+      <ConnectionsCard />
       {creation.createdToken === null && <ConnectCard />}
       <RevokeTokenDialog token={revokingToken} onClose={handleCloseRevoke} />
     </div>

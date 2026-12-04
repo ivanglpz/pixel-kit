@@ -162,6 +162,7 @@ function LayoutControls() {
               max={MAX_SPACING}
               step={1}
               precision={DEFAULT_PRECISION}
+              unit="px"
             />
           </VariableBoundField>
         </div>

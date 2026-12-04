@@ -32,7 +32,7 @@ export function LiveBoundInput({
       max={null}
       step={1}
       precision={DEFAULT_PRECISION}
-      unit={null}
+      unit="px"
       disabledLabel={isFilled ? t("filled") : null}
       onCommit={(next) => updateSelected({ [bound]: next })}
     />

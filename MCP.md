@@ -113,6 +113,10 @@ Run `gemini mcp list` to check the connection.
 
 Point it at `<pixel-kit-url>/api/mcp` as a Streamable HTTP server and send the header `Authorization: Bearer <your-token>`.
 
+### Sign in with OAuth (no token)
+
+Clients that support MCP authorization (Claude, ChatGPT) only need `<pixel-kit-url>/api/mcp`. pixel-kit answers `401` with a `WWW-Authenticate` header that points to `/.well-known/oauth-protected-resource`; the client registers itself (RFC 7591), sends you to a consent screen where you pick one organization and the permissions (`mcp:read`, `mcp:edit`, `mcp:delete`), and gets a short-lived access token (1 hour) with a rotating refresh token (30 days). Without `mcp:delete` the delete tools aren't offered. Revoke a connection in Settings → Access tokens → Authorized connections. Manual tokens keep working with every permission.
+
 ## 3. What the agent can do
 
 ### Tools

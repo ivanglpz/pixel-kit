@@ -1,8 +1,10 @@
+import type { AgentCallOutcome, AgentToolAccess } from "@/domain/agent-audit";
 import type {
   AssetPurpose,
   AssetSort,
   StorageProviderId,
 } from "@/domain/assets";
+import type { McpScope, TokenBinding } from "@/domain/mcp-oauth";
 import type { OAuthProvider } from "@/domain/oauth";
 
 export type ProjectStorage = "legacy" | "nodes";
@@ -15,6 +17,7 @@ export interface ProjectRecord {
   readonly organizationId: string;
   readonly createdById: string;
   readonly previewUrl: string | null;
+  readonly coverPageId: string | null;
   readonly version: number;
   readonly rev: number;
   readonly lastChangeId: string | null;
@@ -62,11 +65,23 @@ export interface ProjectListQuery {
   readonly offset: number;
 }
 
+export type CoverPagePatch =
+  | { readonly kind: "keep" }
+  | { readonly kind: "set"; readonly pageId: string | null };
+
 export interface ProjectDetailsPatch {
   readonly name: string | null;
   readonly previewUrl: string | null;
+  readonly coverPage: CoverPagePatch;
   readonly isPublic: boolean | null;
 }
+
+export const NO_DETAILS_PATCH: ProjectDetailsPatch = {
+  name: null,
+  previewUrl: null,
+  coverPage: { kind: "keep" },
+  isPublic: null,
+};
 
 export interface AuthorRecord {
   readonly fullName: string;
@@ -250,9 +265,101 @@ export interface NewAccessTokenRecord {
   readonly prefix: string;
 }
 
+export interface AgentAuditRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly tokenId: string;
+  readonly organizationId: string | null;
+  readonly projectId: string | null;
+  readonly tool: string;
+  readonly access: AgentToolAccess;
+  readonly outcome: AgentCallOutcome;
+  readonly errorCode: string | null;
+  readonly durationMs: number;
+  readonly createdAt: Date;
+}
+
+export type NewAgentAuditRecord = Omit<AgentAuditRecord, "id">;
+
+export interface AgentAuditQuery {
+  readonly userId: string;
+  readonly limit: number;
+  readonly beforeId: string | null;
+}
+
+export interface NewGrantTokenRecord {
+  readonly issuedAt: Date;
+  readonly userId: string;
+  readonly grantId: string;
+  readonly organizationId: string;
+  readonly scopes: readonly McpScope[];
+  readonly name: string;
+  readonly hash: string;
+  readonly prefix: string;
+  readonly expiresAt: Date;
+}
+
 export interface ChargedTokenRecord {
   readonly id: string;
   readonly userId: string;
+  readonly lastUsedAt: Date | null;
+  readonly binding: TokenBinding;
+}
+
+export interface OAuthClientRecord {
+  readonly clientId: string;
+  readonly name: string;
+  readonly redirectUris: readonly string[];
+}
+
+export interface AuthorizationCodeRecord {
+  readonly clientId: string;
+  readonly userId: string;
+  readonly organizationId: string;
+  readonly scopes: readonly McpScope[];
+  readonly redirectUri: string;
+  readonly codeChallenge: string;
+}
+
+export interface NewAuthorizationCodeRecord extends AuthorizationCodeRecord {
+  readonly hash: string;
+  readonly expiresAt: Date;
+}
+
+export interface NewGrantRecord {
+  readonly userId: string;
+  readonly clientId: string;
+  readonly clientName: string;
+  readonly organizationId: string;
+  readonly scopes: readonly McpScope[];
+  readonly refreshHash: string;
+  readonly refreshExpiresAt: Date;
+  readonly createdAt: Date;
+}
+
+export interface GrantRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly clientId: string;
+  readonly clientName: string;
+  readonly organizationId: string;
+  readonly scopes: readonly McpScope[];
+  readonly refreshHash: string;
+  readonly previousRefreshHash: string | null;
+  readonly refreshExpiresAt: Date;
+  readonly createdAt: Date;
+  readonly revokedAt: Date | null;
+}
+
+export interface GrantRotation {
+  readonly presentedHash: string;
+  readonly nextHash: string;
+  readonly nextExpiresAt: Date;
+  readonly now: Date;
+}
+
+export interface GrantUsageRecord {
+  readonly grantId: string;
   readonly lastUsedAt: Date | null;
 }
 

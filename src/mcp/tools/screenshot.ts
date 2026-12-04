@@ -28,6 +28,8 @@ export const screenshotTool = defineTool({
   name: "screenshot",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: false,
   cost: SCREENSHOT_CALL_COST,
   title: "Screenshot",
   description: [
