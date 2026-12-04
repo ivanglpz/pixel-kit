@@ -1,11 +1,14 @@
 export const TRANSPARENT = "transparent";
 
-const HEX_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+export const TRANSPARENT_SWATCH =
+  "bg-[repeating-conic-gradient(var(--color-gray-300)_0%_25%,transparent_0%_50%)] bg-[length:8px_8px]";
+
+const HEX_PATTERN = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const FALLBACK_HEX = "#ffffff";
 const NONE_WORDS: readonly string[] = ["none", TRANSPARENT];
 
 function expandHexDigits(digits: string): string {
-  return digits.length === 3
+  return digits.length <= 4
     ? digits
         .split("")
         .map((digit) => digit + digit)
