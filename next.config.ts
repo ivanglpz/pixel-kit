@@ -39,6 +39,9 @@ const nextConfig: NextConfig = {
   i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE },
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   skipTrailingSlashRedirect: true,
+  redirects: async () => [
+    { source: "/docs/editor", destination: "/docs/clips", permanent: true },
+  ],
   rewrites: async () =>
     (process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ?? "").trim().length > 0
       ? buildAnalyticsRewrites(

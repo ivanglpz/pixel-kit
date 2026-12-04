@@ -15,14 +15,14 @@ describe("tutorials", () => {
   it("leaves the MCP guide out of the article tutorials", () => {
     expect(ARTICLE_TUTORIAL_SLUGS).not.toContain("mcp");
     expect(isArticleTutorialSlug("mcp")).toBe(false);
-    expect(isArticleTutorialSlug("editor")).toBe(true);
+    expect(isArticleTutorialSlug("sharing")).toBe(true);
     expect(isArticleTutorialSlug("unknown")).toBe(false);
   });
 
   it("points each tutorial to the next one and the last to none", () => {
     expect(tutorialPosition("getting-started")).toEqual({
       index: 1,
-      total: 7,
+      total: 6,
       next: "organizations",
     });
     expect(tutorialPosition("sharing").next).toBe("mcp");
