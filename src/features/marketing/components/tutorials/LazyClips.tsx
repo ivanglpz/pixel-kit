@@ -18,7 +18,7 @@ function ScenePlaceholder() {
 
 export const LazyClipPlayer = dynamic(
   () =>
-    import("@/features/marketing/components/docs/ClipPlayer").then(
+    import("@/features/marketing/components/tutorials/ClipPlayer").then(
       (module) => module.ClipPlayer,
     ),
   { ssr: false, loading: ClipPlaceholder },
@@ -26,7 +26,7 @@ export const LazyClipPlayer = dynamic(
 
 export const LazyMcpScene = dynamic(
   () =>
-    import("@/features/marketing/components/docs/McpScene").then(
+    import("@/features/marketing/components/tutorials/McpScene").then(
       (module) => module.McpScene,
     ),
   { ssr: false, loading: ScenePlaceholder },

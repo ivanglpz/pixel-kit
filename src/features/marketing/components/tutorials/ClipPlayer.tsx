@@ -1,12 +1,12 @@
 import {
   STEP_TRANSITION,
   type ClipWorldProps,
-} from "@/features/marketing/components/docs/ClipCanvas";
-import { ClipEditor } from "@/features/marketing/components/docs/ClipEditor";
+} from "@/features/marketing/components/tutorials/ClipCanvas";
+import { ClipEditor } from "@/features/marketing/components/tutorials/ClipEditor";
 import {
   ClipPublic,
   ClipSettings,
-} from "@/features/marketing/components/docs/ClipScreens";
+} from "@/features/marketing/components/tutorials/ClipScreens";
 import { usePlatform } from "@/features/marketing/hooks/usePlatform";
 import { useScenePlayback } from "@/features/marketing/hooks/useScenePlayback";
 import { cn } from "@/lib/utils";

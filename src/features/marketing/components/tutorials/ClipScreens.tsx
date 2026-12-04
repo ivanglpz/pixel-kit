@@ -3,11 +3,11 @@ import {
   ClipLayers,
   rectStyle,
   type ClipWorldProps,
-} from "@/features/marketing/components/docs/ClipCanvas";
+} from "@/features/marketing/components/tutorials/ClipCanvas";
 import {
   ClipAppBar,
   ClipToast,
-} from "@/features/marketing/components/docs/ClipEditor";
+} from "@/features/marketing/components/tutorials/ClipEditor";
 import { cn } from "@/lib/utils";
 import { UI } from "@/features/marketing/utils/clip-world";
 import { Check, Copy, KeyRound } from "lucide-react";

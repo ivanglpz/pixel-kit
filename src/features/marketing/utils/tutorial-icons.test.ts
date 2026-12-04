@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TUTORIAL_SLUGS } from "@/config/docs";
+import { TUTORIAL_SLUGS } from "@/config/tutorials";
 import { TUTORIAL_ICONS } from "./tutorial-icons";
 
 describe("TUTORIAL_ICONS", () => {

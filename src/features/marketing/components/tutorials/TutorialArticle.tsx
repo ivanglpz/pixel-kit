@@ -2,12 +2,12 @@ import { parseTutorialSteps } from "@/features/marketing/utils/tutorial-steps";
 import { TUTORIAL_ICONS } from "@/features/marketing/utils/tutorial-icons";
 import { Button } from "@/components/ui/button";
 import {
-  DOCS_PATH,
+  TUTORIALS_PATH,
   SELF_HOSTING_GUIDE_URL,
   tutorialPath,
   tutorialPosition,
   type ArticleTutorialSlug,
-} from "@/config/docs";
+} from "@/config/tutorials";
 import { buildGuestHref } from "@/config/routes";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { useMessages, useTranslations } from "next-intl";
@@ -52,11 +52,11 @@ function ArticleHeader({ slug }: TutorialArticleProps) {
   return (
     <header>
       <Link
-        href={DOCS_PATH}
+        href={TUTORIALS_PATH}
         className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
-        {t("tutorial.backToDocs")}
+        {t("tutorial.backToTutorials")}
       </Link>
       <p className="mt-8 flex items-center gap-2 text-sm font-medium text-brand">
         <Icon aria-hidden="true" className="size-4" />
@@ -116,7 +116,7 @@ function ArticleNav({ slug }: TutorialArticleProps) {
       className="flex flex-col gap-3 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between"
     >
       <Link
-        href={DOCS_PATH}
+        href={TUTORIALS_PATH}
         className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />

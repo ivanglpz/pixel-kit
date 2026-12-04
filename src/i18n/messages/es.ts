@@ -364,7 +364,7 @@ export const es: Messages = {
       showcase: "Galería",
       features: "Funciones",
       mcp: "MCP",
-      docs: "Docs",
+      docs: "Tutoriales",
       teams: "Equipos",
       tryEditor: "Prueba el editor",
     },
@@ -605,25 +605,6 @@ export const es: Messages = {
   },
   docs: {
     hub: {
-      seo: {
-        title: "Documentación y guías de Pixel Kit · Pixel Kit",
-        description:
-          "Guías para lo que los clips no muestran: invitado y cuenta, organizaciones y roles, proyectos y páginas, la galería pública, conectar tu IA con MCP y autoalojar.",
-        keywords:
-          "Pixel Kit documentación, guía Pixel Kit, organizaciones y roles, proyectos y páginas, galería pública, configurar MCP, self-host",
-      },
-      eyebrow: "Documentación",
-      title: "Aprende Pixel Kit",
-      intro:
-        "Mira los clips para aprender el editor. Estas guías cubren lo que un clip no muestra: cuentas, organizaciones, proyectos, la galería pública, MCP y self-hosting.",
-      tryCta: "Abrir el editor",
-      loginCta: "Iniciar sesión",
-      tryNote:
-        "Gratis. Tu primer diseño queda en este navegador hasta que te registres.",
-      clipsTitle: "Clips cortos",
-      clipsDescription:
-        "Empieza aquí: animaciones de segundos para cada acción del editor, con las teclas en Mac y Windows.",
-      clipsCta: "Ver los clips",
       tutorialsTitle: "Guías",
       helpTitle: "¿Sigues con dudas?",
       helpDescription:
@@ -632,16 +613,18 @@ export const es: Messages = {
     },
     clips: {
       seo: {
-        title: "Pixel Kit en clips cortos · Docs de Pixel Kit",
+        title: "Tutoriales de Pixel Kit: clips cortos y guías · Pixel Kit",
         description:
           "Clips de segundos para cada acción en Pixel Kit: frames, texto, imágenes, atajos, variables, exportar, compartir y conectar tu IA por MCP.",
         keywords:
           "atajos Pixel Kit, clips Pixel Kit, atajos editor de diseño, variables de diseño, MCP Claude Code, MCP Codex, MCP Cursor",
       },
-      eyebrow: "Clips",
-      title: "Pixel Kit en clips cortos",
+      eyebrow: "Tutoriales",
+      title: "Aprende Pixel Kit en clips cortos",
       intro:
-        "Una acción por clip, unos segundos cada uno, con las teclas a pulsar.",
+        "Una acción por clip, unos segundos cada uno, con las teclas a pulsar. Las guías de abajo cubren lo que un clip no muestra.",
+      tryCta: "Abrir el editor",
+      loginCta: "Iniciar sesión",
       or: "o",
       animationLabel: "Animación: {title}",
       stage: {
@@ -797,8 +780,8 @@ export const es: Messages = {
       },
     },
     tutorial: {
-      seoTitle: "{title} · Documentación de Pixel Kit",
-      backToDocs: "Todas las guías",
+      seoTitle: "{title} · Tutoriales de Pixel Kit",
+      backToTutorials: "Todos los tutoriales",
       position: "Guía {index} de {total}",
       stepsTitle: "Pasos",
       tryTitle: "Pruébalo ahora",

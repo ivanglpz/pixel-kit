@@ -2,7 +2,7 @@ export const ACCESS_TOKEN_LIMIT = 10;
 export const ACCESS_TOKEN_NAME_MAX_LENGTH = 60;
 export const TOKEN_PLACEHOLDER = "<your-token>";
 export const MCP_PATH = "/api/mcp";
-export const MCP_GUIDE_PATH = "/docs/mcp";
+export const MCP_GUIDE_PATH = "/tutorials/mcp";
 
 export interface AccessTokenSummary {
   readonly id: string;

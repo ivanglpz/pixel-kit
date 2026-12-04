@@ -4,12 +4,12 @@ import {
   isArticleTutorialSlug,
   tutorialPath,
   tutorialPosition,
-} from "./docs";
+} from "./tutorials";
 
 describe("tutorials", () => {
-  it("builds every tutorial path under /docs", () => {
-    expect(tutorialPath("getting-started")).toBe("/docs/getting-started");
-    expect(tutorialPath("mcp")).toBe("/docs/mcp");
+  it("builds every tutorial path under /tutorials", () => {
+    expect(tutorialPath("getting-started")).toBe("/tutorials/getting-started");
+    expect(tutorialPath("mcp")).toBe("/tutorials/mcp");
   });
 
   it("leaves the MCP guide out of the article tutorials", () => {
