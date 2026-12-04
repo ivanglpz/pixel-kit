@@ -1,10 +1,10 @@
 import { ClipsGuide, HomeFooter, HomeHeader } from "@/features/marketing";
 import { Seo } from "@/components/seo";
 import type { NextPageWithLayout } from "@/pages/_app";
-import { CLIPS_PATH } from "@/config/docs";
+import { TUTORIALS_PATH } from "@/config/tutorials";
 import { useTranslations } from "next-intl";
 
-const ClipsPage: NextPageWithLayout = () => {
+const TutorialsPage: NextPageWithLayout = () => {
   const t = useTranslations("docs.clips.seo");
 
   return (
@@ -13,9 +13,9 @@ const ClipsPage: NextPageWithLayout = () => {
         title={t("title")}
         description={t("description")}
         keywords={t("keywords")}
-        path={CLIPS_PATH}
+        path={TUTORIALS_PATH}
         image={null}
-        type="article"
+        type="website"
         noindex={false}
         modifiedTime={null}
         structuredData={null}
@@ -31,4 +31,4 @@ const ClipsPage: NextPageWithLayout = () => {
   );
 };
 
-export default Object.assign(ClipsPage, { layout: "Default" as const });
+export default Object.assign(TutorialsPage, { layout: "Default" as const });

@@ -1,7 +1,7 @@
 import { ConnectInstructions, CopyField } from "@/features/account";
 import { Button } from "@/components/ui/button";
 import { MCP_PATH, TOKEN_PLACEHOLDER } from "@/domain/access-tokens";
-import { DOCS_PATH } from "@/config/docs";
+import { TUTORIALS_PATH } from "@/config/tutorials";
 import { SITE_URL } from "@/config/seo";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -134,11 +134,11 @@ function McpHeader() {
   return (
     <header>
       <Link
-        href={DOCS_PATH}
+        href={TUTORIALS_PATH}
         className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
-        {tTutorial("backToDocs")}
+        {tTutorial("backToTutorials")}
       </Link>
       <p className="mt-8 text-sm font-medium text-brand">{t("eyebrow")}</p>
       <h1 className="mt-2 text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl">

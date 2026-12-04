@@ -358,7 +358,7 @@ export const en = {
       showcase: "Showcase",
       features: "Features",
       mcp: "MCP",
-      docs: "Docs",
+      docs: "Tutorials",
       teams: "Teams",
       tryEditor: "Try the editor",
     },
@@ -598,25 +598,6 @@ export const en = {
   },
   docs: {
     hub: {
-      seo: {
-        title: "Pixel Kit docs and guides · Pixel Kit",
-        description:
-          "Guides for what the clips don't show: guest vs account, organizations and roles, projects and pages, the public gallery, connecting your AI with MCP and self-hosting.",
-        keywords:
-          "Pixel Kit docs, Pixel Kit guide, organizations and roles, projects and pages, public gallery, MCP setup, self-host",
-      },
-      eyebrow: "Docs",
-      title: "Learn Pixel Kit",
-      intro:
-        "Watch the clips to learn the editor. These guides cover what a clip can't show: accounts, organizations, projects, the public gallery, MCP and self-hosting.",
-      tryCta: "Open the editor",
-      loginCta: "Log in",
-      tryNote:
-        "Free. Your first design stays in this browser until you sign up.",
-      clipsTitle: "Short clips",
-      clipsDescription:
-        "Start here: seconds-long animations for every action in the editor, with the keys to press on Mac and Windows.",
-      clipsCta: "Watch the clips",
       tutorialsTitle: "Guides",
       helpTitle: "Still stuck?",
       helpDescription:
@@ -625,15 +606,18 @@ export const en = {
     },
     clips: {
       seo: {
-        title: "Pixel Kit in short clips · Pixel Kit docs",
+        title: "Pixel Kit tutorials: short clips and guides · Pixel Kit",
         description:
           "Seconds-long clips for every action in Pixel Kit: frames, text, images, shortcuts, variables, export, sharing and connecting your AI with MCP.",
         keywords:
           "Pixel Kit shortcuts, Pixel Kit clips, design editor shortcuts, design variables, MCP Claude Code, MCP Codex, MCP Cursor",
       },
-      eyebrow: "Clips",
-      title: "Pixel Kit in short clips",
-      intro: "One action per clip, a few seconds each, with the keys to press.",
+      eyebrow: "Tutorials",
+      title: "Learn Pixel Kit in short clips",
+      intro:
+        "One action per clip, a few seconds each, with the keys to press. The guides below cover what a clip can't show.",
+      tryCta: "Open the editor",
+      loginCta: "Log in",
       or: "or",
       animationLabel: "Animation: {title}",
       stage: {
@@ -789,8 +773,8 @@ export const en = {
       },
     },
     tutorial: {
-      seoTitle: "{title} · Pixel Kit docs",
-      backToDocs: "All guides",
+      seoTitle: "{title} · Pixel Kit tutorials",
+      backToTutorials: "All tutorials",
       position: "Guide {index} of {total}",
       stepsTitle: "Steps",
       tryTitle: "Try it now",

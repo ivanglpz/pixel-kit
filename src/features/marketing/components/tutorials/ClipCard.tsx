@@ -1,5 +1,5 @@
-import { ClipKeys } from "@/features/marketing/components/docs/ClipKeys";
-import { LazyClipPlayer } from "@/features/marketing/components/docs/LazyClips";
+import { ClipKeys } from "@/features/marketing/components/tutorials/ClipKeys";
+import { LazyClipPlayer } from "@/features/marketing/components/tutorials/LazyClips";
 import type { Clip } from "@/features/marketing/utils/docs-clips";
 import { useTranslations } from "next-intl";
 

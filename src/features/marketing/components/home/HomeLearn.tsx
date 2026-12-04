@@ -1,7 +1,7 @@
-import { LazyClipPlayer } from "@/features/marketing/components/docs/LazyClips";
-import { TutorialCards } from "@/features/marketing/components/docs/TutorialCards";
+import { LazyClipPlayer } from "@/features/marketing/components/tutorials/LazyClips";
+import { TutorialCards } from "@/features/marketing/components/tutorials/TutorialCards";
 import { Button } from "@/components/ui/button";
-import { CLIPS_PATH, DOCS_PATH } from "@/config/docs";
+import { TUTORIALS_PATH } from "@/config/tutorials";
 import { type ClipId } from "@/features/marketing/utils/docs-clips";
 import { buildGuestHref } from "@/config/routes";
 import { ArrowRight } from "lucide-react";
@@ -31,7 +31,7 @@ function LandingClips() {
         ))}
       </ul>
       <Link
-        href={CLIPS_PATH}
+        href={TUTORIALS_PATH}
         className="inline-flex items-center gap-1.5 self-start rounded-sm text-sm font-medium text-brand outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         {t("allClips")}
@@ -53,7 +53,7 @@ function LearnActions() {
         </Link>
       </Button>
       <Button asChild size="lg" variant="outline" className="max-sm:w-full">
-        <Link href={DOCS_PATH}>{t("allTutorials")}</Link>
+        <Link href={TUTORIALS_PATH}>{t("allTutorials")}</Link>
       </Button>
     </div>
   );

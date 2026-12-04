@@ -1,4 +1,4 @@
-import { TUTORIAL_SLUGS, tutorialPath } from "@/config/docs";
+import { TUTORIAL_SLUGS, tutorialPath } from "@/config/tutorials";
 import { TUTORIAL_ICONS } from "@/features/marketing/utils/tutorial-icons";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";

@@ -1,8 +1,6 @@
 import type { Route } from "next";
 
-export const DOCS_PATH: Route = "/docs";
-
-export const CLIPS_PATH: Route = "/docs/clips";
+export const TUTORIALS_PATH: Route = "/tutorials";
 
 export const TUTORIAL_SLUGS = [
   "getting-started",
@@ -27,7 +25,7 @@ export const SELF_HOSTING_GUIDE_URL = `${REPOSITORY_URL}/blob/main/SELF_HOSTING.
 export const ISSUES_URL = `${REPOSITORY_URL}/issues`;
 
 export function tutorialPath(slug: TutorialSlug): Route {
-  return `/docs/${slug}` as Route;
+  return `/tutorials/${slug}` as Route;
 }
 
 export function isArticleTutorialSlug(

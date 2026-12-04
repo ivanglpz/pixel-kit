@@ -3,7 +3,7 @@ import { Github, Twitter } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
-import { DOCS_PATH } from "@/config/docs";
+import { TUTORIALS_PATH } from "@/config/tutorials";
 import { CONNECT_AI_PATH, SECURITY_PATH } from "@/config/trust";
 
 const LINK_CLASS =
@@ -66,7 +66,7 @@ const FOOTER_GROUPS = [
   {
     key: "resources",
     links: [
-      { href: DOCS_PATH, id: "docs" },
+      { href: TUTORIALS_PATH, id: "docs" },
       { href: CONNECT_AI_PATH, id: "connect" },
       { href: SECURITY_PATH, id: "security" },
     ],

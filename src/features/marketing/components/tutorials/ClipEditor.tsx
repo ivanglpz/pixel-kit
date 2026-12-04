@@ -4,7 +4,7 @@ import {
   ClipCanvas,
   rectStyle,
   type ClipWorldProps,
-} from "@/features/marketing/components/docs/ClipCanvas";
+} from "@/features/marketing/components/tutorials/ClipCanvas";
 import { formats, iconsWithTools, TOOL_BUTTONS } from "@/editor/ui";
 import { cn } from "@/lib/utils";
 import {

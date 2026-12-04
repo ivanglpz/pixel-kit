@@ -1,6 +1,6 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
-import { DOCS_PATH } from "@/config/docs";
+import { TUTORIALS_PATH } from "@/config/tutorials";
 import { buildGuestHref } from "@/config/routes";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -10,7 +10,7 @@ const NAV_LINKS = [
   { href: "/#features", labelKey: "features" },
   { href: "/#mcp", labelKey: "mcp" },
   { href: "/#teams", labelKey: "teams" },
-  { href: DOCS_PATH, labelKey: "docs" },
+  { href: TUTORIALS_PATH, labelKey: "docs" },
 ] as const;
 
 function HeaderNav() {
