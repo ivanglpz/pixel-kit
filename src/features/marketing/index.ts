@@ -19,3 +19,8 @@ export { LegalLayout } from "./components/legal/LegalLayout";
 export { LegalSection } from "./components/legal/LegalSection";
 export { CONTACT_EMAIL } from "./utils/legal";
 export { ClipsGuide } from "./components/docs/ClipsGuide";
+export { ConnectAiView } from "./components/trust/ConnectAiView";
+export { SecurityContactView } from "./components/trust/SecurityContactView";
+export { SecurityView } from "./components/trust/SecurityView";
+export { PrivacyView } from "./components/legal/PrivacyView";
+export { TermsView } from "./components/legal/TermsView";
