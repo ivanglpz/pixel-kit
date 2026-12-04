@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findMembership } from "./organizationMembers";
-import { updateOrganizationVisibility } from "./organizationVisibility";
+import {
+  findOrganizationVisibility,
+  updateOrganizationVisibility,
+} from "./organizationVisibility";
 import { writeVisibility } from "./organizationVisibilityRequest";
 
 vi.mock("./organizationMembers", () => ({ findMembership: vi.fn() }));
@@ -27,6 +30,7 @@ const OWNER = {
 describe("writeVisibility", () => {
   beforeEach(() => {
     vi.mocked(findMembership).mockResolvedValue(OWNER);
+    vi.mocked(findOrganizationVisibility).mockResolvedValue(null);
   });
 
   it("refuses people who cannot manage the organization", async () => {

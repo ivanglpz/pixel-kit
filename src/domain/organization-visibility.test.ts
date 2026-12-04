@@ -295,6 +295,7 @@ describe("readOrganizationVisibility", () => {
     ).toEqual({
       isPublic: true,
       slug: "acme",
+      slugChangeAvailableAt: null,
       description: "",
       websiteUrl: "",
     });
@@ -304,6 +305,7 @@ describe("readOrganizationVisibility", () => {
     expect(readOrganizationVisibility({}, now)).toEqual({
       isPublic: false,
       slug: null,
+      slugChangeAvailableAt: null,
       description: "",
       websiteUrl: "",
     });
@@ -313,6 +315,7 @@ describe("readOrganizationVisibility", () => {
     expect(readOrganizationVisibility({ isPublic: true }, now)).toEqual({
       isPublic: false,
       slug: null,
+      slugChangeAvailableAt: null,
       description: "",
       websiteUrl: "",
     });

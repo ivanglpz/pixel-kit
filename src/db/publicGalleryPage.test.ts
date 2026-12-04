@@ -33,7 +33,9 @@ describe("planPublicGalleryPage", () => {
   });
 
   it("still renders when the route lookup fails", async () => {
-    vi.mocked(findGalleryLookup).mockRejectedValue(new Error("down"));
+    vi.mocked(findGalleryLookup).mockImplementation(async () => {
+      throw new Error("down");
+    });
     expect((await planPublicGalleryPage(REQUEST)).kind).toBe("page");
   });
 });

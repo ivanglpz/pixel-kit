@@ -295,23 +295,32 @@ async function reclaimsOwnOldOrganizationSlug(
   ).toMatchObject({ targetId: organization.id });
 }
 
+async function createMovedProject(
+  db: DatabaseAccess,
+  owner: { readonly organizationId: string; readonly userId: string },
+  slugBase: string,
+  remaining: number,
+): Promise<readonly string[]> {
+  if (remaining === 0) return [];
+  const project = await db().projects.create(
+    newProject(owner.organizationId, owner.userId, { slugBase }),
+  );
+  await db().projects.setSlug(project.id, `moved-${uniqueSuffix()}`);
+  return [
+    String(project.slug),
+    ...(await createMovedProject(db, owner, slugBase, remaining - 1)),
+  ];
+}
+
 async function skipsTrimmedAndForeignAliases(
   db: DatabaseAccess,
 ): Promise<void> {
   const { user, organization } = await createOwner(db);
-  const slugBase = "a".repeat(60);
-  const slugs = await [0, 1, 2].reduce<Promise<readonly string[]>>(
-    async (done, index) => {
-      const project = await db().projects.create(
-        newProject(organization.id, user.id, { slugBase }),
-      );
-      await db().projects.setSlug(
-        project.id,
-        `moved-${index}-${uniqueSuffix()}`,
-      );
-      return [...(await done), String(project.slug)];
-    },
-    Promise.resolve([]),
+  const slugs = await createMovedProject(
+    db,
+    { organizationId: organization.id, userId: user.id },
+    "a".repeat(60),
+    3,
   );
   expect(new Set(slugs).size).toBe(3);
   expect(slugs.every((slug) => slug.length <= 60)).toBe(true);
