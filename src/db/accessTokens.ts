@@ -4,6 +4,7 @@ import {
   type CreatedAccessToken,
 } from "@/domain/access-tokens";
 import { isEntityId } from "@/domain/ids";
+import { reachOfBinding, type McpScope } from "@/domain/mcp-oauth";
 import {
   decideRateLimit,
   MCP_RATE_LIMIT,
@@ -24,6 +25,8 @@ import type {
 export interface AgentIdentity {
   readonly userId: string;
   readonly tokenId: string;
+  readonly organizationId: string | null;
+  readonly scopes: readonly McpScope[];
 }
 
 export interface AgentContext extends AgentIdentity {
@@ -101,10 +104,16 @@ function toCharge(now: Date, cost: number): TokenCharge {
 }
 
 function toValidResult(token: ChargedTokenRecord): VerifyTokenResult {
+  const reach = reachOfBinding(token.binding);
   return {
     kind: "valid",
-    identity: { userId: token.userId, tokenId: token.id },
-    isFirstUse: token.lastUsedAt === null,
+    identity: {
+      userId: token.userId,
+      tokenId: token.id,
+      organizationId: reach.organizationId,
+      scopes: reach.scopes,
+    },
+    isFirstUse: token.binding.kind === "manual" && token.lastUsedAt === null,
   };
 }
 
@@ -114,7 +123,7 @@ async function explainRejection(
   cost: number,
 ): Promise<VerifyTokenResult> {
   const db = await getDatabase();
-  const stored = await db.accessTokens.findWindow(hash);
+  const stored = await db.accessTokens.findWindow(hash, now);
   if (stored === null) return { kind: "invalid" };
   const decision = decideRateLimit(
     { startedAt: stored.startedAt.getTime(), count: stored.count },

@@ -22,6 +22,34 @@ const SECURITY_HEADERS = [
   },
 ];
 
+const WELL_KNOWN_REWRITES = [
+  {
+    source: "/.well-known/oauth-protected-resource/:path*",
+    destination: "/api/oauth/metadata/protected-resource",
+    locale: false as const,
+  },
+  {
+    source: "/.well-known/oauth-protected-resource",
+    destination: "/api/oauth/metadata/protected-resource",
+    locale: false as const,
+  },
+  {
+    source: "/.well-known/oauth-authorization-server/:path*",
+    destination: "/api/oauth/metadata/authorization-server",
+    locale: false as const,
+  },
+  {
+    source: "/.well-known/oauth-authorization-server",
+    destination: "/api/oauth/metadata/authorization-server",
+    locale: false as const,
+  },
+  {
+    source: "/.well-known/openai-apps-challenge",
+    destination: "/api/oauth/metadata/openai-apps-challenge",
+    locale: false as const,
+  },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   reactCompiler: true,
@@ -41,6 +69,7 @@ const nextConfig: NextConfig = {
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   skipTrailingSlashRedirect: true,
   rewrites: async () => [
+    ...WELL_KNOWN_REWRITES,
     { source: SECURITY_TXT_PATH, destination: SECURITY_TXT_ROUTE },
     ...((process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ?? "").trim().length > 0
       ? buildAnalyticsRewrites(

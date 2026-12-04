@@ -56,6 +56,23 @@ describe("readAuthNext", () => {
   ])("rejects %j so login can't redirect off the app", (value) => {
     expect(readAuthNext(value)).toBeNull();
   });
+});
+
+describe("readAuthNext consent path", () => {
+  it("accepts the consent screen with its query so login returns to it", () => {
+    const consent =
+      "/oauth/authorize?client_id=pkcl_abc&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&state=a+b";
+    expect(readAuthNext(consent)).toBe(consent);
+  });
+
+  it.each([
+    "/oauth/authorize",
+    "/oauth/authorize?x=https://evil.example",
+    "/oauth/authorize?a=<script>",
+    "//oauth/authorize?a=1",
+  ])("rejects the unsafe consent path %j", (value) => {
+    expect(readAuthNext(value)).toBeNull();
+  });
 
   it.each(["/app/connect", "/app/welcome"])("accepts %s", (value) => {
     expect(readAuthNext(value)).toBe(value);

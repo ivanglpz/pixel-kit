@@ -1146,8 +1146,53 @@ export const en = {
       },
     },
   },
+  oauth: {
+    consent: {
+      seoTitle: "Authorize access · Pixel Kit",
+      title: "{client} wants to access Pixel Kit",
+      description:
+        "Signed in as you. After you allow it, {client} will return to {host}.",
+      organizationLegend: "Choose the organization it can use",
+      organizationHint:
+        "It will only see and change projects in this organization.",
+      scopesLegend: "What it will be able to do",
+      scopes: {
+        read: {
+          label: "View",
+          description:
+            "See your organizations, projects, pages, layers, images and variables.",
+        },
+        edit: {
+          label: "Edit",
+          description:
+            "Create projects and pages, change layers, upload images and manage variables.",
+        },
+        delete: {
+          label: "Delete",
+          description:
+            "Delete projects, pages, layers and variables. This can't be undone.",
+        },
+      },
+      alwaysOn: "Always included",
+      revokeHint:
+        "You can revoke this access any time from Settings → Access tokens.",
+      allow: "Allow access",
+      allowing: "Allowing…",
+      deny: "Cancel",
+      error: "We couldn't complete this. Try again.",
+      noOrganizations:
+        "You aren't a member of any organization yet. Create or join one in Pixel Kit, then connect again.",
+      openApp: "Open Pixel Kit",
+      invalid: {
+        title: "This link can't be used",
+        description:
+          "The app that sent you here didn't send a valid request. Go back to it and start the connection again.",
+      },
+    },
+  },
   toasts: {
     tokenRevoked: "Token revoked",
+    connectionRevoked: "App disconnected",
     uploadTimedOut: "Upload timed out, try again",
     uploadFailed: "We couldn't upload the photo",
     sessionExpired: "Your session expired",
@@ -1319,6 +1364,34 @@ export const en = {
         description:
           "Any tool using this token will lose access to your projects right away. This can't be undone.",
         error: "We couldn't revoke this token. Try again.",
+        cancel: "Cancel",
+        revoking: "Revoking…",
+        confirm: "Revoke",
+      },
+    },
+    mcpConnections: {
+      title: "Connected apps",
+      description:
+        "Apps you've allowed to use Pixel Kit through sign-in, like Claude or ChatGPT. Each one is limited to one organization.",
+      loading: "Loading connected apps",
+      loadError: "We couldn't load your connected apps.",
+      tryAgain: "Try again",
+      empty: "No connected apps yet.",
+      connectedTo: "Organization: {organization}",
+      unknownOrganization: "an organization you left",
+      scopesLabel: "Can: {scopes}",
+      scopeRead: "view",
+      scopeEdit: "edit",
+      scopeDelete: "delete",
+      created: "Connected {when}",
+      lastUsed: "Last used {when}",
+      neverUsed: "Never used",
+      revoke: "Revoke",
+      revokeDialog: {
+        title: 'Revoke "{name}"?',
+        description:
+          "This app will lose access to your projects right away. It will need your approval again to reconnect.",
+        error: "We couldn't revoke this app. Try again.",
         cancel: "Cancel",
         revoking: "Revoking…",
         confirm: "Revoke",
