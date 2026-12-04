@@ -14,7 +14,8 @@ export function resolveScale(
   viewport: HeroViewport | null,
   size: HeroSize,
 ): number | null {
-  return viewport === null ? null : fitScale(viewport, size);
+  if (viewport === null || viewport.w <= 0 || viewport.h <= 0) return null;
+  return fitScale(viewport, size);
 }
 
 export function useFitScale(size: HeroSize): FitScaleState {
@@ -24,6 +25,8 @@ export function useFitScale(size: HeroSize): FitScaleState {
   useEffect(() => {
     const target = ref.current;
     if (target === null) return;
+    const bounds = target.getBoundingClientRect();
+    setViewport({ w: bounds.width, h: bounds.height });
     const observer = new ResizeObserver((entries) =>
       entries.forEach((entry) =>
         setViewport({
