@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { House, Plus, User } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { CSSProperties } from "react";
 
 interface HeroBeatProps {
   readonly beat: HeroBeat;
@@ -56,9 +57,13 @@ const LAYERS: readonly MockLayer[] = [
   { id: "cover", kind: "IMAGE", depth: 1, expanded: null },
 ];
 
-const LIST_ENTER = { opacity: 0, x: -6 } as const;
-const LIST_SHOWN = { opacity: 1, x: 0 } as const;
-const STAGGER_S = 0.04;
+const LIST_ENTER =
+  "animate-in fade-in slide-in-from-left-1.5 fill-mode-backwards duration-300";
+const STAGGER_MS = 40;
+
+function staggerStyle(index: number): CSSProperties {
+  return { animationDelay: `${index * STAGGER_MS}ms` };
+}
 
 function AppBar({ beat, animated }: AppBarProps) {
   const t = useTranslations("landing.mock");
@@ -103,18 +108,17 @@ function PagesList({ beat }: HeroBeatProps) {
       <MockSectionHeader title={tEditor("pages")} />
       <div className="flex flex-col gap-px px-2 pb-2">
         {PAGE_KEYS.map((page, index) => (
-          <motion.span
+          <span
             key={`${design.id}-${page}`}
-            initial={LIST_ENTER}
-            animate={LIST_SHOWN}
-            transition={{ delay: index * STAGGER_S }}
+            style={staggerStyle(index)}
             className={cn(
               "flex h-7 items-center rounded-md px-2 text-xs text-text",
+              LIST_ENTER,
               index === 0 && "bg-selected",
             )}
           >
             {t(`designs.${design.id}.pages.${page}`)}
-          </motion.span>
+          </span>
         ))}
       </div>
     </div>
@@ -137,11 +141,10 @@ function LeftSidebar({ beat }: HeroBeatProps) {
       <MockSectionHeader title={tEditor("layers")} />
       <div className="flex flex-col gap-px px-2">
         {LAYERS.map((layer, index) => (
-          <motion.div
+          <div
             key={`${design.id}-${layer.id}`}
-            initial={LIST_ENTER}
-            animate={LIST_SHOWN}
-            transition={{ delay: index * STAGGER_S }}
+            style={staggerStyle(index)}
+            className={LIST_ENTER}
           >
             <MockLayerRow
               kind={layer.kind}
@@ -150,7 +153,7 @@ function LeftSidebar({ beat }: HeroBeatProps) {
               expanded={layer.expanded}
               selected={layer.id === selected}
             />
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>
