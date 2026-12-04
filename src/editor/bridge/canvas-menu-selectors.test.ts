@@ -24,8 +24,7 @@ function snapshotWith(selectedIds: readonly string[]) {
       ]),
     ]),
   );
-  core.select(selectedIds);
-  return core.getSnapshot();
+  return { ...core.getSnapshot(), selectedIds };
 }
 
 describe("canvas menu selectors", () => {
