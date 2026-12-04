@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AgentContext } from "@/db/accessTokens";
 import { findProjectAssetAccess } from "@/db/assetAccess";
 import { searchOrganizationAssets } from "@/db/assets";
 import { uploadProjectAssetBytes } from "@/db/assetBytes";
@@ -14,7 +15,11 @@ import {
 import { DEFAULT_CALL_COST, IMAGE_UPLOAD_CALL_COST } from "@/utils/rateLimit";
 import { AgentToolError, defineTool } from "../define-tool";
 import { toToon } from "../encode";
-import { projectNotFound, requireProjectAccess } from "../project-context";
+import {
+  isOrganizationAllowed,
+  projectNotFound,
+  requireProjectAccess,
+} from "../project-context";
 import {
   DEFAULT_LIST_LIMIT,
   limitSchema,
@@ -71,6 +76,24 @@ function uploadedAsset(outcome: UploadOutcome) {
     );
   }
   return outcome.asset;
+}
+
+async function requireUploadAccess(ctx: AgentContext, projectId: string) {
+  const found = await findProjectAssetAccess(ctx.userId, projectId);
+  if (
+    found.kind === "not-found" ||
+    !isOrganizationAllowed(ctx, found.project.organizationId) ||
+    found.access.kind !== "member"
+  ) {
+    throw projectNotFound(projectId);
+  }
+  if (!found.access.canWrite) {
+    throw new AgentToolError(
+      "forbidden",
+      `your role can't upload images to project "${projectId}". Ask an owner or admin for access.`,
+    );
+  }
+  return { project: found.project };
 }
 
 export const listAssetsTool = defineTool({
@@ -134,16 +157,7 @@ export const uploadImageFromUrlTool = defineTool({
       );
     }
 
-    const found = await findProjectAssetAccess(ctx.userId, input.projectId);
-    if (found.kind === "not-found" || found.access.kind !== "member") {
-      throw projectNotFound(input.projectId);
-    }
-    if (!found.access.canWrite) {
-      throw new AgentToolError(
-        "forbidden",
-        `your role can't upload images to project "${input.projectId}". Ask an owner or admin for access.`,
-      );
-    }
+    const found = await requireUploadAccess(ctx, input.projectId);
 
     const bytes = readyBytes(await fetchOptimizedImage(url.href));
     const outcome = await uploadProjectAssetBytes({

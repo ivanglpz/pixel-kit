@@ -8,6 +8,8 @@ export const WELCOME_PATH = "/app/welcome";
 export const CONNECT_PATH = "/app/connect";
 
 const SAFE_NEXT_PATTERN = /^\/app(?:\/[A-Za-z0-9_-]+)*\/?$/;
+const CONSENT_NEXT_PATTERN =
+  /^\/oauth\/authorize\?[A-Za-z0-9_.~%=&+-]{1,4096}$/;
 
 export type SessionState = "signed-in" | "signed-out";
 
@@ -51,7 +53,9 @@ export function oauthErrorPath(
 export function readAuthNext(value: unknown): Route | null {
   const next = Array.isArray(value) ? value[0] : value;
   if (typeof next !== "string") return null;
-  return SAFE_NEXT_PATTERN.test(next) ? (next as Route) : null;
+  const isSafe =
+    SAFE_NEXT_PATTERN.test(next) || CONSENT_NEXT_PATTERN.test(next);
+  return isSafe ? (next as Route) : null;
 }
 
 export function resolvePostLoginPath(

@@ -17,7 +17,13 @@ type Response = {
   userId: string;
 };
 export function readSessionUserId(req: NextApiRequest): string | null {
-  const token = req.cookies[SESSION_COOKIE];
+  return readSessionUserIdFromCookies(req.cookies);
+}
+
+export function readSessionUserIdFromCookies(
+  cookies: Readonly<Partial<Record<string, string>>>,
+): string | null {
+  const token = cookies[SESSION_COOKIE];
   if (typeof token !== "string" || token === "") return null;
   try {
     const decoded = jwt.verify(token, jwtSecret());

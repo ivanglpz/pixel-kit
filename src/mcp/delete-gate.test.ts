@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
+import type { AgentContext } from "@/db/accessTokens";
 import { confirmationCodeFor } from "./confirmation";
 import { gateDeletion, previewText } from "./delete-gate";
 import { AgentToolError } from "./define-tool";
 
-const CTX = { userId: "user-1", tokenId: "token-1", clientIp: null };
+const CTX: AgentContext = {
+  userId: "user-1",
+  tokenId: "token-1",
+  organizationId: null,
+  scopes: ["mcp:read", "mcp:edit", "mcp:delete"],
+  clientIp: null,
+};
 const BASE = {
   ctx: CTX,
   tool: "delete_page",

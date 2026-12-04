@@ -301,6 +301,7 @@ export const createVariableTool = defineTool({
 export const updateVariableTool = defineTool({
   name: "update_variable",
   access: "destructive",
+  permission: "edit",
   openWorld: false,
   idempotent: true,
   returnsUserContent: true,

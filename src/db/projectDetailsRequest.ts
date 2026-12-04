@@ -1,7 +1,7 @@
 import { isEntityId } from "@/domain/ids";
 import type { IProjectSaved } from "@/domain/types";
 import { getDatabase } from "./ports/database";
-import type { ProjectDetailsPatch } from "./ports/records";
+import type { CoverPagePatch, ProjectDetailsPatch } from "./ports/records";
 import { findProjectOrganizationId } from "./projectAccess";
 import { canManageProjectsIn } from "./projectManagerAccess";
 import { toProjectSaved } from "./projectResponse";
@@ -23,12 +23,23 @@ function readFilledText(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-function readDetailsPatch(
+function readCoverPagePatch(
+  body: Readonly<Record<string, unknown>>,
+): CoverPagePatch {
+  if (!Object.hasOwn(body, "coverPageId")) return { kind: "keep" };
+  const value = body.coverPageId;
+  if (value === null) return { kind: "set", pageId: null };
+  const pageId = readFilledText(value);
+  return pageId === null ? { kind: "keep" } : { kind: "set", pageId };
+}
+
+export function readDetailsPatch(
   body: Readonly<Record<string, unknown>>,
 ): ProjectDetailsPatch {
   return {
     name: readFilledText(body.name),
     previewUrl: readFilledText(body.previewUrl),
+    coverPage: readCoverPagePatch(body),
     isPublic: typeof body.isPublic === "boolean" ? body.isPublic : null,
   };
 }

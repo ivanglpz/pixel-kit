@@ -36,6 +36,21 @@ export const en = {
       description:
         "What data Pixel Kit stores, why, who it is shared with and how to delete your account.",
     },
+    security: {
+      title: "Security and privacy · Pixel Kit",
+      description:
+        "What the Pixel Kit connector can see and do, how it signs in, how to revoke it and the limits of AI assistants.",
+    },
+    securityContact: {
+      title: "Security contact · Pixel Kit",
+      description:
+        "How to report a security problem in Pixel Kit and what to expect.",
+    },
+    connect: {
+      title: "Connect Pixel Kit to Claude and ChatGPT · Pixel Kit",
+      description:
+        "Step by step: add the Pixel Kit connector to Claude or ChatGPT so your AI assistant can design on your canvas.",
+    },
     terms: {
       title: "Terms of Service · Pixel Kit",
       description:
@@ -63,11 +78,18 @@ export const en = {
     },
   },
   legal: {
-    updated: "Last updated: November 29, 2026",
+    updated: "Last updated: December 3, 2026",
+    pending: "[pending: to be completed by the operator]",
+    draftNotice:
+      "Draft: this text describes what Pixel Kit does today and is pending a final review. Items marked as pending are not final.",
     privacy: {
       title: "Privacy Policy",
       intro:
-        "Pixel Kit is a design editor that runs in your browser. This policy explains what data we keep, why, and how you can delete it. We only collect what the app needs to work.",
+        "Pixel Kit is a design editor that runs in your browser and can be used by AI assistants through a connector. This policy explains what data we keep, why, who sees it and how you can delete it. We only collect what the app needs to work.",
+      operator: {
+        title: "Who is responsible",
+        body: "Pixel Kit is operated by {operator}. For anything about your data, write to <mail>{email}</mail>.",
+      },
       data: {
         title: "What we store",
         intro: "When you use Pixel Kit we store:",
@@ -78,17 +100,50 @@ export const en = {
             "Your work: projects, pages, layers, variables and the organizations you create or join.",
           images:
             "Images you upload and project thumbnails, stored on Cloudinary.",
+          session:
+            "A session cookie that keeps you signed in, and access tokens you create to connect AI tools (we keep only a hash of each token, never the token itself).",
           analytics:
-            "Usage analytics through PostHog: pages you visit and actions in the app (for example, creating a project), plus technical data such as browser and approximate location.",
+            "Usage analytics through PostHog or Google Analytics, depending on how the service is configured: pages you visit and actions in the app (for example, creating a project), plus technical data such as browser and approximate location. PostHog session recordings mask what you type.",
+          connector:
+            "Activity of the AI connector: which tool an AI assistant called on your account and when. The contents of your chats with the assistant never reach us.",
         },
       },
       use: {
         title: "How we use it",
-        body: "Only to run Pixel Kit: sign you in, save and show your designs, share them with the people you choose, and learn which features are used so we can improve them. We don't sell your data or use it for advertising.",
+        body: "Only to run Pixel Kit: sign you in, save and show your designs, share them with the people you choose, protect the service from abuse and learn which features are used so we can improve them. We don't sell your data, we don't use it for advertising and we don't use your designs to train AI models.",
       },
       sharing: {
         title: "Who we share it with",
-        body: "Only the services Pixel Kit runs on: our database and hosting providers, Cloudinary for images, PostHog for analytics, OpenAI for the content you send to the AI helpers, and Google or GitHub when you sign in with them. Designs you make public can be seen by anyone with the link.",
+        intro:
+          "Only the services Pixel Kit runs on, each for its own purpose. Designs you make public can be seen by anyone with the link.",
+        items: {
+          hosting:
+            "Our hosting and database providers, to run the app and store your data.",
+          images: "Cloudinary, to store and serve images.",
+          analytics:
+            "PostHog or Google Analytics, to measure how the app is used.",
+          signin: "Google or GitHub, when you choose to sign in with them.",
+        },
+      },
+      ai: {
+        title: "AI assistants and the connector",
+        body: "When you connect an AI assistant such as Claude or ChatGPT, you authorize it to act on your account. What it reads from Pixel Kit (project names, layers, texts, images) is sent to that assistant's provider under the provider's own terms and privacy policy, which we don't control. You can disconnect it at any time from Settings. Pixel Kit does not send your designs to any AI provider on its own.",
+      },
+      retention: {
+        title: "How long we keep it",
+        body: "While your account is open. When you delete it, we delete your account, projects and images. Copies held by providers such as analytics follow their own retention settings.",
+      },
+      rights: {
+        title: "Your choices",
+        body: "You can ask us to give you a copy of your data, correct it or delete it. You can also revoke connector access, make designs private and sign out at any time. Depending on where you live, the law may give you additional rights; write to us and we will answer.",
+      },
+      children: {
+        title: "Children",
+        body: "Pixel Kit is not directed to children and we don't knowingly collect their data. If you think a child has an account, write to us and we will delete it.",
+      },
+      transfers: {
+        title: "International transfers",
+        body: "Our providers may process data in countries other than yours. We choose providers that protect it with standard safeguards.",
       },
       deletion: {
         title: "Delete your account",
@@ -103,21 +158,37 @@ export const en = {
       title: "Terms of Service",
       intro:
         "By using Pixel Kit you agree to these terms. They are short and simple on purpose.",
+      operator: {
+        title: "Who provides the service",
+        body: "Pixel Kit is provided by {operator}.",
+      },
       use: {
         title: "Using Pixel Kit",
         body: "You need an account to design. Keep your login safe, and don't use Pixel Kit to break the law, harm others, upload malware, or overload or attack the service.",
       },
       content: {
         title: "Your content",
-        body: "What you create is yours. You only give us the permission needed to store, show and process it so the app works, including showing designs you make public.",
+        body: "What you create is yours. You only give us the permission needed to store, show and process it so the app works, including showing designs you make public. Only upload what you have the right to use.",
+      },
+      connector: {
+        title: "AI assistants and access tokens",
+        body: "You can let an AI assistant or tool act on your account through the connector. Everything it does with your access counts as done by you, so review what it asks to do, keep access tokens private and revoke any you no longer use. Don't use the connector to scrape, overload or attack the service; calls are rate limited.",
       },
       service: {
         title: "The service",
         body: "Pixel Kit is provided as is, without warranties. Features can change and the service can be down or lose data, so keep copies of important work. As far as the law allows, we are not liable for damages from using it.",
       },
+      thirdParties: {
+        title: "Third-party services",
+        body: "Pixel Kit works with services we don't control, such as Google, GitHub and the AI assistant you choose. Your use of them is covered by their own terms.",
+      },
       termination: {
         title: "Ending your account",
         body: "You can stop using Pixel Kit and ask us to delete your account at any time. We may suspend accounts that break these terms.",
+      },
+      law: {
+        title: "Governing law",
+        body: "These terms are governed by the laws of {jurisdiction}.",
       },
       changes: {
         title: "Changes",
@@ -126,6 +197,154 @@ export const en = {
       contact: {
         title: "Contact",
         body: "Questions about these terms: <mail>{email}</mail>.",
+      },
+    },
+  },
+  trust: {
+    nav: {
+      security: "Security and privacy",
+      contact: "Security contact",
+      connect: "Connect to Claude and ChatGPT",
+      privacy: "Privacy Policy",
+      terms: "Terms of Service",
+      related: "More about trust",
+    },
+    security: {
+      title: "Security and privacy",
+      intro:
+        "Pixel Kit lets an AI assistant such as Claude or ChatGPT read and edit your designs. This page explains, without marketing language, what it can see, what it can do, how you stay in control and where the limits are.",
+      sees: {
+        title: "What the connector can see",
+        body: "When you connect an assistant, it can use the tools Pixel Kit exposes, on the account that authorized it and nothing else.",
+        items: {
+          designs:
+            "Your projects, pages, layers, texts and variables, in the organizations you belong to.",
+          organizations:
+            "The names of your organizations and projects, so it can find where to work.",
+          assets:
+            "The images uploaded to your organizations (names and links), and screenshots of your pages that it asks for.",
+        },
+        not: "It does not see your password, your login provider data, other people's private projects, or your conversation with the assistant. We only receive the tool calls the assistant makes.",
+      },
+      uses: {
+        title: "What we do with it",
+        body: "We answer the tool call and nothing more: the assistant gets the data it asked for and, if you asked for an edit, the edit is saved in your project. We log which tool was called, when and with what result, so you can review it. We don't sell this data, we don't use it for advertising and we don't use it to train AI models. What the assistant does with the data afterwards is governed by its provider's own terms.",
+      },
+      auth: {
+        title: "How it signs in",
+        body: "You authorize each connection yourself, from your Pixel Kit account. The assistant never sees your password or your Google or GitHub credentials. Claude and ChatGPT connect with OAuth: you approve on a Pixel Kit screen and the assistant receives a limited access token. Coding tools can use a personal access token that you create in Settings; we store only its hash and show it once. A connection can do what you can do in Pixel Kit, no more.",
+      },
+      revoke: {
+        title: "How to revoke access",
+        body: "Open Settings, then Integrations, and revoke the connection or the token. It stops working immediately. You can also remove the connector from inside Claude or ChatGPT. If you suspect a token leaked, revoke it first and create a new one.",
+      },
+      destructive: {
+        title: "Actions that delete things",
+        body: "Some tools can delete data. They are marked as destructive, so assistants ask you before running them, and Pixel Kit does not delete on the first call: it first tells the assistant what would be deleted and only deletes when the same call is repeated with an explicit confirmation naming the target.",
+        items: {
+          project: "Delete a project.",
+          page: "Delete a page.",
+          variable: "Delete a variable.",
+          layers: "Remove layers while editing a page.",
+        },
+      },
+      limits: {
+        title: "Honest limits",
+        body: "No platform can guarantee full protection against prompt injection: text inside a design, such as a layer name or a copied paragraph, could try to steer an assistant. We return that content as data, clearly separated from our own messages, but the assistant decides what to do with it.",
+        tips: {
+          title: "What you can do",
+          review:
+            "Read what the assistant asks to do before you approve it, especially deletions.",
+          scope:
+            "Use a separate organization for work you let an assistant edit.",
+          copies:
+            "Keep a copy of important projects: you can duplicate them in the editor.",
+          revoke:
+            "Revoke connections and tokens you don't use, and check the activity in Settings.",
+        },
+      },
+      report: {
+        title: "Found a problem?",
+        body: "Tell us on the security contact page. We read every report.",
+        link: "Security contact",
+      },
+    },
+    contact: {
+      title: "Security contact",
+      intro:
+        "If you found a vulnerability or something that puts users' data at risk, tell us. This page says how.",
+      how: {
+        title: "How to report",
+        body: "Write to <mail>{email}</mail>. Use a clear subject and tell us what you found, how to reproduce it and what you think the impact is. Please don't include other people's personal data. If you want to send it privately, say so and we will reply with a way to do it.",
+      },
+      scope: {
+        title: "What to report",
+        body: "Anything that lets someone read, change or delete data that isn't theirs, bypass sign-in, a connector token or a delete confirmation, make the connector reach internal networks, or inject instructions into an assistant through Pixel Kit content.",
+      },
+      rules: {
+        title: "Ground rules",
+        body: "Test only with your own accounts and data. Don't access other people's data, degrade the service or publish the details before we had a chance to fix it. If you follow these rules and act in good faith, we will not take action against you.",
+      },
+      response: {
+        title: "What to expect",
+        body: "We confirm that we received your report and keep you updated while we work on it.",
+      },
+      file: {
+        title: "security.txt",
+        body: "The same information, in the standard format for tools, is at <link>{path}</link>.",
+      },
+    },
+    connect: {
+      title: "Connect Pixel Kit to Claude and ChatGPT",
+      intro:
+        "Let your AI assistant read and design in your Pixel Kit projects. It takes a minute and you can disconnect it whenever you want.",
+      before: {
+        title: "Before you start",
+        body: "You need a Pixel Kit account. Sign in first so you can approve the connection.",
+      },
+      url: {
+        title: "The connector address",
+        body: "Both assistants ask for this address (it uses Streamable HTTP):",
+      },
+      claude: {
+        title: "Claude",
+        steps: {
+          open: "Open Settings and go to Connectors.",
+          add: "Choose Add custom connector, name it Pixel Kit and paste the address above.",
+          approve:
+            "Sign in to Pixel Kit when asked and approve the connection.",
+          use: "In a new chat, enable the Pixel Kit connector and ask for something to design.",
+        },
+      },
+      chatgpt: {
+        title: "ChatGPT",
+        steps: {
+          open: "Open Settings and go to Apps and connectors, then turn on developer mode in Advanced settings.",
+          add: "Create a new connector, name it Pixel Kit and paste the address above.",
+          approve:
+            "Sign in to Pixel Kit when asked and approve the connection.",
+          use: "In a new chat, add the Pixel Kit connector and ask for something to design.",
+        },
+      },
+      coding: {
+        title: "Coding tools",
+        body: "Claude Code, Codex, Cursor and others connect with a personal access token. The setup guide has the commands ready to copy.",
+        link: "Open the setup guide",
+      },
+      examples: {
+        title: "Things to try",
+        items: {
+          list: "List my Pixel Kit projects.",
+          landing:
+            "Design a landing page for a coffee shop on a new page and show me a screenshot.",
+          review:
+            "Look at my Dashboard page and tell me which texts are too small to read.",
+        },
+      },
+      disconnect: {
+        title: "Disconnect",
+        body: "Revoke it in Pixel Kit under Settings, Integrations, or remove the connector from Claude or ChatGPT. Read what the connector can and can't do on the security page.",
+        link: "Security and privacy",
       },
     },
   },
@@ -374,6 +593,11 @@ export const en = {
       copyright: "© Pixel Kit",
       privacy: "Privacy",
       terms: "Terms",
+      security: "Security",
+      connect: "Connect AI",
+      product: "Product",
+      resources: "Resources",
+      legal: "Legal",
     },
   },
   docs: {
@@ -925,8 +1149,53 @@ export const en = {
       },
     },
   },
+  oauth: {
+    consent: {
+      seoTitle: "Authorize access · Pixel Kit",
+      title: "{client} wants to access Pixel Kit",
+      description:
+        "Signed in as you. After you allow it, {client} will return to {host}.",
+      organizationLegend: "Choose the organization it can use",
+      organizationHint:
+        "It will only see and change projects in this organization.",
+      scopesLegend: "What it will be able to do",
+      scopes: {
+        read: {
+          label: "View",
+          description:
+            "See your organizations, projects, pages, layers, images and variables.",
+        },
+        edit: {
+          label: "Edit",
+          description:
+            "Create projects and pages, change layers, upload images and manage variables.",
+        },
+        delete: {
+          label: "Delete",
+          description:
+            "Delete projects, pages, layers and variables. This can't be undone.",
+        },
+      },
+      alwaysOn: "Always included",
+      revokeHint:
+        "You can revoke this access any time from Settings → Access tokens.",
+      allow: "Allow access",
+      allowing: "Allowing…",
+      deny: "Cancel",
+      error: "We couldn't complete this. Try again.",
+      noOrganizations:
+        "You aren't a member of any organization yet. Create or join one in Pixel Kit, then connect again.",
+      openApp: "Open Pixel Kit",
+      invalid: {
+        title: "This link can't be used",
+        description:
+          "The app that sent you here didn't send a valid request. Go back to it and start the connection again.",
+      },
+    },
+  },
   toasts: {
     tokenRevoked: "Token revoked",
+    connectionRevoked: "App disconnected",
     uploadTimedOut: "Upload timed out, try again",
     uploadFailed: "We couldn't upload the photo",
     sessionExpired: "Your session expired",
@@ -1124,6 +1393,34 @@ export const en = {
         confirm: "Revoke",
       },
     },
+    mcpConnections: {
+      title: "Connected apps",
+      description:
+        "Apps you've allowed to use Pixel Kit through sign-in, like Claude or ChatGPT. Each one is limited to one organization.",
+      loading: "Loading connected apps",
+      loadError: "We couldn't load your connected apps.",
+      tryAgain: "Try again",
+      empty: "No connected apps yet.",
+      connectedTo: "Organization: {organization}",
+      unknownOrganization: "an organization you left",
+      scopesLabel: "Can: {scopes}",
+      scopeRead: "view",
+      scopeEdit: "edit",
+      scopeDelete: "delete",
+      created: "Connected {when}",
+      lastUsed: "Last used {when}",
+      neverUsed: "Never used",
+      revoke: "Revoke",
+      revokeDialog: {
+        title: 'Revoke "{name}"?',
+        description:
+          "This app will lose access to your projects right away. It will need your approval again to reconnect.",
+        error: "We couldn't revoke this app. Try again.",
+        cancel: "Cancel",
+        revoking: "Revoking…",
+        confirm: "Revoke",
+      },
+    },
     connect: {
       needToken:
         "Create a token to get a ready-to-paste setup with one-click install for Cursor and VS Code.",
@@ -1171,6 +1468,9 @@ export const en = {
         undo: "Undo",
         redo: "Redo",
         fit: "Fit canvas to screen",
+        toggleLeftSidebar: "Collapse or expand left sidebar",
+        toggleRightSidebar: "Collapse or expand right sidebar",
+        toggleSidebars: "Collapse or expand both sidebars",
         createComponent: "Create component",
         detachInstance: "Detach instance",
       },
@@ -1885,6 +2185,33 @@ export const en = {
       colorCopied: "Color copied",
       colorCopyFailed: "Failed to copy color",
     },
+    colorPicker: {
+      area: "Saturation and brightness",
+      areaValue: "{saturation}% saturation, {brightness}% brightness",
+      hue: "Hue",
+      opacity: "Opacity",
+      format: "Color format",
+      modeHex: "HEX",
+      modeRgb: "RGB",
+      modeHsl: "HSL",
+      hex: "Hex value",
+      red: "Red",
+      green: "Green",
+      blue: "Blue",
+      saturation: "Saturation",
+      lightness: "Lightness",
+      redShort: "R",
+      greenShort: "G",
+      blueShort: "B",
+      hueShort: "H",
+      saturationShort: "S",
+      lightnessShort: "L",
+      alphaShort: "A",
+      eyedropper: "Pick color from screen",
+      recent: "Recent",
+      document: "In this document",
+      useColor: "Use {color}",
+    },
     variables: {
       types: {
         color: "Colors",
@@ -2017,6 +2344,11 @@ export const en = {
     },
     sidebar: {
       left: "Left sidebar",
+      right: "Right sidebar",
+      leftRail: "Left sidebar, compact",
+      rightRail: "Right sidebar, compact",
+      collapse: "Collapse sidebar",
+      expand: "Expand sidebar",
       tabs: {
         layers: "Layers",
         assets: "Assets",
@@ -2290,9 +2622,23 @@ export const en = {
       rename: "Rename",
       public: "Public",
       copyLink: "Copy link",
+      settings: "Project settings",
       closeTab: "Close tab",
       closeOtherTabs: "Close other tabs",
       openProjects: "Open projects",
+    },
+    settings: {
+      title: "Project settings",
+      description: "Name, visibility and the preview shown when you share it.",
+      name: "Name",
+      public: "Public",
+      publicOn: "Anyone with the link can view it.",
+      publicOff: "Only your organization can open it.",
+      copyLink: "Copy link",
+      cover: "Cover page",
+      coverHint: "The page drawn in the project list and in shared previews.",
+      coverAuto: "Automatic (the page you are on)",
+      done: "Done",
     },
     unsaved: {
       title: "Discard unsaved changes?",
@@ -2305,6 +2651,30 @@ export const en = {
       crashed: "The canvas stopped working several times in a row.",
       retry: "Retry",
       editText: "Edit text",
+      menu: {
+        copy: "Copy",
+        cut: "Cut",
+        paste: "Paste",
+        duplicate: "Duplicate",
+        group: "Group",
+        bringToFront: "Bring to front",
+        sendToBack: "Send to back",
+        lock: "Lock",
+        unlock: "Unlock",
+        hide: "Hide",
+        show: "Show",
+        delete: "Delete",
+        selectAll: "Select all",
+        zoomIn: "Zoom in",
+        zoomOut: "Zoom out",
+        zoomToFit: "Zoom to fit",
+        minimizeLeftSidebar: "Minimize layers sidebar",
+        showLeftSidebar: "Show layers sidebar",
+        minimizeRightSidebar: "Minimize properties sidebar",
+        showRightSidebar: "Show properties sidebar",
+        minimizeAllPanels: "Minimize all panels",
+        showAllPanels: "Show all panels",
+      },
     },
     load: {
       error: "The project couldn't be loaded",

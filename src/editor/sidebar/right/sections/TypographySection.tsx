@@ -53,6 +53,7 @@ function TextStyleFields() {
           max={180}
           step={1}
           precision={0}
+          unit="px"
         />
       </PropertyRow>
     </>

@@ -11,6 +11,11 @@ import {
 } from "@/db/agentAudit";
 import type { AgentToolAccess } from "@/domain/agent-audit";
 import {
+  hasPermission,
+  permissionForAccess,
+  type ToolPermission,
+} from "@/domain/mcp-oauth";
+import {
   AGENT_ERROR_CODES,
   errorText,
   INTERNAL_ERROR_MESSAGE,
@@ -82,6 +87,7 @@ export interface AgentTool {
 }
 
 interface ToolDefinition<Shape extends z.ZodRawShape> extends ToolMeta {
+  readonly permission?: ToolPermission;
   readonly input: Shape;
   readonly run: (
     ctx: AgentContext,
@@ -257,7 +263,10 @@ export function defineTool<Shape extends z.ZodRawShape>(
 ): AgentTool {
   const meta = toMeta(definition);
   const inputSchema: z.ZodRawShape = definition.input;
+  const permission =
+    definition.permission ?? permissionForAccess(definition.access);
   const register = (server: McpServer, ctx: AgentContext) => {
+    if (!hasPermission(ctx.scopes, permission)) return;
     server.registerTool(
       meta.name,
       {

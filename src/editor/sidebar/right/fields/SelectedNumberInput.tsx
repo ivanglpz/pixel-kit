@@ -16,6 +16,7 @@ interface SelectedNumberInputProps {
   readonly max: number | null;
   readonly step: number;
   readonly precision: number;
+  readonly unit: string | null;
 }
 
 export function SelectedNumberInput({
@@ -26,6 +27,7 @@ export function SelectedNumberInput({
   max,
   step,
   precision,
+  unit,
 }: SelectedNumberInputProps) {
   const updateSelected = useUpdateSelected();
 
@@ -40,7 +42,7 @@ export function SelectedNumberInput({
       max={max}
       step={step}
       precision={precision}
-      unit={null}
+      unit={unit}
       disabledLabel={null}
       onCommit={(next) => updateSelected({ [propKey]: next })}
     />

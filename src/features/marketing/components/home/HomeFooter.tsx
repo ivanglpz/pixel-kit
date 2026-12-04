@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { DOCS_PATH } from "@/config/docs";
+import { CONNECT_AI_PATH, SECURITY_PATH } from "@/config/trust";
 
 const LINK_CLASS =
   "rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
@@ -36,41 +37,89 @@ function SocialLinks() {
   );
 }
 
-function FooterNav() {
+type FooterGroupKey = "product" | "resources" | "legal";
+
+interface FooterLink {
+  href: string;
+  id:
+    | "showcase"
+    | "features"
+    | "mcp"
+    | "docs"
+    | "login"
+    | "connect"
+    | "security"
+    | "privacy"
+    | "terms";
+}
+
+const FOOTER_GROUPS = [
+  {
+    key: "product",
+    links: [
+      { href: "/#showcase", id: "showcase" },
+      { href: "/#features", id: "features" },
+      { href: "/#mcp", id: "mcp" },
+      { href: "/login", id: "login" },
+    ],
+  },
+  {
+    key: "resources",
+    links: [
+      { href: DOCS_PATH, id: "docs" },
+      { href: CONNECT_AI_PATH, id: "connect" },
+      { href: SECURITY_PATH, id: "security" },
+    ],
+  },
+  {
+    key: "legal",
+    links: [
+      { href: "/privacy", id: "privacy" },
+      { href: "/terms", id: "terms" },
+    ],
+  },
+] as const satisfies readonly {
+  key: FooterGroupKey;
+  links: readonly FooterLink[];
+}[];
+
+function FooterLinkLabel({ id }: Readonly<{ id: FooterLink["id"] }>) {
   const t = useTranslations("landing.footer");
   const tHeader = useTranslations("landing.header");
   const tCommon = useTranslations("common");
 
+  if (id === "showcase") return tHeader("showcase");
+  if (id === "features") return tHeader("features");
+  if (id === "mcp") return tHeader("mcp");
+  if (id === "docs") return tHeader("docs");
+  if (id === "login") return tCommon("login");
+  return t(id);
+}
+
+function FooterNav() {
+  const t = useTranslations("landing.footer");
+
   return (
     <nav
       aria-label={t("nav")}
-      className="flex flex-wrap items-center gap-x-6 gap-y-3"
+      className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 md:gap-x-16"
     >
-      <Link href="/#showcase" className={LINK_CLASS}>
-        {tHeader("showcase")}
-      </Link>
-      <Link href="/#features" className={LINK_CLASS}>
-        {tHeader("features")}
-      </Link>
-      <Link href="/#mcp" className={LINK_CLASS}>
-        {tHeader("mcp")}
-      </Link>
-      <Link href={DOCS_PATH} className={LINK_CLASS}>
-        {tHeader("docs")}
-      </Link>
-      <Link href="/login" className={LINK_CLASS}>
-        {tCommon("login")}
-      </Link>
-      <Link href="/login" className={LINK_CLASS}>
-        {tCommon("signup")}
-      </Link>
-      <Link href="/privacy" className={LINK_CLASS}>
-        {t("privacy")}
-      </Link>
-      <Link href="/terms" className={LINK_CLASS}>
-        {t("terms")}
-      </Link>
-      <SocialLinks />
+      {FOOTER_GROUPS.map((group) => (
+        <div key={group.key} className="flex flex-col gap-4">
+          <h2 className="text-xs font-medium uppercase tracking-wider text-foreground">
+            {t(group.key)}
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {group.links.map((link) => (
+              <li key={link.id}>
+                <Link href={link.href} className={LINK_CLASS}>
+                  <FooterLinkLabel id={link.id} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </nav>
   );
 }
@@ -80,10 +129,15 @@ export function HomeFooter() {
 
   return (
     <footer className="border-t border-border">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
-        <div className="flex flex-col gap-3">
-          <PixelKitLogo />
-          <p className="text-sm text-muted-foreground">{t("tagline")}</p>
+      <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-16 sm:px-6 md:flex-row md:justify-between md:gap-16">
+        <div className="flex max-w-xs flex-col gap-6">
+          <div className="flex flex-col gap-4">
+            <PixelKitLogo />
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t("tagline")}
+            </p>
+          </div>
+          <SocialLinks />
         </div>
         <FooterNav />
       </div>

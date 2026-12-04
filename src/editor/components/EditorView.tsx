@@ -11,6 +11,7 @@ import { useStopZoom } from "../hooks/useStopZoom";
 import { RightSidebar } from "../sidebar/right/RightSidebar";
 import { LeftSidebar } from "../sidebar/left/LeftSidebar";
 import { VariablesDialog } from "../sidebar/right/dialogs/VariablesDialog";
+import { EditorLayout } from "../sidebar/layout/EditorLayout";
 import { Toolbar } from "../toolbar/Toolbar";
 import { Autosave } from "./Autosave";
 import { PageLoadOverlay } from "./PageLoadOverlay";
@@ -65,7 +66,7 @@ function EditorWorkspace({ projectId, canEdit }: EditorWorkspaceProps) {
       <Autosave />
       <ThumbnailSync key={projectId} />
       <VariablesSync />
-      <div className="relative grid h-full w-full grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
+      <EditorLayout className="h-full">
         <LeftSidebar />
         <Toolbar />
         <main className="relative min-w-0 overflow-hidden">
@@ -73,7 +74,7 @@ function EditorWorkspace({ projectId, canEdit }: EditorWorkspaceProps) {
           <PageLoadOverlay />
         </main>
         <RightSidebar />
-      </div>
+      </EditorLayout>
       <VariablesDialog />
     </ProjectPageLoader>
   );

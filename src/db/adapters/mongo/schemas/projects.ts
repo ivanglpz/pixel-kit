@@ -23,6 +23,7 @@ type ProjectSchema = {
   organization: Types.ObjectId;
   createdBy: Types.ObjectId;
   previewUrl: string;
+  coverPageId: string | null;
   createdAt: Date;
   updatedAt: Date;
   version: number;
@@ -47,6 +48,7 @@ const ProjectSchema = new Schema(
     isPublic: { type: Boolean, required: false },
     createdBy: { type: Schema.Types.ObjectId, ref: "users", required: true },
     previewUrl: { type: String, default: "./default_bg.png" },
+    coverPageId: { type: String, default: null },
     version: { type: Number, default: 1 },
     rev: { type: Number, default: 0 },
     lastChangeId: { type: String, default: null },

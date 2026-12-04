@@ -1,3 +1,5 @@
+import type { AgentContext } from "@/db/accessTokens";
+import { hasPermission } from "@/domain/mcp-oauth";
 import type { DeepReadonly } from "@/domain/readonly";
 import { z } from "zod";
 import {
@@ -11,7 +13,6 @@ import {
   type AgentOperation,
   type CompactTree,
 } from "@/editor/agent";
-import type { AgentContext } from "@/db/accessTokens";
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { loadOperationResources, runAgentEdit } from "../agent-edit";
 import { AgentToolError, defineTool } from "../define-tool";
@@ -250,9 +251,23 @@ async function deletionPreviewFor(
   });
 }
 
+export function requireDeletePermissionFor(
+  ctx: AgentContext,
+  operations: readonly DeepReadonly<OperationInput>[],
+): void {
+  const deletes = operations.some((operation) => operation.kind === "delete");
+  if (deletes && !hasPermission(ctx.scopes, "delete")) {
+    throw new AgentToolError(
+      "forbidden",
+      "this connection doesn't have the delete permission, so a batch can't contain delete operations. Remove them, or reconnect and allow deleting.",
+    );
+  }
+}
+
 export const applyOperationsTool = defineTool({
   name: "apply_operations",
   access: "destructive",
+  permission: "edit",
   openWorld: false,
   idempotent: false,
   returnsUserContent: true,
@@ -276,6 +291,7 @@ export const applyOperationsTool = defineTool({
     confirm: confirmSchema,
   },
   run: async (ctx, input) => {
+    requireDeletePermissionFor(ctx, input.operations);
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
     const operations = input.operations.map(toAgentOperation);
     const preview = await deletionPreviewFor(ctx, input, operations);
