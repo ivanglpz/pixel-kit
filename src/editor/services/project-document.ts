@@ -22,7 +22,7 @@ export interface SavedChanges {
 
 export type ProjectSummary = Pick<
   IProject,
-  "_id" | "name" | "isPublic" | "organization" | "rev"
+  "_id" | "name" | "isPublic" | "organization" | "rev" | "coverPageId"
 >;
 
 export interface ProjectPagesPayload {
@@ -66,10 +66,12 @@ function toProjectSummary(value: unknown): ProjectSummary | null {
     isPublic: value.isPublic,
     organization: value.organization,
     rev: value.rev,
+    coverPageId:
+      typeof value.coverPageId === "string" ? value.coverPageId : null,
   };
 }
 
-function toProjectPagesPayload(body: unknown): ProjectPagesPayload {
+export function toProjectPagesPayload(body: unknown): ProjectPagesPayload {
   const data = isRecord(body) ? body.data : null;
   const summary = isRecord(data) ? toProjectSummary(data.summary) : null;
   if (
@@ -149,11 +151,14 @@ export type ProjectVisibilityPayload = Pick<IProject, "_id" | "isPublic">;
 
 export type UpdateProjectPreviewPayload = Pick<IProject, "_id" | "previewUrl">;
 
+export type ProjectCoverPayload = Pick<IProject, "_id" | "coverPageId">;
+
 export const updateProject = async (
   payload:
     | RenameProjectPayload
     | ProjectVisibilityPayload
-    | UpdateProjectPreviewPayload,
+    | UpdateProjectPreviewPayload
+    | ProjectCoverPayload,
 ) => {
   return api.put(`/projects/update`, payload).then((e) => e.data?.data);
 };

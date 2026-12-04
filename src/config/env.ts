@@ -17,3 +17,8 @@ export const isProduction = (): boolean =>
 
 export const testMongoUri = (): string | undefined =>
   process.env.TEST_MONGO_URI?.trim();
+
+export const openAiAppsChallenge = (): string | null => {
+  const value = process.env.OPENAI_APPS_CHALLENGE?.trim();
+  return value ? value : null;
+};

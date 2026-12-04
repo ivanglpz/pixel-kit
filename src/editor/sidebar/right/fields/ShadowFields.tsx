@@ -56,7 +56,7 @@ function ShadowOffsetRow({ values, onChange }: ShadowFieldsProps) {
         max={null}
         step={1}
         precision={DEFAULT_PRECISION}
-        unit={null}
+        unit="px"
         disabledLabel={null}
         onCommit={(shadowOffsetX) => onChange({ shadowOffsetX })}
       />
@@ -68,7 +68,7 @@ function ShadowOffsetRow({ values, onChange }: ShadowFieldsProps) {
         max={null}
         step={1}
         precision={DEFAULT_PRECISION}
-        unit={null}
+        unit="px"
         disabledLabel={null}
         onCommit={(shadowOffsetY) => onChange({ shadowOffsetY })}
       />
@@ -90,7 +90,7 @@ function ShadowBlurRow({ values, onChange }: ShadowFieldsProps) {
         max={MAX_BLUR}
         step={1}
         precision={DEFAULT_PRECISION}
-        unit={null}
+        unit="px"
         disabledLabel={null}
         onCommit={(shadowBlur) => onChange({ shadowBlur })}
       />

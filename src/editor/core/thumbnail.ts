@@ -24,9 +24,32 @@ export function selectThumbnailRoots(page: PageState): readonly string[] {
   return firstFrame === null ? visibleRoots : [firstFrame];
 }
 
+interface CoverDocument {
+  readonly pages: readonly Pick<PageState, "id">[];
+}
+
+export interface ThumbnailMark {
+  readonly version: number;
+  readonly coverKey: string | null;
+}
+
+export function resolveCoverKey(
+  doc: CoverDocument,
+  coverPageId: string | null,
+): string | null {
+  if (coverPageId === null) return null;
+  return doc.pages.some((page) => page.id === coverPageId) ? coverPageId : null;
+}
+
 export function shouldSaveThumbnail(
-  doc: Pick<DocumentState, "version" | "savedVersion">,
-  thumbnailVersion: number | null,
+  doc: Pick<DocumentState, "version" | "savedVersion" | "currentPageId"> &
+    CoverDocument,
+  mark: ThumbnailMark | null,
+  coverPageId: string | null,
 ): boolean {
-  return doc.version === doc.savedVersion && doc.version !== thumbnailVersion;
+  if (doc.version !== doc.savedVersion) return false;
+  const coverKey = resolveCoverKey(doc, coverPageId);
+  if (coverKey !== null && coverKey !== doc.currentPageId) return false;
+  if (mark === null) return true;
+  return mark.version !== doc.version || mark.coverKey !== coverKey;
 }

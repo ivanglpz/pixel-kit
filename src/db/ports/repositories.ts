@@ -11,7 +11,15 @@ import type {
   AssetScopeQuery,
   AssetSearchQuery,
   AuthorRecord,
+  AuthorizationCodeRecord,
   ChargedTokenRecord,
+  GrantRecord,
+  GrantRotation,
+  GrantUsageRecord,
+  NewAuthorizationCodeRecord,
+  NewGrantRecord,
+  NewGrantTokenRecord,
+  OAuthClientRecord,
   CommitRevResult,
   ImageLayerRecord,
   InvitationAnswer,
@@ -230,7 +238,30 @@ export interface AccessTokensRepository {
     hash: string,
     charge: TokenCharge,
   ): Promise<ChargedTokenRecord | null>;
-  findWindow(hash: string): Promise<TokenWindowRecord | null>;
+  findWindow(hash: string, now: Date): Promise<TokenWindowRecord | null>;
+  createForGrant(input: NewGrantTokenRecord): Promise<void>;
+  revokeForGrant(grantId: string, now: Date): Promise<void>;
+  revokeByHash(hash: string, now: Date): Promise<void>;
+  lastUsedByGrant(
+    grantIds: readonly string[],
+  ): Promise<readonly GrantUsageRecord[]>;
+}
+
+export interface OAuthRepository {
+  createClient(input: OAuthClientRecord): Promise<void>;
+  findClient(clientId: string): Promise<OAuthClientRecord | null>;
+  createCode(input: NewAuthorizationCodeRecord): Promise<void>;
+  consumeCode(hash: string, now: Date): Promise<AuthorizationCodeRecord | null>;
+  createGrant(input: NewGrantRecord): Promise<GrantRecord>;
+  findGrantByRefresh(hash: string): Promise<GrantRecord | null>;
+  rotateRefresh(rotation: GrantRotation): Promise<GrantRecord | null>;
+  revokeGrant(grantId: string, now: Date): Promise<void>;
+  revokeGrantForUser(
+    userId: string,
+    grantId: string,
+    now: Date,
+  ): Promise<boolean>;
+  listActiveGrants(userId: string): Promise<readonly GrantRecord[]>;
 }
 
 export interface AssetsRepository {
@@ -260,6 +291,7 @@ export interface Database {
   readonly notifications: NotificationsRepository;
   readonly variables: VariablesRepository;
   readonly accessTokens: AccessTokensRepository;
+  readonly oauth: OAuthRepository;
   readonly assets: AssetsRepository;
   transaction<T>(work: (tx: Repositories) => Promise<T>): Promise<T>;
 }

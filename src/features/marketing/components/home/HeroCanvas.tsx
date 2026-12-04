@@ -8,7 +8,7 @@ import {
   type HeroBeat,
   type HeroDesignId,
 } from "@/features/marketing/utils/hero-script";
-import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import type { ComponentType, CSSProperties } from "react";
 
@@ -37,9 +37,8 @@ const FRAME_SHADOW: Readonly<Record<HeroDesignId, string>> = {
   brand: "0 18px 50px -12px rgba(30, 27, 75, 0.28)",
 };
 
-const FADE_IN = { opacity: 0, y: 8, scale: 0.98 } as const;
-const FADE_SHOWN = { opacity: 1, y: 0, scale: 1 } as const;
-const FADE_TRANSITION = { duration: 0.35, ease: "easeOut" } as const;
+const FRAME_ENTER =
+  "animate-in fade-in zoom-in-98 slide-in-from-bottom-2 duration-300 ease-out";
 
 function scaleStyle(scale: number | null): CSSProperties {
   return scale === null
@@ -52,12 +51,7 @@ function Frame({ design, beat, animated }: HeroScreenProps) {
   const Screen = SCREENS[design.id];
 
   return (
-    <motion.div
-      initial={animated ? FADE_IN : false}
-      animate={FADE_SHOWN}
-      transition={FADE_TRANSITION}
-      className="relative size-full"
-    >
+    <div className={cn("relative size-full", animated && FRAME_ENTER)}>
       <p className="absolute -top-6 left-0 text-sm whitespace-nowrap text-subtle">
         {t(`designs.${design.id}.layers.root`)}
       </p>
@@ -71,7 +65,7 @@ function Frame({ design, beat, animated }: HeroScreenProps) {
       >
         <Screen design={design} beat={beat} animated={animated} />
       </div>
-    </motion.div>
+    </div>
   );
 }
 

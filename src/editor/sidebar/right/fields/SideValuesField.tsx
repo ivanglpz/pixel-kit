@@ -56,7 +56,7 @@ function UniformSideInput({ uniform, sides, min, max }: UniformSideInputProps) {
       max={max}
       step={1}
       precision={DEFAULT_PRECISION}
-      unit={null}
+      unit="px"
       disabledLabel={null}
       onCommit={(next) => updateSelected({ [uniform.propKey]: next })}
     />
@@ -93,6 +93,7 @@ function SideInputs(
         max={max}
         step={1}
         precision={DEFAULT_PRECISION}
+        unit="px"
       />
     </VariableBoundField>
   ));

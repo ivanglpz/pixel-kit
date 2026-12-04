@@ -2,6 +2,11 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import type { AgentContext } from "@/db/accessTokens";
+import {
+  hasPermission,
+  permissionForAccess,
+  type ToolPermission,
+} from "@/domain/mcp-oauth";
 
 export const AGENT_ERROR_CODES = [
   "invalid_input",
@@ -59,6 +64,7 @@ export type ToolAccess = "read" | "write" | "destructive";
 interface ToolDefinition<Shape extends z.ZodRawShape> {
   readonly name: string;
   readonly access: ToolAccess;
+  readonly permission?: ToolPermission;
   readonly openWorld: boolean;
   readonly cost: number;
   readonly title: string;
@@ -116,31 +122,38 @@ function describeIssues(error: z.ZodError): string {
     .join("; ");
 }
 
+async function runTool<Shape extends z.ZodRawShape>(
+  definition: ToolDefinition<Shape>,
+  ctx: AgentContext,
+  args: unknown,
+): Promise<CallToolResult> {
+  const parsed = z.object(definition.input).safeParse(args);
+  if (!parsed.success) {
+    return textResult(
+      `invalid_input: ${describeIssues(parsed.error)}. Fix the arguments and call ${definition.name} again.`,
+      true,
+    );
+  }
+  try {
+    return successResult(await definition.run(ctx, parsed.data));
+  } catch (error) {
+    if (error instanceof AgentToolError) {
+      return textResult(`${error.code}: ${error.message}`, true);
+    }
+    console.error(`MCP tool ${definition.name} failed:`, error);
+    return textResult(INTERNAL_MESSAGE, true);
+  }
+}
+
 export function defineTool<Shape extends z.ZodRawShape>(
   definition: ToolDefinition<Shape>,
 ): AgentTool {
-  const schema = z.object(definition.input);
   const inputSchema: z.ZodRawShape = definition.input;
+  const permission =
+    definition.permission ?? permissionForAccess(definition.access);
   const register = (server: McpServer, ctx: AgentContext) => {
-    const handle = async (args: unknown): Promise<CallToolResult> => {
-      const parsed = schema.safeParse(args);
-      if (!parsed.success) {
-        return textResult(
-          `invalid_input: ${describeIssues(parsed.error)}. Fix the arguments and call ${definition.name} again.`,
-          true,
-        );
-      }
-      try {
-        const result = await definition.run(ctx, parsed.data);
-        return successResult(result);
-      } catch (error) {
-        if (error instanceof AgentToolError) {
-          return textResult(`${error.code}: ${error.message}`, true);
-        }
-        console.error(`MCP tool ${definition.name} failed:`, error);
-        return textResult(INTERNAL_MESSAGE, true);
-      }
-    };
+    if (!hasPermission(ctx.scopes, permission)) return;
+    const handle = (args: unknown) => runTool(definition, ctx, args);
     server.registerTool(
       definition.name,
       {

@@ -17,7 +17,12 @@ export {
   UnloadedBaselineError,
   type ProjectChanges,
 } from "../core/ops";
-export { selectThumbnailRoots, shouldSaveThumbnail } from "../core/thumbnail";
+export {
+  resolveCoverKey,
+  selectThumbnailRoots,
+  shouldSaveThumbnail,
+  type ThumbnailMark,
+} from "../core/thumbnail";
 export {
   commitTextEdit,
   resolveScreenMatrix,

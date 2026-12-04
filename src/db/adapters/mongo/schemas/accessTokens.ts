@@ -14,6 +14,10 @@ export interface AccessTokenDocument {
   readonly revokedAt: Date | null;
   readonly windowStartedAt: Date;
   readonly windowCount: number;
+  readonly grantId?: Types.ObjectId | null;
+  readonly organizationId?: Types.ObjectId | null;
+  readonly scopes?: readonly string[] | null;
+  readonly expiresAt?: Date | null;
 }
 
 const AccessTokenSchema = new Schema<AccessTokenDocument>({
@@ -26,9 +30,15 @@ const AccessTokenSchema = new Schema<AccessTokenDocument>({
   revokedAt: { type: Date, default: null },
   windowStartedAt: { type: Date, default: Date.now },
   windowCount: { type: Number, default: 0 },
+  grantId: { type: Schema.Types.ObjectId, default: null },
+  organizationId: { type: Schema.Types.ObjectId, default: null },
+  scopes: { type: [String], default: null },
+  expiresAt: { type: Date, default: null },
 });
 
 AccessTokenSchema.index({ userId: 1, revokedAt: 1 });
+AccessTokenSchema.index({ grantId: 1 }, { sparse: true });
+AccessTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 86_400 });
 
 export const AccessToken: mongoose.Model<AccessTokenDocument> =
   registerModel<AccessTokenDocument>("accesstokens", () => AccessTokenSchema);

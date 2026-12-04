@@ -2,7 +2,7 @@ import { Hash } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fontFamilyStack } from "../../constants/fonts";
 import type { VariableType, VariableValue } from "../../variables";
-import { TRANSPARENT_SWATCH } from "./ColorInput";
+import { TRANSPARENT_SWATCH } from "../../utils/color";
 
 interface VariableGlyphProps {
   readonly type: VariableType;

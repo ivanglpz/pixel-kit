@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/config";
+import { SECURITY_TXT_PATH, SECURITY_TXT_ROUTE } from "./src/config/trust";
 import {
   buildAnalyticsRewrites,
   resolvePosthogRegion,
@@ -18,6 +19,34 @@ const SECURITY_HEADERS = [
   {
     key: "Strict-Transport-Security",
     value: `max-age=${HSTS_MAX_AGE_SECONDS}; includeSubDomains`,
+  },
+];
+
+const WELL_KNOWN_REWRITES = [
+  {
+    source: "/.well-known/oauth-protected-resource/:path*",
+    destination: "/api/oauth/metadata/protected-resource",
+    locale: false as const,
+  },
+  {
+    source: "/.well-known/oauth-protected-resource",
+    destination: "/api/oauth/metadata/protected-resource",
+    locale: false as const,
+  },
+  {
+    source: "/.well-known/oauth-authorization-server/:path*",
+    destination: "/api/oauth/metadata/authorization-server",
+    locale: false as const,
+  },
+  {
+    source: "/.well-known/oauth-authorization-server",
+    destination: "/api/oauth/metadata/authorization-server",
+    locale: false as const,
+  },
+  {
+    source: "/.well-known/openai-apps-challenge",
+    destination: "/api/oauth/metadata/openai-apps-challenge",
+    locale: false as const,
   },
 ];
 
@@ -42,12 +71,15 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: "/docs/editor", destination: "/docs/clips", permanent: true },
   ],
-  rewrites: async () =>
-    (process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ?? "").trim().length > 0
+  rewrites: async () => [
+    ...WELL_KNOWN_REWRITES,
+    { source: SECURITY_TXT_PATH, destination: SECURITY_TXT_ROUTE },
+    ...((process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ?? "").trim().length > 0
       ? buildAnalyticsRewrites(
           resolvePosthogRegion(process.env.NEXT_PUBLIC_POSTHOG_HOST),
         )
-      : [],
+      : []),
+  ],
 };
 
 export default nextConfig;
