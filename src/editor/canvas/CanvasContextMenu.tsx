@@ -17,6 +17,12 @@ import {
   selectSingleSelectedIsFrame,
 } from "../bridge/canvas-menu-selectors";
 import { selectSelectedCount } from "../bridge/selectors";
+import { useStore } from "@/hooks/useStore";
+import {
+  hasExpandedSide,
+  type SidebarSide,
+} from "../sidebar/layout/sidebar-layout";
+import { sidebarLayoutStore } from "../sidebar/layout/sidebar-layout-store";
 import { useCanvasZoom } from "../bridge/useCanvasZoom";
 import { useCoreSelector } from "../bridge/useCoreSelector";
 import { useUpdateSelected } from "../bridge/useUpdateNodes";
@@ -48,6 +54,11 @@ const PASTE_SHORTCUT_LABEL = "⌘V";
 const GROUP_SHORTCUT_LABEL = "⇧A";
 const DELETE_SHORTCUT_LABEL = "⌫";
 const FIT_SHORTCUT_LABEL = "⇧1";
+const ALL_PANELS_SHORTCUT_LABEL = "⌘\\";
+const SIDEBAR_SHORTCUT_LABELS: Record<SidebarSide, string> = {
+  left: "⌥⌘1",
+  right: "⌥⌘2",
+};
 
 function writeSystemClipboard(token: string) {
   navigator.clipboard.writeText(token).catch(() => undefined);
@@ -83,7 +94,7 @@ export function CanvasContextMenu({
         {children}
       </ContextMenuTrigger>
       <ContextMenuContent
-        className="w-44"
+        className="w-60"
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <CanvasMenuItems isReadOnly={isReadOnly} canEdit={canEdit} />
@@ -106,6 +117,8 @@ function ViewMenuItems() {
       <SelectAllItem />
       <ContextMenuSeparator />
       <ZoomMenuItems />
+      <ContextMenuSeparator />
+      <SidebarMenuItems />
     </>
   );
 }
@@ -118,6 +131,8 @@ function EmptyMenuItems() {
       <SelectAllItem />
       <ContextMenuSeparator />
       <ZoomMenuItems />
+      <ContextMenuSeparator />
+      <SidebarMenuItems />
     </>
   );
 }
@@ -358,5 +373,64 @@ function ZoomMenuItems() {
         <ContextMenuShortcut>{FIT_SHORTCUT_LABEL}</ContextMenuShortcut>
       </ContextMenuItem>
     </>
+  );
+}
+
+function SidebarMenuItems() {
+  return (
+    <>
+      <SideSidebarItems />
+      <AllPanelsItem />
+    </>
+  );
+}
+
+function SideSidebarItems() {
+  const t = useTranslations("editor.canvas.menu");
+  const layout = useStore(sidebarLayoutStore);
+
+  return (
+    <>
+      <ContextMenuItem
+        className={ITEM_CLASS}
+        onClick={() => sidebarLayoutStore.toggle("left")}
+      >
+        <Lucide.PanelLeft size={14} />
+        {layout.left === "expanded"
+          ? t("minimizeLeftSidebar")
+          : t("showLeftSidebar")}
+        <ContextMenuShortcut>
+          {SIDEBAR_SHORTCUT_LABELS.left}
+        </ContextMenuShortcut>
+      </ContextMenuItem>
+      <ContextMenuItem
+        className={ITEM_CLASS}
+        onClick={() => sidebarLayoutStore.toggle("right")}
+      >
+        <Lucide.PanelRight size={14} />
+        {layout.right === "expanded"
+          ? t("minimizeRightSidebar")
+          : t("showRightSidebar")}
+        <ContextMenuShortcut>
+          {SIDEBAR_SHORTCUT_LABELS.right}
+        </ContextMenuShortcut>
+      </ContextMenuItem>
+    </>
+  );
+}
+
+function AllPanelsItem() {
+  const t = useTranslations("editor.canvas.menu");
+  const layout = useStore(sidebarLayoutStore);
+
+  return (
+    <ContextMenuItem
+      className={ITEM_CLASS}
+      onClick={sidebarLayoutStore.toggleBoth}
+    >
+      <Lucide.PanelsTopLeft size={14} />
+      {hasExpandedSide(layout) ? t("minimizeAllPanels") : t("showAllPanels")}
+      <ContextMenuShortcut>{ALL_PANELS_SHORTCUT_LABEL}</ContextMenuShortcut>
+    </ContextMenuItem>
   );
 }
