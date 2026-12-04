@@ -577,6 +577,16 @@
       "level": "error",
       "files": ["src/**/*.{ts,tsx}"]
     },
+    "guardrails/share-paths-through-builders": {
+      "level": "error",
+      "files": ["src/**/*.{ts,tsx}"],
+      "ignores": [
+        "src/domain/share-paths.ts",
+        "src/config/seo.ts",
+        "src/config/routes.ts",
+        "src/**/*.test.{ts,tsx}"
+      ]
+    },
     "guardrails/thin-api-routes": {
       "level": "error",
       "files": ["**/pages/api/**/*.{ts,tsx}"],

@@ -9,6 +9,7 @@ import { createMongoNotifications } from "./notifications";
 import { createMongoOAuth } from "./oauth";
 import { createMongoOrganizations } from "./organizations";
 import { createMongoProjects } from "./projects";
+import { createMongoShareSlugs } from "./shareSlugs";
 import type { MongoSession } from "./session";
 import { createMongoUsers } from "./users";
 import { createMongoVariables } from "./variables";
@@ -26,6 +27,7 @@ export function mongoRepositories(session: MongoSession): Repositories {
     agentAudit: createMongoAgentAudit(session),
     oauth: createMongoOAuth(session),
     assets: createMongoAssets(session),
+    slugs: createMongoShareSlugs(session),
   };
 }
 

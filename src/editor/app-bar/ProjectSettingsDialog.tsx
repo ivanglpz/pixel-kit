@@ -1,3 +1,4 @@
+import { buildProjectShareUrl } from "@/config/routes";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,6 +18,7 @@ import { useProject } from "@/editor/hooks/project/useProject";
 import { useRenameProject } from "@/editor/hooks/project/useRenameProject";
 import { useSetProjectCover } from "@/editor/hooks/project/useSetProjectCover";
 import { useSetProjectVisibility } from "@/editor/hooks/project/useSetProjectVisibility";
+import { ShareLinkField } from "./ShareLinkField";
 import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -107,11 +109,21 @@ function CopyLinkButton({ projectId }: SettingsFormProps) {
   const tToasts = useTranslations("toasts");
   const { copy } = useCopyToClipboard();
   const { runOrGate } = useAccountGate();
+  const project = useProject(projectId);
+  const summary = project.data?.summary;
 
   const handleCopyLink = () =>
     runOrGate("share", () =>
       copy(
-        `${window.location.origin}/project/${projectId}`,
+        buildProjectShareUrl(
+          window.location.origin,
+          {
+            projectId,
+            projectSlug: summary?.slug ?? null,
+            organizationSlug: summary?.organizationSlug ?? null,
+          },
+          true,
+        ),
         tToasts("linkCopied"),
       ),
     );
@@ -156,6 +168,7 @@ function VisibilityField({ projectId }: SettingsFormProps) {
           onCheckedChange={handleChange}
         />
       </div>
+      {isPublic && <ShareLinkField projectId={projectId} />}
       {isPublic && <CopyLinkButton projectId={projectId} />}
     </div>
   );

@@ -7,6 +7,8 @@ import type {
 import { readPublicOrganizationProfile } from "@/domain/organization-visibility";
 import type { PublicGalleryCursor } from "@/domain/public-gallery-cursor";
 import { encodePublicGalleryCursor } from "@/domain/public-gallery-cursor";
+import { projectSharePath } from "@/config/seo";
+import { toProjectShareLink } from "@/domain/share-paths";
 import { getDatabase } from "./ports/database";
 import type { ProjectRecord } from "./ports/records";
 import type { Database } from "./ports/repositories";
@@ -20,9 +22,19 @@ interface PublicOrganizationEntry {
   readonly profile: PublicOrganizationProfile;
 }
 
-function toGalleryProject(project: ProjectRecord): PublicGalleryProject {
+function toGalleryProject(
+  project: ProjectRecord,
+  organizationSlug: string,
+): PublicGalleryProject {
   return {
     id: project.id,
+    path: projectSharePath(
+      toProjectShareLink({
+        projectId: project.id,
+        projectSlug: project.slug,
+        organizationSlug,
+      }),
+    ),
     name: project.name,
     previewUrl: project.previewUrl === null ? "" : project.previewUrl,
     updatedAt:
@@ -42,16 +54,16 @@ async function findPublicOrganization(
 
 async function findPublicProjectsPage(
   db: Database,
-  organizationId: string,
+  organization: PublicOrganizationEntry,
   cursor: PublicGalleryCursor | null,
 ): Promise<PublicGalleryPage> {
-  const rows = await db.projects.listPublicByOrganization(organizationId, {
+  const rows = await db.projects.listPublicByOrganization(organization.id, {
     limit: PUBLIC_GALLERY_PAGE_SIZE + 1,
     after: cursor,
   });
   const projects = rows
     .slice(0, PUBLIC_GALLERY_PAGE_SIZE)
-    .map(toGalleryProject);
+    .map((project) => toGalleryProject(project, organization.profile.slug));
   const last = projects.at(-1);
   const hasMore = rows.length > PUBLIC_GALLERY_PAGE_SIZE;
   return {
@@ -68,7 +80,7 @@ export async function findPublicOrganizationGallery(
   const organization = await findPublicOrganization(db, slug);
   if (organization === null) return null;
   const [page, projectCount] = await Promise.all([
-    findPublicProjectsPage(db, organization.id, null),
+    findPublicProjectsPage(db, organization, null),
     db.projects.countPublicByOrganization(organization.id),
   ]);
   return { ...organization.profile, ...page, projectCount };
@@ -81,7 +93,7 @@ export async function findPublicOrganizationProjects(
   const db = await getDatabase();
   const organization = await findPublicOrganization(db, slug);
   if (organization === null) return null;
-  return findPublicProjectsPage(db, organization.id, cursor);
+  return findPublicProjectsPage(db, organization, cursor);
 }
 
 export async function listPublicOrganizationSlugs(): Promise<

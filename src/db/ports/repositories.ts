@@ -37,7 +37,9 @@ import type {
   ThumbnailAssetRecord,
   NewInvitationRecord,
   NewNotificationRecord,
+  NewOrganizationRecord,
   NewProjectRecord,
+  NewSlugClaim,
   NotificationContent,
   OrganizationRecord,
   ProfilePatch,
@@ -46,10 +48,14 @@ import type {
   ProjectListQuery,
   ProjectRecord,
   ProjectRevisionRecord,
+  ProjectSlugWriteResult,
   PublicProjectPageQuery,
   PublicProjectRecord,
   RemixSourcesQuery,
   RowScope,
+  SlugClaimRecord,
+  SlugClaimResult,
+  SlugClaimTarget,
   TokenCharge,
   TokenWindowRecord,
   UserRecord,
@@ -63,6 +69,11 @@ export interface ProjectsRepository {
   create(input: NewProjectRecord): Promise<ProjectRecord>;
   findById(id: string): Promise<ProjectRecord | null>;
   findPublicById(id: string): Promise<PublicProjectRecord | null>;
+  findBySlug(
+    organizationId: string,
+    slug: string,
+  ): Promise<ProjectRecord | null>;
+  setSlug(id: string, slug: string): Promise<ProjectSlugWriteResult>;
   findRevision(id: string): Promise<ProjectRevisionRecord | null>;
   listByOrganization(
     organizationId: string,
@@ -147,11 +158,9 @@ export interface UsersRepository {
 }
 
 export interface OrganizationsRepository {
-  create(input: {
-    readonly name: string;
-    readonly ownerId: string;
-  }): Promise<OrganizationRecord>;
+  create(input: NewOrganizationRecord): Promise<OrganizationRecord>;
   findById(id: string): Promise<OrganizationRecord | null>;
+  findBySlug(slug: string): Promise<OrganizationRecord | null>;
   findPublicBySlug(slug: string): Promise<OrganizationRecord | null>;
   findNames(ids: readonly string[]): Promise<ReadonlyMap<string, string>>;
   listByIds(ids: readonly string[]): Promise<readonly OrganizationRecord[]>;
@@ -173,6 +182,7 @@ export interface OrganizationsRepository {
   updateVisibility(
     organizationId: string,
     visibility: VisibilityRecord,
+    now: Date,
   ): Promise<VisibilityWriteResult>;
   delete(organizationId: string): Promise<OrganizationRecord | null>;
 }
@@ -290,6 +300,12 @@ export interface AssetsRepository {
   deleteByProject(projectId: string): Promise<void>;
 }
 
+export interface ShareSlugsRepository {
+  claim(input: NewSlugClaim): Promise<SlugClaimResult>;
+  resolve(target: SlugClaimTarget): Promise<SlugClaimRecord | null>;
+  releaseProjectSlugs(projectIds: readonly string[]): Promise<void>;
+}
+
 export interface Database {
   readonly users: UsersRepository;
   readonly organizations: OrganizationsRepository;
@@ -302,6 +318,7 @@ export interface Database {
   readonly agentAudit: AgentAuditRepository;
   readonly oauth: OAuthRepository;
   readonly assets: AssetsRepository;
+  readonly slugs: ShareSlugsRepository;
   transaction<T>(work: (tx: Repositories) => Promise<T>): Promise<T>;
 }
 

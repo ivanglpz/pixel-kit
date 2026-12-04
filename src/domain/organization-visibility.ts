@@ -1,5 +1,9 @@
-import type { OrganizationSlugError } from "./organization-slug";
-import { checkOrganizationSlug } from "./organization-slug";
+import {
+  checkShareSlug,
+  checkShareSlugFormat,
+  type ShareSlugError,
+} from "./share-slug";
+import { nextSlugChangeAllowedAt } from "./share-slug-cooldown";
 
 export const ORGANIZATION_DESCRIPTION_MAX_LENGTH = 280;
 export const ORGANIZATION_WEBSITE_MAX_LENGTH = 200;
@@ -9,12 +13,19 @@ const WEBSITE_PROTOCOLS: readonly string[] = ["http:", "https:"];
 export interface OrganizationVisibility {
   readonly isPublic: boolean;
   readonly slug: string | null;
+  readonly slugChangeAvailableAt: string | null;
   readonly description: string;
   readonly websiteUrl: string;
 }
 
+export interface OrganizationVisibilityInput
+  extends Omit<OrganizationVisibility, "slug" | "slugChangeAvailableAt"> {
+  readonly slug: string;
+}
+
 export interface PublicGalleryProject {
   readonly id: string;
+  readonly path: string;
   readonly name: string;
   readonly previewUrl: string;
   readonly updatedAt: string | null;
@@ -39,14 +50,17 @@ export interface PublicOrganizationGallery
 }
 
 export type VisibilityRejection =
-  | OrganizationSlugError
+  | ShareSlugError
   | "slug-required"
   | "invalid-visibility"
   | "description-too-long"
   | "invalid-website";
 
 export type VisibilityUpdateDecision =
-  | { readonly kind: "valid"; readonly visibility: OrganizationVisibility }
+  | {
+      readonly kind: "valid";
+      readonly visibility: OrganizationVisibilityInput;
+    }
   | { readonly kind: "invalid"; readonly reason: VisibilityRejection };
 
 type FieldCheck<T> =
@@ -63,14 +77,14 @@ function isBlank(value: unknown): boolean {
 
 function checkSlug(
   value: unknown,
-  isPublic: boolean,
-): FieldCheck<string | null> {
-  if (isBlank(value)) {
-    return isPublic
-      ? { kind: "invalid", reason: "slug-required" }
-      : { kind: "valid", value: null };
+  currentSlug: string | null,
+): FieldCheck<string> {
+  if (isBlank(value)) return { kind: "invalid", reason: "slug-required" };
+  const format = checkShareSlugFormat("organization", value);
+  if (format.kind === "valid" && format.slug === currentSlug) {
+    return { kind: "valid", value: format.slug };
   }
-  const check = checkOrganizationSlug(value);
+  const check = checkShareSlug("organization", value);
   return check.kind === "valid"
     ? { kind: "valid", value: check.slug }
     : { kind: "invalid", reason: check.reason };
@@ -121,16 +135,19 @@ function checkWebsite(value: unknown): FieldCheck<string> {
     : { kind: "invalid", reason: "invalid-website" };
 }
 
-export function decideVisibilityUpdate(input: {
-  readonly isPublic: unknown;
-  readonly slug: unknown;
-  readonly description: unknown;
-  readonly websiteUrl: unknown;
-}): VisibilityUpdateDecision {
+export function decideVisibilityUpdate(
+  input: {
+    readonly isPublic: unknown;
+    readonly slug: unknown;
+    readonly description: unknown;
+    readonly websiteUrl: unknown;
+  },
+  currentSlug: string | null,
+): VisibilityUpdateDecision {
   if (typeof input.isPublic !== "boolean") {
     return { kind: "invalid", reason: "invalid-visibility" };
   }
-  const slug = checkSlug(input.slug, input.isPublic);
+  const slug = checkSlug(input.slug, currentSlug);
   if (slug.kind === "invalid") return slug;
   const description = checkDescription(input.description);
   if (description.kind === "invalid") return description;
@@ -151,16 +168,29 @@ function readText(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-export function readOrganizationVisibility(value: {
-  readonly isPublic?: unknown;
-  readonly slug?: unknown;
-  readonly description?: unknown;
-  readonly websiteUrl?: unknown;
-}): OrganizationVisibility {
+export function readOrganizationVisibility(
+  value: {
+    readonly isPublic?: unknown;
+    readonly slug?: unknown;
+    readonly slugChangeCount?: unknown;
+    readonly slugChangedAt?: unknown;
+    readonly description?: unknown;
+    readonly websiteUrl?: unknown;
+  },
+  now: Date,
+): OrganizationVisibility {
   const slug = typeof value.slug === "string" ? value.slug : null;
+  const availableAt = nextSlugChangeAllowedAt(
+    typeof value.slugChangeCount === "number" ? value.slugChangeCount : 0,
+    value.slugChangedAt instanceof Date ? value.slugChangedAt : null,
+  );
   return {
     isPublic: value.isPublic === true && slug !== null,
     slug,
+    slugChangeAvailableAt:
+      availableAt !== null && availableAt.getTime() > now.getTime()
+        ? availableAt.toISOString()
+        : null,
     description: readText(value.description),
     websiteUrl: readText(value.websiteUrl),
   };
@@ -196,15 +226,16 @@ const FIELD_BY_REASON: Readonly<Record<VisibilityRejection, VisibilityField>> =
     "too-long": "slug",
     "invalid-characters": "slug",
     "slug-required": "slug",
+    reserved: "slug",
     "invalid-visibility": "form",
     "description-too-long": "description",
     "invalid-website": "websiteUrl",
   };
 
 export function visibilityErrorField(
-  reason: VisibilityRejection | "slug-taken" | "failed",
+  reason: VisibilityRejection | "slug-taken" | "slug-cooldown" | "failed",
 ): VisibilityField {
-  if (reason === "slug-taken") return "slug";
+  if (reason === "slug-taken" || reason === "slug-cooldown") return "slug";
   if (reason === "failed") return "form";
   return FIELD_BY_REASON[reason];
 }

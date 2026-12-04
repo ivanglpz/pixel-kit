@@ -2,14 +2,11 @@ import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { MakeWithAiButton } from "@/features/onboarding";
 import { Button } from "@/components/ui/button";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
-import {
-  buildProjectHref,
-  buildProjectShareUrl,
-  buildPublicGalleryHref,
-} from "@/config/routes";
+import { buildProjectHref, buildPublicGalleryHref } from "@/config/routes";
 import type { PublicProjectIndex } from "@/domain/public-project";
 import { Building2, ExternalLink, Link as LinkIcon } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import type { ReactNode } from "react";
 import type { PublicOrganizationLink } from "@/config/seo";
 import { useIsOrganizationMember } from "@/features/organizations";
@@ -120,13 +117,11 @@ function HeaderActions({ projectId, isMember }: HeaderActionsProps) {
   const t = useTranslations("editor.public");
   const tToasts = useTranslations("toasts");
   const { copy } = useCopyToClipboard();
+  const router = useRouter();
 
   const handleCopyLink = () => {
-    if (projectId === null) return;
-    copy(
-      buildProjectShareUrl(window.location.origin, projectId, true),
-      tToasts("linkCopied"),
-    );
+    const [path = ""] = router.asPath.split(/[?#]/);
+    copy(`${window.location.origin}${path}`, tToasts("linkCopied"));
   };
 
   return (

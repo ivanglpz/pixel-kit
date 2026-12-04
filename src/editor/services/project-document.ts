@@ -1,4 +1,5 @@
 import { isAxiosError } from "axios";
+import type { ShareSlugError } from "@/domain/share-slug";
 import type { IProject } from "@/domain/types";
 import {
   isRecord,
@@ -22,7 +23,14 @@ export interface SavedChanges {
 
 export type ProjectSummary = Pick<
   IProject,
-  "_id" | "name" | "isPublic" | "organization" | "rev" | "coverPageId"
+  | "_id"
+  | "name"
+  | "slug"
+  | "organizationSlug"
+  | "isPublic"
+  | "organization"
+  | "rev"
+  | "coverPageId"
 >;
 
 export interface ProjectPagesPayload {
@@ -63,6 +71,11 @@ function toProjectSummary(value: unknown): ProjectSummary | null {
   return {
     _id: value._id,
     name: value.name,
+    slug: typeof value.slug === "string" ? value.slug : null,
+    organizationSlug:
+      typeof value.organizationSlug === "string"
+        ? value.organizationSlug
+        : null,
     isPublic: value.isPublic,
     organization: value.organization,
     rev: value.rev,
@@ -150,6 +163,68 @@ export type RenameProjectPayload = Pick<IProject, "_id" | "name">;
 export type ProjectVisibilityPayload = Pick<IProject, "_id" | "isPublic">;
 
 export type UpdateProjectPreviewPayload = Pick<IProject, "_id" | "previewUrl">;
+
+export interface ProjectSlugPayload {
+  readonly _id: string;
+  readonly slug: string;
+}
+
+export type ProjectSlugReason = "slug-taken" | ShareSlugError;
+
+export class ProjectSlugRejectedError extends Error {
+  override readonly name = "ProjectSlugRejectedError";
+
+  constructor(readonly reason: ProjectSlugReason | null) {
+    super("The server rejected the project address");
+  }
+}
+
+const PROJECT_SLUG_REASONS: readonly ProjectSlugReason[] = [
+  "too-short",
+  "too-long",
+  "invalid-characters",
+  "reserved",
+  "slug-taken",
+];
+
+function readSlugReason(body: unknown): ProjectSlugReason | null {
+  if (!isRecord(body)) return null;
+  return PROJECT_SLUG_REASONS.find((reason) => reason === body.reason) ?? null;
+}
+
+export interface SavedProjectSlug {
+  readonly slug: string;
+  readonly organizationSlug: string | null;
+}
+
+function readSavedSlug(body: unknown): SavedProjectSlug {
+  const data = isRecord(body) ? body.data : null;
+  if (
+    !isRecord(data) ||
+    typeof data.slug !== "string" ||
+    (data.organizationSlug !== null &&
+      typeof data.organizationSlug !== "string")
+  ) {
+    throw new Error("The project address response has an unexpected shape");
+  }
+  return { slug: data.slug, organizationSlug: data.organizationSlug };
+}
+
+export const updateProjectSlug = async (
+  payload: ProjectSlugPayload,
+): Promise<SavedProjectSlug> => {
+  try {
+    const response = await api.put<unknown>("/projects/slug", payload, {
+      timeout: PROJECT_TIMEOUT_MS,
+    });
+    return readSavedSlug(response.data);
+  } catch (error) {
+    if (isAxiosError(error) && error.response !== undefined) {
+      throw new ProjectSlugRejectedError(readSlugReason(error.response.data));
+    }
+    throw error;
+  }
+};
 
 export type ProjectCoverPayload = Pick<IProject, "_id" | "coverPageId">;
 

@@ -106,7 +106,6 @@ describe("parseOAuthStatePayload and parseAccountLinkResult", () => {
       }),
     ).toEqual({ nonce: NONCE, provider: "google", intent: { kind: "login" } });
   });
-
 });
 
 describe("parseOAuthStatePayload rejections", () => {
@@ -133,7 +132,6 @@ describe("parseOAuthStatePayload rejections", () => {
     expect(parseOAuthStatePayload("token")).toBeNull();
     expect(parseOAuthStatePayload(null)).toBeNull();
   });
-
 });
 
 describe("parseAccountLinkResult", () => {

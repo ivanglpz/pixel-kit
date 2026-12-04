@@ -9,6 +9,7 @@ import {
   type ProjectListQuery,
   type ProjectRecord,
   type ProjectRevisionRecord,
+  type ProjectSlugWriteResult,
   type ProjectStorage,
   type PublicProjectPageQuery,
   type PublicProjectRecord,
@@ -18,10 +19,12 @@ import { Organization } from "./schemas/organizations";
 import { Project } from "./schemas/projects";
 import { UserSchema } from "./schemas/users";
 import { escapeRegExp } from "@/utils/regex";
+import { rethrowAsSlugConflict } from "./duplicateKey";
+import { claimFreeSlug, claimSlug } from "./shareSlugs";
 import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
 const PROJECT_FIELDS =
-  "name organization createdBy previewUrl coverPageId version rev lastChangeId storage schemaVersion currentPageId mode isPublic guestImportId createdAt updatedAt";
+  "name slug organization createdBy previewUrl coverPageId version rev lastChangeId storage schemaVersion currentPageId mode isPublic guestImportId createdAt updatedAt";
 
 const REVISION_FIELDS = "rev storage isPublic";
 
@@ -32,6 +35,7 @@ const DEFAULT_MODE = "DESIGN_MODE";
 interface StoredProject {
   readonly _id: Types.ObjectId;
   readonly name: string;
+  readonly slug?: string | null;
   readonly organization: Types.ObjectId;
   readonly createdBy: Types.ObjectId;
   readonly previewUrl?: string;
@@ -65,6 +69,7 @@ interface StoredAuthor {
 
 interface StoredOrganizationLink {
   readonly name?: unknown;
+  readonly isPublic?: unknown;
   readonly slug?: unknown;
 }
 
@@ -80,26 +85,38 @@ function readCoverPageId(value: string | null | undefined): string | null {
   return typeof value === "string" ? value : null;
 }
 
+function readOptionalNumber(value: number | undefined): number | null {
+  return typeof value === "number" ? value : null;
+}
+
+function readOptionalText(value: string | null | undefined): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+function readOptionalDate(value: Date | undefined): Date | null {
+  return value instanceof Date ? value : null;
+}
+
 function toProjectRecord(row: StoredProject): ProjectRecord {
   return {
     id: row._id.toString(),
     name: row.name,
+    slug: readOptionalText(row.slug),
     organizationId: String(row.organization),
     createdById: String(row.createdBy),
-    previewUrl: typeof row.previewUrl === "string" ? row.previewUrl : null,
+    previewUrl: readOptionalText(row.previewUrl),
     coverPageId: readCoverPageId(row.coverPageId),
-    version: typeof row.version === "number" ? row.version : DEFAULT_VERSION,
+    version: readOptionalNumber(row.version) ?? DEFAULT_VERSION,
     rev: readStoredRev(row.rev),
     lastChangeId: row.lastChangeId ?? null,
     storage: readStorage(row.storage),
-    schemaVersion:
-      typeof row.schemaVersion === "number" ? row.schemaVersion : null,
+    schemaVersion: readOptionalNumber(row.schemaVersion),
     currentPageId: row.currentPageId ?? null,
-    mode: typeof row.mode === "string" ? row.mode : DEFAULT_MODE,
+    mode: readOptionalText(row.mode) ?? DEFAULT_MODE,
     isPublic: row.isPublic === true,
     guestImportId: row.guestImportId ?? null,
-    createdAt: row.createdAt instanceof Date ? row.createdAt : null,
-    updatedAt: row.updatedAt instanceof Date ? row.updatedAt : null,
+    createdAt: readOptionalDate(row.createdAt),
+    updatedAt: readOptionalDate(row.updatedAt),
   };
 }
 
@@ -107,9 +124,10 @@ function toNullableRecord(row: StoredProject | null): ProjectRecord | null {
   return row === null ? null : toProjectRecord(row);
 }
 
-function toStoredInput(input: NewProjectRecord) {
+function toStoredInput(input: NewProjectRecord, slug: string) {
   return {
     name: input.name,
+    slug,
     organization: input.organizationId,
     createdBy: input.createdById,
     previewUrl: input.previewUrl,
@@ -133,7 +151,9 @@ function toAuthor(row: StoredAuthor | null): AuthorRecord | null {
 function toOrganizationLink(
   row: StoredOrganizationLink | null,
 ): OrganizationLinkRecord | null {
-  if (row === null || typeof row.slug !== "string") return null;
+  if (row === null || row.isPublic !== true || typeof row.slug !== "string") {
+    return null;
+  }
   return {
     name: typeof row.name === "string" ? row.name : "",
     slug: row.slug,
@@ -219,9 +239,26 @@ function findProjectById(session: MongoSession) {
 
 function createProject(session: MongoSession) {
   return async (input: NewProjectRecord): Promise<ProjectRecord> => {
-    const created = await Project.create(
-      [toStoredInput(input)],
-      sessionOptions(session),
+    const id = new Types.ObjectId();
+    const slug = await claimFreeSlug(
+      session,
+      {
+        kind: "project",
+        scope: input.organizationId,
+        slugBase: input.slugBase,
+        targetId: id.toString(),
+      },
+      async (candidate) =>
+        (await Project.exists({
+          organization: new Types.ObjectId(input.organizationId),
+          slug: candidate,
+        }).session(session)) !== null,
+    );
+    const created = await rethrowAsSlugConflict(() =>
+      Project.create(
+        [{ _id: id, ...toStoredInput(input, slug) }],
+        sessionOptions(session),
+      ),
     );
     return toProjectRecord(firstCreated(created).toObject());
   };
@@ -239,21 +276,80 @@ function findPublicById(session: MongoSession) {
         .session(session)
         .select("fullName photoUrl -_id")
         .lean<StoredAuthor>(),
-      Organization.findOne({
-        _id: row.organization,
-        isPublic: true,
-        slug: { $type: "string" },
-      })
+      Organization.findById(row.organization)
         .session(session)
-        .select("name slug -_id")
+        .select("name slug isPublic -_id")
         .lean<StoredOrganizationLink>(),
     ]);
     return {
       project: toProjectRecord(row),
       author: toAuthor(author),
       publicOrganization: toOrganizationLink(organization),
+      organizationSlug:
+        organization !== null && typeof organization.slug === "string"
+          ? organization.slug
+          : null,
     };
   };
+}
+
+function findBySlug(session: MongoSession) {
+  return async (
+    organizationId: string,
+    slug: string,
+  ): Promise<ProjectRecord | null> => {
+    const row = await Project.findOne({
+      organization: new Types.ObjectId(organizationId),
+      slug,
+    })
+      .session(session)
+      .select(PROJECT_FIELDS)
+      .lean<StoredProject>();
+    return toNullableRecord(row);
+  };
+}
+
+function claimCurrentSlug(session: MongoSession, current: ProjectRecord) {
+  return current.slug === null
+    ? Promise.resolve()
+    : claimSlug(session, {
+        kind: "project",
+        scope: current.organizationId,
+        slug: current.slug,
+        targetId: current.id,
+      });
+}
+
+async function isSlugHeldByAnother(
+  session: MongoSession,
+  current: ProjectRecord,
+  slug: string,
+): Promise<boolean> {
+  const holder = await findBySlug(session)(current.organizationId, slug);
+  return holder !== null && holder.id !== current.id;
+}
+
+function setSlug(session: MongoSession) {
+  return async (id: string, slug: string): Promise<ProjectSlugWriteResult> =>
+    rethrowAsSlugConflict(async () => {
+      const current = await findProjectById(session)(id);
+      if (current === null) return { kind: "not-found" };
+      if (await isSlugHeldByAnother(session, current, slug)) {
+        return { kind: "slug-taken" };
+      }
+      const claim = await claimSlug(session, {
+        kind: "project",
+        scope: current.organizationId,
+        slug,
+        targetId: id,
+      });
+      if (claim.kind === "taken") return { kind: "slug-taken" };
+      await claimCurrentSlug(session, current);
+      const updated = await setFields(session, id, { slug }, false);
+      return updated === null
+        ? { kind: "not-found" }
+        : { kind: "updated", project: updated };
+    });
 }
 
 function findRevision(session: MongoSession) {
@@ -460,6 +556,8 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
     create: createProject(session),
     findById: findProjectById(session),
     findPublicById: findPublicById(session),
+    findBySlug: findBySlug(session),
+    setSlug: setSlug(session),
     findRevision: findRevision(session),
     listByOrganization: listByOrganization(session),
     listIdsByOrganization: listIdsByOrganization(session),

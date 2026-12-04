@@ -1552,6 +1552,9 @@ export const es: Messages = {
     slugPrivateHint:
       "Los visitantes la pueden abrir cuando la organización sea pública y la guardes.",
     slugCopy: "Copiar dirección",
+    slugChangeHint:
+      "Los enlaces anteriores siguen funcionando y redirigen a la nueva dirección. Puedes cambiarla 3 veces sin espera; después hay un tiempo de espera.",
+    slugCooldownHint: "Podrás cambiar la dirección de nuevo el {date}.",
     readOnly: "Solo el owner y los admins pueden cambiar estos ajustes.",
     save: "Guardar",
     saving: "Guardando…",
@@ -1586,6 +1589,8 @@ export const es: Messages = {
       "invalid-visibility":
         "No pudimos guardarlo. Recarga e inténtalo otra vez.",
       "slug-taken": "Esa dirección ya está en uso. Prueba con otra.",
+      reserved: "Esa dirección está reservada. Prueba con otra.",
+      "slug-cooldown": "Podrás cambiar la dirección de nuevo el {date}.",
       "description-too-long": "Usa 280 caracteres o menos.",
       "invalid-website": "Usa una dirección web como acme.studio.",
       failed: "No pudimos guardar los ajustes. Inténtalo otra vez.",
@@ -2606,6 +2611,17 @@ export const es: Messages = {
       publicOn: "Cualquiera con el enlace puede verlo.",
       publicOff: "Solo tu organización puede abrirlo.",
       copyLink: "Copiar enlace",
+      slugLabel: "Dirección del proyecto",
+      slugHint:
+        "Letras minúsculas, números y guiones. Las direcciones anteriores siguen redirigiendo aquí.",
+      slugErrors: {
+        "too-short": "Usa al menos 3 caracteres.",
+        "too-long": "Usa 60 caracteres o menos.",
+        "invalid-characters":
+          "Usa solo letras minúsculas, números y guiones simples, sin guion al inicio ni al final.",
+        reserved: "Esa dirección está reservada. Prueba con otra.",
+        "slug-taken": "Otro proyecto de esta organización usa esa dirección.",
+      },
       cover: "Página de portada",
       coverHint:
         "La página que se dibuja en la lista de proyectos y en las vistas previas al compartir.",

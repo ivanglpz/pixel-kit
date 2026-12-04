@@ -6,6 +6,7 @@ import type {
 } from "@/domain/assets";
 import type { McpScope, TokenBinding } from "@/domain/mcp-oauth";
 import type { OAuthProvider } from "@/domain/oauth";
+import type { ShareSlugKind } from "@/domain/share-slug";
 
 export type ProjectStorage = "legacy" | "nodes";
 
@@ -14,6 +15,7 @@ export const DEFAULT_PROJECT_PREVIEW_URL = "./default_bg.png";
 export interface ProjectRecord {
   readonly id: string;
   readonly name: string;
+  readonly slug: string | null;
   readonly organizationId: string;
   readonly createdById: string;
   readonly previewUrl: string | null;
@@ -33,6 +35,7 @@ export interface ProjectRecord {
 
 export interface NewProjectRecord {
   readonly name: string;
+  readonly slugBase: string;
   readonly organizationId: string;
   readonly createdById: string;
   readonly previewUrl: string;
@@ -97,7 +100,13 @@ export interface PublicProjectRecord {
   readonly project: ProjectRecord;
   readonly author: AuthorRecord | null;
   readonly publicOrganization: OrganizationLinkRecord | null;
+  readonly organizationSlug: string | null;
 }
+
+export type ProjectSlugWriteResult =
+  | { readonly kind: "updated"; readonly project: ProjectRecord }
+  | { readonly kind: "slug-taken" }
+  | { readonly kind: "not-found" };
 
 export interface RowScope {
   readonly pageId: string | null;
@@ -165,13 +174,21 @@ export interface OrganizationRecord {
   readonly members: readonly MemberRecord[];
   readonly isPublic: boolean;
   readonly slug: string | null;
+  readonly slugChangeCount: number;
+  readonly slugChangedAt: Date | null;
   readonly description: string | null;
   readonly websiteUrl: string | null;
 }
 
+export interface NewOrganizationRecord {
+  readonly name: string;
+  readonly slugBase: string;
+  readonly ownerId: string;
+}
+
 export interface VisibilityRecord {
   readonly isPublic: boolean;
-  readonly slug: string | null;
+  readonly slug: string;
   readonly description: string | null;
   readonly websiteUrl: string | null;
 }
@@ -180,6 +197,25 @@ export type VisibilityWriteResult =
   | { readonly kind: "updated"; readonly organization: OrganizationRecord }
   | { readonly kind: "slug-taken" }
   | { readonly kind: "not-found" };
+
+export interface SlugClaimTarget {
+  readonly kind: ShareSlugKind;
+  readonly scope: string;
+  readonly slug: string;
+}
+
+export interface NewSlugClaim extends SlugClaimTarget {
+  readonly targetId: string;
+}
+
+export interface SlugClaimRecord extends NewSlugClaim {
+  readonly createdAt: Date;
+}
+
+export type SlugClaimResult =
+  | { readonly kind: "claimed" }
+  | { readonly kind: "reused" }
+  | { readonly kind: "taken" };
 
 export type InvitationStatus =
   | "pending"

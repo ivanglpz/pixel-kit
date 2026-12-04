@@ -20,6 +20,8 @@ export interface IOrganization extends Document<Types.ObjectId> {
   members: IOrganizationMember[];
   isPublic: boolean;
   slug?: string;
+  slugChangeCount?: number;
+  slugChangedAt?: Date;
   description?: string;
   websiteUrl?: string;
 }
@@ -40,6 +42,8 @@ const OrganizationSchema: Schema<IOrganization> = new Schema({
   members: { type: [OrganizationMemberSchema], default: [] },
   isPublic: { type: Boolean, default: false },
   slug: { type: String, required: false },
+  slugChangeCount: { type: Number, default: 0 },
+  slugChangedAt: { type: Date, required: false },
   description: {
     type: String,
     required: false,

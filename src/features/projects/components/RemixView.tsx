@@ -34,7 +34,9 @@ function RemixMessage({
         )}
         {projectId !== null && status.kind !== "not-found" && (
           <Button asChild size="sm" variant="outline">
-            <Link href={projectSharePath(projectId) as Route}>{t("back")}</Link>
+            <Link href={projectSharePath({ kind: "id", projectId }) as Route}>
+              {t("back")}
+            </Link>
           </Button>
         )}
         <Button asChild size="sm" variant="outline">

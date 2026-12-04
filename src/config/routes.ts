@@ -13,6 +13,7 @@ import {
 import { isEntityId } from "@/domain/ids";
 import type { OrganizationSummary } from "@/domain/organizations";
 import type { Route } from "next";
+import { toProjectShareLink, type ProjectShareIds } from "@/domain/share-paths";
 import { organizationGalleryPath, projectSharePath } from "./seo";
 
 export function readOrganizationIdParam(
@@ -70,10 +71,6 @@ export function buildPublicGalleryHref(slug: string): Route {
   return organizationGalleryPath(slug) as Route;
 }
 
-export function buildPublicProjectHref(projectId: string): Route {
-  return projectSharePath(projectId) as Route;
-}
-
 export const GUEST_PATH = "/guest";
 
 export const GUEST_IMPORT_PATH = "/app/guest-import";
@@ -116,10 +113,12 @@ export function buildProjectHref(projectId: string): Route {
 
 export function buildProjectShareUrl(
   origin: string,
-  projectId: string,
+  target: ProjectShareIds,
   isPublic: boolean,
 ): string {
-  return `${origin}${isPublic ? "/project/" : "/app/project/"}${projectId}`;
+  return isPublic
+    ? `${origin}${projectSharePath(toProjectShareLink(target))}`
+    : `${origin}/app/project/${target.projectId}`;
 }
 
 const CONNECT_RETURN_PATTERN = /^(?:\/es)?\/app(?:[/?#][^\s\\]*)?$/;

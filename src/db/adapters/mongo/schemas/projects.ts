@@ -15,11 +15,14 @@ export type ProjectStorage = "legacy" | "nodes";
 
 export const PUBLIC_PROJECTS_INDEX_NAME = "organization_public_recent";
 
+export const PROJECT_SLUG_INDEX_NAME = "organization_slug_unique";
+
 export const GUEST_IMPORT_INDEX_NAME = "created_by_guest_import";
 
 type ProjectSchema = {
   _id: Types.ObjectId;
   name: string;
+  slug: string | null;
   organization: Types.ObjectId;
   createdBy: Types.ObjectId;
   previewUrl: string;
@@ -40,6 +43,7 @@ type ProjectSchema = {
 const ProjectSchema = new Schema(
   {
     name: { type: String, required: true },
+    slug: { type: String, default: null },
     organization: {
       type: Schema.Types.ObjectId,
       ref: "organizations",
@@ -65,6 +69,15 @@ ProjectSchema.index({ organization: 1, updatedAt: -1 });
 ProjectSchema.index(
   { organization: 1, isPublic: 1, updatedAt: -1, _id: -1 },
   { name: PUBLIC_PROJECTS_INDEX_NAME },
+);
+
+ProjectSchema.index(
+  { organization: 1, slug: 1 },
+  {
+    name: PROJECT_SLUG_INDEX_NAME,
+    unique: true,
+    partialFilterExpression: { slug: { $type: "string" } },
+  },
 );
 
 ProjectSchema.index(

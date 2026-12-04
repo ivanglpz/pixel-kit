@@ -26,7 +26,11 @@ export type VisibilityUpdateErrorKind =
   | Exclude<VisibilityErrorReason, null>
   | "failed";
 
-function toVisibilityUpdateErrorKind(
+export function toAvailableAt(error: Error | null): string | null {
+  return error instanceof VisibilityUpdateError ? error.availableAt : null;
+}
+
+export function toVisibilityUpdateErrorKind(
   error: Error | null,
 ): VisibilityUpdateErrorKind | null {
   if (error === null) return null;
@@ -77,5 +81,6 @@ export function useUpdateOrganizationVisibility(organizationId: string) {
     reset: mutation.reset,
     isPending: mutation.isPending,
     errorKind: toVisibilityUpdateErrorKind(mutation.error),
+    errorAvailableAt: toAvailableAt(mutation.error),
   };
 }
