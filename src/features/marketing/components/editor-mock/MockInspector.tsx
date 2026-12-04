@@ -34,6 +34,16 @@ interface MockLayoutSectionProps {
   readonly padding: string;
 }
 
+interface MockPositionSectionProps {
+  readonly x?: string;
+  readonly y?: string;
+}
+
+interface MockDimensionsSectionProps {
+  readonly w?: string;
+  readonly h?: string;
+}
+
 const ALIGN_CELLS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 const ACTIVE_ALIGN_CELL = 3;
@@ -47,27 +57,33 @@ export function MockInspectorHeader({ name, icon }: MockInspectorHeaderProps) {
   );
 }
 
-export function MockPositionSection() {
+export function MockPositionSection({
+  x = "48",
+  y = "96",
+}: MockPositionSectionProps) {
   const t = useTranslations("editorMock");
 
   return (
     <MockSection title={t("position")}>
       <div className="grid grid-cols-2 gap-2">
-        <MockField label="X" value="48" />
-        <MockField label="Y" value="96" />
+        <MockField label="X" value={x} />
+        <MockField label="Y" value={y} />
       </div>
     </MockSection>
   );
 }
 
-export function MockDimensionsSection() {
+export function MockDimensionsSection({
+  w = "420",
+  h = "96",
+}: MockDimensionsSectionProps) {
   const t = useTranslations("editorMock");
 
   return (
     <MockSection title={t("dimensions")}>
       <div className="grid grid-cols-2 gap-2">
-        <MockField label="W" value="420" />
-        <MockField label="H" value="96" />
+        <MockField label="W" value={w} />
+        <MockField label="H" value={h} />
       </div>
     </MockSection>
   );
