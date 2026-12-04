@@ -573,12 +573,12 @@ export const en = {
       projectBrand: "Brand kit",
     },
     learn: {
-      eyebrow: "Tutorials",
+      eyebrow: "Learn",
       title: "Learn Pixel Kit in a few minutes.",
       description:
-        "Short step-by-step guides, from your first frame to letting your AI design. Open the editor and follow along: no account needed.",
+        "Watch short clips for every editor action, then read the guides for accounts, organizations, MCP and self-hosting. No account needed to start.",
       primaryCta: "Open the editor",
-      allTutorials: "See all tutorials",
+      allTutorials: "See all guides",
       allClips: "Watch all clips",
     },
     cta: {
@@ -603,25 +603,25 @@ export const en = {
   docs: {
     hub: {
       seo: {
-        title: "Pixel Kit docs and tutorials · Pixel Kit",
+        title: "Pixel Kit docs and guides · Pixel Kit",
         description:
-          "Short step-by-step tutorials to use Pixel Kit: start as a guest or log in, create organizations and projects, use the editor, share designs, connect your AI with MCP and self-host.",
+          "Guides for what the clips don't show: guest vs account, organizations and roles, projects and pages, the public gallery, connecting your AI with MCP and self-hosting.",
         keywords:
-          "Pixel Kit docs, Pixel Kit tutorial, design editor tutorial, MCP setup, organizations, share designs, self-host",
+          "Pixel Kit docs, Pixel Kit guide, organizations and roles, projects and pages, public gallery, MCP setup, self-host",
       },
       eyebrow: "Docs",
       title: "Learn Pixel Kit",
       intro:
-        "Short, step-by-step tutorials. Each one takes a couple of minutes, and you can follow along in the editor right away: no account needed to start.",
+        "Watch the clips to learn the editor. These guides cover what a clip can't show: accounts, organizations, projects, the public gallery, MCP and self-hosting.",
       tryCta: "Open the editor",
       loginCta: "Log in",
       tryNote:
         "Free. Your first design stays in this browser until you sign up.",
       clipsTitle: "Short clips",
       clipsDescription:
-        "Seconds-long animations for each action, with the keys to press on Mac and Windows.",
+        "Start here: seconds-long animations for every action in the editor, with the keys to press on Mac and Windows.",
       clipsCta: "Watch the clips",
-      tutorialsTitle: "Tutorials",
+      tutorialsTitle: "Guides",
       helpTitle: "Still stuck?",
       helpDescription:
         "Open an issue on GitHub and tell us what you were trying to do.",
@@ -794,16 +794,16 @@ export const en = {
     },
     tutorial: {
       seoTitle: "{title} · Pixel Kit docs",
-      backToDocs: "All tutorials",
-      position: "Tutorial {index} of {total}",
+      backToDocs: "All guides",
+      position: "Guide {index} of {total}",
       stepsTitle: "Steps",
       tryTitle: "Try it now",
       tryDescription:
         "Open the editor in another tab and follow the steps. No account needed to start.",
       tryCta: "Open the editor",
       next: "Next: {title}",
-      allTutorials: "Back to all tutorials",
-      navigation: "Tutorial navigation",
+      allTutorials: "Back to all guides",
+      navigation: "Guide navigation",
       newTab: "(opens in a new tab)",
       selfHostingGuide: "Read the full self-hosting guide",
     },
@@ -889,55 +889,20 @@ export const en = {
           },
         },
       },
-      editor: {
-        title: "Use the editor",
-        summary:
-          "Frames, text, images, layers and PNG export: the basics of the canvas.",
-        steps: {
-          one: {
-            title: "Pick a tool",
-            body: "Use the toolbar or a key: Q move, W frame, E image, R text, A icon, S draw. Drag on the canvas to create the layer.",
-          },
-          two: {
-            title: "Build with frames",
-            body: "Frames hold other layers. Click Add auto layout in the Layout section of the right sidebar, or select layers and press Shift+A, to stack them with gap, padding and alignment.",
-          },
-          three: {
-            title: "Add text and images",
-            body: "With the text tool, click and type, then change font, size and weight in Typography. Drop or paste an image onto the canvas, or use Fill → Choose image.",
-          },
-          four: {
-            title: "Work with layers",
-            body: "The left sidebar lists every layer: drag to reorder or nest, rename, hide or lock. Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes.",
-          },
-          five: {
-            title: "Export to PNG",
-            body: "Select a frame or layer and use Export in the right sidebar. Pick a quality and the PNG downloads.",
-          },
-        },
-      },
       sharing: {
-        title: "Share and remix",
+        title: "Public gallery",
         summary:
-          "Make a design public, share its link, publish a gallery and let others duplicate it.",
+          "Publish your organization's public designs at one address and know what stays private.",
         steps: {
           one: {
-            title: "Make a project public",
-            body: "In your projects list, open the project's menu and choose Make public. You can make it private again anytime.",
-          },
-          two: {
-            title: "Share the link",
-            body: "Choose Copy link. Anyone can open it in the browser, view only, without an account.",
-          },
-          three: {
-            title: "Publish a gallery",
+            title: "Publish the gallery",
             body: "In the organization's Settings, turn on Public organization and pick a public address. Its public projects show up at /o/your-address.",
           },
-          four: {
-            title: "Remix a design",
-            body: "Visitors can click Use this design on a public design to copy it into their own workspace and keep editing.",
+          two: {
+            title: "Choose what shows",
+            body: "Only projects you made public appear. Switch a project back to private and it leaves the gallery.",
           },
-          five: {
+          three: {
             title: "Keep control",
             body: "Members, emails and private projects never show in the gallery, and nobody can change your original design.",
           },

@@ -308,7 +308,6 @@ describe("organization links", () => {
       "/docs/getting-started",
       "/docs/organizations",
       "/docs/projects",
-      "/docs/editor",
       "/docs/sharing",
       "/docs/mcp",
       "/docs/self-hosting",

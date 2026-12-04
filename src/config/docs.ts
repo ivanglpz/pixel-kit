@@ -8,7 +8,6 @@ export const TUTORIAL_SLUGS = [
   "getting-started",
   "organizations",
   "projects",
-  "editor",
   "sharing",
   "mcp",
   "self-hosting",
@@ -20,14 +19,6 @@ export type ArticleTutorialSlug = Exclude<TutorialSlug, "mcp">;
 
 export const ARTICLE_TUTORIAL_SLUGS: readonly ArticleTutorialSlug[] =
   TUTORIAL_SLUGS.filter((slug): slug is ArticleTutorialSlug => slug !== "mcp");
-
-export const TUTORIAL_STEP_IDS = [
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-] as const;
 
 const REPOSITORY_URL = "https://github.com/ivanglpz/pixel-kit";
 

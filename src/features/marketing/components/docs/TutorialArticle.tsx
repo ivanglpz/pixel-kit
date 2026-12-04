@@ -1,16 +1,16 @@
+import { parseTutorialSteps } from "@/features/marketing/utils/tutorial-steps";
 import { TUTORIAL_ICONS } from "@/features/marketing/utils/tutorial-icons";
 import { Button } from "@/components/ui/button";
 import {
   DOCS_PATH,
   SELF_HOSTING_GUIDE_URL,
-  TUTORIAL_STEP_IDS,
   tutorialPath,
   tutorialPosition,
   type ArticleTutorialSlug,
 } from "@/config/docs";
 import { buildGuestHref } from "@/config/routes";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useMessages, useTranslations } from "next-intl";
 import Link from "next/link";
 
 interface TutorialArticleProps {
@@ -74,6 +74,7 @@ function ArticleHeader({ slug }: TutorialArticleProps) {
 
 function StepsSection({ slug }: TutorialArticleProps) {
   const t = useTranslations("docs");
+  const steps = parseTutorialSteps(useMessages().docs.tutorials[slug].steps);
 
   return (
     <section aria-labelledby="steps-title">
@@ -81,18 +82,14 @@ function StepsSection({ slug }: TutorialArticleProps) {
         {t("tutorial.stepsTitle")}
       </h2>
       <ol className="flex flex-col gap-6">
-        {TUTORIAL_STEP_IDS.map((step, position) => (
-          <li key={step} className="flex gap-4">
+        {steps.map((step, position) => (
+          <li key={step.title} className="flex gap-4">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-on-brand tabular-nums">
               {position + 1}
             </span>
             <div className="flex flex-col gap-1 pt-1">
-              <h3 className="font-semibold text-foreground">
-                {t(`tutorials.${slug}.steps.${step}.title`)}
-              </h3>
-              <p className="text-pretty text-muted-foreground">
-                {t(`tutorials.${slug}.steps.${step}.body`)}
-              </p>
+              <h3 className="font-semibold text-foreground">{step.title}</h3>
+              <p className="text-pretty text-muted-foreground">{step.body}</p>
             </div>
           </li>
         ))}

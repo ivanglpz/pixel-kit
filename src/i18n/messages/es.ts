@@ -576,12 +576,12 @@ export const es: Messages = {
       projectBrand: "Kit de marca",
     },
     learn: {
-      eyebrow: "Tutoriales",
+      eyebrow: "Aprende",
       title: "Aprende Pixel Kit en pocos minutos.",
       description:
-        "Guías cortas paso a paso, desde tu primer frame hasta dejar que tu IA diseñe. Abre el editor y síguelas: no necesitas cuenta.",
+        "Mira clips cortos de cada acción del editor y luego lee las guías de cuentas, organizaciones, MCP y self-hosting. No necesitas cuenta para empezar.",
       primaryCta: "Abrir el editor",
-      allTutorials: "Ver todos los tutoriales",
+      allTutorials: "Ver todas las guías",
       allClips: "Ver todos los clips",
     },
     cta: {
@@ -606,25 +606,25 @@ export const es: Messages = {
   docs: {
     hub: {
       seo: {
-        title: "Documentación y tutoriales de Pixel Kit · Pixel Kit",
+        title: "Documentación y guías de Pixel Kit · Pixel Kit",
         description:
-          "Tutoriales cortos paso a paso para usar Pixel Kit: empieza como invitado o inicia sesión, crea organizaciones y proyectos, usa el editor, comparte diseños, conecta tu IA con MCP y autoalójalo.",
+          "Guías para lo que los clips no muestran: invitado y cuenta, organizaciones y roles, proyectos y páginas, la galería pública, conectar tu IA con MCP y autoalojar.",
         keywords:
-          "Pixel Kit documentación, tutorial Pixel Kit, tutorial editor de diseño, configurar MCP, organizaciones, compartir diseños, self-host",
+          "Pixel Kit documentación, guía Pixel Kit, organizaciones y roles, proyectos y páginas, galería pública, configurar MCP, self-host",
       },
       eyebrow: "Documentación",
       title: "Aprende Pixel Kit",
       intro:
-        "Tutoriales cortos, paso a paso. Cada uno toma un par de minutos y puedes seguirlo en el editor al momento: no necesitas cuenta para empezar.",
+        "Mira los clips para aprender el editor. Estas guías cubren lo que un clip no muestra: cuentas, organizaciones, proyectos, la galería pública, MCP y self-hosting.",
       tryCta: "Abrir el editor",
       loginCta: "Iniciar sesión",
       tryNote:
         "Gratis. Tu primer diseño queda en este navegador hasta que te registres.",
       clipsTitle: "Clips cortos",
       clipsDescription:
-        "Animaciones de segundos para cada acción, con las teclas en Mac y Windows.",
+        "Empieza aquí: animaciones de segundos para cada acción del editor, con las teclas en Mac y Windows.",
       clipsCta: "Ver los clips",
-      tutorialsTitle: "Tutoriales",
+      tutorialsTitle: "Guías",
       helpTitle: "¿Sigues con dudas?",
       helpDescription:
         "Abre un issue en GitHub y cuéntanos qué intentabas hacer.",
@@ -798,16 +798,16 @@ export const es: Messages = {
     },
     tutorial: {
       seoTitle: "{title} · Documentación de Pixel Kit",
-      backToDocs: "Todos los tutoriales",
-      position: "Tutorial {index} de {total}",
+      backToDocs: "Todas las guías",
+      position: "Guía {index} de {total}",
       stepsTitle: "Pasos",
       tryTitle: "Pruébalo ahora",
       tryDescription:
         "Abre el editor en otra pestaña y sigue los pasos. No necesitas cuenta para empezar.",
       tryCta: "Abrir el editor",
       next: "Siguiente: {title}",
-      allTutorials: "Volver a todos los tutoriales",
-      navigation: "Navegación de tutoriales",
+      allTutorials: "Volver a todas las guías",
+      navigation: "Navegación de guías",
       newTab: "(se abre en una pestaña nueva)",
       selfHostingGuide: "Leer la guía completa de self-hosting",
     },
@@ -893,55 +893,20 @@ export const es: Messages = {
           },
         },
       },
-      editor: {
-        title: "Usa el editor",
-        summary:
-          "Frames, texto, imágenes, capas y exportar a PNG: lo básico del lienzo.",
-        steps: {
-          one: {
-            title: "Elige una herramienta",
-            body: "Usa la barra de herramientas o una tecla: Q mover, W frame, E imagen, R texto, A icono, S dibujo. Arrastra en el lienzo para crear la capa.",
-          },
-          two: {
-            title: "Construye con frames",
-            body: "Los frames contienen otras capas. Pulsa Añadir diseño automático en la sección Diseño del panel derecho, o selecciona capas y pulsa Shift+A, para apilarlas con separación, margen interno y alineación.",
-          },
-          three: {
-            title: "Agrega texto e imágenes",
-            body: "Con la herramienta de texto, haz clic y escribe; luego cambia fuente, tamaño y peso en Tipografía. Suelta o pega una imagen en el lienzo, o usa Relleno → Elegir imagen.",
-          },
-          four: {
-            title: "Trabaja con capas",
-            body: "El panel izquierdo lista todas las capas: arrastra para reordenar o anidar, renombra, oculta o bloquea. Ctrl/Cmd+Z deshace y Ctrl/Cmd+Shift+Z rehace.",
-          },
-          five: {
-            title: "Exporta a PNG",
-            body: "Selecciona un frame o una capa y usa Exportar en el panel derecho. Elige la calidad y el PNG se descarga.",
-          },
-        },
-      },
       sharing: {
-        title: "Comparte y remezcla",
+        title: "Galería pública",
         summary:
-          "Haz público un diseño, comparte su enlace, publica una galería y deja que otros lo dupliquen.",
+          "Publica los diseños públicos de tu organización en una sola dirección y sabe qué queda privado.",
         steps: {
           one: {
-            title: "Haz público un proyecto",
-            body: "En tu lista de proyectos, abre el menú del proyecto y elige Hacer público. Puedes volverlo privado cuando quieras.",
-          },
-          two: {
-            title: "Comparte el enlace",
-            body: "Elige Copiar enlace. Cualquiera puede abrirlo en el navegador, solo lectura, sin cuenta.",
-          },
-          three: {
-            title: "Publica una galería",
+            title: "Publica la galería",
             body: "En los Ajustes de la organización, activa Organización pública y elige una dirección pública. Sus proyectos públicos aparecen en /o/tu-direccion.",
           },
-          four: {
-            title: "Remezcla un diseño",
-            body: "Quien visita un diseño público puede hacer clic en Usar este diseño para copiarlo a su espacio y seguir editando.",
+          two: {
+            title: "Elige qué se muestra",
+            body: "Solo aparecen los proyectos que hiciste públicos. Vuelve un proyecto a privado y sale de la galería.",
           },
-          five: {
+          three: {
             title: "Mantén el control",
             body: "Los miembros, los correos y los proyectos privados nunca aparecen en la galería, y nadie puede cambiar tu diseño original.",
           },

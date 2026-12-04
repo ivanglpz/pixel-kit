@@ -68,6 +68,9 @@ const nextConfig: NextConfig = {
   i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE },
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   skipTrailingSlashRedirect: true,
+  redirects: async () => [
+    { source: "/docs/editor", destination: "/docs/clips", permanent: true },
+  ],
   rewrites: async () => [
     ...WELL_KNOWN_REWRITES,
     { source: SECURITY_TXT_PATH, destination: SECURITY_TXT_ROUTE },
