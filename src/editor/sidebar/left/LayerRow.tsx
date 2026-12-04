@@ -2,6 +2,7 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { iconsWithTools } from "@/editor/toolbar/tool-icons";
@@ -11,10 +12,6 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import {
   parseOverrideProps,
-  selectLayerComponentRole,
-  selectLayerOverrideProps,
-  selectUsageInstances,
-  selectUsagePages,
   type LayerComponentRole,
 } from "../../bridge/component-selectors";
 import { isNodeSelected } from "../../bridge/selectors";
@@ -29,7 +26,12 @@ import { LAYER_INDENT_PX } from "../../utils/layer-tree";
 import { InlineRenameInput } from "@/components/InlineRenameInput";
 import { useTranslations } from "next-intl";
 import { DeleteComponentDialog } from "./components/DeleteComponentDialog";
-import { LayerComponentMenuItems } from "./components/LayerComponentMenuItems";
+import {
+  hasLayerOverrides,
+  LayerComponentMenuItems,
+  useLayerComponentInfo,
+  type LayerComponentInfo,
+} from "./components/LayerComponentMenuItems";
 
 interface LayerRowProps {
   readonly nodeId: string;
@@ -41,13 +43,6 @@ interface LayerRowProps {
   readonly isDragging: boolean;
   readonly onToggleExpand: (nodeId: string, isExpanded: boolean) => void;
   readonly onDragStart: (nodeId: string, event: React.PointerEvent) => void;
-}
-
-interface LayerComponentInfo {
-  readonly role: LayerComponentRole;
-  readonly overrideKey: string;
-  readonly instances: number;
-  readonly pages: number;
 }
 
 interface LayerRowItemProps extends LayerRowProps {
@@ -72,18 +67,6 @@ interface LayerToggleProps {
   readonly activeIcon: ReactNode;
   readonly idleIcon: ReactNode;
   readonly onToggle: () => void;
-}
-
-const OVERRIDE_ROLES: readonly LayerComponentRole[] = [
-  "instance",
-  "broken-instance",
-  "instance-child",
-];
-
-function hasLayerOverrides(role: LayerComponentRole, overrideKey: string) {
-  return (
-    parseOverrideProps(overrideKey).length > 0 && OVERRIDE_ROLES.includes(role)
-  );
 }
 
 function isBrandLayer(role: LayerComponentRole, node: StoredNode) {
@@ -115,23 +98,6 @@ function layerLabelClass(
     role === "broken-instance" ? "text-subtle" : null,
     isDimmed && "opacity-40",
   );
-}
-
-function useLayerComponentInfo(nodeId: string): LayerComponentInfo {
-  const role = useCoreSelector("doc", (snapshot) =>
-    selectLayerComponentRole(snapshot, nodeId),
-  );
-  const overrideKey = useCoreSelector("doc", (snapshot) =>
-    selectLayerOverrideProps(snapshot, nodeId),
-  );
-  const instances = useCoreSelector("doc", (snapshot) =>
-    selectUsageInstances(snapshot, nodeId),
-  );
-  const pages = useCoreSelector("doc", (snapshot) =>
-    selectUsagePages(snapshot, nodeId),
-  );
-
-  return { role, overrideKey, instances, pages };
 }
 
 function useLayerSelect(nodeId: string) {
@@ -450,7 +416,9 @@ function LayerMenuContent(
         isFrame={node.kind === "FRAME"}
         hasOverrides={hasLayerOverrides(info.role, info.overrideKey)}
       />
+      <ContextMenuSeparator />
       <LayerStateMenuItems {...props} />
+      <ContextMenuSeparator />
       <ContextMenuItem
         className="text-xs"
         variant="destructive"
