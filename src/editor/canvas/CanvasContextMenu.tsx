@@ -106,21 +106,9 @@ export function CanvasContextMenu({
 function CanvasMenuItems({ isReadOnly, canEdit }: CanvasMenuItemsProps) {
   const count = useCoreSelector("selection", selectSelectedCount);
 
-  if (isReadOnly) return <ViewMenuItems />;
+  if (isReadOnly) return <ZoomMenuItems />;
   if (count === 0) return <EmptyMenuItems />;
   return <SelectionMenuItems canEdit={canEdit} />;
-}
-
-function ViewMenuItems() {
-  return (
-    <>
-      <SelectAllItem />
-      <ContextMenuSeparator />
-      <ZoomMenuItems />
-      <ContextMenuSeparator />
-      <SidebarMenuItems />
-    </>
-  );
 }
 
 function EmptyMenuItems() {
