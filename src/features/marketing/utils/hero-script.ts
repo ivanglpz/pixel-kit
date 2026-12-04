@@ -14,8 +14,6 @@ export type HeroTarget = (typeof HERO_TARGETS)[number];
 
 export type HeroSelectable = Exclude<HeroTarget, "tab">;
 
-export type HeroCoverStyle = "block" | "rings" | "swatches";
-
 export interface HeroBeat {
   readonly design: number;
   readonly step: number;
@@ -28,10 +26,11 @@ export interface HeroTheme {
   readonly primary: string;
   readonly accent: string;
   readonly font: string;
-  readonly frameRem: number;
-  readonly cover: HeroCoverStyle;
-  readonly buttonRadius: string;
-  readonly radius: string;
+}
+
+export interface HeroSize {
+  readonly w: number;
+  readonly h: number;
 }
 
 export interface HeroBox {
@@ -44,6 +43,7 @@ export interface HeroBox {
 export interface HeroDesign {
   readonly id: HeroDesignId;
   readonly theme: HeroTheme;
+  readonly size: HeroSize;
   readonly boxes: Readonly<Record<HeroSelectable, HeroBox>>;
   readonly headlineSize: string;
   readonly headlineWeight: "regular" | "medium" | "bold";
@@ -62,27 +62,24 @@ export const HERO_INITIAL_BEAT: HeroBeat = { design: 0, step: 0 };
 const COFFEE_DESIGN: HeroDesign = {
   id: "coffee",
   theme: {
-    surface: "#FFFDF8",
-    text: "#1C1917",
-    muted: "#78716C",
-    primary: "#6D5DFC",
-    accent: "#F97362",
+    surface: "#F4EBDD",
+    text: "#2B1D14",
+    muted: "#7C6A5A",
+    primary: "#B4491F",
+    accent: "#E6B06C",
     font: "Playfair Display",
-    frameRem: 24,
-    cover: "block",
-    buttonRadius: "9999px",
-    radius: "0.125rem",
   },
+  size: { w: 560, h: 372 },
   boxes: {
-    headline: { x: "48", y: "96", w: "420", h: "96" },
-    intro: { x: "48", y: "212", w: "420", h: "24" },
-    button: { x: "48", y: "252", w: "132", h: "36" },
-    cover: { x: "48", y: "308", w: "420", h: "160" },
+    headline: { x: "40", y: "136", w: "296", h: "75" },
+    intro: { x: "40", y: "223", w: "250", h: "44" },
+    button: { x: "40", y: "287", w: "136", h: "40" },
+    cover: { x: "344", y: "76", w: "176", h: "276" },
   },
-  headlineSize: "40",
+  headlineSize: "34",
   headlineWeight: "regular",
-  gap: "16",
-  padding: "20",
+  gap: "8",
+  padding: "22",
 };
 
 export const HERO_DESIGNS: readonly HeroDesign[] = [
@@ -90,27 +87,24 @@ export const HERO_DESIGNS: readonly HeroDesign[] = [
   {
     id: "mobile",
     theme: {
-      surface: "#14161F",
+      surface: "#12141C",
       text: "#F4F5FA",
       muted: "#9AA0B4",
       primary: "#34D399",
       accent: "#6366F1",
       font: "Space Grotesk",
-      frameRem: 15,
-      cover: "rings",
-      buttonRadius: "0.75rem",
-      radius: "1.75rem",
     },
+    size: { w: 300, h: 600 },
     boxes: {
-      headline: { x: "24", y: "120", w: "342", h: "88" },
-      intro: { x: "24", y: "224", w: "342", h: "40" },
-      button: { x: "24", y: "280", w: "342", h: "48" },
-      cover: { x: "24", y: "344", w: "342", h: "240" },
+      headline: { x: "24", y: "100", w: "252", h: "62" },
+      intro: { x: "24", y: "170", w: "252", h: "22" },
+      button: { x: "24", y: "206", w: "252", h: "48" },
+      cover: { x: "24", y: "268", w: "252", h: "160" },
     },
-    headlineSize: "32",
-    headlineWeight: "bold",
-    gap: "20",
-    padding: "24",
+    headlineSize: "28",
+    headlineWeight: "regular",
+    gap: "8",
+    padding: "16",
   },
   {
     id: "brand",
@@ -121,21 +115,18 @@ export const HERO_DESIGNS: readonly HeroDesign[] = [
       primary: "#7C3AED",
       accent: "#F59E0B",
       font: "DM Serif Display",
-      frameRem: 20,
-      cover: "swatches",
-      buttonRadius: "0.375rem",
-      radius: "0.5rem",
     },
+    size: { w: 600, h: 380 },
     boxes: {
-      headline: { x: "64", y: "80", w: "480", h: "120" },
-      intro: { x: "64", y: "216", w: "480", h: "24" },
-      button: { x: "64", y: "256", w: "152", h: "40" },
-      cover: { x: "64", y: "320", w: "480", h: "112" },
+      headline: { x: "32", y: "80", w: "220", h: "98" },
+      intro: { x: "32", y: "192", w: "290", h: "22" },
+      button: { x: "32", y: "232", w: "148", h: "40" },
+      cover: { x: "356", y: "80", w: "212", h: "168" },
     },
     headlineSize: "48",
     headlineWeight: "regular",
-    gap: "12",
-    padding: "32",
+    gap: "8",
+    padding: "18",
   },
 ];
 
@@ -169,4 +160,24 @@ export function typedSlice(
 ): readonly [string, string] {
   const safe = Math.max(0, Math.min(count, text.length));
   return [text.slice(0, safe), text.slice(safe)];
+}
+
+export interface HeroViewport {
+  readonly w: number;
+  readonly h: number;
+}
+
+const FIT_WIDTH_RATIO = 0.88;
+
+const FIT_HEIGHT_RATIO = 0.82;
+
+const FIT_MAX_SCALE = 1.2;
+
+export function fitScale(viewport: HeroViewport, size: HeroSize): number {
+  if (size.w <= 0 || size.h <= 0) return 1;
+  return Math.min(
+    (viewport.w * FIT_WIDTH_RATIO) / size.w,
+    (viewport.h * FIT_HEIGHT_RATIO) / size.h,
+    FIT_MAX_SCALE,
+  );
 }
