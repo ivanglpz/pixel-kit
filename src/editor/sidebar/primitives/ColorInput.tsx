@@ -6,11 +6,13 @@ import { cn } from "@/lib/utils";
 import { MIXED, type MaybeMixed } from "../../bridge/selectors";
 import { useDraftValue } from "./useDraftValue";
 import { useInvalidFlash } from "../../hooks/useInvalidFlash";
+import { ColorPickerPopover } from "../../pickers/color/ColorPickerPopover";
 import {
   formatColorLabel,
   parseColorInput,
   toPickerColor,
   TRANSPARENT,
+  TRANSPARENT_SWATCH,
 } from "../../utils/color";
 import { useTranslations } from "next-intl";
 
@@ -24,8 +26,8 @@ type ColorDraft = ReturnType<typeof useDraftValue>;
 
 interface ColorSwatchProps {
   readonly ariaLabel: string;
-  readonly pickerDraft: ColorDraft;
-  readonly isTransparent: boolean;
+  readonly value: MaybeMixed<string>;
+  readonly onCommit: (value: string) => void;
 }
 
 interface ColorTextFieldProps {
@@ -42,9 +44,6 @@ interface ColorActionsProps {
   readonly onCommit: (value: string) => void;
 }
 
-export const TRANSPARENT_SWATCH =
-  "bg-[repeating-conic-gradient(var(--color-gray-300)_0%_25%,transparent_0%_50%)] bg-[length:8px_8px]";
-
 function selectOnFocus(event: FocusEvent<HTMLInputElement>) {
   event.currentTarget.select();
 }
@@ -53,16 +52,12 @@ function formatTextDraft(value: MaybeMixed<string>): string {
   return value === MIXED ? "" : formatColorLabel(value);
 }
 
-function formatPickerDraft(value: MaybeMixed<string>): string {
-  return value === MIXED ? "" : toPickerColor(value);
-}
-
-function useColorDrafts(
+function useTextDraft(
   value: MaybeMixed<string>,
   onCommit: (value: string) => void,
   flash: () => void,
 ) {
-  const textDraft = useDraftValue(formatTextDraft(value), (text) => {
+  return useDraftValue(formatTextDraft(value), (text) => {
     const parsed = parseColorInput(text);
     if (parsed === null) {
       flash();
@@ -70,24 +65,6 @@ function useColorDrafts(
     }
     if (parsed !== value) onCommit(parsed);
   });
-  const pickerDraft = useDraftValue(formatPickerDraft(value), onCommit);
-  return { textDraft, pickerDraft };
-}
-
-function swatchClass(hasColor: boolean): string {
-  return cn(
-    "relative size-4 shrink-0 cursor-pointer overflow-hidden rounded-[4px] border border-edge",
-    !hasColor && TRANSPARENT_SWATCH,
-  );
-}
-
-function bindCommitOnClose(pickerDraft: ColorDraft) {
-  return (element: HTMLInputElement | null) => {
-    if (element === null) return;
-    const handleClose = () => pickerDraft.commit();
-    element.addEventListener("change", handleClose);
-    return () => element.removeEventListener("change", handleClose);
-  };
 }
 
 function colorInputClass(isInvalid: boolean) {
@@ -101,11 +78,7 @@ function colorInputClass(isInvalid: boolean) {
 
 export function ColorInput(props: ColorInputProps) {
   const { isInvalid, flash } = useInvalidFlash();
-  const { textDraft, pickerDraft } = useColorDrafts(
-    props.value,
-    props.onCommit,
-    flash,
-  );
+  const textDraft = useTextDraft(props.value, props.onCommit, flash);
   const { "aria-label": ariaLabel, value, onCommit } = props;
 
   const isMixed = value === MIXED;
@@ -114,11 +87,7 @@ export function ColorInput(props: ColorInputProps) {
 
   return (
     <div className={colorInputClass(isInvalid)}>
-      <ColorSwatch
-        ariaLabel={ariaLabel}
-        pickerDraft={pickerDraft}
-        isTransparent={isTransparent}
-      />
+      <ColorSwatch ariaLabel={ariaLabel} value={value} onCommit={onCommit} />
       <ColorTextField
         ariaLabel={ariaLabel}
         textDraft={textDraft}
@@ -169,26 +138,29 @@ function ColorTextField(props: ColorTextFieldProps) {
 
 function ColorSwatch(props: ColorSwatchProps) {
   const t = useTranslations("editor.fields");
-  const { ariaLabel, pickerDraft, isTransparent } = props;
+  const { ariaLabel, value, onCommit } = props;
+  const color = value === MIXED ? null : value;
   const swatchColor =
-    pickerDraft.displayed === "" ? null : pickerDraft.displayed;
-  const filled = swatchColor !== null && !isTransparent;
+    color === null || color === TRANSPARENT ? null : toPickerColor(color);
 
   return (
-    <label
-      className={swatchClass(filled)}
-      style={filled ? { backgroundColor: swatchColor } : undefined}
-    >
-      <input
-        ref={bindCommitOnClose(pickerDraft)}
-        type="color"
+    <ColorPickerPopover value={color} onCommit={onCommit}>
+      <button
+        type="button"
         aria-label={t("colorPicker", { label: ariaLabel })}
-        value={swatchColor ?? "#ffffff"}
-        onChange={(event) => pickerDraft.change(event.target.value)}
-        onBlur={pickerDraft.commit}
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
-      />
-    </label>
+        className={cn(
+          "relative size-4 shrink-0 cursor-pointer overflow-hidden rounded-[4px] border border-edge outline-none focus-visible:ring-2 focus-visible:ring-brand/60",
+          TRANSPARENT_SWATCH,
+        )}
+      >
+        {swatchColor === null ? null : (
+          <span
+            className="absolute inset-0"
+            style={{ backgroundColor: swatchColor }}
+          />
+        )}
+      </button>
+    </ColorPickerPopover>
   );
 }
 
