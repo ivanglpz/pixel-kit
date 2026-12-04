@@ -14,6 +14,7 @@ export type IProject = {
   readonly isPublic: boolean;
   readonly organization: string;
   readonly previewUrl: string;
+  readonly coverPageId: string | null;
   readonly createdBy: Omit<IUser, "createdAt">;
   readonly rev: number;
   readonly version: number;

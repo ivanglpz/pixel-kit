@@ -40,6 +40,7 @@ export function GuestProjectTab({
       onRename={handleRename}
       onTogglePublic={handleShare}
       onCopyLink={handleShare}
+      onOpenSettings={handleShare}
       onClose={handleClose}
       onCloseOthers={null}
     />

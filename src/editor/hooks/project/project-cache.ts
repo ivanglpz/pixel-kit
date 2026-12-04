@@ -5,7 +5,8 @@ import { PROJECTS_ORGS_QUERY_KEY } from "@/hooks/useProjects";
 
 type ProjectSummaryPatch =
   | { readonly name: string }
-  | { readonly isPublic: boolean };
+  | { readonly isPublic: boolean }
+  | { readonly coverPageId: string | null };
 
 export function patchProjectCaches(
   queryClient: QueryClient,
