@@ -27,6 +27,7 @@ interface ProjectTabFrameProps {
   readonly onRename: (name: string) => void;
   readonly onTogglePublic: () => void;
   readonly onCopyLink: () => void;
+  readonly onOpenSettings: () => void;
   readonly onClose: () => void;
   readonly onCloseOthers: (() => void) | null;
 }
@@ -280,6 +281,7 @@ export function ProjectTabFrame(props: ProjectTabFrameProps) {
       onRename={state.handleStartRename}
       onTogglePublic={props.onTogglePublic}
       onCopyLink={props.onCopyLink}
+      onOpenSettings={props.onOpenSettings}
       onClose={state.handleClose}
       onCloseOthers={props.onCloseOthers}
     >

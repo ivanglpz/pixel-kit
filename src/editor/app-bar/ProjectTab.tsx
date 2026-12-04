@@ -7,6 +7,8 @@ import { useAccountGate } from "../hooks/useAccountGate";
 import { useProject } from "@/editor/hooks/project/useProject";
 import { useRenameProject } from "@/editor/hooks/project/useRenameProject";
 import { useSetProjectVisibility } from "@/editor/hooks/project/useSetProjectVisibility";
+import { useState } from "react";
+import { ProjectSettingsDialog } from "./ProjectSettingsDialog";
 import { ProjectTabFrame } from "./ProjectTabFrame";
 
 interface ProjectTabProps {
@@ -87,28 +89,37 @@ export function ProjectTab({
   onCloseOthers,
 }: ProjectTabProps) {
   const state = useProjectTabState(tab);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const handleClose = () => onClose(tab._id);
 
   return (
-    <ProjectTabFrame
-      href={buildProjectHref(tab._id)}
-      isShallow={false}
-      mode={tab.mode}
-      name={state.name}
-      isNameLoading={state.isNameLoading}
-      isSelected={isSelected}
-      isClosing={isClosing}
-      isPublic={state.isPublic}
-      canEdit={state.canEdit}
-      hasUnsavedChanges={state.hasUnsavedChanges}
-      onRename={state.handleRename}
-      onTogglePublic={state.handleTogglePublic}
-      onCopyLink={state.handleCopyLink}
-      onClose={handleClose}
-      onCloseOthers={
-        onCloseOthers === null ? null : () => onCloseOthers(tab._id)
-      }
-    />
+    <>
+      <ProjectTabFrame
+        href={buildProjectHref(tab._id)}
+        isShallow={false}
+        mode={tab.mode}
+        name={state.name}
+        isNameLoading={state.isNameLoading}
+        isSelected={isSelected}
+        isClosing={isClosing}
+        isPublic={state.isPublic}
+        canEdit={state.canEdit}
+        hasUnsavedChanges={state.hasUnsavedChanges}
+        onRename={state.handleRename}
+        onTogglePublic={state.handleTogglePublic}
+        onCopyLink={state.handleCopyLink}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onClose={handleClose}
+        onCloseOthers={
+          onCloseOthers === null ? null : () => onCloseOthers(tab._id)
+        }
+      />
+      <ProjectSettingsDialog
+        projectId={tab._id}
+        open={isSettingsOpen}
+        onOpenChange={setIsSettingsOpen}
+      />
+    </>
   );
 }

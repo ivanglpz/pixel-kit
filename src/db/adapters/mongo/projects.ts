@@ -21,7 +21,7 @@ import { escapeRegExp } from "@/utils/regex";
 import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
 const PROJECT_FIELDS =
-  "name organization createdBy previewUrl version rev lastChangeId storage schemaVersion currentPageId mode isPublic guestImportId createdAt updatedAt";
+  "name organization createdBy previewUrl coverPageId version rev lastChangeId storage schemaVersion currentPageId mode isPublic guestImportId createdAt updatedAt";
 
 const REVISION_FIELDS = "rev storage isPublic";
 
@@ -35,6 +35,7 @@ interface StoredProject {
   readonly organization: Types.ObjectId;
   readonly createdBy: Types.ObjectId;
   readonly previewUrl?: string;
+  readonly coverPageId?: string | null;
   readonly version?: number;
   readonly rev?: number;
   readonly lastChangeId?: string | null;
@@ -75,6 +76,10 @@ function readStorage(storage: string | undefined): ProjectStorage {
   return storage === "nodes" ? "nodes" : "legacy";
 }
 
+function readCoverPageId(value: string | null | undefined): string | null {
+  return typeof value === "string" ? value : null;
+}
+
 function toProjectRecord(row: StoredProject): ProjectRecord {
   return {
     id: row._id.toString(),
@@ -82,6 +87,7 @@ function toProjectRecord(row: StoredProject): ProjectRecord {
     organizationId: String(row.organization),
     createdById: String(row.createdBy),
     previewUrl: typeof row.previewUrl === "string" ? row.previewUrl : null,
+    coverPageId: readCoverPageId(row.coverPageId),
     version: typeof row.version === "number" ? row.version : DEFAULT_VERSION,
     rev: readStoredRev(row.rev),
     lastChangeId: row.lastChangeId ?? null,
@@ -146,16 +152,23 @@ function revFilter(id: string, baseRev: number) {
     : { _id: id, rev: baseRev };
 }
 
-function detailFields(
+export function detailFields(
   patch: ProjectDetailsPatch,
 ): Readonly<Record<string, unknown>> {
-  return Object.fromEntries(
-    [
-      ["name", patch.name],
-      ["previewUrl", patch.previewUrl],
-      ["isPublic", patch.isPublic],
-    ].filter(([, value]) => value !== null),
-  );
+  const cover =
+    patch.coverPage.kind === "set"
+      ? { coverPageId: patch.coverPage.pageId }
+      : {};
+  return {
+    ...Object.fromEntries(
+      [
+        ["name", patch.name],
+        ["previewUrl", patch.previewUrl],
+        ["isPublic", patch.isPublic],
+      ].filter(([, value]) => value !== null),
+    ),
+    ...cover,
+  };
 }
 
 function touchesTimestamps(patch: ProjectDetailsPatch): boolean {

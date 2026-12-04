@@ -15,6 +15,7 @@ export interface ProjectRecord {
   readonly organizationId: string;
   readonly createdById: string;
   readonly previewUrl: string | null;
+  readonly coverPageId: string | null;
   readonly version: number;
   readonly rev: number;
   readonly lastChangeId: string | null;
@@ -62,11 +63,23 @@ export interface ProjectListQuery {
   readonly offset: number;
 }
 
+export type CoverPagePatch =
+  | { readonly kind: "keep" }
+  | { readonly kind: "set"; readonly pageId: string | null };
+
 export interface ProjectDetailsPatch {
   readonly name: string | null;
   readonly previewUrl: string | null;
+  readonly coverPage: CoverPagePatch;
   readonly isPublic: boolean | null;
 }
+
+export const NO_DETAILS_PATCH: ProjectDetailsPatch = {
+  name: null,
+  previewUrl: null,
+  coverPage: { kind: "keep" },
+  isPublic: null,
+};
 
 export interface AuthorRecord {
   readonly fullName: string;

@@ -2299,9 +2299,25 @@ export const es: Messages = {
       rename: "Renombrar",
       public: "Público",
       copyLink: "Copiar enlace",
+      settings: "Ajustes del proyecto",
       closeTab: "Cerrar pestaña",
       closeOtherTabs: "Cerrar las demás pestañas",
       openProjects: "Proyectos abiertos",
+    },
+    settings: {
+      title: "Ajustes del proyecto",
+      description:
+        "Nombre, visibilidad y la vista previa que se muestra al compartirlo.",
+      name: "Nombre",
+      public: "Público",
+      publicOn: "Cualquiera con el enlace puede verlo.",
+      publicOff: "Solo tu organización puede abrirlo.",
+      copyLink: "Copiar enlace",
+      cover: "Página de portada",
+      coverHint:
+        "La página que se dibuja en la lista de proyectos y en las vistas previas al compartir.",
+      coverAuto: "Automática (la página en la que estás)",
+      done: "Listo",
     },
     unsaved: {
       title: "¿Descartar los cambios sin guardar?",

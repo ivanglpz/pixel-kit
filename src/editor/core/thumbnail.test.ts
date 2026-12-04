@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PageState, StoredNode } from "@/editor/core/document";
 import { DEFAULT_NODE_PROPS } from "@/editor/core/factory";
 import {
+  resolveCoverKey,
   selectThumbnailRoots,
   shouldSaveThumbnail,
 } from "@/editor/core/thumbnail";
@@ -87,22 +88,91 @@ describe("selectThumbnailRoots", () => {
   });
 });
 
+const PAGES = [page([]), { ...page([]), id: "page-2" }];
+
+function savedDoc(
+  version: number,
+  savedVersion: number,
+  currentPageId: string,
+) {
+  return { version, savedVersion, pages: PAGES, currentPageId };
+}
+
 describe("shouldSaveThumbnail", () => {
   it("saves once the project opens with its saved content", () => {
-    expect(shouldSaveThumbnail({ version: 0, savedVersion: 0 }, null)).toBe(
+    expect(shouldSaveThumbnail(savedDoc(0, 0, "page-1"), null, null)).toBe(
       true,
     );
   });
 
   it("waits while there are unsaved changes", () => {
-    expect(shouldSaveThumbnail({ version: 4, savedVersion: 3 }, 0)).toBe(false);
+    expect(
+      shouldSaveThumbnail(
+        savedDoc(4, 3, "page-1"),
+        { version: 0, coverKey: null },
+        null,
+      ),
+    ).toBe(false);
   });
 
   it("saves again after an edit is saved", () => {
-    expect(shouldSaveThumbnail({ version: 4, savedVersion: 4 }, 0)).toBe(true);
+    expect(
+      shouldSaveThumbnail(
+        savedDoc(4, 4, "page-1"),
+        { version: 0, coverKey: null },
+        null,
+      ),
+    ).toBe(true);
   });
 
   it("skips the version it already saved", () => {
-    expect(shouldSaveThumbnail({ version: 4, savedVersion: 4 }, 4)).toBe(false);
+    expect(
+      shouldSaveThumbnail(
+        savedDoc(4, 4, "page-1"),
+        { version: 4, coverKey: null },
+        null,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("shouldSaveThumbnail with a cover page", () => {
+  it("waits until the cover page is the current page", () => {
+    expect(shouldSaveThumbnail(savedDoc(0, 0, "page-1"), null, "page-2")).toBe(
+      false,
+    );
+  });
+
+  it("saves from the cover page when it is the current page", () => {
+    expect(shouldSaveThumbnail(savedDoc(0, 0, "page-2"), null, "page-2")).toBe(
+      true,
+    );
+  });
+
+  it("saves again when the cover changes without edits", () => {
+    expect(
+      shouldSaveThumbnail(
+        savedDoc(4, 4, "page-2"),
+        { version: 4, coverKey: null },
+        "page-2",
+      ),
+    ).toBe(true);
+  });
+
+  it("follows the current page when the cover page no longer exists", () => {
+    expect(
+      shouldSaveThumbnail(savedDoc(0, 0, "page-1"), null, "deleted-page"),
+    ).toBe(true);
+  });
+});
+
+describe("resolveCoverKey", () => {
+  it("returns the cover page when it exists", () => {
+    expect(resolveCoverKey(savedDoc(0, 0, "page-1"), "page-2")).toBe("page-2");
+  });
+
+  it("returns null for automatic or deleted covers", () => {
+    expect(resolveCoverKey(savedDoc(0, 0, "page-1"), null)).toBeNull();
+    expect(resolveCoverKey(savedDoc(0, 0, "page-1"), "gone")).toBeNull();
   });
 });
