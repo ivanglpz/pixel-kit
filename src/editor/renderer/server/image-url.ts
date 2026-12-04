@@ -2,6 +2,7 @@ const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 const HEXTET_PATTERN = /^[0-9a-f]{1,4}$/;
 const IPV6_HEXTETS = 8;
 const BLOCKED_HOST_SUFFIXES = [".localhost", ".local", ".internal"];
+const TRAILING_DOTS = /\.+$/;
 
 interface Ipv4Range {
   readonly base: readonly [number, number, number, number];
@@ -190,7 +191,7 @@ export function parseRemoteImageUrl(src: string): URL | null {
   if (url.username !== "" || url.password !== "" || url.port !== "") {
     return null;
   }
-  const hostname = url.hostname.toLowerCase();
+  const hostname = url.hostname.toLowerCase().replace(TRAILING_DOTS, "");
   if (hostname === "" || isBlockedHostname(hostname)) return null;
   if (isIpLiteral(hostname) && !isPublicAddress(hostname)) return null;
   return url;

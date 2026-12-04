@@ -1,3 +1,4 @@
+import type { AgentCallOutcome, AgentToolAccess } from "@/domain/agent-audit";
 import type {
   AssetPurpose,
   AssetSort,
@@ -262,6 +263,28 @@ export interface NewAccessTokenRecord {
   readonly name: string;
   readonly hash: string;
   readonly prefix: string;
+}
+
+export interface AgentAuditRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly tokenId: string;
+  readonly organizationId: string | null;
+  readonly projectId: string | null;
+  readonly tool: string;
+  readonly access: AgentToolAccess;
+  readonly outcome: AgentCallOutcome;
+  readonly errorCode: string | null;
+  readonly durationMs: number;
+  readonly createdAt: Date;
+}
+
+export type NewAgentAuditRecord = Omit<AgentAuditRecord, "id">;
+
+export interface AgentAuditQuery {
+  readonly userId: string;
+  readonly limit: number;
+  readonly beforeId: string | null;
 }
 
 export interface NewGrantTokenRecord {

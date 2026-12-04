@@ -8,10 +8,12 @@ export const listOrganizationsTool = defineTool({
   name: "list_organizations",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "List organizations",
   description:
-    "Lists the organizations you belong to, with your role in each. Start here to find an organizationId for list_projects.",
+    "Lists the organizations you belong to, with your role in each. Its organizationId feeds list_projects.",
   input: {},
   run: async (ctx) => {
     const organizations = await listUserOrganizations(ctx.userId);

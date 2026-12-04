@@ -3,6 +3,9 @@ import type { StorageObjectRef } from "@/domain/assets";
 import type { OAuthProvider } from "@/domain/oauth";
 import type {
   AccessTokenRecord,
+  AgentAuditQuery,
+  AgentAuditRecord,
+  NewAgentAuditRecord,
   AccountRecord,
   AssetFacetsRecord,
   AssetPageQuery,
@@ -264,6 +267,11 @@ export interface OAuthRepository {
   listActiveGrants(userId: string): Promise<readonly GrantRecord[]>;
 }
 
+export interface AgentAuditRepository {
+  insert(input: NewAgentAuditRecord): Promise<void>;
+  listByUser(query: AgentAuditQuery): Promise<readonly AgentAuditRecord[]>;
+}
+
 export interface AssetsRepository {
   insert(id: string, input: NewAssetRecord): Promise<AssetRecord>;
   insertMany(inputs: readonly NewAssetRecord[]): Promise<void>;
@@ -291,6 +299,7 @@ export interface Database {
   readonly notifications: NotificationsRepository;
   readonly variables: VariablesRepository;
   readonly accessTokens: AccessTokensRepository;
+  readonly agentAudit: AgentAuditRepository;
   readonly oauth: OAuthRepository;
   readonly assets: AssetsRepository;
   transaction<T>(work: (tx: Repositories) => Promise<T>): Promise<T>;

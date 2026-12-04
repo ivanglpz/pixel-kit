@@ -16,6 +16,12 @@ import {
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { loadOperationResources, runAgentEdit } from "../agent-edit";
 import { AgentToolError, defineTool } from "../define-tool";
+import { gateDeletion, previewText } from "../delete-gate";
+import {
+  deletionState,
+  describeDeletion,
+  existingDeleteTargets,
+} from "../delete-preview";
 import { toToon } from "../encode";
 import {
   requirePage,
@@ -23,6 +29,7 @@ import {
   requireProjectAccess,
 } from "../project-context";
 import {
+  confirmSchema,
   DEFAULT_TREE_NODES,
   expectedRevSchema,
   idSchema,
@@ -57,6 +64,8 @@ export const getPageTreeTool = defineTool({
   name: "get_page_tree",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Get page tree",
   description: [
@@ -130,10 +139,12 @@ export const getNodesTool = defineTool({
   name: "get_nodes",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Get layers",
   description:
-    "Returns every editable prop of the given layers (bound props hold the variable's current value) plus their bounds in page (world) coordinates and bindings (prop, variableId, name, status ok or missing; a missing variable keeps its last value). Use it before changing a layer you only know from get_page_tree. Layers that don't fit in one response come back in skippedIds; ask for them in another call.",
+    "Returns every editable prop of the given layers (bound props hold the variable's current value) plus their bounds in page (world) coordinates and bindings (prop, variableId, name, status ok or missing; a missing variable keeps its last value). It gives the detail get_page_tree leaves out. Layers that don't fit in one response come back in skippedIds; ask for them in another call.",
   input: {
     projectId: projectIdSchema,
     pageId: pageIdSchema,
@@ -210,6 +221,36 @@ function toAgentOperation(
   return operation;
 }
 
+interface DeletionRequest {
+  readonly projectId: string;
+  readonly pageId: string;
+  readonly confirm: string | null;
+}
+
+async function deletionPreviewFor(
+  ctx: AgentContext,
+  input: DeletionRequest,
+  operations: readonly AgentOperation[],
+): Promise<string | null> {
+  const targets = existingDeleteTargets(operations);
+  if (targets.length === 0) return null;
+  const project = await requireProject(ctx, input.projectId);
+  const page = requirePage(project, input.pageId);
+  const gate = gateDeletion({
+    ctx,
+    tool: "apply_operations",
+    targetId: input.pageId,
+    state: deletionState(project.rev, input.pageId, targets),
+    confirm: input.confirm,
+  });
+  if (gate.kind === "confirmed") return null;
+  return previewText("apply_operations", gate.code, {
+    page: { id: page.id, name: page.name },
+    rev: project.rev,
+    ...describeDeletion(page, targets),
+  });
+}
+
 export function requireDeletePermissionFor(
   ctx: AgentContext,
   operations: readonly DeepReadonly<OperationInput>[],
@@ -228,6 +269,8 @@ export const applyOperationsTool = defineTool({
   access: "destructive",
   permission: "edit",
   openWorld: false,
+  idempotent: false,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Apply operations",
   description: [
@@ -237,6 +280,7 @@ export const applyOperationsTool = defineTool({
     'A target is a layer id from get_page_tree, or "$name" for a layer that an earlier operation in the same batch created with ref "name".',
     "Auto layout frames place their children and the result is relaid out like in the editor.",
     'fillColor, strokeColor, radius, gap and padding props, and textStyle on TEXT, accept { "var": "<id or folder/name>" } from list_variables to bind a variable; { "var": null } unbinds and keeps the value. An unknown variable or one of the wrong type rejects the batch.',
+    "A batch with a delete operation on an existing layer saves nothing on the first call and returns a preview of the layers it would delete plus a confirm code; deleting needs the same call again with that confirm code.",
     "Returns the new rev, created (ref → layer id) and changedCount. On error nothing is saved and the message names the failing operation.",
   ].join(" "),
   input: {
@@ -244,11 +288,14 @@ export const applyOperationsTool = defineTool({
     pageId: pageIdSchema,
     expectedRev: expectedRevSchema,
     operations: z.array(operationSchema).min(1).max(MAX_OPERATIONS),
+    confirm: confirmSchema,
   },
   run: async (ctx, input) => {
     requireDeletePermissionFor(ctx, input.operations);
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
     const operations = input.operations.map(toAgentOperation);
+    const preview = await deletionPreviewFor(ctx, input, operations);
+    if (preview !== null) return { text: preview };
     const resources = await loadOperationResources(
       access.organizationId,
       operations,

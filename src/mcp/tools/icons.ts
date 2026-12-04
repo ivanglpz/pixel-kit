@@ -16,6 +16,8 @@ export const searchIconsTool = defineTool({
   name: "search_icons",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: false,
   cost: DEFAULT_CALL_COST,
   title: "Search icons",
   description:
