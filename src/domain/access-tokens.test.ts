@@ -8,6 +8,7 @@ import {
   CONNECT_TIMEOUT_MS,
   defaultTokenName,
   FEATURED_CONNECT_CLIENTS,
+  mcpServerUrl,
   resolveConnectStatus,
   TOKEN_PLACEHOLDER,
   type AccessTokenSummary,
@@ -288,5 +289,13 @@ describe("resolveConnectStatus timeouts", () => {
         STARTED_AT,
       ),
     ).toEqual({ kind: "connected" });
+  });
+});
+
+describe("mcpServerUrl", () => {
+  it("joins the origin with the MCP path", () => {
+    expect(mcpServerUrl("https://example.com")).toBe(
+      "https://example.com/api/mcp",
+    );
   });
 });
