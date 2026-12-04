@@ -72,7 +72,7 @@ export function StrokeFields(props: StrokeFieldsProps) {
             max={MAX_STROKE}
             step={1}
             precision={DEFAULT_PRECISION}
-            unit={null}
+            unit="px"
             disabledLabel={null}
             onCommit={(dash) => onChange({ dash })}
           />
@@ -119,7 +119,7 @@ function StrokeWidthRow({ values, onChange, widthStep }: StrokeFieldsProps) {
         max={MAX_STROKE}
         step={widthStep}
         precision={DEFAULT_PRECISION}
-        unit={null}
+        unit="px"
         disabledLabel={null}
         onCommit={(strokeWidth) => onChange({ strokeWidth })}
       />

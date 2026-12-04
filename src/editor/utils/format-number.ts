@@ -1,4 +1,4 @@
-export const DEFAULT_PRECISION = 2;
+export const DEFAULT_PRECISION = 1;
 
 interface ParsedTerm {
   readonly value: number;
