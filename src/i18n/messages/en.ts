@@ -595,6 +595,9 @@ export const en = {
       terms: "Terms",
       security: "Security",
       connect: "Connect AI",
+      product: "Product",
+      resources: "Resources",
+      legal: "Legal",
     },
   },
   docs: {

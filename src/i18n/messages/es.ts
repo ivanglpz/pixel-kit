@@ -598,6 +598,9 @@ export const es: Messages = {
       terms: "Términos",
       security: "Seguridad",
       connect: "Conectar IA",
+      product: "Producto",
+      resources: "Recursos",
+      legal: "Legal",
     },
   },
   docs: {
