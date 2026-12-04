@@ -1,6 +1,12 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
-import { MakeWithAiButton } from "@/features/onboarding";
+import { MakeWithAiButton, MakeWithAiMenuItem } from "@/features/onboarding";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import {
   buildProjectHref,
@@ -8,7 +14,12 @@ import {
   buildPublicGalleryHref,
 } from "@/config/routes";
 import type { PublicProjectIndex } from "@/domain/public-project";
-import { Building2, ExternalLink, Link as LinkIcon } from "lucide-react";
+import {
+  Building2,
+  ExternalLink,
+  Link as LinkIcon,
+  MoreHorizontal,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicOrganizationLink } from "@/config/seo";
@@ -116,40 +127,94 @@ interface HeaderActionsProps {
   readonly isMember: boolean;
 }
 
-function HeaderActions({ projectId, isMember }: HeaderActionsProps) {
-  const t = useTranslations("editor.public");
+function useCopyProjectLink(projectId: string | null) {
   const tToasts = useTranslations("toasts");
   const { copy } = useCopyToClipboard();
 
-  const handleCopyLink = () => {
+  return () => {
     if (projectId === null) return;
     copy(
       buildProjectShareUrl(window.location.origin, projectId, true),
       tToasts("linkCopied"),
     );
   };
+}
+
+function WideActions({ projectId, isMember }: HeaderActionsProps) {
+  const t = useTranslations("editor.public");
+  const handleCopyLink = useCopyProjectLink(projectId);
 
   return (
-    <div className="ml-auto flex shrink-0 items-center gap-2">
+    <div className="hidden items-center gap-2 sm:flex">
       <Button
         variant="outline"
         size="sm"
-        aria-label={t("copyLink")}
         disabled={projectId === null}
         onClick={handleCopyLink}
       >
         <LinkIcon />
-        <span className="hidden sm:inline">{t("copyLink")}</span>
+        {t("copyLink")}
       </Button>
-      <MakeWithAiButton source="public_view" variant="outline" compact />
+      <MakeWithAiButton
+        source="public_view"
+        variant={isMember ? "outline" : "default"}
+        compact={false}
+      />
       {isMember && projectId !== null && (
-        <Button asChild size="sm" aria-label={t("openInEditor")}>
+        <Button asChild size="sm">
           <Link href={buildProjectHref(projectId)}>
             <ExternalLink />
-            <span className="hidden sm:inline">{t("openInEditor")}</span>
+            {t("openInEditor")}
           </Link>
         </Button>
       )}
+    </div>
+  );
+}
+
+function CompactActions({ projectId, isMember }: HeaderActionsProps) {
+  const t = useTranslations("editor.public");
+  const handleCopyLink = useCopyProjectLink(projectId);
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          size="icon-md"
+          className="sm:hidden"
+          aria-label={t("actions")}
+        >
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
+          disabled={projectId === null}
+          onSelect={handleCopyLink}
+        >
+          <LinkIcon />
+          {t("copyLink")}
+        </DropdownMenuItem>
+        <MakeWithAiMenuItem source="public_view" />
+        {isMember && projectId !== null && (
+          <DropdownMenuItem asChild>
+            <Link href={buildProjectHref(projectId)}>
+              <ExternalLink />
+              {t("openInEditor")}
+            </Link>
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function HeaderActions(props: HeaderActionsProps) {
+  return (
+    <div className="ml-auto flex shrink-0 items-center gap-2">
+      <WideActions {...props} />
+      <CompactActions {...props} />
     </div>
   );
 }
