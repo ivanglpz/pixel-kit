@@ -77,6 +77,8 @@ export const listAssetsTool = defineTool({
   name: "list_assets",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "List image assets",
   description:
@@ -101,9 +103,11 @@ export const uploadImageFromUrlTool = defineTool({
   name: "upload_image_from_url",
   access: "write",
   openWorld: true,
+  idempotent: false,
+  returnsUserContent: false,
   cost: IMAGE_UPLOAD_CALL_COST,
   title: "Upload an image from a URL",
-  description: `Downloads a public https PNG, JPEG, WebP or GIF image, optimizes it on the server (longest side up to ${OPTIMIZED_MAX_SIDE} px, recompressed to WebP under ${MAX_IMAGE_MEGABYTES} MB) and adds it to the project's organization assets. Returns assetId, name, width and height for an IMAGE layer's image.assetId in apply_operations. Use a direct image URL, not a web page.`,
+  description: `Downloads a public https PNG, JPEG, WebP or GIF image, optimizes it on the server (longest side up to ${OPTIMIZED_MAX_SIDE} px, recompressed to WebP under ${MAX_IMAGE_MEGABYTES} MB) and adds it to the project's organization assets. Returns assetId, name, width and height for an IMAGE layer's image.assetId in apply_operations. The URL must point straight to an image, not to a web page.`,
   input: {
     projectId: projectIdSchema,
     url: z

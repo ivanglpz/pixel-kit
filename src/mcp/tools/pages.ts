@@ -3,10 +3,16 @@ import { PAGE_ROLES, readPageRole, type PageRole } from "@/editor/agent";
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { NO_RESOURCES, runAgentEdit } from "../agent-edit";
 import { AgentToolError, defineTool } from "../define-tool";
+import { gateDeletion, previewText } from "../delete-gate";
 import { toToon } from "../encode";
-import { requireProjectAccess } from "../project-context";
+import {
+  requirePage,
+  requireProject,
+  requireProjectAccess,
+} from "../project-context";
 import {
   colorSchema,
+  confirmSchema,
   expectedRevSchema,
   indexSchema,
   nameSchema,
@@ -39,10 +45,12 @@ export const createPageTool = defineTool({
   name: "create_page",
   access: "write",
   openWorld: false,
+  idempotent: false,
+  returnsUserContent: false,
   cost: DEFAULT_CALL_COST,
   title: "Create page",
   description:
-    "Adds an empty page to a project and returns its pageId and the new rev. Fill it with apply_operations. The user's open page doesn't change.",
+    "Adds an empty page to a project and returns its pageId and the new rev. It is filled with apply_operations. The page the user has open doesn't change.",
   input: PAGE_SHAPE,
   run: async (ctx, input) => {
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
@@ -75,6 +83,8 @@ export const updatePageTool = defineTool({
   name: "update_page",
   access: "write",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Update page",
   description:
@@ -125,17 +135,41 @@ export const deletePageTool = defineTool({
   name: "delete_page",
   access: "destructive",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Delete page",
   description:
-    "Deletes a page and every layer on it. A project always keeps at least one page.",
+    "Deletes a page and every layer on it. A project always keeps at least one page. The first call deletes nothing and returns a preview with a confirm code; deleting needs a second call with that code.",
   input: {
     projectId: projectIdSchema,
     pageId: pageIdSchema,
     expectedRev: expectedRevSchema,
+    confirm: confirmSchema,
   },
   run: async (ctx, input) => {
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
+    const project = await requireProject(ctx, input.projectId);
+    const page = requirePage(project, input.pageId);
+    const gate = gateDeletion({
+      ctx,
+      tool: "delete_page",
+      targetId: input.pageId,
+      state: `${project.rev}:${page.name}`,
+      confirm: input.confirm,
+    });
+    if (gate.kind === "preview") {
+      return {
+        text: previewText("delete_page", gate.code, {
+          page: {
+            id: page.id,
+            name: page.name,
+            layers: Object.keys(page.nodes).length,
+          },
+          rev: project.rev,
+        }),
+      };
+    }
     const outcome = await runAgentEdit({
       access,
       pageId: null,

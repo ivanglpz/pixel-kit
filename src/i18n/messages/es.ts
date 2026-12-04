@@ -974,6 +974,7 @@ export const es: Messages = {
       appearance: "Apariencia",
       shortcuts: "Atajos",
       tokens: "Tokens de acceso",
+      activity: "Actividad del agente",
     },
     leave: {
       profile: {
@@ -1070,6 +1071,27 @@ export const es: Messages = {
         "session-mismatch":
           "Tu sesión cambió mientras conectabas. Vuelve a intentarlo.",
         failed: "No pudimos conectar {provider}. Inténtalo en un momento.",
+      },
+    },
+    activity: {
+      title: "Actividad del agente",
+      description:
+        "Cada llamada que una herramienta de IA hizo en tu cuenta con un token de acceso: qué herramienta, dónde y cuándo. Aquí nunca se guarda el contenido de tus proyectos.",
+      recent: "Llamadas recientes",
+      loading: "Cargando actividad",
+      loadError: "No pudimos cargar la actividad.",
+      tryAgain: "Reintentar",
+      empty:
+        "Todavía no hay actividad. Las llamadas de tus herramientas de IA aparecerán aquí.",
+      loadMore: "Ver más",
+      loadingMore: "Cargando…",
+      retention: "El historial se conserva {days} días.",
+      outcome: { ok: "Listo", error: "Falló" },
+      failedWith: "Falló: {code}",
+      access: {
+        read: "Lectura",
+        write: "Edición",
+        destructive: "Edición o borrado",
       },
     },
     tokens: {

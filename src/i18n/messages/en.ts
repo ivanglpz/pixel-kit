@@ -967,6 +967,7 @@ export const en = {
       appearance: "Appearance",
       shortcuts: "Shortcuts",
       tokens: "Access tokens",
+      activity: "Agent activity",
     },
     leave: {
       profile: {
@@ -1061,6 +1062,26 @@ export const en = {
           "You already have a {provider} account connected. Disconnect it first.",
         "session-mismatch": "Your session changed while connecting. Try again.",
         failed: "We couldn't connect {provider}. Try again in a moment.",
+      },
+    },
+    activity: {
+      title: "Agent activity",
+      description:
+        "Every call an AI tool made in your account through an access token: which tool, where and when. Project content is never stored here.",
+      recent: "Recent calls",
+      loading: "Loading activity",
+      loadError: "We couldn't load the activity.",
+      tryAgain: "Try again",
+      empty: "No activity yet. Calls from your AI tools will show up here.",
+      loadMore: "Show more",
+      loadingMore: "Loading…",
+      retention: "History is kept for {days} days.",
+      outcome: { ok: "Done", error: "Failed" },
+      failedWith: "Failed: {code}",
+      access: {
+        read: "Read",
+        write: "Edit",
+        destructive: "Edit or delete",
       },
     },
     tokens: {

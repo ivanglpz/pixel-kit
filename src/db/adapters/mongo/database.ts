@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import type { Database, Repositories } from "@/db/ports/repositories";
 import { createMongoAccessTokens } from "./accessTokens";
+import { createMongoAgentAudit } from "./agentAudit";
 import { createMongoAssets } from "./assets";
 import { createMongoDocuments } from "./documents";
 import { createMongoInvitations } from "./invitations";
@@ -21,6 +22,7 @@ export function mongoRepositories(session: MongoSession): Repositories {
     notifications: createMongoNotifications(session),
     variables: createMongoVariables(session),
     accessTokens: createMongoAccessTokens(session),
+    agentAudit: createMongoAgentAudit(session),
     assets: createMongoAssets(session),
   };
 }

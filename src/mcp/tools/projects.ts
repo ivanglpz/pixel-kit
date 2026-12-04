@@ -1,8 +1,10 @@
 import { captureServerEvent } from "@/analytics/server";
 import {
   listOrganizationProjects,
+  loadAgentDocument,
   renameAgentProject,
 } from "@/db/agentProjects";
+import type { AllowedProjectAccess } from "@/db/projectAccess";
 import { createProjectWithFirstPage } from "@/db/projectCreation";
 import { deleteProjectWithDocuments } from "@/db/projectDeletion";
 import {
@@ -12,6 +14,7 @@ import {
 import { DEFAULT_CALL_COST } from "@/utils/rateLimit";
 import { sanitizeInput } from "@/utils/sanitize";
 import { AgentToolError, defineTool } from "../define-tool";
+import { gateDeletion, previewText } from "../delete-gate";
 import { toToon } from "../encode";
 import {
   requireOrganization,
@@ -19,6 +22,7 @@ import {
   requireProjectAccess,
 } from "../project-context";
 import {
+  confirmSchema,
   DEFAULT_LIST_LIMIT,
   idSchema,
   limitSchema,
@@ -33,6 +37,8 @@ export const listProjectsTool = defineTool({
   name: "list_projects",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "List projects",
   description:
@@ -67,10 +73,12 @@ export const getProjectTool = defineTool({
   name: "get_project",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Get project",
   description:
-    "Returns a project's name, its current rev and its pages (id, name, order, color, nodeCount). Use a pageId with get_page_tree.",
+    "Returns a project's name, its current rev and its pages (id, name, order, color, nodeCount). A pageId feeds get_page_tree.",
   input: { projectId: projectIdSchema },
   run: async (ctx, input) => {
     const project = await requireProject(ctx, input.projectId);
@@ -97,10 +105,12 @@ export const createProjectTool = defineTool({
   name: "create_project",
   access: "write",
   openWorld: false,
+  idempotent: false,
+  returnsUserContent: false,
   cost: DEFAULT_CALL_COST,
   title: "Create project",
   description:
-    'Creates a project with one empty page ("Page 1") in an organization and returns projectId, pageId and rev. Fill the page with apply_operations.',
+    'Creates a project with one empty page ("Page 1") in an organization and returns projectId, pageId and rev. The page is filled with apply_operations.',
   input: {
     organizationId: organizationIdSchema,
     name: nameSchema.describe("Project name"),
@@ -135,6 +145,8 @@ export const renameProjectTool = defineTool({
   name: "rename_project",
   access: "write",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Rename project",
   description: "Changes a project's name.",
@@ -162,19 +174,38 @@ export const renameProjectTool = defineTool({
   },
 });
 
+async function projectDeletionPreview(
+  access: AllowedProjectAccess,
+  code: string,
+): Promise<string> {
+  const loaded = await loadAgentDocument(access);
+  const pages =
+    loaded.kind === "not-found" || loaded.kind === "unreadable"
+      ? []
+      : loaded.doc.pages.map((page) => ({
+          id: page.id,
+          name: page.name,
+          layers: Object.keys(page.nodes).length,
+        }));
+  return previewText("delete_project", code, {
+    project: { id: access.projectId, name: access.projectName },
+    pages,
+  });
+}
+
 export const deleteProjectTool = defineTool({
   name: "delete_project",
   access: "destructive",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Delete project",
   description:
-    "Deletes a project with all its pages, layers and uploaded images. It can't be undone. Only owners and admins of the project's organization can do it. Pass the project's exact name (from get_project or list_projects) as confirmName.",
+    "Permanently deletes a project with all its pages, layers and uploaded images, and can't be undone. Only owners and admins of the project's organization can use it. The first call deletes nothing and returns a preview with a confirm code; deleting needs a second call with that code.",
   input: {
     projectId: projectIdSchema,
-    confirmName: nameSchema.describe(
-      "The project's current name, exactly as get_project returns it",
-    ),
+    confirm: confirmSchema,
   },
   run: async (ctx, input) => {
     const access = await requireProjectAccess(ctx, input.projectId, "view");
@@ -184,11 +215,15 @@ export const deleteProjectTool = defineTool({
         `your role (${access.role}) can't delete project "${input.projectId}". Only owners and admins can.`,
       );
     }
-    if (input.confirmName !== access.projectName.trim()) {
-      throw new AgentToolError(
-        "invalid_input",
-        `confirmName "${input.confirmName}" doesn't match the project's name. Call get_project and pass its exact name.`,
-      );
+    const gate = gateDeletion({
+      ctx,
+      tool: "delete_project",
+      targetId: access.projectId,
+      state: access.projectName.trim(),
+      confirm: input.confirm,
+    });
+    if (gate.kind === "preview") {
+      return { text: await projectDeletionPreview(access, gate.code) };
     }
     const deleted = await deleteProjectWithDocuments(access.projectId);
     if (!deleted) {

@@ -12,6 +12,8 @@ export const searchFontsTool = defineTool({
   name: "search_fonts",
   access: "read",
   openWorld: false,
+  idempotent: true,
+  returnsUserContent: false,
   cost: DEFAULT_CALL_COST,
   title: "Search fonts",
   description:
