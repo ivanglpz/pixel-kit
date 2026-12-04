@@ -16,6 +16,7 @@ import {
   type EditorMode,
 } from "@/editor/hooks/EditorModeContext";
 import { useStopZoom } from "@/editor/hooks/useStopZoom";
+import { EditorLayout } from "@/editor/sidebar/layout/EditorLayout";
 import { LeftSidebar } from "@/editor/sidebar/left/LeftSidebar";
 import { RightSidebar } from "@/editor/sidebar/right/RightSidebar";
 import { Toolbar } from "@/editor/toolbar/Toolbar";
@@ -81,7 +82,7 @@ function GuestWorkspace({
   return (
     <>
       <GuestAppBar {...appBar} status={status} />
-      <div className="relative grid min-h-0 w-full flex-1 grid-cols-[240px_40px_minmax(0,1fr)_256px] overflow-hidden bg-panel">
+      <EditorLayout className="min-h-0 flex-1">
         <LeftSidebar />
         <Toolbar />
         <main className="relative min-w-0 overflow-hidden">
@@ -91,7 +92,7 @@ function GuestWorkspace({
           )}
         </main>
         <RightSidebar />
-      </div>
+      </EditorLayout>
     </>
   );
 }
