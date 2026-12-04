@@ -1,3 +1,4 @@
+import { LOGIN_PATH } from "@/config/trust";
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
 import { TUTORIALS_PATH } from "@/config/tutorials";
@@ -41,7 +42,7 @@ function HeaderActions() {
   return (
     <div className="ml-auto flex items-center gap-1.5">
       <Button asChild variant="ghost" size="sm">
-        <Link href="/login">{tCommon("login")}</Link>
+        <Link href={LOGIN_PATH}>{tCommon("login")}</Link>
       </Button>
       <Button asChild size="sm">
         <Link href={buildGuestHref()}>{t("tryEditor")}</Link>

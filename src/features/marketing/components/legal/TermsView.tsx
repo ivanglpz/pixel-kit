@@ -1,9 +1,6 @@
+import { TERMS_PATH } from "@/config/trust";
 import { useTranslations } from "next-intl";
-import {
-  CONTACT_EMAIL,
-  LEGAL_JURISDICTION,
-  LEGAL_OPERATOR,
-} from "../../utils/legal";
+import { CONTACT_EMAIL, LEGAL_OPERATOR } from "../../utils/legal";
 import { ContactLink } from "./ContactLink";
 import { LegalLayout } from "./LegalLayout";
 import { LegalSection } from "./LegalSection";
@@ -36,13 +33,6 @@ function TermsSections() {
           <p>{t(`${section}.body`)}</p>
         </LegalSection>
       ))}
-      <LegalSection title={t("law.title")}>
-        <p>
-          {t("law.body", {
-            jurisdiction: LEGAL_JURISDICTION ?? tLegal("pending"),
-          })}
-        </p>
-      </LegalSection>
       <LegalSection title={t("contact.title")}>
         <p>
           {t.rich("contact.body", { email: CONTACT_EMAIL, mail: ContactLink })}
@@ -61,7 +51,7 @@ export function TermsView() {
       title={t("title")}
       seoTitle={tSeo("title")}
       seoDescription={tSeo("description")}
-      path="/terms"
+      path={TERMS_PATH}
       intro={t("intro")}
       isDraft
     >

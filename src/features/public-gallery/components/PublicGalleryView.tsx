@@ -1,3 +1,4 @@
+import { LOGIN_PATH } from "@/config/trust";
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Button } from "@/components/ui/button";
 import type { PublicOrganizationGallery } from "@/domain/organization-visibility";
@@ -32,10 +33,10 @@ function PublicGalleryHeader() {
         </Link>
         <div className="ml-auto flex items-center gap-1.5">
           <Button asChild variant="ghost" size="sm">
-            <Link href="/login">{tCommon("login")}</Link>
+            <Link href={LOGIN_PATH}>{tCommon("login")}</Link>
           </Button>
           <Button asChild size="sm">
-            <Link href="/login">{tCommon("signup")}</Link>
+            <Link href={LOGIN_PATH}>{tCommon("signup")}</Link>
           </Button>
         </div>
       </div>
@@ -146,7 +147,7 @@ function PublicGalleryFooter() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-6">
         <p className="text-xs text-subtle">{t("madeWith")}</p>
         <Button asChild variant="outline" size="sm">
-          <Link href="/login">{t("tryIt")}</Link>
+          <Link href={LOGIN_PATH}>{t("tryIt")}</Link>
         </Button>
       </div>
     </footer>

@@ -3,11 +3,11 @@ import { TUTORIAL_ICONS } from "@/features/marketing/utils/tutorial-icons";
 import { Button } from "@/components/ui/button";
 import {
   TUTORIALS_PATH,
-  SELF_HOSTING_GUIDE_URL,
   tutorialPath,
   tutorialPosition,
   type ArticleTutorialSlug,
 } from "@/config/tutorials";
+import { SELF_HOSTING_GUIDE_URL } from "@/config/links";
 import { buildGuestHref } from "@/config/routes";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { useMessages, useTranslations } from "next-intl";

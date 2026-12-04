@@ -188,10 +188,6 @@ export const es: Messages = {
         title: "Cerrar tu cuenta",
         body: "Puedes dejar de usar Pixel Kit y pedirnos que borremos tu cuenta cuando quieras. Podemos suspender las cuentas que incumplan estos términos.",
       },
-      law: {
-        title: "Ley aplicable",
-        body: "Estos términos se rigen por las leyes de {jurisdiction}.",
-      },
       changes: {
         title: "Cambios",
         body: "Podemos actualizar estos términos; la fecha del inicio indica la versión vigente. Si sigues usando Pixel Kit después de un cambio, aceptas los nuevos términos.",
@@ -308,13 +304,13 @@ export const es: Messages = {
         title: "La dirección del conector",
         body: "Los dos asistentes piden esta dirección (usa Streamable HTTP):",
       },
+      approve:
+        "Inicia sesión en Pixel Kit cuando te lo pida y aprueba la conexión.",
       claude: {
         title: "Claude",
         steps: {
           open: "Abre Ajustes y ve a Conectores.",
           add: "Elige Añadir conector personalizado, ponle el nombre Pixel Kit y pega la dirección de arriba.",
-          approve:
-            "Inicia sesión en Pixel Kit cuando te lo pida y aprueba la conexión.",
           use: "En un chat nuevo, activa el conector de Pixel Kit y pide algo para diseñar.",
         },
       },
@@ -323,8 +319,6 @@ export const es: Messages = {
         steps: {
           open: "Abre Ajustes y ve a Apps y conectores; activa el modo desarrollador en Ajustes avanzados.",
           add: "Crea un conector nuevo, ponle el nombre Pixel Kit y pega la dirección de arriba.",
-          approve:
-            "Inicia sesión en Pixel Kit cuando te lo pida y aprueba la conexión.",
           use: "En un chat nuevo, añade el conector de Pixel Kit y pide algo para diseñar.",
         },
       },
@@ -336,7 +330,6 @@ export const es: Messages = {
       examples: {
         title: "Cosas para probar",
         items: {
-          list: "Lista mis proyectos de Pixel Kit.",
           landing:
             "Diseña una landing para una cafetería en una página nueva y muéstrame una captura.",
           review:

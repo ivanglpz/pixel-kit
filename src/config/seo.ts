@@ -1,7 +1,14 @@
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import type { PublicOrganizationGallery } from "@/domain/organization-visibility";
 import { TUTORIALS_PATH, TUTORIAL_SLUGS, tutorialPath } from "./tutorials";
-import { CONNECT_AI_PATH, SECURITY_CONTACT_PATH, SECURITY_PATH } from "./trust";
+import {
+  CONNECT_AI_PATH,
+  LOGIN_PATH,
+  PRIVACY_PATH,
+  SECURITY_CONTACT_PATH,
+  SECURITY_PATH,
+  TERMS_PATH,
+} from "./trust";
 
 export const SITE_NAME = "Pixel Kit";
 
@@ -325,9 +332,9 @@ export function organizationGalleryJsonLd(input: {
 
 const SITEMAP_PATHS = [
   "/",
-  "/login",
-  "/privacy",
-  "/terms",
+  LOGIN_PATH,
+  PRIVACY_PATH,
+  TERMS_PATH,
   SECURITY_PATH,
   SECURITY_CONTACT_PATH,
   CONNECT_AI_PATH,

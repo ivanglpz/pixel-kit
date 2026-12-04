@@ -1,3 +1,4 @@
+import { LOGIN_PATH } from "@/config/trust";
 import { DotGrid } from "@/features/marketing/components/canvas-art/DotGrid";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -208,7 +209,7 @@ function McpActions() {
     <div className="mt-8 flex flex-col items-start gap-3">
       <div className="flex flex-wrap gap-3 max-sm:w-full">
         <Button asChild size="lg" className="max-sm:w-full">
-          <Link href="/login">
+          <Link href={LOGIN_PATH}>
             {t("cta")}
             <ArrowRight />
           </Link>

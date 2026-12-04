@@ -3,8 +3,10 @@ import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Seo } from "@/components/seo";
 import type {
   CONNECT_AI_PATH,
+  PRIVACY_PATH,
   SECURITY_CONTACT_PATH,
   SECURITY_PATH,
+  TERMS_PATH,
 } from "@/config/trust";
 import { LEGAL_REVIEWED } from "@/features/marketing/utils/legal";
 import { useTranslations } from "next-intl";
@@ -16,8 +18,8 @@ type LegalLayoutProps = {
   readonly seoTitle: string;
   readonly seoDescription: string;
   readonly path:
-    | "/privacy"
-    | "/terms"
+    | typeof PRIVACY_PATH
+    | typeof TERMS_PATH
     | typeof SECURITY_PATH
     | typeof SECURITY_CONTACT_PATH
     | typeof CONNECT_AI_PATH;
@@ -104,7 +106,7 @@ export function LegalLayout({
         <LegalIntro title={title} intro={intro} isDraft={isDraft} />
         {children}
       </main>
-      <HomeFooter />
+      <HomeFooter showSocials={false} />
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
+import { SITE_URL } from "@/config/seo";
 import { Check, Globe, Maximize2, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { findShowcaseDesign, showcaseImageSrc } from "@/utils/showcase";
 import { useShowcaseText } from "@/features/marketing/hooks/useShowcaseText";
 
-const PREVIEW_URL = "pixel-kit.vercel.app/project/…";
+const PREVIEW_URL = `${new URL(SITE_URL).host}/project/…`;
 const PREVIEW_ZOOM = "100%";
 
 const SHARE_POINTS = ["pointNoAccount", "pointZoom", "pointViewOnly"] as const;
