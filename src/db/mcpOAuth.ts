@@ -101,6 +101,7 @@ async function resolveAuthorize(
         error: parsed.error,
         error_description: parsed.description,
         state: parsed.state,
+        iss: origin,
       }),
     };
   }

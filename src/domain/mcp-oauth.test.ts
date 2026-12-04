@@ -6,6 +6,7 @@ import {
   buildProtectedResourceMetadata,
   buildRedirectUrl,
   buildWwwAuthenticate,
+  securitySchemesFor,
   decideRefresh,
   formatScopes,
   hasPermission,
@@ -328,6 +329,36 @@ describe("metadata", () => {
       code_challenge_methods_supported: ["S256"],
       grant_types_supported: ["authorization_code", "refresh_token"],
     });
+  });
+});
+
+describe("challenge and security schemes", () => {
+  it("announces the iss parameter on authorize responses (RFC 9207)", () => {
+    expect(
+      buildAuthorizationServerMetadata(ORIGIN)
+        .authorization_response_iss_parameter_supported,
+    ).toBe(true);
+  });
+
+  it("adds error and error_description to a challenge", () => {
+    const header = buildWwwAuthenticate(ORIGIN, {
+      error: "invalid_token",
+      description: 'Connect "pixel-kit".',
+    });
+    expect(header).toContain('error="invalid_token"');
+    expect(header).toContain("error_description=\"Connect 'pixel-kit'.\"");
+  });
+
+  it("maps each permission to an oauth2 scheme with its scope", () => {
+    expect(securitySchemesFor("read")).toEqual([
+      { type: "oauth2", scopes: ["mcp:read"] },
+    ]);
+    expect(securitySchemesFor("edit")).toEqual([
+      { type: "oauth2", scopes: ["mcp:edit"] },
+    ]);
+    expect(securitySchemesFor("delete")).toEqual([
+      { type: "oauth2", scopes: ["mcp:delete"] },
+    ]);
   });
 
   it("points the 401 challenge at the resource metadata", () => {
