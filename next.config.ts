@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/config";
+import { SECURITY_TXT_PATH, SECURITY_TXT_ROUTE } from "./src/config/trust";
 import {
   buildAnalyticsRewrites,
   resolvePosthogRegion,
@@ -39,12 +40,14 @@ const nextConfig: NextConfig = {
   i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE },
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   skipTrailingSlashRedirect: true,
-  rewrites: async () =>
-    (process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ?? "").trim().length > 0
+  rewrites: async () => [
+    { source: SECURITY_TXT_PATH, destination: SECURITY_TXT_ROUTE },
+    ...((process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ?? "").trim().length > 0
       ? buildAnalyticsRewrites(
           resolvePosthogRegion(process.env.NEXT_PUBLIC_POSTHOG_HOST),
         )
-      : [],
+      : []),
+  ],
 };
 
 export default nextConfig;

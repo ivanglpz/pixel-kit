@@ -1,6 +1,12 @@
 import { HomeFooter } from "@/features/marketing/components/home/HomeFooter";
 import { PixelKitLogo } from "@/components/PixelKitLogo";
 import { Seo } from "@/components/seo";
+import type {
+  CONNECT_AI_PATH,
+  SECURITY_CONTACT_PATH,
+  SECURITY_PATH,
+} from "@/config/trust";
+import { LEGAL_REVIEWED } from "@/features/marketing/utils/legal";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -9,7 +15,13 @@ type LegalLayoutProps = {
   readonly title: string;
   readonly seoTitle: string;
   readonly seoDescription: string;
-  readonly path: "/privacy" | "/terms";
+  readonly path:
+    | "/privacy"
+    | "/terms"
+    | typeof SECURITY_PATH
+    | typeof SECURITY_CONTACT_PATH
+    | typeof CONNECT_AI_PATH;
+  readonly isDraft: boolean;
   readonly intro: string;
   readonly children: ReactNode;
 };
@@ -32,10 +44,24 @@ function LegalHeader() {
   );
 }
 
+function DraftNotice() {
+  const t = useTranslations("legal");
+
+  return (
+    <p
+      role="note"
+      className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+    >
+      {t("draftNotice")}
+    </p>
+  );
+}
+
 function LegalIntro({
   title,
   intro,
-}: Pick<LegalLayoutProps, "title" | "intro">) {
+  isDraft,
+}: Pick<LegalLayoutProps, "title" | "intro" | "isDraft">) {
   const t = useTranslations("legal");
 
   return (
@@ -43,6 +69,7 @@ function LegalIntro({
       <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
       <p className="text-sm text-muted-foreground">{t("updated")}</p>
       <p className="text-base leading-relaxed text-muted-foreground">{intro}</p>
+      {isDraft && !LEGAL_REVIEWED && <DraftNotice />}
     </div>
   );
 }
@@ -53,6 +80,7 @@ export function LegalLayout({
   seoDescription,
   path,
   intro,
+  isDraft,
   children,
 }: LegalLayoutProps) {
   return (
@@ -73,7 +101,7 @@ export function LegalLayout({
         id="main"
         className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-12 sm:px-6"
       >
-        <LegalIntro title={title} intro={intro} />
+        <LegalIntro title={title} intro={intro} isDraft={isDraft} />
         {children}
       </main>
       <HomeFooter />
