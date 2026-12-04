@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/config";
 import { LEGACY_DOCS_REDIRECTS } from "./src/config/legacy-redirects";
+import { WELL_KNOWN_REWRITES } from "./src/config/well-known";
 import { SECURITY_TXT_PATH, SECURITY_TXT_ROUTE } from "./src/config/trust";
 import {
   buildAnalyticsRewrites,
@@ -20,34 +21,6 @@ const SECURITY_HEADERS = [
   {
     key: "Strict-Transport-Security",
     value: `max-age=${HSTS_MAX_AGE_SECONDS}; includeSubDomains`,
-  },
-];
-
-const WELL_KNOWN_REWRITES = [
-  {
-    source: "/.well-known/oauth-protected-resource/:path*",
-    destination: "/api/oauth/metadata/protected-resource",
-    locale: false as const,
-  },
-  {
-    source: "/.well-known/oauth-protected-resource",
-    destination: "/api/oauth/metadata/protected-resource",
-    locale: false as const,
-  },
-  {
-    source: "/.well-known/oauth-authorization-server/:path*",
-    destination: "/api/oauth/metadata/authorization-server",
-    locale: false as const,
-  },
-  {
-    source: "/.well-known/oauth-authorization-server",
-    destination: "/api/oauth/metadata/authorization-server",
-    locale: false as const,
-  },
-  {
-    source: "/.well-known/openai-apps-challenge",
-    destination: "/api/oauth/metadata/openai-apps-challenge",
-    locale: false as const,
   },
 ];
 
