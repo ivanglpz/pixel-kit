@@ -4,6 +4,7 @@ import {
   HERO_INITIAL_BEAT,
   HERO_TARGETS,
   beatTarget,
+  fitScale,
   heroDesign,
   nextBeat,
   nextDesignIndex,
@@ -52,5 +53,15 @@ describe("hero-script", () => {
     expect(typedSlice("abc", 2)).toEqual(["ab", "c"]);
     expect(typedSlice("abc", 99)).toEqual(["abc", ""]);
     expect(typedSlice("abc", -3)).toEqual(["", "abc"]);
+  });
+});
+
+describe("fitScale", () => {
+  it("fits a design inside the viewport without growing past the cap", () => {
+    const size = { w: 600, h: 400 };
+
+    expect(fitScale({ w: 600, h: 1000 }, size)).toBeCloseTo(0.88);
+    expect(fitScale({ w: 2000, h: 400 }, size)).toBeCloseTo(0.82);
+    expect(fitScale({ w: 5000, h: 5000 }, size)).toBe(1.2);
   });
 });
