@@ -11,6 +11,11 @@ import {
   roundTo,
 } from "../../utils/format-number";
 import { stepMultiplier } from "../../utils/scrub";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useTranslations } from "next-intl";
 
 interface NumberInputProps {
@@ -202,17 +207,21 @@ export function NumberInput(props: NumberInputProps) {
 
   return (
     <div className={numberShellClass(isInvalid, isScrubbing, disabled)}>
-      <span
-        aria-hidden="true"
-        {...scrub.handlers}
-        className={cn(
-          "flex size-6 shrink-0 select-none items-center justify-center text-2xs font-medium text-subtle [&_svg]:size-3.5",
-          canScrub && "cursor-ew-resize touch-none",
-          isScrubbing && "text-brand",
-        )}
-      >
-        {label}
-      </span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            {...scrub.handlers}
+            className={cn(
+              "flex size-6 shrink-0 select-none items-center justify-center text-2xs font-medium text-subtle [&_svg]:size-3.5",
+              canScrub && "cursor-ew-resize touch-none",
+              isScrubbing && "text-brand",
+            )}
+          >
+            {label}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top">{props["aria-label"]}</TooltipContent>
+      </Tooltip>
       <NumberTextField
         {...display}
         props={props}
@@ -220,7 +229,9 @@ export function NumberInput(props: NumberInputProps) {
         isInvalid={isInvalid}
       />
       {unit === null ? null : (
-        <span className="shrink-0 pr-2 text-2xs text-faint">{unit}</span>
+        <span className="shrink-0 select-none pr-2 text-2xs text-faint">
+          {unit}
+        </span>
       )}
     </div>
   );
