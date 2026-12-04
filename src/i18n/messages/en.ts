@@ -2670,6 +2670,7 @@ export const en = {
       by: "by {name}",
       copyLink: "Copy link",
       openInEditor: "Open in editor",
+      actions: "Actions",
       organizationLink: "See every public design by {name}",
       page: "Page: {name}",
       pages: "Pages",
