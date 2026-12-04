@@ -2685,6 +2685,7 @@ export const es: Messages = {
       by: "por {name}",
       copyLink: "Copiar enlace",
       openInEditor: "Abrir en el editor",
+      actions: "Acciones",
       organizationLink: "Ver todos los diseños públicos de {name}",
       page: "Página: {name}",
       pages: "Páginas",
