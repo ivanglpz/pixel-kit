@@ -188,10 +188,6 @@ export const es: Messages = {
         title: "Cerrar tu cuenta",
         body: "Puedes dejar de usar Pixel Kit y pedirnos que borremos tu cuenta cuando quieras. Podemos suspender las cuentas que incumplan estos términos.",
       },
-      law: {
-        title: "Ley aplicable",
-        body: "Estos términos se rigen por las leyes de {jurisdiction}.",
-      },
       changes: {
         title: "Cambios",
         body: "Podemos actualizar estos términos; la fecha del inicio indica la versión vigente. Si sigues usando Pixel Kit después de un cambio, aceptas los nuevos términos.",

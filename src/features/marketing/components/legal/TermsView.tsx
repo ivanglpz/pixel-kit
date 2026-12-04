@@ -1,7 +1,6 @@
 import { useTranslations } from "next-intl";
 import {
   CONTACT_EMAIL,
-  LEGAL_JURISDICTION,
   LEGAL_OPERATOR,
 } from "../../utils/legal";
 import { ContactLink } from "./ContactLink";
@@ -36,13 +35,6 @@ function TermsSections() {
           <p>{t(`${section}.body`)}</p>
         </LegalSection>
       ))}
-      <LegalSection title={t("law.title")}>
-        <p>
-          {t("law.body", {
-            jurisdiction: LEGAL_JURISDICTION ?? tLegal("pending"),
-          })}
-        </p>
-      </LegalSection>
       <LegalSection title={t("contact.title")}>
         <p>
           {t.rich("contact.body", { email: CONTACT_EMAIL, mail: ContactLink })}

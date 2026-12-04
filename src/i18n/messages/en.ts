@@ -186,10 +186,6 @@ export const en = {
         title: "Ending your account",
         body: "You can stop using Pixel Kit and ask us to delete your account at any time. We may suspend accounts that break these terms.",
       },
-      law: {
-        title: "Governing law",
-        body: "These terms are governed by the laws of {jurisdiction}.",
-      },
       changes: {
         title: "Changes",
         body: "We may update these terms; the date at the top shows the current version. If you keep using Pixel Kit after a change, you accept the new terms.",
