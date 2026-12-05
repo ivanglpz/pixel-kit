@@ -1492,9 +1492,6 @@ export const es: Messages = {
       organizations: "Organizaciones",
       loading: "Cargando organizaciones",
       switch: "Cambiar de organización, actual: {name}",
-      members: "Miembros",
-      settings: "Ajustes",
-      assets: "Recursos",
       invitationsLabel: "Invitaciones, {count} pendientes",
       invitations: "Invitaciones",
       createOrganization: "Crear organización",
@@ -1534,9 +1531,15 @@ export const es: Messages = {
       listView: "Vista de lista",
     },
   },
+  organizationNav: {
+    label: "Organización",
+    projects: "Proyectos",
+    members: "Miembros",
+    assets: "Recursos",
+    settings: "Ajustes",
+  },
   organizationSettings: {
     title: "Ajustes",
-    projects: "Proyectos",
     loading: "Cargando ajustes",
     tryAgain: "Reintentar",
     organizationsError: "No pudimos cargar tus organizaciones.",
@@ -1685,7 +1688,6 @@ export const es: Messages = {
   },
   members: {
     title: "Miembros",
-    projects: "Proyectos",
     loading: "Cargando miembros",
     tryAgain: "Reintentar",
     organizationsError: "No pudimos cargar tus organizaciones.",
@@ -1797,7 +1799,6 @@ export const es: Messages = {
       savedToAssets: "Imagen guardada en los Recursos del proyecto",
     },
     title: "Recursos",
-    projects: "Proyectos",
     totals: "{count, plural, one {# recurso} other {# recursos}} · {size}",
     loadMore: {
       loading: "Cargando...",

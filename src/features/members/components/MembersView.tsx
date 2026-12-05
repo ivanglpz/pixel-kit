@@ -18,10 +18,8 @@ import {
   canManageMembers,
   decideMemberRemoval,
 } from "@/domain/organization-permissions";
-import { buildOrganizationHref } from "@/config/routes";
 import { findOrganization } from "@/domain/project-list";
-import { ChevronLeft, Search, UserPlus, X } from "lucide-react";
-import Link from "next/link";
+import { Search, UserPlus, X } from "lucide-react";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { InviteMemberDialog } from "./InviteMemberDialog";
@@ -265,12 +263,6 @@ function OrganizationTitle({
   const t = useTranslations("members");
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1 text-xs">
-        <Link href={buildOrganizationHref(organization._id)}>
-          <ChevronLeft aria-hidden="true" />
-          {t("projects")}
-        </Link>
-      </Button>
       <p
         className="max-w-full truncate text-xs text-subtle"
         title={organization.name}

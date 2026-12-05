@@ -1,4 +1,3 @@
-import { buildOrganizationAssetsHref } from "@/features/assets";
 import { InvitationsDialog, usePendingInvitations } from "@/features/members";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,21 +12,9 @@ import {
   CreateOrganizationDialog,
   useOrganizations,
 } from "@/features/organizations";
-import {
-  buildMembersHref,
-  buildOrganizationSettingsHref,
-  buildOrganizationHref,
-} from "@/config/routes";
+import { buildOrganizationHref } from "@/config/routes";
 import { findOrganization } from "@/domain/project-list";
-import {
-  Check,
-  ChevronDown,
-  Images,
-  Mail,
-  Plus,
-  Settings,
-  Users,
-} from "lucide-react";
+import { Check, ChevronDown, Mail, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -99,36 +86,6 @@ function OrganizationListItem({
         {isActive && <Check aria-hidden="true" className="size-3.5" />}
       </Link>
     </DropdownMenuItem>
-  );
-}
-
-function ActiveOrganizationLinks({
-  organizationId,
-}: {
-  readonly organizationId: string;
-}) {
-  const t = useTranslations("dashboard.organizationSwitcher");
-  return (
-    <>
-      <DropdownMenuItem asChild>
-        <Link href={buildMembersHref(organizationId)} className="text-xs">
-          <Users aria-hidden="true" />
-          {t("members")}
-        </Link>
-      </DropdownMenuItem>
-      <DropdownMenuItem asChild className="text-xs">
-        <Link href={buildOrganizationAssetsHref(organizationId, null, null)}>
-          <Images aria-hidden="true" />
-          {t("assets")}
-        </Link>
-      </DropdownMenuItem>
-      <DropdownMenuItem asChild className="text-xs">
-        <Link href={buildOrganizationSettingsHref(organizationId)}>
-          <Settings aria-hidden="true" />
-          {t("settings")}
-        </Link>
-      </DropdownMenuItem>
-    </>
   );
 }
 
@@ -213,9 +170,6 @@ function OrganizationMenu({
           activeId={activeOrganization?._id ?? null}
         />
         <DropdownMenuSeparator />
-        {activeOrganization !== null && (
-          <ActiveOrganizationLinks organizationId={activeOrganization._id} />
-        )}
         {pendingCount > 0 && (
           <InvitationsMenuItem
             pendingCount={pendingCount}

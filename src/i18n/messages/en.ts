@@ -1480,9 +1480,6 @@ export const en = {
       organizations: "Organizations",
       loading: "Loading organizations",
       switch: "Switch organization, current: {name}",
-      members: "Members",
-      settings: "Settings",
-      assets: "Assets",
       invitationsLabel: "Invitations, {count} pending",
       invitations: "Invitations",
       createOrganization: "Create organization",
@@ -1522,9 +1519,15 @@ export const en = {
       listView: "List view",
     },
   },
+  organizationNav: {
+    label: "Organization",
+    projects: "Projects",
+    members: "Members",
+    assets: "Assets",
+    settings: "Settings",
+  },
   organizationSettings: {
     title: "Settings",
-    projects: "Projects",
     loading: "Loading settings",
     tryAgain: "Try again",
     organizationsError: "We couldn't load your organizations.",
@@ -1669,7 +1672,6 @@ export const en = {
   },
   members: {
     title: "Members",
-    projects: "Projects",
     loading: "Loading members",
     tryAgain: "Try again",
     organizationsError: "We couldn't load your organizations.",
@@ -1781,7 +1783,6 @@ export const en = {
       savedToAssets: "Image saved to the project's Assets",
     },
     title: "Assets",
-    projects: "Projects",
     totals: "{count, plural, one {# asset} other {# assets}} · {size}",
     loadMore: {
       loading: "Loading...",

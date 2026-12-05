@@ -63,6 +63,10 @@ export function buildMembersHref(organizationId: string): Route {
   return `/app/${organizationId}/settings/members` as Route;
 }
 
+export function buildOrganizationAssetsPath(organizationId: string): Route {
+  return `/app/${organizationId}/assets` as Route;
+}
+
 export function buildOrganizationSettingsHref(organizationId: string): Route {
   return `/app/${organizationId}/settings/general` as Route;
 }
