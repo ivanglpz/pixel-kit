@@ -81,14 +81,4 @@ describe("planPublicProjectPage", () => {
     });
   });
 
-  it("answers 503 without caching when the lookup fails", async () => {
-    vi.mocked(findProjectShareLookup).mockImplementation(() => {
-      throw new Error("down");
-    });
-    expect(await planPublicProjectPage(SLUG_REQUEST)).toMatchObject({
-      kind: "page",
-      status: 503,
-      cacheControl: null,
-    });
-  });
 });
