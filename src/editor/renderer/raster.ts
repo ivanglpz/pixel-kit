@@ -6,9 +6,14 @@ import type { RasterizeRequest } from "./protocol";
 import { planRasterFrame, type RasterFrame } from "./raster-frame";
 import type { TextLine } from "./text-layout";
 
+export interface SmoothableContext {
+  imageSmoothingEnabled: boolean;
+  imageSmoothingQuality: ImageSmoothingQuality;
+}
+
 export interface RasterTarget<TSurface> {
   readonly surface: TSurface;
-  readonly context: RasterContext;
+  readonly context: RasterContext & SmoothableContext;
 }
 
 export interface RasterInput<TSurface> {
@@ -88,6 +93,8 @@ export function drawRaster<TSurface>(
   const frame = planRasterFrame(bounds, request);
   const target = input.createTarget(frame.width, frame.height);
   if (target === null) return { kind: "unavailable" };
+  target.context.imageSmoothingEnabled = true;
+  target.context.imageSmoothingQuality = "high";
   drawRootScene(input, target.context, frame, roots);
   return {
     kind: "drawn",
