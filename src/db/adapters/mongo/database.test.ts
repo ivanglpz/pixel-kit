@@ -7,5 +7,6 @@ describe("mongoRepositories", () => {
 
     expect(typeof repositories.agentAudit.insert).toBe("function");
     expect(typeof repositories.agentAudit.listByUser).toBe("function");
+    expect(typeof repositories.agentEdits.saveLatest).toBe("function");
   });
 });

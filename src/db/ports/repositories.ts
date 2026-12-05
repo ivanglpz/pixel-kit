@@ -5,6 +5,8 @@ import type {
   AccessTokenRecord,
   AgentAuditQuery,
   AgentAuditRecord,
+  AgentEditRecord,
+  AgentEditSummaryRecord,
   NewAgentAuditRecord,
   AccountRecord,
   AssetFacetsRecord,
@@ -285,6 +287,12 @@ export interface AgentAuditRepository {
   listByUser(query: AgentAuditQuery): Promise<readonly AgentAuditRecord[]>;
 }
 
+export interface AgentEditsRepository {
+  saveLatest(input: AgentEditRecord): Promise<void>;
+  findSummary(projectId: string): Promise<AgentEditSummaryRecord | null>;
+  findUndoJson(projectId: string, rev: number): Promise<string | null>;
+}
+
 export interface AssetsRepository {
   insert(id: string, input: NewAssetRecord): Promise<AssetRecord>;
   insertMany(inputs: readonly NewAssetRecord[]): Promise<void>;
@@ -319,6 +327,7 @@ export interface Database {
   readonly variables: VariablesRepository;
   readonly accessTokens: AccessTokensRepository;
   readonly agentAudit: AgentAuditRepository;
+  readonly agentEdits: AgentEditsRepository;
   readonly oauth: OAuthRepository;
   readonly assets: AssetsRepository;
   readonly slugs: ShareSlugsRepository;

@@ -79,6 +79,15 @@ function selectionBoxes(
   });
 }
 
+function agentBoxes(
+  page: PageState,
+  snapshot: EditorSnapshot,
+): readonly OverlayBox[] {
+  return snapshot.agentMarks.flatMap((id) =>
+    nodeBox(page, id, "agent", NO_OFFSET),
+  );
+}
+
 function interactionBoxes(
   snapshot: EditorSnapshot,
   page: PageState,
@@ -213,6 +222,17 @@ function overlayPreviewOf(
   };
 }
 
+function withAgentBoxes(
+  snapshot: EditorSnapshot,
+  page: PageState,
+  transformer: OverlayTransformer | null,
+): readonly OverlayBox[] {
+  return [
+    ...agentBoxes(page, snapshot),
+    ...interactionBoxes(snapshot, page, transformer),
+  ];
+}
+
 export function buildOverlay(
   snapshot: EditorSnapshot,
   context: OverlayContext,
@@ -229,7 +249,7 @@ export function buildOverlay(
     boxes:
       shownPage === null
         ? []
-        : interactionBoxes(
+        : withAgentBoxes(
             snapshot,
             viewPage(shownPage, components),
             transformer,

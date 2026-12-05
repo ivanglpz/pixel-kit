@@ -24,6 +24,10 @@ export {
   toStoredPageRow,
 } from "./core/records";
 export { isRecord } from "./core/schema";
+export {
+  parseAgentEditUndo,
+  type AgentEditUndo,
+} from "./core/agent/edit-record";
 export { documentSchemaVersion } from "./core/components/version";
 export {
   mergeRows,

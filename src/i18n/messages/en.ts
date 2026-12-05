@@ -2025,6 +2025,21 @@ export const en = {
     },
   },
   editor: {
+    agentEdit: {
+      live: "Your AI is editing…",
+      done: "{count, plural, =0 {Your AI changed the design} one {Your AI changed # layer} other {Your AI changed # layers}}",
+      undo: "Undo what the AI did",
+      undoing: "Undoing…",
+      dismiss: "Dismiss",
+      undone: "Undid your AI's last changes",
+      failed: {
+        stale: "The design changed since then, so it can't be undone",
+        unsaved: "Save your changes first, then undo again",
+        unavailable: "The AI's last changes can't be undone anymore",
+        rejected: "The AI's last changes couldn't be undone",
+        network: "Couldn't undo. Check your connection and try again.",
+      },
+    },
     toasts: {
       iconLoadFailed: "Couldn't load the icon",
       saveFailed: "Your changes couldn't be saved. Trying again soon.",

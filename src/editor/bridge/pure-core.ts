@@ -33,3 +33,4 @@ export {
   wireToDocument,
   wireToPageHydration,
 } from "../core/wire";
+export { topmostMarkIds, undoPatchFor } from "../core/agent/edit-record";

@@ -13,6 +13,7 @@ import { LeftSidebar } from "../sidebar/left/LeftSidebar";
 import { VariablesDialog } from "../sidebar/right/dialogs/VariablesDialog";
 import { EditorLayout } from "../sidebar/layout/EditorLayout";
 import { Toolbar } from "../toolbar/Toolbar";
+import { AgentEditBar } from "./AgentEditBar";
 import { Autosave } from "./Autosave";
 import { PageLoadOverlay } from "./PageLoadOverlay";
 import { ProjectPageLoader } from "./ProjectPageLoader";
@@ -72,6 +73,7 @@ function EditorWorkspace({ projectId, canEdit }: EditorWorkspaceProps) {
         <main className="relative min-w-0 overflow-hidden">
           <NativeStage isPanDraggable={false} canEdit={canEdit} />
           <PageLoadOverlay />
+          <AgentEditBar />
         </main>
         <RightSidebar />
       </EditorLayout>
