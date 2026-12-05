@@ -11,6 +11,7 @@ import {
   type VerifiedProjectPage,
 } from "./projectPages";
 import { toProjectSummary } from "./projectResponse";
+import { withProjectSlug } from "./lazySlugs";
 import { readOrganizationSlug } from "./shareLinks";
 import type { ServerTiming } from "@/utils/server-timing";
 
@@ -66,15 +67,17 @@ export async function readProjectPages(
   if (project.storage !== "nodes") return UNREADABLE;
 
   const pages = await timing.measure("rows", () => findProjectPageRows(id));
+  const db = await getDatabase();
   const organizationSlug = await readOrganizationSlug(
-    await getDatabase(),
+    db,
     project.organizationId,
   );
+  const withSlug = await withProjectSlug(db, project);
   return {
     kind: "ok",
     data: {
       rev: project.rev,
-      summary: toProjectSummary(project, organizationSlug),
+      summary: toProjectSummary(withSlug, organizationSlug),
       currentPageId: project.currentPageId,
       pages,
     },

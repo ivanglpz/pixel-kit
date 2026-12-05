@@ -111,6 +111,17 @@ export function readServiceEnv(): ServiceEnv {
   return process.env;
 }
 
+export type MigrationMode = "startup" | "off";
+
+const MIGRATION_OFF_VALUES: readonly string[] = ["false", "0", "off", "no"];
+
+export function resolveMigrationMode(env: ServiceEnv): MigrationMode {
+  const value = readEnvValue(env, "MIGRATE_ON_START");
+  return value !== null && MIGRATION_OFF_VALUES.includes(value.toLowerCase())
+    ? "off"
+    : "startup";
+}
+
 export function readEnvValue(env: ServiceEnv, name: string): string | null {
   const value = env[name]?.trim();
   return value ? value : null;

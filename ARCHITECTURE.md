@@ -14,6 +14,7 @@ Every name in the diagrams is a real file or function in `src/`, so you can jump
 - [8. Editor internals](#8-editor-internals)
 - [9. Rules the lint enforces](#9-rules-the-lint-enforces)
 - [10. Choosing adapters at startup](#10-choosing-adapters-at-startup)
+- [11. Data migrations](#11-data-migrations)
 
 ---
 
@@ -551,3 +552,36 @@ flowchart TD
 ```
 
 **What to look at:** the adapter is picked from the variables that are set, and a `*_PROVIDER` variable (`DATABASE_PROVIDER`, `STORAGE_PROVIDER`, `NEXT_PUBLIC_ANALYTICS_PROVIDER`) only forces a choice. The rules live in one pure function, `resolveServices` (`src/config/services.ts:377`), built on `resolveSingle` (`:168`) for database and storage, `resolveAnalytics` (`:326`), which allows several providers at once and stays off outside production, and `resolveAuth` (`:346`), which needs `JWT_SECRET` and at least one complete Google or GitHub pair. The variable groups are the tables at `:70`, `:75` and `:83`. `register()` (`src/instrumentation.ts`) runs it once when the server starts and throws when anything is invalid, so a half-set config fails at boot instead of on the first request; otherwise it logs one line per service with variable names, never values. The same resolution picks the adapter at runtime in `getDatabase` (`src/db/ports/database.ts:7`) and `getActiveStorageProvider` (`src/storage/registry.ts:18`), and the browser reads the public analytics variables through `PUBLIC_ANALYTICS_ENV` (`:101`). Each adapter reads its own variables in a pure `read<Id>Config(env)` inside its config file (`src/db/adapters/mongo/config.ts`, `src/storage/providers/cloudinary.config.ts`, `src/analytics/adapters/posthog.config.ts` and `ga4.config.ts`); `pixel-kit/env-only-in-config` flags any other read of a service variable, from `process.env` or from a `ServiceEnv`. The repo ships only the adapters production uses (mongo, cloudinary, posthog and ga4) and has no default: without `MONGO_URI` or the Cloudinary credentials the app does not start, and the message points to [SELF_HOSTING.md](SELF_HOSTING.md), which explains how to write and register an adapter for another provider.
+
+---
+
+## 11. Data migrations
+
+```mermaid
+flowchart TD
+  Cmd["pnpm migrate<br/>scripts/migrate.ts"] --> Run
+  Boot["server start<br/>register() in src/instrumentation.ts"] --> Mode{MIGRATE_ON_START<br/>off?}
+  Mode -->|no| Run["migrateDatabase()<br/>src/db/migrate.ts"]
+  Mode -->|yes| Skip[skip]
+  Run --> Lock{"store.acquireLock"}
+  Lock -->|held by another| Locked[skip: another process is migrating]
+  Lock -->|got it| Pending["store.listApplied, keep the ones not applied<br/>sorted by name"]
+  Pending --> Up["migration.up(context), then store.recordApplied"]
+  Up --> Next{another pending?}
+  Next -->|yes| Up
+  Next -->|no| Release[store.releaseLock]
+  Up -->|throws| Stop[stop, keep what was applied, release the lock]
+```
+
+**What to look at:** a migration fills or adds data that the code now expects, for example the slugs of projects that were created before friendly URLs. The runner (`runMigrations`, `src/db/migrations/runner.ts`) is pure: it knows nothing about Mongo or Vercel and talks to the history only through the `MigrationStore` port (`src/db/ports/migration-store.ts`: `listApplied`, `recordApplied`, `acquireLock`, `releaseLock`). The reference adapter is `MONGO_MIGRATION_STORE` (`src/db/adapters/mongo/migrationStore.ts`), which keeps the history in the `_migrations` collection (one document per applied migration, plus one `__lock__` document with an owner and an expiry, so a crashed process never blocks the next run for more than ten minutes). Someone self-hosting with another database writes one adapter for that port and returns it from `getMigrationStore` (`src/db/ports/database.ts`); the migrations themselves use only the `Database` repositories, so they run on any adapter. Each database keeps its own history, so develop and production each apply every migration once.
+
+**How to run it:** `pnpm migrate` (reads `.env.local` when it exists, and the real environment otherwise) connects with `MONGO_URI`, applies what is pending and exits with code 1 if one fails. The server runs the same function when it starts, on Vercel and on a self-hosted `next start`, unless `MIGRATE_ON_START` is `false`, `0`, `off` or `no`. A failure at startup is logged and the server keeps going, because code never depends on a migration having run (see the rules below). To run them as part of a build instead, set the build command to `pnpm migrate && pnpm build` and `MIGRATE_ON_START=false`.
+
+**How to write one:**
+
+1. Create `src/db/migrations/YYYYMMDDHHmm-short-name.ts` (the date is when you write it; names are sorted, so a later date runs later) that exports `migration: Migration<MigrationContext>` with the same `name` as the file and an `up({ db })`.
+2. Add it to `MIGRATIONS` in `src/db/migrations/registry.ts`. `registry.test.ts` fails when a file and the list disagree.
+3. Write `up` so that running it twice does the same as running it once, and so that it only adds or fills data, never deletes or overwrites. Use the repositories in `db` (for example `listWithoutSlug` and `ensureSlug`), not the driver.
+4. Keep it backward compatible: the previous release must still work against data that is already migrated, and the new code must still work before the migration runs. That is why `ensureSlug` also runs when a project or organization without a slug is read (`src/db/lazySlugs.ts`); the first migration, `202612041200-backfill-share-slugs`, only does it ahead of time for every one.
+5. Add a test next to it with a fake `db`, like `202612041200-backfill-share-slugs.test.ts`. The runner's order, repeat and lock behavior is tested in `runner.test.ts`.
+6. A migration that failed is not recorded, so fix it and run again; the ones before it stay applied.

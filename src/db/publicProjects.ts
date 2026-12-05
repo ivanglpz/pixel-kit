@@ -7,8 +7,10 @@ import {
 import { projectSharePath, type PublicProjectShare } from "@/config/seo";
 import { toProjectShareLink } from "@/domain/share-paths";
 import type { ServerTiming } from "@/utils/server-timing";
+import { withProjectSlug } from "./lazySlugs";
 import { getDatabase } from "./ports/database";
 import type { AuthorRecord } from "./ports/records";
+import { readOrganizationSlug } from "./shareLinks";
 import {
   findProjectPage,
   findProjectPageRows,
@@ -29,13 +31,17 @@ export async function findPublicProjectShare(
   const db = await getDatabase();
   const found = await db.projects.findPublicById(projectId);
   if (found === null) return null;
+  const project = await withProjectSlug(db, found.project);
+  const organizationSlug =
+    found.organizationSlug ??
+    (await readOrganizationSlug(db, project.organizationId));
   return {
     id: found.project.id,
     path: projectSharePath(
       toProjectShareLink({
         projectId: found.project.id,
-        projectSlug: found.project.slug,
-        organizationSlug: found.organizationSlug,
+        projectSlug: project.slug,
+        organizationSlug,
       }),
     ),
     name: found.project.name,

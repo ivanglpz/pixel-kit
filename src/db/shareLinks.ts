@@ -1,5 +1,6 @@
 import { isEntityId } from "@/domain/ids";
 import type { GalleryLookup, ProjectShareLookup } from "@/domain/share-route";
+import { withOrganizationSlug, withProjectSlug } from "./lazySlugs";
 import { getDatabase } from "./ports/database";
 import type { OrganizationRecord, ProjectRecord } from "./ports/records";
 import type { Database } from "./ports/repositories";
@@ -47,8 +48,9 @@ export async function readOrganizationSlug(
   source: Pick<Database, "organizations">,
   organizationId: string,
 ): Promise<string | null> {
-  const organization = await source.organizations.findById(organizationId);
-  return organization === null ? null : organization.slug;
+  const found = await source.organizations.findById(organizationId);
+  if (found === null) return null;
+  return (await withOrganizationSlug(source, found)).slug;
 }
 
 async function findProjectInOrganization(
@@ -76,7 +78,7 @@ export async function findProjectShareLookup(
   if (project === null || project.organizationId !== organization.id) {
     return null;
   }
-  return toLookup(project, organization);
+  return toLookup(await withProjectSlug(db, project), organization);
 }
 
 export async function findLegacyShareLookup(
@@ -86,8 +88,11 @@ export async function findLegacyShareLookup(
   const db = await getDatabase();
   const project = await db.projects.findById(projectId);
   if (project === null) return null;
-  const organization = await db.organizations.findById(project.organizationId);
-  return toLookup(project, organization);
+  const found = await db.organizations.findById(project.organizationId);
+  return toLookup(
+    await withProjectSlug(db, project),
+    found === null ? null : await withOrganizationSlug(db, found),
+  );
 }
 
 export async function findGalleryLookup(
