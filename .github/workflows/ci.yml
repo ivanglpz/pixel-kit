@@ -10,7 +10,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  hygiene:
+    name: hygiene
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +23,51 @@ jobs:
             echo "$tracked"
             exit 1
           fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-exact-deps.ts
+      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-secrets.ts
+
+  static:
+    name: static
+    runs-on: ubuntu-latest
+    env:
+      GUARDRAILS_CACHE_DIR: ${{ runner.temp }}/ci-cache/guardrails
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ci-cache
+          key: static-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.base_ref || github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            static-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.base_ref || github.ref_name }}-
+            static-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
+      - run: pnpm exec next typegen
+      - run: pnpm exec guardrails check --json
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - name: ESLint fuera de src (el CLI solo cubre src)
+        run: pnpm exec eslint . --quiet --ignore-pattern 'src/**' --cache --cache-location "$RUNNER_TEMP/ci-cache/eslint"
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mongo con replica set para el contrato de DB
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -30,18 +76,8 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
         env:
           PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
-      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-exact-deps.ts
-      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-secrets.ts
-      - run: pnpm lint
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
-      - run: pnpm typecheck
-      - run: pnpm exec guardrails check --json
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
-      - name: Mongo con replica set para el contrato de DB
+      - name: Replica set listo
         run: |
-          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
           for attempt in $(seq 1 30); do
             docker exec mongo mongosh --quiet --eval "db.adminCommand('ping').ok" && break
             sleep 2
@@ -56,3 +92,18 @@ jobs:
       - run: pnpm test
         env:
           TEST_MONGO_URI: mongodb://localhost:27017/pixel-kit-contract?replicaSet=rs0&directConnection=true
+
+  check:
+    name: check
+    if: ${{ always() }}
+    needs: [hygiene, static, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Todos los jobs en verde
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "resultados: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = "success" ] || { echo "::error::un job no terminó en success ($result)"; exit 1; }
+          done
