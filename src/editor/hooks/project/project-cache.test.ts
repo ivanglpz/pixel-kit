@@ -14,6 +14,7 @@ const DETAIL: ProjectDetail = {
     organization: "org-1",
     rev: 1,
     coverPageId: null,
+    prompt: "",
   },
   doc: pageRowsToDocumentState([], null),
   droppedCount: 0,

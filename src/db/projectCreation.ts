@@ -15,6 +15,10 @@ export interface ProjectCreationInput {
   readonly userId: string;
 }
 
+export interface PromptedProjectInput extends ProjectCreationInput {
+  readonly prompt: string;
+}
+
 export interface CreatedProject {
   readonly projectId: string;
   readonly pageId: string;
@@ -36,8 +40,8 @@ function firstPage(pageId: string): PageRow {
   };
 }
 
-export async function createProjectWithFirstPage(
-  input: ProjectCreationInput,
+export async function createProjectWithPrompt(
+  input: PromptedProjectInput,
 ): Promise<CreatedProject> {
   const pageId = createId();
   const db = await getDatabase();
@@ -54,6 +58,7 @@ export async function createProjectWithFirstPage(
       mode: "DESIGN_MODE",
       isPublic: false,
       guestImportId: null,
+      prompt: input.prompt,
     });
     await tx.documents.applyOps(created.id, [
       { kind: "upsertPage", page: firstPage(pageId) },
@@ -69,4 +74,10 @@ export async function createProjectWithFirstPage(
     rev: project.created.rev,
     project: toProjectResponse(project.created, project.organizationSlug),
   };
+}
+
+export function createProjectWithFirstPage(
+  input: ProjectCreationInput,
+): Promise<CreatedProject> {
+  return createProjectWithPrompt({ ...input, prompt: "" });
 }

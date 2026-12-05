@@ -17,6 +17,7 @@ export type IProject = {
   readonly organization: string;
   readonly previewUrl: string;
   readonly coverPageId: string | null;
+  readonly prompt: string;
   readonly createdBy: Omit<IUser, "createdAt">;
   readonly rev: number;
   readonly version: number;

@@ -23,6 +23,7 @@ export function toProjectResponse(
     mode: project.mode,
     isPublic: project.isPublic,
     guestImportId: project.guestImportId,
+    prompt: project.prompt,
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
   };
@@ -45,6 +46,7 @@ export function toProjectSummary(
     rev: project.rev,
     version: project.version,
     mode: project.mode,
+    prompt: project.prompt,
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
   };

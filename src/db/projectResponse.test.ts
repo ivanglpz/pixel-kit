@@ -19,6 +19,7 @@ const RECORD: ProjectRecord = {
   mode: "DESIGN_MODE",
   isPublic: true,
   guestImportId: null,
+  prompt: "Calm landing for a tea shop",
   createdAt: null,
   updatedAt: null,
 };

@@ -1,8 +1,8 @@
 import type { IProject } from "@/domain/types";
 import { track } from "@/analytics/client";
 import { remixProject } from "@/features/projects/services/projects";
-import { buildProjectHref } from "@/config/routes";
-import { pickRemixOrganization } from "@/domain/remix";
+import { buildConnectProjectHref, buildProjectHref } from "@/config/routes";
+import { pickRemixOrganization, type RemixGoal } from "@/domain/remix";
 import {
   queryOptions,
   skipToken,
@@ -68,7 +68,13 @@ function remixQueryOptions(projectId: string | null, targetId: string | null) {
   });
 }
 
-export function useRemixProject(): RemixProjectState {
+export function remixDestination(goal: RemixGoal, projectId: string): string {
+  return goal === "connect"
+    ? buildConnectProjectHref(projectId)
+    : buildProjectHref(projectId);
+}
+
+export function useRemixProject(goal: RemixGoal): RemixProjectState {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { addTab } = useTabs();
@@ -80,7 +86,7 @@ export function useRemixProject(): RemixProjectState {
     track("project_remixed");
     void queryClient.invalidateQueries({ queryKey: [PROJECTS_ORGS_QUERY_KEY] });
     addTab(project);
-    void router.replace(buildProjectHref(project._id));
+    void router.replace(remixDestination(goal, project._id));
   });
 
   useEffect(() => {

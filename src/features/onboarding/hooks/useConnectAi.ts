@@ -7,7 +7,14 @@ import {
 import { useCreateAccessToken, useTokenConnection } from "@/features/account";
 import { useLocale } from "next-intl";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { useSampleProject } from "./useSampleProject";
+import { readConnectProjectId } from "@/config/routes";
+import {
+  browserPromptStorage,
+  readGalleryPrompt,
+} from "@/utils/gallery-prompt";
+import { useRouter } from "next/router";
+import { useRemixedProject } from "./useRemixedProject";
+import { useSampleProject, type SampleProject } from "./useSampleProject";
 
 export interface CreatedConnection {
   readonly token: CreatedAccessToken;
@@ -53,12 +60,48 @@ function useConnectToken(client: FeaturedConnectClient) {
   return { createToken, connection, status, handleCreate };
 }
 
+export interface ConnectTarget {
+  readonly sample: SampleProject | null;
+  readonly isRemix: boolean;
+  readonly galleryPrompt: string | null;
+}
+
+function useConnectTarget(): ConnectTarget {
+  const router = useRouter();
+  const remixed = useRemixedProject(readConnectProjectId(router.query));
+  const sample = useSampleProject(readConnectProjectId(router.query) === null);
+  const [storedPrompt] = useState(() =>
+    readGalleryPrompt(browserPromptStorage()),
+  );
+  const projectId = readConnectProjectId(router.query);
+  const galleryPrompt = projectId === null ? storedPrompt : null;
+  const isRemix = remixed !== null;
+  const hasGalleryPrompt = galleryPrompt !== null;
+
+  const trackRemixReached = useEffectEvent(() =>
+    track("remix_connect_reached"),
+  );
+  const trackGalleryPromptShown = useEffectEvent(() =>
+    track("onboarding_gallery_prompt_shown"),
+  );
+
+  useEffect(() => {
+    if (isRemix) trackRemixReached();
+  }, [isRemix]);
+
+  useEffect(() => {
+    if (hasGalleryPrompt) trackGalleryPromptShown();
+  }, [hasGalleryPrompt]);
+
+  return { sample: remixed ?? sample, isRemix, galleryPrompt };
+}
+
 export function useConnectAi() {
   const [client, setClient] = useState<FeaturedConnectClient>("claude-code");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [origin] = useState(readOrigin);
   const token = useConnectToken(client);
-  const sample = useSampleProject();
+  const target = useConnectTarget();
   const isConnected = token.status.kind === "connected";
 
   const handleClientChange = (next: FeaturedConnectClient) => {
@@ -86,7 +129,7 @@ export function useConnectAi() {
     setIsSettingsOpen,
     origin,
     token,
-    sample,
+    target,
     handleSettingsOpenChange,
   };
 }

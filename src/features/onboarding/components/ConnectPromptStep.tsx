@@ -4,6 +4,10 @@ import { Label } from "@/components/ui/label";
 import { track } from "@/analytics/client";
 import { buildProjectHref } from "@/config/routes";
 import {
+  browserPromptStorage,
+  clearGalleryPrompt,
+} from "@/utils/gallery-prompt";
+import {
   buildPromptLink,
   connectClientLabel,
   type FeaturedConnectClient,
@@ -14,22 +18,31 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ChangeEvent } from "react";
 import { useState } from "react";
+import type { ConnectTarget } from "../hooks/useConnectAi";
 import type { SampleProject } from "../hooks/useSampleProject";
 import { ConnectStep } from "./ConnectStep";
 
 interface ConnectPromptStepProps {
   readonly client: FeaturedConnectClient;
-  readonly sample: SampleProject | null;
+  readonly target: ConnectTarget;
 }
 
-function SampleProjectNote({ sample }: { readonly sample: SampleProject }) {
+function SampleProjectNote({
+  sample,
+  isRemix,
+}: {
+  readonly sample: SampleProject;
+  readonly isRemix: boolean;
+}) {
   const t = useTranslations("onboarding.connect");
   const handleOpened = () => track("onboarding_sample_project_opened");
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <p className="text-2xs text-subtle">
-        {t("sampleReady", { project: sample.name })}
+        {isRemix
+          ? t("remixReady", { project: sample.name })
+          : t("sampleReady", { project: sample.name })}
       </p>
       <Link
         href={buildProjectHref(sample.id)}
@@ -96,23 +109,46 @@ function OpenPromptButton({
   );
 }
 
-export function ConnectPromptStep({ client, sample }: ConnectPromptStepProps) {
+function GalleryPromptNote() {
+  const t = useTranslations("onboarding.connect");
+
+  return <p className="text-2xs text-subtle">{t("galleryPromptNote")}</p>;
+}
+
+function buildDesignPrompt(
+  t: ReturnType<typeof useTranslations<"onboarding.connect">>,
+  idea: string,
+  sample: SampleProject | null,
+): string {
+  const ideaText = idea.trim() || t("ideaDefault");
+  return sample === null
+    ? t("prompt", { idea: ideaText })
+    : t("promptSample", { idea: ideaText, project: sample.name });
+}
+
+export function ConnectPromptStep({ client, target }: ConnectPromptStepProps) {
   const t = useTranslations("onboarding.connect");
   const [idea, setIdea] = useState(() => t("ideaDefault"));
+  const { sample, isRemix, galleryPrompt } = target;
 
-  const ideaText = idea.trim() || t("ideaDefault");
-  const prompt =
-    sample === null
-      ? t("prompt", { idea: ideaText })
-      : t("promptSample", { idea: ideaText, project: sample.name });
+  const prompt = galleryPrompt ?? buildDesignPrompt(t, idea, sample);
   const promptLink = buildPromptLink(client, prompt);
 
-  const handleCopied = () => track("onboarding_prompt_copied", { client });
+  const handleCopied = () => {
+    track("onboarding_prompt_copied", { client });
+    if (galleryPrompt !== null) clearGalleryPrompt(browserPromptStorage());
+  };
 
   return (
     <ConnectStep number={2} title={t("stepAsk")}>
-      {sample !== null && <SampleProjectNote sample={sample} />}
-      <IdeaField value={idea} onChange={setIdea} />
+      {sample !== null && (
+        <SampleProjectNote sample={sample} isRemix={isRemix} />
+      )}
+      {galleryPrompt === null ? (
+        <IdeaField value={idea} onChange={setIdea} />
+      ) : (
+        <GalleryPromptNote />
+      )}
       <CopyField
         id="connect-ai-prompt"
         label={t("promptLabel")}

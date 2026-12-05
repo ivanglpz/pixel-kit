@@ -24,6 +24,7 @@ describe("NO_DETAILS_PATCH", () => {
       previewUrl: null,
       coverPage: { kind: "keep" },
       isPublic: null,
+      prompt: null,
     });
   });
 });

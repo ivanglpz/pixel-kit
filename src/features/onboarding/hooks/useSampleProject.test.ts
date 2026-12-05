@@ -4,16 +4,20 @@ import { canStartSample, toSampleProject } from "./useSampleProject";
 
 describe("canStartSample", () => {
   it("starts only for a loaded, empty workspace with a target", () => {
-    expect(canStartSample("org", 0)).toBe(true);
+    expect(canStartSample("org", 0, true)).toBe(true);
   });
 
   it("waits while projects are loading or no organization is picked", () => {
-    expect(canStartSample("org", null)).toBe(false);
-    expect(canStartSample(null, 0)).toBe(false);
+    expect(canStartSample("org", null, true)).toBe(false);
+    expect(canStartSample(null, 0, true)).toBe(false);
   });
 
   it("never copies into a workspace that already has projects", () => {
-    expect(canStartSample("org", 1)).toBe(false);
+    expect(canStartSample("org", 1, true)).toBe(false);
+  });
+
+  it("stays off when the visitor arrives with a copy they just made", () => {
+    expect(canStartSample("org", 0, false)).toBe(false);
   });
 });
 

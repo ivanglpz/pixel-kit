@@ -6,6 +6,7 @@ const PROJECT = {
   path: "/o/acme/project/landing",
   name: "Landing",
   previewUrl: "https://cdn.example/p1.png",
+  prompt: "A landing page for a tea shop",
   updatedAt: null,
 };
 
@@ -15,6 +16,14 @@ describe("toPublicGalleryPage", () => {
       data: { projects: [PROJECT], nextCursor: null },
     });
     expect(page.projects).toEqual([PROJECT]);
+  });
+
+  it("reads a missing prompt as empty", () => {
+    const withoutPrompt = { ...PROJECT, prompt: undefined };
+    const page = toPublicGalleryPage({
+      data: { projects: [withoutPrompt], nextCursor: null },
+    });
+    expect(page.projects).toEqual([{ ...PROJECT, prompt: "" }]);
   });
 
   it("drops designs that arrive without a path", () => {

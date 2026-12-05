@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { OrganizationSummary } from "@/domain/organizations";
+import { readAuthNext } from "@/domain/auth-next";
 import {
+  buildConnectProjectHref,
   buildGuestHref,
   buildGuestKeepHref,
   buildGuestProjectHref,
@@ -14,6 +16,7 @@ import {
   galleryRemixHref,
   isGuestKeepRequest,
   mcpCtaHref,
+  readConnectProjectId,
   readOrganizationIdParam,
   remixEntryHref,
   resolveHomeOrganization,
@@ -122,6 +125,42 @@ describe("remixEntryHref", () => {
     expect(remixEntryHref(REMIX_PROJECT_ID, "signed-out")).toBe(
       `/guest?remix=${REMIX_PROJECT_ID}`,
     );
+  });
+});
+
+describe("remixEntryHref with the connect goal", () => {
+  it("opens the remix that continues to the connect step with a session", () => {
+    expect(remixEntryHref(REMIX_PROJECT_ID, "signed-in", "connect")).toBe(
+      `/app/remix/${REMIX_PROJECT_ID}/connect`,
+    );
+  });
+
+  it("asks a visitor to log in and come back to the same remix", () => {
+    const href = remixEntryHref(REMIX_PROJECT_ID, "signed-out", "connect");
+    expect(href).toBe(
+      `/login?next=${encodeURIComponent(`/app/remix/${REMIX_PROJECT_ID}/connect`)}`,
+    );
+    expect(
+      readAuthNext(new URL(href, "https://x.test").searchParams.get("next")),
+    ).toBe(`/app/remix/${REMIX_PROJECT_ID}/connect`);
+  });
+});
+
+describe("connect project href", () => {
+  it("carries the remixed project to the connect step", () => {
+    const href = buildConnectProjectHref(REMIX_PROJECT_ID);
+    expect(href).toBe(`/app/connect?project=${REMIX_PROJECT_ID}`);
+    expect(
+      readConnectProjectId(
+        Object.fromEntries(new URL(href, "https://x.test").searchParams),
+      ),
+    ).toBe(REMIX_PROJECT_ID);
+  });
+
+  it("ignores anything that is not a project id", () => {
+    expect(readConnectProjectId({ project: "../etc" })).toBeNull();
+    expect(readConnectProjectId({})).toBeNull();
+    expect(readConnectProjectId({ project: [REMIX_PROJECT_ID] })).toBeNull();
   });
 });
 

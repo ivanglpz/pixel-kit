@@ -13,6 +13,7 @@ import type {
 import type { UploadFailure } from "@/features/assets";
 import type { VisibilityUpdateErrorKind } from "@/features/organizations";
 import type { GuestEntry } from "@/domain/guest-entry";
+import type { RemixGoal } from "@/domain/remix";
 import type { DeviceType } from "@/utils/device-type";
 
 export type LoginSource = "login" | "guest_gate";
@@ -46,7 +47,14 @@ export interface AnalyticsEvents {
   readonly remix_clicked: {
     readonly source: "public_view" | "showcase" | "onboarding";
     readonly signed_in: boolean;
+    readonly goal: RemixGoal;
   };
+  readonly remix_connect_reached: Readonly<Record<string, never>>;
+  readonly public_made_with_clicked: Readonly<Record<string, never>>;
+  readonly project_prompt_saved: { readonly has_prompt: boolean };
+  readonly gallery_prompt_copied: Readonly<Record<string, never>>;
+  readonly gallery_remix_with_agent_clicked: { readonly signed_in: boolean };
+  readonly onboarding_gallery_prompt_shown: Readonly<Record<string, never>>;
   readonly project_remixed: Readonly<Record<string, never>>;
   readonly selection_exported: {
     readonly format: string;
@@ -134,6 +142,7 @@ export type EventArgs<E extends AnalyticsEvent> =
 export interface ServerAnalyticsEvents {
   readonly mcp_connected: Readonly<Record<string, never>>;
   readonly design_created: { readonly source: DesignCreatedSource };
+  readonly project_prompt_set: { readonly source: "mcp" };
 }
 
 export type ServerAnalyticsEvent = keyof ServerAnalyticsEvents;
