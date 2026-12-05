@@ -15,8 +15,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { track } from "@/analytics/client";
-import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 
 export const ORGANIZATION_VISIBILITY_QUERY_KEY = "organization-visibility";
 
@@ -26,7 +24,11 @@ export type VisibilityUpdateErrorKind =
   | Exclude<VisibilityErrorReason, null>
   | "failed";
 
-function toVisibilityUpdateErrorKind(
+export function toAvailableAt(error: Error | null): string | null {
+  return error instanceof VisibilityUpdateError ? error.availableAt : null;
+}
+
+export function toVisibilityUpdateErrorKind(
   error: Error | null,
 ): VisibilityUpdateErrorKind | null {
   if (error === null) return null;
@@ -47,7 +49,6 @@ export function useOrganizationVisibility(organizationId: string | null) {
 }
 
 export function useUpdateOrganizationVisibility(organizationId: string) {
-  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
@@ -60,11 +61,6 @@ export function useUpdateOrganizationVisibility(organizationId: string) {
         visibility,
       );
       track("organization_visibility_saved", { isPublic: visibility.isPublic });
-      toast.success(
-        visibility.isPublic
-          ? t("organizationPublished")
-          : t("organizationSettingsSaved"),
-      );
     },
     onError: (error) => {
       const reason = toVisibilityUpdateErrorKind(error);
@@ -73,9 +69,10 @@ export function useUpdateOrganizationVisibility(organizationId: string) {
   });
 
   return {
-    save: mutation.mutate,
+    saveAsync: mutation.mutateAsync,
     reset: mutation.reset,
     isPending: mutation.isPending,
     errorKind: toVisibilityUpdateErrorKind(mutation.error),
+    errorAvailableAt: toAvailableAt(mutation.error),
   };
 }

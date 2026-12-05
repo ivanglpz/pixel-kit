@@ -8,7 +8,6 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import type { VisibilityUpdateErrorKind } from "@/features/organizations/hooks/useOrganizationVisibility";
-import { useUpdateOrganizationVisibility } from "@/features/organizations/hooks/useOrganizationVisibility";
 import { cn } from "@/lib/utils";
 import { buildPublicGalleryHref } from "@/config/routes";
 import {
@@ -30,18 +29,9 @@ import {
   Link as LinkIcon,
   Lock,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 
-interface PublicProfileFormProps {
-  readonly organizationId: string;
-  readonly organizationName: string;
-  readonly initial: OrganizationVisibility;
-  readonly initialSlug: string;
-  readonly canManage: boolean;
-}
-
-interface Draft {
+export interface Draft {
   readonly isPublic: boolean;
   readonly slug: string;
   readonly description: string;
@@ -50,22 +40,16 @@ interface Draft {
 
 const SLUG_PREFIX = `${new URL(SITE_URL).host}${buildPublicGalleryHref("")}`;
 
-function toDraft(visibility: OrganizationVisibility, slug: string): Draft {
+export function toDraft(
+  visibility: OrganizationVisibility,
+  slug: string,
+): Draft {
   return {
     isPublic: visibility.isPublic,
     slug,
     description: visibility.description,
     websiteUrl: visibility.websiteUrl,
   };
-}
-
-function isSameDraft(a: Draft, b: Draft): boolean {
-  return (
-    a.isPublic === b.isPublic &&
-    a.slug === b.slug &&
-    a.description === b.description &&
-    a.websiteUrl === b.websiteUrl
-  );
 }
 
 function FieldError({
@@ -184,7 +168,7 @@ interface FieldIds {
   readonly websiteError: string;
 }
 
-function buildFieldIds(ids: string): FieldIds {
+export function buildFieldIds(ids: string): FieldIds {
   return {
     section: `${ids}-section`,
     public: `${ids}-public`,
@@ -200,19 +184,26 @@ function buildFieldIds(ids: string): FieldIds {
   };
 }
 
-interface FieldErrors {
+export interface FieldErrors {
   readonly slug: string | null;
   readonly description: string | null;
   readonly website: string | null;
   readonly form: string | null;
 }
 
-function useFieldErrors(
+export function useFieldErrors(
   errorKind: VisibilityUpdateErrorKind | null,
+  availableAt: string | null,
 ): FieldErrors {
   const t = useTranslations("organizationSettings");
+  const format = useFormatter();
   const field = errorKind === null ? null : visibilityErrorField(errorKind);
-  const message = errorKind === null ? null : t(`errors.${errorKind}`);
+  const date =
+    availableAt === null
+      ? ""
+      : format.dateTime(new Date(availableAt), { dateStyle: "medium" });
+  const message =
+    errorKind === null ? null : t(`errors.${errorKind}`, { date });
   return {
     slug: field === "slug" ? message : null,
     description: field === "description" ? message : null,
@@ -221,45 +212,7 @@ function useFieldErrors(
   };
 }
 
-function usePublicProfileDraft(
-  organizationId: string,
-  initial: OrganizationVisibility,
-  initialSlug: string,
-) {
-  const update = useUpdateOrganizationVisibility(organizationId);
-  const [draft, setDraft] = useState<Draft>(() =>
-    toDraft(initial, initialSlug),
-  );
-  const [clientError, setClientError] =
-    useState<VisibilityUpdateErrorKind | null>(null);
-
-  const change = (patch: Partial<Draft>) => {
-    setClientError(null);
-    update.reset();
-    setDraft({ ...draft, ...patch });
-  };
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const decision = decideVisibilityUpdate(draft);
-    if (decision.kind === "invalid") {
-      setClientError(decision.reason);
-      return;
-    }
-    update.save(decision.visibility);
-  };
-
-  return {
-    draft,
-    change,
-    handleSubmit,
-    isPending: update.isPending,
-    errorKind: clientError ?? update.errorKind,
-    isDirty: !isSameDraft(draft, toDraft(initial, initialSlug)),
-  };
-}
-
-interface DraftFieldBaseProps {
+export interface DraftFieldBaseProps {
   readonly draft: Draft;
   readonly ids: FieldIds;
   readonly isDisabled: boolean;
@@ -358,10 +311,29 @@ function SlugInput({
   );
 }
 
-function SlugField(props: DraftFieldProps) {
+function CooldownHint({
+  availableAt,
+}: {
+  readonly availableAt: string | null;
+}) {
+  const t = useTranslations("organizationSettings");
+  const format = useFormatter();
+  if (availableAt === null) return null;
+  return (
+    <p role="status" className="text-xs text-subtle">
+      {t("slugCooldownHint", {
+        date: format.dateTime(new Date(availableAt), { dateStyle: "medium" }),
+      })}
+    </p>
+  );
+}
+
+function SlugField(
+  props: DraftFieldProps & { readonly availableAt: string | null },
+) {
   const t = useTranslations("organizationSettings");
   const { copy, isCopied } = useCopyToClipboard();
-  const { draft, ids, error } = props;
+  const { draft, ids, error, availableAt } = props;
   const slugUrl = absoluteUrl(buildPublicGalleryHref(draft.slug), SITE_URL);
 
   const handleCopy = () => copy(slugUrl, t("linkCopied"));
@@ -384,7 +356,9 @@ function SlugField(props: DraftFieldProps) {
       <p id={ids.slugHint} className="text-xs text-subtle">
         {t("slugHint")}
         {!draft.isPublic && ` ${t("slugPrivateHint")}`}
+        {` ${t("slugChangeHint")}`}
       </p>
+      <CooldownHint availableAt={availableAt} />
       <FieldError id={ids.slugError} message={error} />
     </div>
   );
@@ -489,32 +463,6 @@ function WebsiteField({
   );
 }
 
-interface SaveRowProps {
-  readonly isDirty: boolean;
-  readonly isPending: boolean;
-}
-
-function SaveRow({ isDirty, isPending }: SaveRowProps) {
-  const t = useTranslations("organizationSettings");
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button
-        type="submit"
-        size="sm"
-        disabled={!isDirty || isPending}
-        className="bg-brand text-xs text-on-brand hover:bg-brand/90"
-      >
-        {isPending ? t("saving") : t("save")}
-      </Button>
-      {isDirty && (
-        <p role="status" className="text-xs text-subtle">
-          {t("unsavedChanges")}
-        </p>
-      )}
-    </div>
-  );
-}
-
 interface ProfilePreviewProps {
   readonly draft: Draft;
   readonly organizationName: string;
@@ -547,13 +495,15 @@ function PreviewPlaceholders() {
 
 function PreviewFrame({
   draft,
+  currentSlug,
   organizationName,
 }: {
   readonly draft: Draft;
+  readonly currentSlug: string | null;
   readonly organizationName: string;
 }) {
   const t = useTranslations("organizationSettings");
-  const preview = decideVisibilityUpdate(draft);
+  const preview = decideVisibilityUpdate(draft, currentSlug);
   const previewWebsite =
     preview.kind === "valid" ? preview.visibility.websiteUrl : "";
 
@@ -584,7 +534,7 @@ function PreviewFrame({
   );
 }
 
-function ProfilePreview({
+export function ProfilePreview({
   draft,
   organizationName,
   initial,
@@ -596,7 +546,11 @@ function ProfilePreview({
         <h2 className="text-xs font-semibold">{t("previewTitle")}</h2>
         <p className="text-xs text-subtle">{t("previewHint")}</p>
       </div>
-      <PreviewFrame draft={draft} organizationName={organizationName} />
+      <PreviewFrame
+        draft={draft}
+        currentSlug={initial.slug}
+        organizationName={organizationName}
+      />
       <GalleryLink
         slug={initial.slug ?? draft.slug}
         isPublic={initial.isPublic}
@@ -605,20 +559,30 @@ function ProfilePreview({
   );
 }
 
+function SectionHeader({ id }: { readonly id: string }) {
+  const t = useTranslations("organizationSettings");
+  return (
+    <div className="flex flex-col gap-1">
+      <h2 id={id} className="text-sm font-semibold">
+        {t("publicSection")}
+      </h2>
+      <p className="text-xs text-subtle">{t("publicSectionDescription")}</p>
+    </div>
+  );
+}
+
 interface ProfileFieldsSectionProps {
   readonly fieldProps: DraftFieldBaseProps;
   readonly errors: FieldErrors;
   readonly canManage: boolean;
-  readonly isDirty: boolean;
-  readonly isPending: boolean;
+  readonly availableAt: string | null;
 }
 
-function ProfileFieldsSection({
+export function ProfileFieldsSection({
   fieldProps,
   errors,
   canManage,
-  isDirty,
-  isPending,
+  availableAt,
 }: ProfileFieldsSectionProps) {
   const t = useTranslations("organizationSettings");
   return (
@@ -626,67 +590,20 @@ function ProfileFieldsSection({
       aria-labelledby={fieldProps.ids.section}
       className="flex flex-col gap-6"
     >
-      <div className="flex flex-col gap-1">
-        <h2 id={fieldProps.ids.section} className="text-sm font-semibold">
-          {t("publicSection")}
-        </h2>
-        <p className="text-xs text-subtle">{t("publicSectionDescription")}</p>
-      </div>
+      <SectionHeader id={fieldProps.ids.section} />
       {!canManage && (
         <Alert className="text-xs">
           <span>{t("readOnly")}</span>
         </Alert>
       )}
       <PublicToggleRow {...fieldProps} />
-      <SlugField {...fieldProps} error={errors.slug} />
+      <SlugField
+        {...fieldProps}
+        error={errors.slug}
+        availableAt={availableAt}
+      />
       <DescriptionField {...fieldProps} error={errors.description} />
       <WebsiteField {...fieldProps} error={errors.website} />
-      {errors.form !== null && (
-        <Alert variant="destructive" className="text-xs">
-          <span>{errors.form}</span>
-        </Alert>
-      )}
-      {canManage && <SaveRow isDirty={isDirty} isPending={isPending} />}
     </section>
-  );
-}
-
-export function PublicProfileForm({
-  organizationId,
-  organizationName,
-  initial,
-  initialSlug,
-  canManage,
-}: PublicProfileFormProps) {
-  const id = useId();
-  const form = usePublicProfileDraft(organizationId, initial, initialSlug);
-  const errors = useFieldErrors(form.errorKind);
-
-  const fieldProps = {
-    draft: form.draft,
-    ids: buildFieldIds(id),
-    isDisabled: !canManage || form.isPending,
-    onChange: form.change,
-  };
-
-  return (
-    <form
-      noValidate
-      onSubmit={form.handleSubmit}
-      className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
-    >
-      <ProfileFieldsSection
-        fieldProps={fieldProps}
-        errors={errors}
-        canManage={canManage}
-        isDirty={form.isDirty}
-        isPending={form.isPending}
-      />
-      <ProfilePreview
-        draft={form.draft}
-        organizationName={organizationName}
-        initial={initial}
-      />
-    </form>
   );
 }

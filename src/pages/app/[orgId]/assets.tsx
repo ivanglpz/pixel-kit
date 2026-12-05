@@ -1,3 +1,4 @@
+import { OrganizationShell } from "@/features/dashboard";
 import { AssetsView } from "@/features/asset-library";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { readOrganizationIdParam } from "@/config/routes";
@@ -7,7 +8,11 @@ const OrganizationAssets: NextPageWithLayout = () => {
   const router = useRouter();
   const organizationId = readOrganizationIdParam(router.query.orgId);
 
-  return <AssetsView organizationId={organizationId} />;
+  return (
+    <OrganizationShell organizationId={organizationId}>
+      <AssetsView organizationId={organizationId} />
+    </OrganizationShell>
+  );
 };
 
 export default Object.assign(OrganizationAssets, { layout: "App" as const });

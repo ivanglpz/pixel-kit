@@ -4,7 +4,6 @@ import {
   OG_IMAGE_WIDTH,
   projectCardPath,
   projectJsonLd,
-  projectSharePath,
   SITE_URL,
   type PublicProjectShare,
 } from "@/config/seo";
@@ -60,7 +59,7 @@ function FoundProjectSeo({ share }: { readonly share: PublicProjectShare }) {
     <Seo
       title={title}
       description={description}
-      path={projectSharePath(share.id)}
+      path={share.path}
       type="article"
       noindex={false}
       keywords={null}
@@ -112,7 +111,10 @@ export const PublicProjectPage = ({
         value={share === null ? null : share.organization}
       >
         <div className="flex h-dvh w-full flex-col overflow-hidden">
-          <PixelKitPublicApp initialIndex={index} />
+          <PixelKitPublicApp
+            initialIndex={index}
+            projectId={share?.id ?? index?.id ?? null}
+          />
         </div>
       </PublicOrganizationContext>
     </>

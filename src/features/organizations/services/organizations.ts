@@ -48,15 +48,40 @@ export const createOrganization = async (
   }
 };
 
+export const renameOrganization = async (input: {
+  readonly organizationId: string;
+  readonly name: string;
+}): Promise<OrganizationSummary> => {
+  try {
+    const response = await api.put<unknown>("/organizations/update", input, {
+      timeout: CREATE_ORGANIZATION_TIMEOUT_MS,
+    });
+    const data = isRecord(response.data) ? response.data.data : null;
+    return toOrganizationSummary(data);
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === BAD_REQUEST_STATUS) {
+      throw new OrganizationNameRejectedError();
+    }
+    throw error;
+  }
+};
+
 const VISIBILITY_READ_TIMEOUT_MS = 30_000;
 const VISIBILITY_WRITE_TIMEOUT_MS = 15 * 1000;
 
-export type VisibilityErrorReason = VisibilityRejection | "slug-taken" | null;
+export type VisibilityErrorReason =
+  | VisibilityRejection
+  | "slug-taken"
+  | "slug-cooldown"
+  | null;
 
 export class VisibilityUpdateError extends Error {
   override readonly name = "VisibilityUpdateError";
 
-  constructor(readonly reason: VisibilityErrorReason) {
+  constructor(
+    readonly reason: VisibilityErrorReason,
+    readonly availableAt: string | null,
+  ) {
     super("The server rejected the organization visibility");
   }
 }
@@ -69,11 +94,19 @@ const VISIBILITY_ERROR_REASONS: readonly Exclude<
   "too-long",
   "invalid-characters",
   "slug-required",
+  "reserved",
+  "slug-cooldown",
   "invalid-visibility",
   "description-too-long",
   "invalid-website",
   "slug-taken",
 ];
+
+function readAvailableAt(body: unknown): string | null {
+  return isRecord(body) && typeof body.availableAt === "string"
+    ? body.availableAt
+    : null;
+}
 
 function readVisibilityErrorReason(body: unknown): VisibilityErrorReason {
   if (!isRecord(body)) return null;
@@ -91,6 +124,8 @@ export function toOrganizationVisibility(
     !isRecord(data) ||
     typeof data.isPublic !== "boolean" ||
     (data.slug !== null && typeof data.slug !== "string") ||
+    (data.slugChangeAvailableAt !== null &&
+      typeof data.slugChangeAvailableAt !== "string") ||
     typeof data.description !== "string" ||
     typeof data.websiteUrl !== "string"
   ) {
@@ -99,6 +134,7 @@ export function toOrganizationVisibility(
   return {
     isPublic: data.isPublic,
     slug: data.slug,
+    slugChangeAvailableAt: data.slugChangeAvailableAt,
     description: data.description,
     websiteUrl: data.websiteUrl,
   };
@@ -119,7 +155,7 @@ export const fetchOrganizationVisibility = async (
 export interface UpdateOrganizationVisibilityInput {
   readonly organizationId: string;
   readonly isPublic: boolean;
-  readonly slug: string | null;
+  readonly slug: string;
   readonly description: string;
   readonly websiteUrl: string;
 }
@@ -140,6 +176,7 @@ export const updateOrganizationVisibility = async (
     if (isAxiosError(error) && error.response !== undefined) {
       throw new VisibilityUpdateError(
         readVisibilityErrorReason(error.response.data),
+        readAvailableAt(error.response.data),
       );
     }
     throw error;

@@ -1,3 +1,4 @@
+import { suggestShareSlug } from "@/domain/share-slug";
 import {
   detachVariableBindings,
   findImageUsages,
@@ -6,6 +7,7 @@ import {
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import { copyProjectAssets, copyRemixAssets } from "./assets";
 import { getDatabase } from "./ports/database";
+import { transactWithSlugRetry } from "./slugRetry";
 import {
   DEFAULT_PROJECT_PREVIEW_URL,
   type ProjectRecord,
@@ -13,6 +15,7 @@ import {
 import type { Repositories } from "./ports/repositories";
 import { readDocumentState, writeDocument } from "./projectDocument";
 import { toProjectResponse } from "./projectResponse";
+import { readOrganizationSlug } from "./shareLinks";
 
 const COPY_SUFFIX = " copy";
 
@@ -74,6 +77,7 @@ async function insertProjectCopy(
 ): Promise<ProjectRecord> {
   const project = await tx.projects.create({
     ...fields,
+    slugBase: suggestShareSlug("project", fields.name),
     storage: "nodes",
     currentPageId: null,
     isPublic: false,
@@ -93,7 +97,7 @@ export async function duplicateProject(
 
   const doc = await readCopyDocument(source);
 
-  return db.transaction(async (tx): Promise<DuplicateResult> => {
+  return transactWithSlugRetry(db, async (tx): Promise<DuplicateResult> => {
     const project = await insertProjectCopy(
       tx,
       {
@@ -113,7 +117,13 @@ export async function duplicateProject(
       organizationId: source.organizationId,
     });
 
-    return { kind: "duplicated", project: toProjectResponse(project) };
+    return {
+      kind: "duplicated",
+      project: toProjectResponse(
+        project,
+        await readOrganizationSlug(tx, project.organizationId),
+      ),
+    };
   });
 }
 
@@ -126,7 +136,7 @@ export async function copyTemplateProject(
 
   const doc = await readCopyDocument(template);
 
-  return db.transaction(async (tx): Promise<TemplateCopyResult> => {
+  return transactWithSlugRetry(db, async (tx): Promise<TemplateCopyResult> => {
     const project = await insertProjectCopy(
       tx,
       {
@@ -152,7 +162,7 @@ export async function remixPublicProject(
 
   const doc = detachVariableBindings(await readCopyDocument(source));
 
-  return db.transaction(async (tx): Promise<RemixResult> => {
+  return transactWithSlugRetry(db, async (tx): Promise<RemixResult> => {
     const project = await insertProjectCopy(
       tx,
       {
@@ -175,6 +185,12 @@ export async function remixPublicProject(
       userId: input.userId,
     });
 
-    return { kind: "remixed", project: toProjectResponse(project) };
+    return {
+      kind: "remixed",
+      project: toProjectResponse(
+        project,
+        await readOrganizationSlug(tx, project.organizationId),
+      ),
+    };
   });
 }

@@ -1,3 +1,4 @@
+import { OrganizationShell } from "@/features/dashboard";
 import { OrganizationSettingsView } from "@/features/organizations";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { readOrganizationIdParam } from "@/config/routes";
@@ -7,7 +8,11 @@ const OrganizationGeneralSettings: NextPageWithLayout = () => {
   const router = useRouter();
   const organizationId = readOrganizationIdParam(router.query.orgId);
 
-  return <OrganizationSettingsView organizationId={organizationId} />;
+  return (
+    <OrganizationShell organizationId={organizationId}>
+      <OrganizationSettingsView organizationId={organizationId} />
+    </OrganizationShell>
+  );
 };
 
 export default Object.assign(OrganizationGeneralSettings, {

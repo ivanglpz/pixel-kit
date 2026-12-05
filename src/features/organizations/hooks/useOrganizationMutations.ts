@@ -2,6 +2,7 @@ import { track } from "@/analytics/client";
 import {
   createOrganization,
   OrganizationNameRejectedError,
+  renameOrganization,
 } from "@/features/organizations/services/organizations";
 import { lastOrganizationStore } from "@/features/organizations/stores/last-organization";
 import { buildOrganizationHref } from "@/config/routes";
@@ -17,7 +18,7 @@ export const CREATE_ORGANIZATION_MUTATION_KEY = "create-organization";
 
 export type CreateOrganizationErrorKind = "invalid-name" | "failed";
 
-function toCreateOrganizationErrorKind(
+export function toCreateOrganizationErrorKind(
   error: Error | null,
 ): CreateOrganizationErrorKind | null {
   if (error === null) return null;
@@ -58,6 +59,34 @@ export function useCreateOrganization() {
     create: mutation.mutate,
     isPending: mutation.isPending,
     isSuccess: mutation.isSuccess,
+    errorKind: toCreateOrganizationErrorKind(mutation.error),
+  };
+}
+
+export function useRenameOrganization(organizationId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: (name: string) => renameOrganization({ organizationId, name }),
+    onSuccess: (organization) => {
+      queryClient.setQueryData<readonly OrganizationSummary[]>(
+        [ORGANIZATIONS_QUERY_KEY],
+        (current) =>
+          current === undefined
+            ? current
+            : addOrganization(current, organization),
+      );
+      void queryClient.invalidateQueries({
+        queryKey: [ORGANIZATIONS_QUERY_KEY],
+      });
+      track("organization_renamed");
+    },
+  });
+
+  return {
+    renameAsync: mutation.mutateAsync,
+    reset: mutation.reset,
+    isPending: mutation.isPending,
     errorKind: toCreateOrganizationErrorKind(mutation.error),
   };
 }

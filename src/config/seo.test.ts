@@ -26,6 +26,7 @@ const SITE = "https://pixel.example";
 
 const SHARE: PublicProjectShare = {
   id: "665f1c2b9a1e4b0012345678",
+  path: "/o/acme/project/landing-page",
   name: "Landing page",
   authorName: "Ada Lovelace",
   previewUrl: "https://cdn.example/preview.png?v=1",
@@ -158,7 +159,7 @@ describe("projectJsonLd", () => {
     ).toMatchObject({
       "@type": "CreativeWork",
       name: "Landing page",
-      url: `${SITE}/es/project/${SHARE.id}`,
+      url: `${SITE}/es${SHARE.path}`,
       image: `${SITE}${projectCardPath(SHARE, "es")}`,
       dateModified: SHARE.updatedAt,
       author: { "@type": "Person", name: "Ada Lovelace" },
@@ -179,6 +180,7 @@ describe("projectJsonLd", () => {
 
 const firstProject = {
   id: SHARE.id,
+  path: SHARE.path,
   name: "Landing page",
   previewUrl: SHARE.previewUrl,
   updatedAt: SHARE.updatedAt,
@@ -268,7 +270,7 @@ describe("organization gallery json-ld", () => {
         itemListElement: [
           {
             position: 1,
-            url: `${SITE}/es/project/${SHARE.id}`,
+            url: `${SITE}/es${SHARE.path}`,
             name: "Landing page",
           },
         ],

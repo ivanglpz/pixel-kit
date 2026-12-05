@@ -1152,6 +1152,8 @@ export const en = {
     invitationCancelFailed: "We couldn't cancel the invitation. Try again.",
     organizationCreated: "Organization created",
     organizationPublished: "Your organization is public",
+    organizationNameFailed: "Couldn't save the organization name",
+    organizationGalleryFailed: "Couldn't save the public gallery settings",
     organizationSettingsSaved: "Settings saved",
     projectCreated: "Project created",
     projectDuplicated: "Project duplicated",
@@ -1480,9 +1482,6 @@ export const en = {
       organizations: "Organizations",
       loading: "Loading organizations",
       switch: "Switch organization, current: {name}",
-      members: "Members",
-      settings: "Settings",
-      assets: "Assets",
       invitationsLabel: "Invitations, {count} pending",
       invitations: "Invitations",
       createOrganization: "Create organization",
@@ -1522,13 +1521,27 @@ export const en = {
       listView: "List view",
     },
   },
+  organizationNav: {
+    label: "Organization",
+    projects: "Projects",
+    members: "Members",
+    assets: "Assets",
+    settings: "Settings",
+  },
   organizationSettings: {
     title: "Settings",
-    projects: "Projects",
     loading: "Loading settings",
     tryAgain: "Try again",
     organizationsError: "We couldn't load your organizations.",
     loadError: "We couldn't load the settings.",
+    generalSection: "General",
+    generalSectionDescription:
+      "Your organization's name, shown across the app and in your public gallery.",
+    nameLabel: "Name",
+    nameHint:
+      "Changing the name doesn't change your public address or existing links.",
+    nameError: "Enter a name between 1 and {max} characters.",
+    renameFailed: "We couldn't rename the organization. Try again.",
     publicSection: "Public gallery",
     publicSectionDescription:
       "Share a page where anyone can browse the projects you made public, without an account.",
@@ -1540,6 +1553,9 @@ export const en = {
     slugPrivateHint:
       "It opens for visitors once the organization is public and saved.",
     slugCopy: "Copy address",
+    slugChangeHint:
+      "Old links keep working and redirect to the new address. You can change it 3 times freely, then with a waiting period.",
+    slugCooldownHint: "You can change the address again on {date}.",
     readOnly: "Only owners and admins can change these settings.",
     save: "Save",
     saving: "Saving…",
@@ -1572,6 +1588,8 @@ export const en = {
         "Choose a public address to make the organization public.",
       "invalid-visibility": "We couldn't save that. Reload and try again.",
       "slug-taken": "That address is taken. Try another one.",
+      reserved: "That address is reserved. Try another one.",
+      "slug-cooldown": "You can change the address again on {date}.",
       "description-too-long": "Use 280 characters or fewer.",
       "invalid-website": "Use a web address like acme.studio.",
       failed: "We couldn't save the settings. Try again.",
@@ -1664,7 +1682,6 @@ export const en = {
   },
   members: {
     title: "Members",
-    projects: "Projects",
     loading: "Loading members",
     tryAgain: "Try again",
     organizationsError: "We couldn't load your organizations.",
@@ -1776,7 +1793,6 @@ export const en = {
       savedToAssets: "Image saved to the project's Assets",
     },
     title: "Assets",
-    projects: "Projects",
     totals: "{count, plural, one {# asset} other {# assets}} · {size}",
     loadMore: {
       loading: "Loading...",
@@ -2576,6 +2592,17 @@ export const en = {
       publicOn: "Anyone with the link can view it.",
       publicOff: "Only your organization can open it.",
       copyLink: "Copy link",
+      slugLabel: "Project address",
+      slugHint:
+        "Lowercase letters, numbers and hyphens. Old addresses keep redirecting here.",
+      slugErrors: {
+        "too-short": "Use at least 3 characters.",
+        "too-long": "Use 60 characters or fewer.",
+        "invalid-characters":
+          "Use only lowercase letters, numbers and single hyphens, without a hyphen at the start or end.",
+        reserved: "That address is reserved. Try another one.",
+        "slug-taken": "Another project in this organization uses that address.",
+      },
       cover: "Cover page",
       coverHint: "The page drawn in the project list and in shared previews.",
       coverAuto: "Automatic (the page you are on)",
@@ -2654,6 +2681,7 @@ export const en = {
       by: "by {name}",
       copyLink: "Copy link",
       openInEditor: "Open in editor",
+      actions: "Actions",
       organizationLink: "See every public design by {name}",
       page: "Page: {name}",
       pages: "Pages",

@@ -3,10 +3,13 @@ import type { IProjectSaved } from "@/domain/types";
 
 export function toProjectResponse(
   project: ProjectRecord,
+  organizationSlug: string | null,
 ): Record<string, unknown> {
   return {
     _id: project.id,
     name: project.name,
+    slug: project.slug,
+    organizationSlug,
     organization: project.organizationId,
     createdBy: project.createdById,
     previewUrl: project.previewUrl,
@@ -27,10 +30,13 @@ export function toProjectResponse(
 
 export function toProjectSummary(
   project: ProjectRecord,
+  organizationSlug: string | null,
 ): Record<string, unknown> {
   return {
     _id: project.id,
     name: project.name,
+    slug: project.slug,
+    organizationSlug,
     isPublic: project.isPublic,
     organization: project.organizationId,
     previewUrl: project.previewUrl,

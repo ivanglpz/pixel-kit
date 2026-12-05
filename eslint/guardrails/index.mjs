@@ -21,8 +21,9 @@ import * as rule19 from "./rules/query-key-constant.mjs";
 import * as rule20 from "./rules/require-disable-reason.mjs";
 import * as rule21 from "./rules/restrict-timers.mjs";
 import * as rule22 from "./rules/rules-of-hooks.mjs";
-import * as rule23 from "./rules/thin-api-routes.mjs";
-import * as rule24 from "./rules/thin-routes.mjs";
+import * as rule23 from "./rules/share-paths-through-builders.mjs";
+import * as rule24 from "./rules/thin-api-routes.mjs";
+import * as rule25 from "./rules/thin-routes.mjs";
 
 export const guardrailsPlugin = {
   meta: { name: "guardrails" },
@@ -50,7 +51,8 @@ export const guardrailsPlugin = {
     "require-disable-reason": Object.values(rule20)[0],
     "restrict-timers": Object.values(rule21)[0],
     "rules-of-hooks": Object.values(rule22)[0],
-    "thin-api-routes": Object.values(rule23)[0],
-    "thin-routes": Object.values(rule24)[0],
+    "share-paths-through-builders": Object.values(rule23)[0],
+    "thin-api-routes": Object.values(rule24)[0],
+    "thin-routes": Object.values(rule25)[0],
   },
 };

@@ -11,6 +11,7 @@ function toGalleryProject(value: unknown): PublicGalleryProject | null {
   if (
     !isRecord(value) ||
     typeof value.id !== "string" ||
+    typeof value.path !== "string" ||
     typeof value.name !== "string" ||
     typeof value.previewUrl !== "string" ||
     (value.updatedAt !== null && typeof value.updatedAt !== "string")
@@ -19,6 +20,7 @@ function toGalleryProject(value: unknown): PublicGalleryProject | null {
   }
   return {
     id: value.id,
+    path: value.path,
     name: value.name,
     previewUrl: value.previewUrl,
     updatedAt: value.updatedAt,

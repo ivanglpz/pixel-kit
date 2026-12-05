@@ -1,5 +1,10 @@
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import type { PublicOrganizationGallery } from "@/domain/organization-visibility";
+import {
+  organizationSharePath,
+  projectSharePathOf,
+  type ProjectShareLink,
+} from "@/domain/share-paths";
 import { TUTORIALS_PATH, TUTORIAL_SLUGS, tutorialPath } from "./tutorials";
 import {
   CONNECT_AI_PATH,
@@ -38,8 +43,11 @@ export interface PublicOrganizationLink {
   readonly slug: string;
 }
 
+export type { ProjectShareLink };
+
 export interface PublicProjectShare {
   readonly id: string;
+  readonly path: string;
   readonly name: string;
   readonly authorName: string | null;
   readonly previewUrl: string;
@@ -122,12 +130,12 @@ function hashString(value: string): string {
   return hash.toString(HASH_RADIX);
 }
 
-export function projectSharePath(projectId: string): string {
-  return `/project/${encodeURIComponent(projectId)}`;
+export function projectSharePath(link: ProjectShareLink): string {
+  return projectSharePathOf(link);
 }
 
 export function organizationGalleryPath(slug: string): string {
-  return `/o/${encodeURIComponent(slug)}`;
+  return organizationSharePath(slug);
 }
 
 const CARD_DESIGN = "black-1";
@@ -256,10 +264,7 @@ export function projectJsonLd(input: {
     "@type": "CreativeWork",
     name: share.name,
     description: input.description,
-    url: absoluteUrl(
-      localizedPath(projectSharePath(share.id), input.locale),
-      siteUrl,
-    ),
+    url: absoluteUrl(localizedPath(share.path, input.locale), siteUrl),
     image: absoluteUrl(projectCardPath(share, input.locale), siteUrl),
     inLanguage: input.locale,
     ...(share.updatedAt === null ? {} : { dateModified: share.updatedAt }),
@@ -320,10 +325,7 @@ export function organizationGalleryJsonLd(input: {
       itemListElement: gallery.projects.map((project, index) => ({
         "@type": "ListItem",
         position: index + 1,
-        url: absoluteUrl(
-          localizedPath(projectSharePath(project.id), locale),
-          siteUrl,
-        ),
+        url: absoluteUrl(localizedPath(project.path, locale), siteUrl),
         name: project.name,
       })),
     },

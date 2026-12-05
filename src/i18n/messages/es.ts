@@ -1157,6 +1157,9 @@ export const es: Messages = {
       "No pudimos cancelar la invitación. Inténtalo de nuevo.",
     organizationCreated: "Organización creada",
     organizationPublished: "Tu organización es pública",
+    organizationNameFailed: "No pudimos guardar el nombre de la organización",
+    organizationGalleryFailed:
+      "No pudimos guardar los ajustes de la galería pública",
     organizationSettingsSaved: "Ajustes guardados",
     projectCreated: "Proyecto creado",
     projectDuplicated: "Proyecto duplicado",
@@ -1492,9 +1495,6 @@ export const es: Messages = {
       organizations: "Organizaciones",
       loading: "Cargando organizaciones",
       switch: "Cambiar de organización, actual: {name}",
-      members: "Miembros",
-      settings: "Ajustes",
-      assets: "Recursos",
       invitationsLabel: "Invitaciones, {count} pendientes",
       invitations: "Invitaciones",
       createOrganization: "Crear organización",
@@ -1534,13 +1534,27 @@ export const es: Messages = {
       listView: "Vista de lista",
     },
   },
+  organizationNav: {
+    label: "Organización",
+    projects: "Proyectos",
+    members: "Miembros",
+    assets: "Recursos",
+    settings: "Ajustes",
+  },
   organizationSettings: {
     title: "Ajustes",
-    projects: "Proyectos",
     loading: "Cargando ajustes",
     tryAgain: "Reintentar",
     organizationsError: "No pudimos cargar tus organizaciones.",
     loadError: "No pudimos cargar los ajustes.",
+    generalSection: "General",
+    generalSectionDescription:
+      "El nombre de tu organización, visible en toda la app y en tu galería pública.",
+    nameLabel: "Nombre",
+    nameHint:
+      "Cambiar el nombre no cambia tu dirección pública ni los enlaces existentes.",
+    nameError: "Escribe un nombre de entre 1 y {max} caracteres.",
+    renameFailed: "No pudimos renombrar la organización. Inténtalo de nuevo.",
     publicSection: "Galería pública",
     publicSectionDescription:
       "Comparte una página donde cualquiera puede ver los proyectos que hiciste públicos, sin cuenta.",
@@ -1552,6 +1566,9 @@ export const es: Messages = {
     slugPrivateHint:
       "Los visitantes la pueden abrir cuando la organización sea pública y la guardes.",
     slugCopy: "Copiar dirección",
+    slugChangeHint:
+      "Los enlaces anteriores siguen funcionando y redirigen a la nueva dirección. Puedes cambiarla 3 veces sin espera; después hay un tiempo de espera.",
+    slugCooldownHint: "Podrás cambiar la dirección de nuevo el {date}.",
     readOnly: "Solo el owner y los admins pueden cambiar estos ajustes.",
     save: "Guardar",
     saving: "Guardando…",
@@ -1586,6 +1603,8 @@ export const es: Messages = {
       "invalid-visibility":
         "No pudimos guardarlo. Recarga e inténtalo otra vez.",
       "slug-taken": "Esa dirección ya está en uso. Prueba con otra.",
+      reserved: "Esa dirección está reservada. Prueba con otra.",
+      "slug-cooldown": "Podrás cambiar la dirección de nuevo el {date}.",
       "description-too-long": "Usa 280 caracteres o menos.",
       "invalid-website": "Usa una dirección web como acme.studio.",
       failed: "No pudimos guardar los ajustes. Inténtalo otra vez.",
@@ -1680,7 +1699,6 @@ export const es: Messages = {
   },
   members: {
     title: "Miembros",
-    projects: "Proyectos",
     loading: "Cargando miembros",
     tryAgain: "Reintentar",
     organizationsError: "No pudimos cargar tus organizaciones.",
@@ -1792,7 +1810,6 @@ export const es: Messages = {
       savedToAssets: "Imagen guardada en los Recursos del proyecto",
     },
     title: "Recursos",
-    projects: "Proyectos",
     totals: "{count, plural, one {# recurso} other {# recursos}} · {size}",
     loadMore: {
       loading: "Cargando...",
@@ -2606,6 +2623,17 @@ export const es: Messages = {
       publicOn: "Cualquiera con el enlace puede verlo.",
       publicOff: "Solo tu organización puede abrirlo.",
       copyLink: "Copiar enlace",
+      slugLabel: "Dirección del proyecto",
+      slugHint:
+        "Letras minúsculas, números y guiones. Las direcciones anteriores siguen redirigiendo aquí.",
+      slugErrors: {
+        "too-short": "Usa al menos 3 caracteres.",
+        "too-long": "Usa 60 caracteres o menos.",
+        "invalid-characters":
+          "Usa solo letras minúsculas, números y guiones simples, sin guion al inicio ni al final.",
+        reserved: "Esa dirección está reservada. Prueba con otra.",
+        "slug-taken": "Otro proyecto de esta organización usa esa dirección.",
+      },
       cover: "Página de portada",
       coverHint:
         "La página que se dibuja en la lista de proyectos y en las vistas previas al compartir.",
@@ -2685,6 +2713,7 @@ export const es: Messages = {
       by: "por {name}",
       copyLink: "Copiar enlace",
       openInEditor: "Abrir en el editor",
+      actions: "Acciones",
       organizationLink: "Ver todos los diseños públicos de {name}",
       page: "Página: {name}",
       pages: "Páginas",

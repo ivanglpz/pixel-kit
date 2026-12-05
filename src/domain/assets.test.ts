@@ -198,7 +198,6 @@ describe("parseLegacyPhoto", () => {
     const parsed = parseLegacyPhoto({ ...photo, type: "PREVIEW" });
     expect(parsed.kind === "draft" && parsed.draft.purpose).toBe("thumbnail");
   });
-
 });
 
 describe("parseLegacyPhoto unreadable photos", () => {

@@ -1,3 +1,4 @@
+import { OrganizationShell } from "@/features/dashboard";
 import { ProjectsView } from "@/features/dashboard";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { readOrganizationIdParam } from "@/config/routes";
@@ -8,7 +9,9 @@ const OrganizationProjects: NextPageWithLayout = () => {
   const organizationId = readOrganizationIdParam(router.query.orgId);
 
   return (
-    <ProjectsView organizationId={organizationId} isCreatingProject={false} />
+    <OrganizationShell organizationId={organizationId}>
+      <ProjectsView organizationId={organizationId} isCreatingProject={false} />
+    </OrganizationShell>
   );
 };
 

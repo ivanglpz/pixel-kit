@@ -14,9 +14,6 @@ import {
   type AssetSort,
   type AssetSummary,
 } from "@/domain/assets";
-import { buildOrganizationHref } from "@/config/routes";
-import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState, type RefObject } from "react";
 import { ASSET_GRID_CLASS, AssetCard } from "./AssetCard";
 import { AssetCardSkeletons } from "./AssetCardSkeletons";
@@ -162,17 +159,6 @@ function AssetsTitle({ organization, totals }: AssetsTitleProps) {
   const t = useTranslations("assets");
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button
-        asChild
-        variant="ghost"
-        size="sm"
-        className="-ml-2 gap-1 text-xs text-subtle"
-      >
-        <Link href={buildOrganizationHref(organization._id)}>
-          <ChevronLeft aria-hidden="true" className="size-3.5" />
-          {t("projects")}
-        </Link>
-      </Button>
       <span
         className="max-w-full truncate text-xs text-subtle"
         title={organization.name}

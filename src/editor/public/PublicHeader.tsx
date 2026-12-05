@@ -1,15 +1,23 @@
 import { PixelKitLogo } from "@/components/PixelKitLogo";
-import { MakeWithAiButton } from "@/features/onboarding";
+import { MakeWithAiButton, MakeWithAiMenuItem } from "@/features/onboarding";
 import { Button } from "@/components/ui/button";
-import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import {
-  buildProjectHref,
-  buildProjectShareUrl,
-  buildPublicGalleryHref,
-} from "@/config/routes";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+import { buildProjectHref, buildPublicGalleryHref } from "@/config/routes";
 import type { PublicProjectIndex } from "@/domain/public-project";
-import { Building2, ExternalLink, Link as LinkIcon } from "lucide-react";
+import {
+  Building2,
+  ExternalLink,
+  Link as LinkIcon,
+  MoreHorizontal,
+} from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import type { ReactNode } from "react";
 import type { PublicOrganizationLink } from "@/config/seo";
 import { useIsOrganizationMember } from "@/features/organizations";
@@ -116,40 +124,66 @@ interface HeaderActionsProps {
   readonly isMember: boolean;
 }
 
-function HeaderActions({ projectId, isMember }: HeaderActionsProps) {
-  const t = useTranslations("editor.public");
+function useCopyProjectLink(projectId: string | null) {
   const tToasts = useTranslations("toasts");
   const { copy } = useCopyToClipboard();
+  const router = useRouter();
 
-  const handleCopyLink = () => {
+  return () => {
     if (projectId === null) return;
-    copy(
-      buildProjectShareUrl(window.location.origin, projectId, true),
-      tToasts("linkCopied"),
-    );
+    const [path = ""] = router.asPath.split(/[?#]/);
+    copy(`${window.location.origin}${path}`, tToasts("linkCopied"));
   };
+}
+
+function PrimaryAction({ projectId, isMember }: HeaderActionsProps) {
+  const t = useTranslations("editor.public");
+
+  if (isMember && projectId !== null) {
+    return (
+      <Button asChild size="sm">
+        <Link href={buildProjectHref(projectId)}>
+          <ExternalLink />
+          <span className="hidden sm:inline">{t("openInEditor")}</span>
+          <span className="sr-only sm:hidden">{t("openInEditor")}</span>
+        </Link>
+      </Button>
+    );
+  }
+
+  return <MakeWithAiButton source="public_view" variant="default" compact />;
+}
+
+function ActionsMenu({ projectId, isMember }: HeaderActionsProps) {
+  const t = useTranslations("editor.public");
+  const handleCopyLink = useCopyProjectLink(projectId);
 
   return (
-    <div className="ml-auto flex shrink-0 items-center gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        aria-label={t("copyLink")}
-        disabled={projectId === null}
-        onClick={handleCopyLink}
-      >
-        <LinkIcon />
-        <span className="hidden sm:inline">{t("copyLink")}</span>
-      </Button>
-      <MakeWithAiButton source="public_view" variant="outline" compact />
-      {isMember && projectId !== null && (
-        <Button asChild size="sm" aria-label={t("openInEditor")}>
-          <Link href={buildProjectHref(projectId)}>
-            <ExternalLink />
-            <span className="hidden sm:inline">{t("openInEditor")}</span>
-          </Link>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="icon-md" aria-label={t("actions")}>
+          <MoreHorizontal />
         </Button>
-      )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
+          disabled={projectId === null}
+          onSelect={handleCopyLink}
+        >
+          <LinkIcon />
+          {t("copyLink")}
+        </DropdownMenuItem>
+        {isMember && <MakeWithAiMenuItem source="public_view" />}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function HeaderActions(props: HeaderActionsProps) {
+  return (
+    <div className="ml-auto flex shrink-0 items-center gap-2">
+      <PrimaryAction {...props} />
+      <ActionsMenu {...props} />
     </div>
   );
 }

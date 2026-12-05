@@ -7,6 +7,7 @@ import { UserNotification } from "../src/db/adapters/mongo/schemas/notifications
 import { Organization } from "../src/db/adapters/mongo/schemas/organizations";
 import { Page } from "../src/db/adapters/mongo/schemas/pages";
 import { Project } from "../src/db/adapters/mongo/schemas/projects";
+import { ShareSlug } from "../src/db/adapters/mongo/schemas/shareSlugs";
 import { UserSchema } from "../src/db/adapters/mongo/schemas/users";
 import { VariableCollectionModel } from "../src/db/adapters/mongo/schemas/variableCollections";
 
@@ -24,6 +25,7 @@ const MODELS: readonly IndexedModel[] = [
   Organization,
   Page,
   Project,
+  ShareSlug,
   UserSchema,
   VariableCollectionModel,
 ];

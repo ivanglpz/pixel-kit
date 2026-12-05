@@ -1,53 +1,31 @@
-export const ORGANIZATION_SLUG_MIN_LENGTH = 3;
+import {
+  SHARE_SLUG_MAX_LENGTH,
+  SHARE_SLUG_MIN_LENGTH,
+  checkShareSlugFormat,
+  normalizeShareSlug,
+  suggestShareSlug,
+  type ShareSlugFormatCheck,
+  type ShareSlugFormatError,
+} from "./share-slug";
 
-export const ORGANIZATION_SLUG_MAX_LENGTH = 40;
+export const ORGANIZATION_SLUG_MIN_LENGTH = SHARE_SLUG_MIN_LENGTH;
 
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const ORGANIZATION_SLUG_MAX_LENGTH = SHARE_SLUG_MAX_LENGTH.organization;
 
-const COMBINING_MARKS = /[\u0300-\u036f]/g;
+export type OrganizationSlugError = ShareSlugFormatError;
 
-const NON_SLUG_RUNS = /[^a-z0-9]+/g;
-
-const EDGE_HYPHENS = /^-+|-+$/g;
-
-export type OrganizationSlugError =
-  | "too-short"
-  | "too-long"
-  | "invalid-characters";
-
-export type OrganizationSlugCheck =
-  | { readonly kind: "valid"; readonly slug: string }
-  | { readonly kind: "invalid"; readonly reason: OrganizationSlugError };
+export type OrganizationSlugCheck = ShareSlugFormatCheck;
 
 export function normalizeOrganizationSlug(value: string): string {
-  return value.trim().toLowerCase();
+  return normalizeShareSlug(value);
 }
 
 export function checkOrganizationSlug(value: unknown): OrganizationSlugCheck {
-  if (typeof value !== "string") {
-    return { kind: "invalid", reason: "invalid-characters" };
-  }
-  const slug = normalizeOrganizationSlug(value);
-  if (slug.length < ORGANIZATION_SLUG_MIN_LENGTH) {
-    return { kind: "invalid", reason: "too-short" };
-  }
-  if (slug.length > ORGANIZATION_SLUG_MAX_LENGTH) {
-    return { kind: "invalid", reason: "too-long" };
-  }
-  return SLUG_PATTERN.test(slug)
-    ? { kind: "valid", slug }
-    : { kind: "invalid", reason: "invalid-characters" };
+  return checkShareSlugFormat("organization", value);
 }
 
 export function suggestOrganizationSlug(name: string): string {
-  return name
-    .normalize("NFKD")
-    .replace(COMBINING_MARKS, "")
-    .toLowerCase()
-    .replace(NON_SLUG_RUNS, "-")
-    .replace(EDGE_HYPHENS, "")
-    .slice(0, ORGANIZATION_SLUG_MAX_LENGTH)
-    .replace(EDGE_HYPHENS, "");
+  return suggestShareSlug("organization", name);
 }
 
 export function readOrganizationSlugParam(

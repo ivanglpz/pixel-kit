@@ -41,6 +41,7 @@ export interface AnalyticsEvents {
     readonly count: number;
   };
   readonly organization_created: Readonly<Record<string, never>>;
+  readonly organization_renamed: Readonly<Record<string, never>>;
   readonly member_invited: { readonly role: string };
   readonly invitation_accepted: Readonly<Record<string, never>>;
   readonly asset_upload_started: { readonly count: number };

@@ -8,6 +8,8 @@ const DETAIL: ProjectDetail = {
   summary: {
     _id: "project-1",
     name: "Landing",
+    slug: null,
+    organizationSlug: null,
     isPublic: false,
     organization: "org-1",
     rev: 1,
