@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   CONNECT_CLIENTS,
-  MCP_GUIDE_PATH,
+  MCP_LANDING_PATH,
   type ConnectClient,
 } from "@/domain/access-tokens";
 import { motion } from "framer-motion";
@@ -215,7 +215,7 @@ function McpActions() {
           </Link>
         </Button>
         <Button asChild size="lg" variant="outline" className="max-sm:w-full">
-          <Link href={MCP_GUIDE_PATH}>
+          <Link href={MCP_LANDING_PATH}>
             <BookOpen />
             {t("guide")}
           </Link>

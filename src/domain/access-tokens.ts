@@ -3,6 +3,7 @@ export const ACCESS_TOKEN_NAME_MAX_LENGTH = 60;
 export const TOKEN_PLACEHOLDER = "<your-token>";
 export const MCP_PATH = "/api/mcp";
 export const MCP_GUIDE_PATH = "/tutorials/mcp";
+export const MCP_LANDING_PATH = "/mcp";
 
 export function mcpServerUrl(origin: string): string {
   return `${origin}${MCP_PATH}`;
