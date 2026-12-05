@@ -1,4 +1,4 @@
-import { OrganizationShell } from "@/components/OrganizationNav";
+import { OrganizationShell } from "@/features/dashboard";
 import { AssetsView } from "@/features/asset-library";
 import type { NextPageWithLayout } from "@/pages/_app";
 import { readOrganizationIdParam } from "@/config/routes";

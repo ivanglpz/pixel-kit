@@ -200,7 +200,6 @@ interface ProjectsStateProps {
 
 interface ProjectsHeaderProps {
   readonly canCreate: boolean;
-  readonly activeOrganizationId: string | null;
   readonly query: string;
   readonly onQueryChange: (query: string) => void;
   readonly onCreate: () => void;
@@ -208,7 +207,6 @@ interface ProjectsHeaderProps {
 
 function ProjectsHeader({
   canCreate,
-  activeOrganizationId,
   query,
   onQueryChange,
   onCreate,
@@ -234,7 +232,6 @@ function ProjectsHeader({
       </div>
       <InvitationsBanner />
       <ProjectsToolbar
-        activeOrganizationId={activeOrganizationId}
         query={query}
         canCreate={canCreate}
         onQueryChange={onQueryChange}
@@ -335,7 +332,6 @@ function ProjectsContent({ state }: ProjectsStateProps) {
       <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-6 pb-6">
         <ProjectsHeader
           canCreate={state.canCreate}
-          activeOrganizationId={activeOrganization?._id ?? null}
           query={state.query}
           onQueryChange={state.setQuery}
           onCreate={state.openCreate}
