@@ -38,12 +38,8 @@ jobs:
       - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-secrets.ts
 
   static:
-    name: static (${{ matrix.shard }})
+    name: static
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
       - name: Carpeta de caché del CLI
@@ -56,16 +52,16 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ci-cache
-          key: static-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.base_ref || github.ref_name }}-${{ github.sha }}
+          key: static-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.base_ref || github.ref_name }}-${{ github.sha }}
           restore-keys: |
-            static-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.base_ref || github.ref_name }}-
-            static-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            static-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.base_ref || github.ref_name }}-
+            static-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: pnpm install --frozen-lockfile --ignore-scripts
         env:
           PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
       - run: pnpm exec next typegen
-      - name: guardrails check sobre un tercio de src
-        run: pnpm exec guardrails check --json --shard ${{ matrix.shard }}/3
+      - name: guardrails check completo
+        run: pnpm exec guardrails check --json
         env:
           NODE_OPTIONS: --max-old-space-size=4096
 
