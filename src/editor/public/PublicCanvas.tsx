@@ -1,6 +1,8 @@
-import { Loader2 } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useState } from "react";
+import { track } from "@/analytics/client";
 import { Button } from "@/components/ui/button";
 import type { PublicProjectIndex } from "@/domain/public-project";
 import { useIsOrganizationMember } from "@/features/organizations";
@@ -75,23 +77,47 @@ function PublicPageLoading() {
   );
 }
 
-function RemixOverlay({
+function MadeWithBadge() {
+  const t = useTranslations("editor.public");
+  const handleClick = () => track("public_made_with_clicked");
+
+  return (
+    <Link
+      href="/"
+      onClick={handleClick}
+      className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-edge bg-panel/90 px-3 py-1.5 text-2xs font-medium text-text shadow-sm outline-none backdrop-blur hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-brand/60"
+    >
+      <Sparkles aria-hidden="true" className="size-3 text-brand" />
+      {t("madeWith")}
+    </Link>
+  );
+}
+
+function ShareOverlay({
   projectId,
   name,
+  canRemix,
 }: {
   readonly projectId: string;
   readonly name: string;
+  readonly canRemix: boolean;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex sm:justify-center">
-      <RemixButton
-        projectId={projectId}
-        name={name}
-        source="public_view"
-        variant="default"
-        size="lg"
-        className="pointer-events-auto shadow-lg"
-      />
+    <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex flex-col items-stretch gap-2 sm:items-center">
+      <div className="flex justify-center">
+        <MadeWithBadge />
+      </div>
+      {canRemix && (
+        <RemixButton
+          projectId={projectId}
+          name={name}
+          source="public_view"
+          goal="connect"
+          variant="default"
+          size="lg"
+          className="pointer-events-auto shadow-lg"
+        />
+      )}
     </div>
   );
 }
@@ -127,7 +153,11 @@ export function PublicCanvas({ projectId, index }: PublicCanvasProps) {
           <PublicPageError onRetry={() => page.refetch()} />
         )}
         {status === "loading" && <PublicPageLoading />}
-        {!isMember && <RemixOverlay projectId={projectId} name={index.name} />}
+        <ShareOverlay
+          projectId={projectId}
+          name={index.name}
+          canRemix={!isMember}
+        />
       </main>
     </>
   );

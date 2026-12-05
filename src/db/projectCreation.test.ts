@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { createProjectWithFirstPage } from "./projectCreation";
+import {
+  createProjectWithFirstPage,
+  createProjectWithPrompt,
+} from "./projectCreation";
 
 const create = vi.hoisted(() =>
   vi.fn(async () => ({
@@ -49,5 +52,30 @@ describe("createProjectWithFirstPage", () => {
       slug: "landing-page",
       organizationSlug: "acme",
     });
+  });
+
+  it("saves an empty prompt when none is given", async () => {
+    create.mockClear();
+    await createProjectWithFirstPage({
+      name: "Landing page",
+      organizationId: "o1",
+      userId: "u1",
+    });
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ prompt: "" }),
+    );
+  });
+
+  it("saves the prompt the agent passes", async () => {
+    create.mockClear();
+    await createProjectWithPrompt({
+      name: "Landing page",
+      organizationId: "o1",
+      userId: "u1",
+      prompt: "A landing for a coffee shop",
+    });
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ prompt: "A landing for a coffee shop" }),
+    );
   });
 });

@@ -11,7 +11,7 @@ import {
 import { syncDocumentVariables } from "@/editor/variables";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import { getDatabase } from "./ports/database";
-import type { ProjectRecord } from "./ports/records";
+import { NO_DETAILS_PATCH, type ProjectRecord } from "./ports/records";
 import type { AllowedProjectAccess } from "./projectAccess";
 import { applyProjectChanges, readDocumentState } from "./projectDocument";
 import { loadVariableIndex } from "./variables";
@@ -235,6 +235,21 @@ export async function commitAgentEdit<Value, Failure>(
 }
 
 export type AgentRename = "renamed" | "forbidden" | "not-found";
+
+export type AgentPromptSave = "saved" | "forbidden" | "not-found";
+
+export async function setAgentProjectPrompt(
+  access: AllowedProjectAccess,
+  prompt: string,
+): Promise<AgentPromptSave> {
+  if (!access.canEdit) return "forbidden";
+  const db = await getDatabase();
+  const updated = await db.projects.updateDetails(access.projectId, {
+    ...NO_DETAILS_PATCH,
+    prompt,
+  });
+  return updated === null ? "not-found" : "saved";
+}
 
 export async function renameAgentProject(
   access: AllowedProjectAccess,

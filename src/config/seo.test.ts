@@ -183,6 +183,7 @@ const firstProject = {
   path: SHARE.path,
   name: "Landing page",
   previewUrl: SHARE.previewUrl,
+  prompt: "",
   updatedAt: SHARE.updatedAt,
 };
 const gallery = {

@@ -1689,6 +1689,8 @@ export const en = {
   remix: {
     cta: "Use this design",
     ctaLabel: "Use this design: {name}",
+    ctaConnect: "Make yours",
+    ctaConnectLabel: "Make your own from {name} with your AI",
     viewDesign: "View {name}",
     copying: "Copying the design to your workspace…",
     noOrganization:
@@ -1716,6 +1718,10 @@ export const en = {
     website: "Website: {label}",
     shareGallery: "Copy link",
     linkCopied: "Gallery link copied",
+    promptLabel: "Prompt",
+    copyPrompt: "Copy prompt",
+    promptCopied: "Prompt copied",
+    remixWithAgent: "Remix with your agent",
   },
   onboarding: {
     cta: "Make it with your AI",
@@ -1736,6 +1742,10 @@ export const en = {
         'Using pixel-kit, open the project "{project}" and redesign it for {idea}. Keep the layout and update the texts, colors and images.',
       sampleReady:
         'We added the example project "{project}" to your workspace.',
+      remixReady:
+        'We copied "{project}" to your workspace. Ask your AI to make it yours.',
+      galleryPromptNote:
+        "We kept the prompt that made this design. Paste it in your AI to start from it.",
       openSample: "Open example project",
       promptLabel: "Prompt",
       copyPrompt: "Copy prompt",
@@ -2712,6 +2722,10 @@ export const en = {
         reserved: "That address is reserved. Try another one.",
         "slug-taken": "Another project in this organization uses that address.",
       },
+      prompt: "Prompt",
+      promptHint:
+        "The request that made this design. It shows in the public gallery so others can remix it.",
+      promptPlaceholder: "Design a landing page for a coffee shop…",
       cover: "Cover page",
       coverHint: "The page drawn in the project list and in shared previews.",
       coverAuto: "Automatic (the page you are on)",
@@ -2787,6 +2801,7 @@ export const en = {
     },
     public: {
       emptyPage: "This page is empty",
+      madeWith: "Made with Pixel Kit",
       by: "by {name}",
       copyLink: "Copy link",
       openInEditor: "Open in editor",

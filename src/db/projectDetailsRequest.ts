@@ -1,4 +1,8 @@
 import { isEntityId } from "@/domain/ids";
+import {
+  isProjectPromptRejected,
+  readProjectPromptPatch,
+} from "@/domain/project-prompt";
 import type { IProjectSaved } from "@/domain/types";
 import { getDatabase } from "./ports/database";
 import type { CoverPagePatch, ProjectDetailsPatch } from "./ports/records";
@@ -41,6 +45,7 @@ export function readDetailsPatch(
     previewUrl: readFilledText(body.previewUrl),
     coverPage: readCoverPagePatch(body),
     isPublic: typeof body.isPublic === "boolean" ? body.isPublic : null,
+    prompt: readProjectPromptPatch(body),
   };
 }
 
@@ -53,6 +58,7 @@ export async function updateProjectDetails(
 
   const organizationId = await findProjectOrganizationId(id);
   if (organizationId === null) return failure(404, "Project not found");
+  if (isProjectPromptRejected(body)) return failure(400, "Prompt too long");
   if (!(await canManageProjectsIn(userId, organizationId))) {
     return failure(
       403,

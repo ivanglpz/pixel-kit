@@ -55,6 +55,7 @@ function newProject(
     currentPageId: null,
     isPublic: false,
     guestImportId: null,
+    prompt: "",
     ...overrides,
   };
 }

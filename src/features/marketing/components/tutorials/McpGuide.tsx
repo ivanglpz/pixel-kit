@@ -33,6 +33,7 @@ const TOOL_GROUPS = [
     tools: [
       "create_project",
       "rename_project",
+      "set_project_prompt",
       "delete_project",
       "create_page",
       "update_page",

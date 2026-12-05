@@ -1,3 +1,4 @@
+import { readProjectPrompt } from "@/domain/project-prompt";
 import { isAxiosError } from "axios";
 import {
   parseAgentEditSummary,
@@ -37,6 +38,7 @@ export type ProjectSummary = Pick<
   | "organization"
   | "rev"
   | "coverPageId"
+  | "prompt"
 >;
 
 export interface ProjectPagesPayload {
@@ -87,6 +89,7 @@ function toProjectSummary(value: unknown): ProjectSummary | null {
     rev: value.rev,
     coverPageId:
       typeof value.coverPageId === "string" ? value.coverPageId : null,
+    prompt: readProjectPrompt(value.prompt),
   };
 }
 
@@ -234,12 +237,15 @@ export const updateProjectSlug = async (
 
 export type ProjectCoverPayload = Pick<IProject, "_id" | "coverPageId">;
 
+export type ProjectPromptPayload = Pick<IProject, "_id" | "prompt">;
+
 export const updateProject = async (
   payload:
     | RenameProjectPayload
     | ProjectVisibilityPayload
     | UpdateProjectPreviewPayload
-    | ProjectCoverPayload,
+    | ProjectCoverPayload
+    | ProjectPromptPayload,
 ) => {
   return api.put(`/projects/update`, payload).then((e) => e.data?.data);
 };

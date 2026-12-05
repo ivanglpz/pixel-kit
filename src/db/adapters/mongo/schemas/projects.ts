@@ -38,6 +38,7 @@ type ProjectSchema = {
   mode: MODE;
   isPublic: boolean;
   guestImportId: string | null;
+  prompt: string;
 };
 
 const ProjectSchema = new Schema(
@@ -61,6 +62,7 @@ const ProjectSchema = new Schema(
     currentPageId: { type: String, default: null },
     mode: { type: String, default: "DESIGN_MODE" },
     guestImportId: { type: String, default: null },
+    prompt: { type: String, default: "" },
   },
   { timestamps: true },
 );

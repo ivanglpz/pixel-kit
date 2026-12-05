@@ -3,9 +3,10 @@ import {
   listOrganizationProjects,
   loadAgentDocument,
   renameAgentProject,
+  setAgentProjectPrompt,
 } from "@/db/agentProjects";
 import type { AllowedProjectAccess } from "@/db/projectAccess";
-import { createProjectWithFirstPage } from "@/db/projectCreation";
+import { createProjectWithPrompt } from "@/db/projectCreation";
 import { deleteProjectWithDocuments } from "@/db/projectDeletion";
 import {
   canDeleteProjectsByAgent,
@@ -30,6 +31,7 @@ import {
   nameSchema,
   organizationIdSchema,
   projectIdSchema,
+  promptSchema,
   querySchema,
 } from "../schemas";
 
@@ -114,6 +116,11 @@ export const createProjectTool = defineTool({
   input: {
     organizationId: organizationIdSchema,
     name: nameSchema.describe("Project name"),
+    prompt: promptSchema
+      .default("")
+      .describe(
+        "The user's request that this design answers, verbatim. It shows next to the design in the public gallery so others can remix it. Empty if there is none",
+      ),
   },
   run: async (ctx, input) => {
     const membership = await requireOrganization(ctx, input.organizationId);
@@ -123,10 +130,11 @@ export const createProjectTool = defineTool({
         `your role (${membership.role}) can't create projects in this organization. Ask an owner or admin.`,
       );
     }
-    const created = await createProjectWithFirstPage({
+    const created = await createProjectWithPrompt({
       name: sanitizeInput(input.name),
       organizationId: membership.organizationId,
       userId: ctx.userId,
+      prompt: sanitizeInput(input.prompt),
     });
     await captureServerEvent("design_created", ctx.userId, ctx.clientIp, {
       source: "mcp",
@@ -171,6 +179,43 @@ export const renameProjectTool = defineTool({
       );
     }
     return { text: toToon({ projectId: access.projectId, name }) };
+  },
+});
+
+export const setProjectPromptTool = defineTool({
+  name: "set_project_prompt",
+  access: "write",
+  openWorld: false,
+  idempotent: true,
+  returnsUserContent: true,
+  cost: DEFAULT_CALL_COST,
+  title: "Set project prompt",
+  description:
+    "Saves the user's request that this project answers, verbatim, so it shows next to the design in the public gallery and others can copy it. An empty prompt clears it.",
+  input: {
+    projectId: projectIdSchema,
+    prompt: promptSchema.describe("The user's request, or empty to clear"),
+  },
+  run: async (ctx, input) => {
+    const access = await requireProjectAccess(ctx, input.projectId, "edit");
+    const prompt = sanitizeInput(input.prompt);
+    const saved = await setAgentProjectPrompt(access, prompt);
+    if (saved === "not-found") {
+      throw new AgentToolError(
+        "not_found",
+        `project "${input.projectId}" doesn't exist anymore. Call list_projects.`,
+      );
+    }
+    if (saved === "forbidden") {
+      throw new AgentToolError(
+        "forbidden",
+        `your role (${access.role}) can't edit project "${input.projectId}". Ask an owner or admin for access.`,
+      );
+    }
+    await captureServerEvent("project_prompt_set", ctx.userId, ctx.clientIp, {
+      source: "mcp",
+    });
+    return { text: toToon({ projectId: access.projectId, prompt }) };
   },
 });
 

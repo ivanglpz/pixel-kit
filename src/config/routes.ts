@@ -11,6 +11,7 @@ import {
   type GuestEntry,
 } from "@/domain/guest-entry";
 import { isEntityId } from "@/domain/ids";
+import type { RemixGoal } from "@/domain/remix";
 import type { OrganizationSummary } from "@/domain/organizations";
 import type { Route } from "next";
 import { toProjectShareLink, type ProjectShareIds } from "@/domain/share-paths";
@@ -132,16 +133,36 @@ export function toConnectReturnPath(value: unknown): string {
   return CONNECT_RETURN_PATTERN.test(value) ? value : buildHomeHref();
 }
 
-export function remixPath(projectId: string): Route {
-  return `/app/remix/${encodeURIComponent(projectId)}` as Route;
+export function remixPath(projectId: string, goal: RemixGoal = "edit"): Route {
+  const base = `/app/remix/${encodeURIComponent(projectId)}`;
+  return (goal === "connect" ? `${base}/connect` : base) as Route;
 }
 
 export function remixEntryHref(
   projectId: string,
   session: SessionState,
+  goal: RemixGoal = "edit",
 ): Route {
-  if (session === "signed-in") return remixPath(projectId);
+  if (session === "signed-in") return remixPath(projectId, goal);
+  if (goal === "connect") {
+    return withAuthNext("/login", remixPath(projectId, goal));
+  }
   return withQuery(GUEST_PATH, { remix: projectId }) as Route;
+}
+
+const CONNECT_PROJECT_PARAM = "project";
+
+export function buildConnectProjectHref(projectId: string): Route {
+  return withQuery(CONNECT_PATH, {
+    [CONNECT_PROJECT_PARAM]: projectId,
+  }) as Route;
+}
+
+export function readConnectProjectId(
+  query: Readonly<Record<string, string | readonly string[] | undefined>>,
+): string | null {
+  const value = query[CONNECT_PROJECT_PARAM];
+  return typeof value === "string" && isEntityId(value) ? value : null;
 }
 
 export function galleryRemixHref(projectId: string): Route {

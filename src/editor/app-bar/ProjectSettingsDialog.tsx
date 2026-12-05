@@ -11,12 +11,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { PROJECT_PROMPT_MAX_LENGTH } from "@/domain/project-prompt";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { cn } from "@/lib/utils";
 import { useAccountGate } from "@/editor/hooks/useAccountGate";
 import { useProject } from "@/editor/hooks/project/useProject";
 import { useRenameProject } from "@/editor/hooks/project/useRenameProject";
 import { useSetProjectCover } from "@/editor/hooks/project/useSetProjectCover";
+import { useSetProjectPrompt } from "@/editor/hooks/project/useSetProjectPrompt";
 import { useSetProjectVisibility } from "@/editor/hooks/project/useSetProjectVisibility";
 import { ShareLinkField } from "./ShareLinkField";
 import { Copy } from "lucide-react";
@@ -217,10 +220,54 @@ function CoverField({ projectId }: SettingsFormProps) {
   );
 }
 
+function PromptInput({
+  projectId,
+  savedPrompt,
+}: SettingsFormProps & { readonly savedPrompt: string }) {
+  const t = useTranslations("editor.settings");
+  const setPrompt = useSetProjectPrompt();
+  const [draft, setDraft] = useState(savedPrompt);
+
+  const commit = () => {
+    const next = draft.trim();
+    setDraft(next);
+    if (next === savedPrompt) return;
+    setPrompt.mutate({ _id: projectId, prompt: next });
+  };
+
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor="project-settings-prompt">{t("prompt")}</Label>
+      <p className="text-xs text-subtle">{t("promptHint")}</p>
+      <Textarea
+        id="project-settings-prompt"
+        value={draft}
+        maxLength={PROJECT_PROMPT_MAX_LENGTH}
+        placeholder={t("promptPlaceholder")}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+      />
+    </div>
+  );
+}
+
+function PromptField({ projectId }: SettingsFormProps) {
+  const project = useProject(projectId);
+
+  if (project.data === undefined) return null;
+  return (
+    <PromptInput
+      projectId={projectId}
+      savedPrompt={project.data.summary.prompt}
+    />
+  );
+}
+
 function SettingsForm({ projectId }: SettingsFormProps) {
   return (
     <div className="grid gap-5">
       <NameField projectId={projectId} />
+      <PromptField projectId={projectId} />
       <VisibilityField projectId={projectId} />
       <CoverField projectId={projectId} />
     </div>

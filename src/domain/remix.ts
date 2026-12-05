@@ -1,6 +1,8 @@
 import { canManageProjects } from "./organization-permissions";
 import type { OrganizationSummary } from "./organizations";
 
+export type RemixGoal = "edit" | "connect";
+
 export function pickRemixOrganization(
   organizations: readonly OrganizationSummary[],
   lastOrganizationId: string | null,

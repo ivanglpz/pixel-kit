@@ -21,8 +21,12 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useConnectAi, type CreatedConnection } from "../hooks/useConnectAi";
-import type { SampleProject } from "../hooks/useSampleProject";
+import {
+  useConnectAi,
+  type ConnectTarget,
+  type CreatedConnection,
+} from "../hooks/useConnectAi";
+
 import { ConnectClientTabs } from "./ConnectClientTabs";
 import { ConnectPromptStep } from "./ConnectPromptStep";
 import { ConnectStatusNote } from "./ConnectStatusNote";
@@ -207,12 +211,12 @@ function ConnectSteps({
   client,
   connection,
   origin,
-  sample,
+  target,
 }: {
   readonly client: FeaturedConnectClient;
   readonly connection: CreatedConnection;
   readonly origin: string;
-  readonly sample: SampleProject | null;
+  readonly target: ConnectTarget;
 }) {
   return (
     <>
@@ -221,7 +225,7 @@ function ConnectSteps({
         origin={origin}
         token={connection.token.token}
       />
-      <ConnectPromptStep client={client} sample={sample} />
+      <ConnectPromptStep client={client} target={target} />
     </>
   );
 }
@@ -263,7 +267,7 @@ interface ConnectAiContentProps {
   readonly client: FeaturedConnectClient;
   readonly origin: string;
   readonly connection: CreatedConnection | null;
-  readonly sample: SampleProject | null;
+  readonly target: ConnectTarget;
   readonly error: CreateTokenError | null;
   readonly status: ReturnType<typeof useTokenConnection>;
   readonly onClientChange: (client: FeaturedConnectClient) => void;
@@ -275,7 +279,7 @@ function ConnectAiContent({
   client,
   origin,
   connection,
-  sample,
+  target,
   error,
   status,
   onClientChange,
@@ -297,7 +301,7 @@ function ConnectAiContent({
             client={client}
             connection={connection}
             origin={origin}
-            sample={sample}
+            target={target}
           />
         )}
       </ConnectClientTabs>
@@ -325,7 +329,7 @@ export function ConnectAiView() {
         client={ai.client}
         origin={ai.origin}
         connection={connection}
-        sample={ai.sample}
+        target={ai.target}
         error={createToken.error}
         status={status}
         onClientChange={ai.handleClientChange}
