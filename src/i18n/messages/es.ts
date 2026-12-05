@@ -2097,7 +2097,6 @@ export const es: Messages = {
       height: "Alto",
       filled: "Rellenar",
       export: "Exportar",
-      exportQuality: "Calidad de exportación",
       exporting: "Exportando…",
       quality: "{level} · {scale}x",
       qualities: {

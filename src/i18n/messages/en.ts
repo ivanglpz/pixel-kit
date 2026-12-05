@@ -2072,7 +2072,6 @@ export const en = {
       height: "Height",
       filled: "Fill",
       export: "Export",
-      exportQuality: "Export quality",
       exporting: "Exporting…",
       quality: "{level} · {scale}x",
       qualities: {
