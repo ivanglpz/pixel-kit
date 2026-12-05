@@ -10,7 +10,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  hygiene:
+    name: hygiene
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +23,88 @@ jobs:
             echo "$tracked"
             exit 1
           fi
+      - name: src solo con ts y tsx (el reparto del CLI no ve otras extensiones)
+        run: |
+          other=$(git ls-files src | grep -vE '\.(ts|tsx)$' | grep -E '\.(js|jsx|mjs|cjs|mts|cts)$' || true)
+          if [ -n "$other" ]; then
+            echo "::error::hay código en src que el check del CLI no cubre"
+            echo "$other"
+            exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-exact-deps.ts
+      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-secrets.ts
+
+  static:
+    name: static (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Carpeta de caché del CLI
+        run: echo "GUARDRAILS_CACHE_DIR=$RUNNER_TEMP/ci-cache/guardrails" >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ci-cache
+          key: static-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.base_ref || github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            static-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.base_ref || github.ref_name }}-
+            static-${{ matrix.shard }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
+      - run: pnpm exec next typegen
+      - name: guardrails check sobre un tercio de src (reparto completo por NR % 3)
+        run: |
+          git ls-files 'src/**/*.ts' 'src/**/*.tsx' | awk -v s=${{ matrix.shard }} 'NR % 3 == s' > "$RUNNER_TEMP/shard.txt"
+          wc -l < "$RUNNER_TEMP/shard.txt"
+          xargs -a "$RUNNER_TEMP/shard.txt" pnpm exec guardrails check --json
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+  lint-rest:
+    name: lint fuera de src
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ci-cache
+          key: lint-rest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.base_ref || github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            lint-rest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.base_ref || github.ref_name }}-
+            lint-rest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
+      - name: ESLint de todo lo que no es src (el CLI solo cubre src)
+        run: pnpm exec eslint . --quiet --ignore-pattern 'src/**' --cache --cache-location "$RUNNER_TEMP/ci-cache/eslint"
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mongo con replica set para el contrato de DB
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -30,18 +113,8 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
         env:
           PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
-      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-exact-deps.ts
-      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-secrets.ts
-      - run: pnpm lint
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
-      - run: pnpm typecheck
-      - run: pnpm exec guardrails check --json
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
-      - name: Mongo con replica set para el contrato de DB
+      - name: Replica set listo
         run: |
-          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
           for attempt in $(seq 1 30); do
             docker exec mongo mongosh --quiet --eval "db.adminCommand('ping').ok" && break
             sleep 2
@@ -56,3 +129,18 @@ jobs:
       - run: pnpm test
         env:
           TEST_MONGO_URI: mongodb://localhost:27017/pixel-kit-contract?replicaSet=rs0&directConnection=true
+
+  check:
+    name: check
+    if: ${{ always() }}
+    needs: [hygiene, static, lint-rest, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Todos los jobs en verde
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "resultados: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = "success" ] || { echo "::error::un job no terminó en success ($result)"; exit 1; }
+          done
