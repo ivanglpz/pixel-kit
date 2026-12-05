@@ -1157,6 +1157,7 @@ export const es: Messages = {
       "No pudimos cancelar la invitación. Inténtalo de nuevo.",
     organizationCreated: "Organización creada",
     organizationPublished: "Tu organización es pública",
+    organizationRenamed: "Organización renombrada",
     organizationSettingsSaved: "Ajustes guardados",
     projectCreated: "Proyecto creado",
     projectDuplicated: "Proyecto duplicado",
@@ -1541,6 +1542,14 @@ export const es: Messages = {
     tryAgain: "Reintentar",
     organizationsError: "No pudimos cargar tus organizaciones.",
     loadError: "No pudimos cargar los ajustes.",
+    generalSection: "General",
+    generalSectionDescription:
+      "El nombre de tu organización, visible en toda la app y en tu galería pública.",
+    nameLabel: "Nombre",
+    nameHint:
+      "Cambiar el nombre no cambia tu dirección pública ni los enlaces existentes.",
+    nameError: "Escribe un nombre de entre 1 y {max} caracteres.",
+    renameFailed: "No pudimos renombrar la organización. Inténtalo de nuevo.",
     publicSection: "Galería pública",
     publicSectionDescription:
       "Comparte una página donde cualquiera puede ver los proyectos que hiciste públicos, sin cuenta.",

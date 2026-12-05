@@ -178,9 +178,8 @@ export interface OrganizationsRepository {
     role: string,
   ): Promise<boolean>;
   removeMember(organizationId: string, userId: string): Promise<boolean>;
-  renameOwned(
+  rename(
     organizationId: string,
-    ownerId: string,
     name: string,
   ): Promise<OrganizationRecord | null>;
   updateVisibility(

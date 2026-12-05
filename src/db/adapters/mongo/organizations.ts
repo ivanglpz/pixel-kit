@@ -415,14 +415,13 @@ function removeMember(session: MongoSession) {
   };
 }
 
-function renameOwned(session: MongoSession) {
+function rename(session: MongoSession) {
   return async (
     organizationId: string,
-    ownerId: string,
     name: string,
   ): Promise<OrganizationRecord | null> => {
     const row = await Organization.findOneAndUpdate(
-      { _id: organizationId, owner: ownerId },
+      { _id: organizationId },
       { name },
       { new: true, ...sessionOptions(session) },
     ).lean<StoredOrganization>();
@@ -496,7 +495,7 @@ export function createMongoOrganizations(
     addMember: addMember(session),
     updateMemberRole: updateMemberRole(session),
     removeMember: removeMember(session),
-    renameOwned: renameOwned(session),
+    rename: rename(session),
     updateVisibility: updateVisibility(session),
     delete: removeOrganization(session),
   };

@@ -1152,6 +1152,7 @@ export const en = {
     invitationCancelFailed: "We couldn't cancel the invitation. Try again.",
     organizationCreated: "Organization created",
     organizationPublished: "Your organization is public",
+    organizationRenamed: "Organization renamed",
     organizationSettingsSaved: "Settings saved",
     projectCreated: "Project created",
     projectDuplicated: "Project duplicated",
@@ -1529,6 +1530,14 @@ export const en = {
     tryAgain: "Try again",
     organizationsError: "We couldn't load your organizations.",
     loadError: "We couldn't load the settings.",
+    generalSection: "General",
+    generalSectionDescription:
+      "Your organization's name, shown across the app and in your public gallery.",
+    nameLabel: "Name",
+    nameHint:
+      "Changing the name doesn't change your public address or existing links.",
+    nameError: "Enter a name between 1 and {max} characters.",
+    renameFailed: "We couldn't rename the organization. Try again.",
     publicSection: "Public gallery",
     publicSectionDescription:
       "Share a page where anyone can browse the projects you made public, without an account.",

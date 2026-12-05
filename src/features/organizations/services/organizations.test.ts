@@ -2,6 +2,8 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/services/axios";
 import {
+  OrganizationNameRejectedError,
+  renameOrganization,
   toOrganizationVisibility,
   updateOrganizationVisibility,
   VisibilityUpdateError,
@@ -69,5 +71,28 @@ describe("updateOrganizationVisibility", () => {
       reason: "slug-cooldown",
       availableAt: "2026-12-14",
     });
+  });
+});
+
+describe("renameOrganization", () => {
+  it("returns the renamed organization from the response", async () => {
+    vi.mocked(api.put).mockResolvedValue({
+      data: { data: { _id: "o1", name: "Acme", role: "owner" } },
+    });
+    await expect(
+      renameOrganization({ organizationId: "o1", name: "Acme" }),
+    ).resolves.toEqual({ _id: "o1", name: "Acme", role: "owner" });
+    expect(api.put).toHaveBeenCalledWith(
+      "/organizations/update",
+      { organizationId: "o1", name: "Acme" },
+      expect.anything(),
+    );
+  });
+
+  it("turns a 400 into OrganizationNameRejectedError", async () => {
+    vi.mocked(api.put).mockRejectedValue(rejection(400, {}));
+    await expect(
+      renameOrganization({ organizationId: "o1", name: "" }),
+    ).rejects.toBeInstanceOf(OrganizationNameRejectedError);
   });
 });
