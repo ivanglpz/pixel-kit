@@ -63,5 +63,5 @@ export function resolvePostLoginPath(
   next: Route | null,
 ): Route {
   if (next !== null) return next;
-  return event === "signed_up" ? WELCOME_PATH : APP_HOME_PATH;
+  return event === "signed_up" ? CONNECT_PATH : APP_HOME_PATH;
 }

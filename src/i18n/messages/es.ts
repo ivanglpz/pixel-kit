@@ -1655,22 +1655,24 @@ export const es: Messages = {
     cta: "Hazlo con tu IA",
     ctaHint: "Conecta Claude, Cursor o Gemini y diseña desde el chat",
     connect: {
-      title: "Conecta tu IA",
+      title: "Conecta tu agente",
       subtitle: "Tu IA diseña en pixel-kit por ti. Un solo paso.",
       otherClient: "Otro cliente",
-      idleHint:
-        "Crea un token para {client} y te muestra el comando listo para pegar.",
-      create: "Crear token y mostrar comando",
-      creating: "Creando token…",
-      onceNote:
-        "El token se muestra una sola vez. Revócalo cuando quieras en Ajustes.",
+      creating: "Preparando tu comando…",
       stepRun: "Ejecuta esto en tu terminal",
-      stepRunCursor: "Agrégalo a Cursor",
+      stepConfig: "Agrégalo a {client}",
       stepAsk: "Pídeselo a tu IA",
+      ideaLabel: "¿Qué quieres diseñar?",
+      ideaDefault: "una cafetería",
       prompt:
-        "Crea en pixel-kit una landing para una cafetería: portada, menú y ubicación.",
-      promptLabel: "Prompt de ejemplo",
+        "Usando pixel-kit, diseña una landing para {idea}: portada, secciones clave y un llamado a la acción.",
+      promptSample:
+        'Usando pixel-kit, abre el proyecto "{project}" y rediséñalo para {idea}. Mantén la estructura y cambia los textos, colores e imágenes.',
+      sampleReady: 'Agregamos el proyecto de ejemplo "{project}" a tu espacio.',
+      openSample: "Abrir proyecto de ejemplo",
+      promptLabel: "Prompt",
       copyPrompt: "Copiar prompt",
+      openIn: "Abrir en {client}",
       promptCopied: "Prompt copiado",
       limit: "Llegaste al límite de {limit} tokens.",
       manageTokens: "Gestionar tokens",
@@ -1680,6 +1682,7 @@ export const es: Messages = {
       waitingHint: "Ejecuta el comando y envía el prompt.",
       connected: "Conectado",
       seeProjects: "Ver mis proyectos",
+      skip: "Omitir por ahora",
       timedOut: "¿No conecta? Revisa la guía",
     },
     welcome: {

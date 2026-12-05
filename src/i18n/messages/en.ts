@@ -1640,21 +1640,25 @@ export const en = {
     cta: "Make it with your AI",
     ctaHint: "Connect Claude, Cursor or Gemini and design from chat",
     connect: {
-      title: "Connect your AI",
+      title: "Connect your agent",
       subtitle: "Your AI designs in pixel-kit for you. One step.",
       otherClient: "Other client",
-      idleHint:
-        "Creates a token for {client} and shows the command, ready to paste.",
-      create: "Create token and show command",
-      creating: "Creating token…",
-      onceNote: "The token is shown only once. Revoke it anytime in Settings.",
+      creating: "Preparing your command…",
       stepRun: "Run this in your terminal",
-      stepRunCursor: "Add it to Cursor",
+      stepConfig: "Add it to {client}",
       stepAsk: "Ask your AI",
+      ideaLabel: "What do you want to design?",
+      ideaDefault: "a coffee shop",
       prompt:
-        "Create in pixel-kit a landing page for a coffee shop: hero, menu and location.",
-      promptLabel: "Example prompt",
+        "Using pixel-kit, design a landing page for {idea}: hero, key sections and a call to action.",
+      promptSample:
+        'Using pixel-kit, open the project "{project}" and redesign it for {idea}. Keep the layout and update the texts, colors and images.',
+      sampleReady:
+        'We added the example project "{project}" to your workspace.',
+      openSample: "Open example project",
+      promptLabel: "Prompt",
       copyPrompt: "Copy prompt",
+      openIn: "Open in {client}",
       promptCopied: "Prompt copied",
       limit: "You reached the limit of {limit} tokens.",
       manageTokens: "Manage tokens",
@@ -1664,6 +1668,7 @@ export const en = {
       waitingHint: "Run the command and send the prompt.",
       connected: "Connected",
       seeProjects: "See my projects",
+      skip: "Skip for now",
       timedOut: "Not connecting? Check the guide",
     },
     welcome: {
