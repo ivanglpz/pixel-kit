@@ -12,6 +12,7 @@ import { ChevronLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { OrganizationNameForm } from "./OrganizationNameForm";
 import { PublicProfileForm } from "./PublicProfileForm";
 
 interface OrganizationSettingsViewProps {
@@ -136,6 +137,12 @@ function OrganizationSettingsBody({
   return (
     <div className="flex w-full max-w-5xl flex-col gap-6">
       <OrganizationSettingsHeader organization={organization} />
+      <OrganizationNameForm
+        key={organization.name}
+        organizationId={organization._id}
+        name={organization.name}
+        canManage={canManage}
+      />
       {isPending && <SettingsLoadingState />}
       {isError && <LoadErrorState message={t("loadError")} onRetry={onRetry} />}
       {data !== null && (

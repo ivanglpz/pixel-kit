@@ -48,6 +48,24 @@ export const createOrganization = async (
   }
 };
 
+export const renameOrganization = async (input: {
+  readonly organizationId: string;
+  readonly name: string;
+}): Promise<OrganizationSummary> => {
+  try {
+    const response = await api.put<unknown>("/organizations/update", input, {
+      timeout: CREATE_ORGANIZATION_TIMEOUT_MS,
+    });
+    const data = isRecord(response.data) ? response.data.data : null;
+    return toOrganizationSummary(data);
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === BAD_REQUEST_STATUS) {
+      throw new OrganizationNameRejectedError();
+    }
+    throw error;
+  }
+};
+
 const VISIBILITY_READ_TIMEOUT_MS = 30_000;
 const VISIBILITY_WRITE_TIMEOUT_MS = 15 * 1000;
 

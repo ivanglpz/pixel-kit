@@ -52,20 +52,6 @@ export async function createOrganization(
   return { _id: organization.id, name, role: "owner" };
 }
 
-export async function renameOwnedOrganization(
-  organizationId: string,
-  ownerId: string,
-  name: string,
-): Promise<OrganizationResponse | null> {
-  const db = await getDatabase();
-  const organization = await db.organizations.renameOwned(
-    organizationId,
-    ownerId,
-    name,
-  );
-  return organization === null ? null : toOrganizationResponse(organization);
-}
-
 export async function listUserOrganizations(
   userId: string,
 ): Promise<readonly OrganizationSummary[]> {
