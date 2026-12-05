@@ -136,51 +136,32 @@ function useCopyProjectLink(projectId: string | null) {
   };
 }
 
-function WideActions({ projectId, isMember }: HeaderActionsProps) {
+function PrimaryAction({ projectId, isMember }: HeaderActionsProps) {
   const t = useTranslations("editor.public");
-  const handleCopyLink = useCopyProjectLink(projectId);
 
-  return (
-    <div className="hidden items-center gap-2 sm:flex">
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={projectId === null}
-        onClick={handleCopyLink}
-      >
-        <LinkIcon />
-        {t("copyLink")}
+  if (isMember && projectId !== null) {
+    return (
+      <Button asChild size="sm">
+        <Link href={buildProjectHref(projectId)}>
+          <ExternalLink />
+          <span className="hidden sm:inline">{t("openInEditor")}</span>
+          <span className="sr-only sm:hidden">{t("openInEditor")}</span>
+        </Link>
       </Button>
-      <MakeWithAiButton
-        source="public_view"
-        variant={isMember ? "outline" : "default"}
-        compact={false}
-      />
-      {isMember && projectId !== null && (
-        <Button asChild size="sm">
-          <Link href={buildProjectHref(projectId)}>
-            <ExternalLink />
-            {t("openInEditor")}
-          </Link>
-        </Button>
-      )}
-    </div>
-  );
+    );
+  }
+
+  return <MakeWithAiButton source="public_view" variant="default" compact />;
 }
 
-function CompactActions({ projectId, isMember }: HeaderActionsProps) {
+function ActionsMenu({ projectId, isMember }: HeaderActionsProps) {
   const t = useTranslations("editor.public");
   const handleCopyLink = useCopyProjectLink(projectId);
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="icon-md"
-          className="sm:hidden"
-          aria-label={t("actions")}
-        >
+        <Button variant="outline" size="icon-md" aria-label={t("actions")}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
@@ -192,15 +173,7 @@ function CompactActions({ projectId, isMember }: HeaderActionsProps) {
           <LinkIcon />
           {t("copyLink")}
         </DropdownMenuItem>
-        <MakeWithAiMenuItem source="public_view" />
-        {isMember && projectId !== null && (
-          <DropdownMenuItem asChild>
-            <Link href={buildProjectHref(projectId)}>
-              <ExternalLink />
-              {t("openInEditor")}
-            </Link>
-          </DropdownMenuItem>
-        )}
+        {isMember && <MakeWithAiMenuItem source="public_view" />}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -209,8 +182,8 @@ function CompactActions({ projectId, isMember }: HeaderActionsProps) {
 function HeaderActions(props: HeaderActionsProps) {
   return (
     <div className="ml-auto flex shrink-0 items-center gap-2">
-      <WideActions {...props} />
-      <CompactActions {...props} />
+      <PrimaryAction {...props} />
+      <ActionsMenu {...props} />
     </div>
   );
 }
