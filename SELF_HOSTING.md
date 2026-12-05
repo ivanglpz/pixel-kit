@@ -30,7 +30,7 @@ pnpm dlx tsx --env-file=.env.local scripts/create-indexes.ts   # once per new da
 pnpm start                                                      # port 3000; -p for another
 ```
 
-When the server starts, `register()` (`src/instrumentation.ts:10`) resolves every port from the environment. It logs one line per port with variable names, never values, for example `[pixel-kit] database: mongo (detected MONGO_URI)`. If a config is missing or half set, it throws and lists every problem; without `MONGO_URI` the error points back to this file. Use a Debian-based image, not Alpine, because the server draws images with `@napi-rs/canvas`. Older databases may need the scripts in [scripts/README.md](scripts/README.md). For MCP, see [MCP.md](MCP.md) and use `<your-url>/api/mcp`.
+When the server starts, `register()` (`src/instrumentation.ts:10`) resolves every port from the environment. It logs one line per port with variable names, never values, for example `[pixel-kit] database: mongo (detected MONGO_URI)`. If a config is missing or half set, it throws and lists every problem; without `MONGO_URI` the error points back to this file. Use a Debian-based image, not Alpine, because the server draws images with `@napi-rs/canvas`. The server applies pending data migrations when it starts (set `MIGRATE_ON_START=false` to turn that off and run `pnpm migrate` yourself); with a database other than Mongo, write a `MigrationStore` adapter too, as described in [ARCHITECTURE.md](ARCHITECTURE.md#11-data-migrations). Older databases may need the scripts in [scripts/README.md](scripts/README.md). For MCP, see [MCP.md](MCP.md) and use `<your-url>/api/mcp`.
 
 ## Ports
 

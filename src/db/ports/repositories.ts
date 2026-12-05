@@ -74,6 +74,8 @@ export interface ProjectsRepository {
     slug: string,
   ): Promise<ProjectRecord | null>;
   setSlug(id: string, slug: string): Promise<ProjectSlugWriteResult>;
+  ensureSlug(id: string, slugBase: string): Promise<ProjectRecord | null>;
+  listWithoutSlug(): Promise<readonly ProjectRecord[]>;
   findRevision(id: string): Promise<ProjectRevisionRecord | null>;
   listByOrganization(
     organizationId: string,
@@ -162,6 +164,8 @@ export interface OrganizationsRepository {
   findById(id: string): Promise<OrganizationRecord | null>;
   findBySlug(slug: string): Promise<OrganizationRecord | null>;
   findPublicBySlug(slug: string): Promise<OrganizationRecord | null>;
+  ensureSlug(id: string, slugBase: string): Promise<OrganizationRecord | null>;
+  listWithoutSlug(): Promise<readonly OrganizationRecord[]>;
   findNames(ids: readonly string[]): Promise<ReadonlyMap<string, string>>;
   listByIds(ids: readonly string[]): Promise<readonly OrganizationRecord[]>;
   listForUser(userId: string): Promise<readonly OrganizationRecord[]>;

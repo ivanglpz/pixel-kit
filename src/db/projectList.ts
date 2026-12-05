@@ -1,3 +1,4 @@
+import { withProjectSlugs } from "./lazySlugs";
 import { getDatabase } from "./ports/database";
 import { toProjectResponse } from "./projectResponse";
 import { readOrganizationSlug } from "./shareLinks";
@@ -10,7 +11,8 @@ export async function listOrganizationProjects(organizationId: string) {
     limit: null,
     offset: 0,
   });
-  return projects.map((project) =>
+  const withSlugs = await withProjectSlugs(db, projects);
+  return withSlugs.map((project) =>
     toProjectResponse(project, organizationSlug),
   );
 }

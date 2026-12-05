@@ -93,6 +93,8 @@ Run it before deploying the gallery. Safe to run again: `createIndex` with the s
 
 ## migrate-share-slugs.ts
 
+Superseded by the migration `202612041200-backfill-share-slugs`, which runs with `pnpm migrate` or when the server starts (see ARCHITECTURE.md, section 11). This script stays as a dry-run report and for creating the indexes.
+
 Gives every organization and project the friendly slug used by `/o/<org>` and `/o/<org>/project/<project>`, and creates the indexes it needs. Nothing is deleted or overwritten:
 
 - Organizations and projects with a slug keep it. Their slug is only added to `share_slugs` (the history that old links redirect from).

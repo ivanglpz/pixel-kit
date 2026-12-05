@@ -1,4 +1,5 @@
-import { SlugConflictError } from "@/db/ports/slug-conflict";
+import { SlugConflictError, isSlugConflict } from "@/db/ports/slug-conflict";
+import type { MongoSession } from "./session";
 
 import { ORGANIZATION_SLUG_INDEX_NAME } from "./schemas/organizations";
 import { PROJECT_SLUG_INDEX_NAME } from "./schemas/projects";
@@ -44,6 +45,23 @@ export async function rethrowAsSlugConflict<T>(
     return await work();
   } catch (error) {
     if (isSlugDuplicateKeyError(error)) throw new SlugConflictError();
+    throw error;
+  }
+}
+
+const MAX_ENSURE_ATTEMPTS = 3;
+
+export async function retryOutsideTransaction<T>(
+  session: MongoSession,
+  work: () => Promise<T>,
+  attemptsLeft: number = MAX_ENSURE_ATTEMPTS,
+): Promise<T> {
+  try {
+    return await rethrowAsSlugConflict(work);
+  } catch (error) {
+    if (session === null && isSlugConflict(error) && attemptsLeft > 1) {
+      return retryOutsideTransaction(session, work, attemptsLeft - 1);
+    }
     throw error;
   }
 }

@@ -9,8 +9,9 @@ import type {
 } from "@/db/ports/records";
 import type { OrganizationsRepository } from "@/db/ports/repositories";
 import { Organization } from "./schemas/organizations";
+import { ShareSlug } from "./schemas/shareSlugs";
 import { UserSchema } from "./schemas/users";
-import { rethrowAsSlugConflict } from "./duplicateKey";
+import { rethrowAsSlugConflict, retryOutsideTransaction } from "./duplicateKey";
 import { claimFreeSlug, claimSlug } from "./shareSlugs";
 import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
@@ -191,6 +192,69 @@ function createOrganization(session: MongoSession) {
       ),
     );
     return toOrganizationRecord(firstCreated(created).toObject());
+  };
+}
+
+async function assignFreeSlug(
+  session: MongoSession,
+  current: OrganizationRecord,
+  slugBase: string,
+): Promise<OrganizationRecord | null> {
+  const slug = await claimFreeSlug(
+    session,
+    {
+      kind: "organization",
+      scope: "",
+      slugBase,
+      targetId: current.id,
+    },
+    async (candidate) =>
+      (await Organization.exists({ slug: candidate }).session(session)) !==
+      null,
+  );
+  const row = await Organization.findOneAndUpdate(
+    { _id: current.id, slug: { $not: { $type: "string" } } },
+    { $set: { slug } },
+    { new: true, timestamps: false, ...sessionOptions(session) },
+  )
+    .select(ORGANIZATION_FIELDS)
+    .lean<StoredOrganization>();
+  if (row !== null) return toOrganizationRecord(row);
+  await ShareSlug.deleteOne(
+    {
+      kind: "organization",
+      scope: "",
+      slug,
+      targetId: new Types.ObjectId(current.id),
+    },
+    sessionOptions(session),
+  );
+  return findById(session)(current.id);
+}
+
+function ensureSlug(session: MongoSession) {
+  return async (
+    id: string,
+    slugBase: string,
+  ): Promise<OrganizationRecord | null> => {
+    const current = await findById(session)(id);
+    if (current === null || current.slug !== null) return current;
+    return retryOutsideTransaction(session, () =>
+      assignFreeSlug(session, current, slugBase),
+    );
+  };
+}
+
+function listWithoutSlug(session: MongoSession) {
+  return async (): Promise<readonly OrganizationRecord[]> => {
+    const rows = await Organization.find({
+      slug: { $not: { $type: "string" } },
+    })
+      .select(ORGANIZATION_FIELDS)
+      .sort({ _id: 1 })
+      .session(session)
+      .lean<StoredOrganization[]>();
+    return rows.map(toOrganizationRecord);
   };
 }
 
@@ -421,6 +485,8 @@ export function createMongoOrganizations(
     create: createOrganization(session),
     findById: findById(session),
     findBySlug: findBySlug(session),
+    ensureSlug: ensureSlug(session),
+    listWithoutSlug: listWithoutSlug(session),
     findPublicBySlug: findPublicBySlug(session),
     findNames: findNames(session),
     listByIds: listByIds(session),

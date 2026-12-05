@@ -17,9 +17,10 @@ import {
 import type { ProjectsRepository } from "@/db/ports/repositories";
 import { Organization } from "./schemas/organizations";
 import { Project } from "./schemas/projects";
+import { ShareSlug } from "./schemas/shareSlugs";
 import { UserSchema } from "./schemas/users";
 import { escapeRegExp } from "@/utils/regex";
-import { rethrowAsSlugConflict } from "./duplicateKey";
+import { rethrowAsSlugConflict, retryOutsideTransaction } from "./duplicateKey";
 import { claimFreeSlug, claimSlug } from "./shareSlugs";
 import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
@@ -352,6 +353,77 @@ function setSlug(session: MongoSession) {
     });
 }
 
+function releaseUnusedClaim(
+  session: MongoSession,
+  current: ProjectRecord,
+  slug: string,
+) {
+  return ShareSlug.deleteOne(
+    {
+      kind: "project",
+      scope: current.organizationId,
+      slug,
+      targetId: new Types.ObjectId(current.id),
+    },
+    sessionOptions(session),
+  );
+}
+
+async function assignFreeSlug(
+  session: MongoSession,
+  current: ProjectRecord,
+  slugBase: string,
+): Promise<ProjectRecord | null> {
+  const slug = await claimFreeSlug(
+    session,
+    {
+      kind: "project",
+      scope: current.organizationId,
+      slugBase,
+      targetId: current.id,
+    },
+    async (candidate) =>
+      (await Project.exists({
+        organization: new Types.ObjectId(current.organizationId),
+        slug: candidate,
+      }).session(session)) !== null,
+  );
+  const row = await Project.findOneAndUpdate(
+    { _id: current.id, slug: { $not: { $type: "string" } } },
+    { $set: { slug } },
+    { new: true, timestamps: false, ...sessionOptions(session) },
+  )
+    .select(PROJECT_FIELDS)
+    .lean<StoredProject>();
+  if (row !== null) return toProjectRecord(row);
+  await releaseUnusedClaim(session, current, slug);
+  return findProjectById(session)(current.id);
+}
+
+function ensureSlug(session: MongoSession) {
+  return async (
+    id: string,
+    slugBase: string,
+  ): Promise<ProjectRecord | null> => {
+    const current = await findProjectById(session)(id);
+    if (current === null || current.slug !== null) return current;
+    return retryOutsideTransaction(session, () =>
+      assignFreeSlug(session, current, slugBase),
+    );
+  };
+}
+
+function listWithoutSlug(session: MongoSession) {
+  return async (): Promise<readonly ProjectRecord[]> => {
+    const rows = await Project.find({ slug: { $not: { $type: "string" } } })
+      .session(session)
+      .select(PROJECT_FIELDS)
+      .sort({ createdAt: 1, _id: 1 })
+      .lean<StoredProject[]>();
+    return rows.map(toProjectRecord);
+  };
+}
+
 function findRevision(session: MongoSession) {
   return async (id: string): Promise<ProjectRevisionRecord | null> => {
     const row = await Project.findById(id)
@@ -558,6 +630,8 @@ export function createMongoProjects(session: MongoSession): ProjectsRepository {
     findPublicById: findPublicById(session),
     findBySlug: findBySlug(session),
     setSlug: setSlug(session),
+    ensureSlug: ensureSlug(session),
+    listWithoutSlug: listWithoutSlug(session),
     findRevision: findRevision(session),
     listByOrganization: listByOrganization(session),
     listIdsByOrganization: listIdsByOrganization(session),

@@ -8,6 +8,7 @@ import { findPublicProjectShare } from "./publicProjects";
 const ID = "665f1c2b9a1e4b0012345678";
 
 const state = vi.hoisted(() => ({
+  project: { id: "665f1c2b9a1e4b0012345678", name: "Landing" },
   read: vi.fn<() => Promise<Record<string, unknown> | null>>(),
 }));
 
@@ -17,7 +18,10 @@ vi.mock("./projectPages", () => ({
 }));
 vi.mock("./ports/database", () => ({
   getDatabase: vi.fn(async () => ({
-    projects: { findPublicById: () => state.read() },
+    projects: {
+      findPublicById: () => state.read(),
+      ensureSlug: async () => ({ ...state.project, slug: "landing" }),
+    },
   })),
 }));
 
@@ -50,10 +54,16 @@ describe("findPublicProjectShare", () => {
     expect(share?.path).not.toBe(organizationSharePath("acme"));
   });
 
-  it("falls back to the id path while the project has no slug", async () => {
+  it("gives the project a slug the first time it has none", async () => {
     state.read.mockResolvedValue(record(null, "acme"));
     const share = await findPublicProjectShare(ID);
-    expect(share?.path).toContain(ID);
+    expect(share?.path).toBe(
+      projectSharePathOf({
+        kind: "slug",
+        projectSlug: "landing",
+        organizationSlug: "acme",
+      }),
+    );
   });
 
   it("answers null for ids that are not valid or not public", async () => {
