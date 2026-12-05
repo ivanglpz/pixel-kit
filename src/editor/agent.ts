@@ -27,6 +27,12 @@ export {
   type ComponentSlotRow,
 } from "./core/agent/component-listing";
 export {
+  CODE_FORMATS,
+  exportPageCode,
+  type CodeExport,
+  type CodeFormat,
+} from "./core/code-export";
+export {
   freshComponentIndex,
   type ComponentIndex,
 } from "./core/components/index-components";

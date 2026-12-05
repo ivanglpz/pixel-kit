@@ -2075,6 +2075,11 @@ export const es: Messages = {
       exported:
         "{count, plural, one {Imagen exportada} other {# imágenes exportadas}}",
       exportFailed: "No se pudo exportar la selección",
+      codeCopied: "Código {format} copiado",
+      codeCopiedWithWarnings:
+        "{count, plural, one {# aviso de la exportación} other {# avisos de la exportación}}",
+      codeNothing: "Selecciona una capa para exportar su código",
+      codeCopyFailed: "No se pudo copiar el código al portapapeles",
       externalUpdated: "Proyecto actualizado con los últimos cambios",
       externalLoadFailed:
         "No se pudieron cargar los últimos cambios. Se volverá a intentar pronto.",
@@ -2209,6 +2214,9 @@ export const es: Messages = {
       filled: "Rellenar",
       export: "Exportar",
       exporting: "Exportando…",
+      copyReact: "Copiar React",
+      copyHtml: "Copiar HTML",
+      copyCodeHint: "React + Tailwind o HTML, con el mismo orden que el lienzo",
       quality: "{level} · {scale}x",
       qualities: {
         LOW: "Baja",

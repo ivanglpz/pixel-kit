@@ -31,6 +31,12 @@ export type AgentEditUndoFailure =
 
 export type DesignCreatedSource = "editor" | "remix" | "mcp";
 
+export type CodeExportFormat = "react" | "html";
+
+export type CodeExportScope = "selection" | "page";
+
+export type CodeExportFailure = "empty" | "clipboard";
+
 export interface AnalyticsEvents {
   readonly signed_up: { readonly method: AuthMethod };
   readonly logged_in: { readonly method: AuthMethod };
@@ -59,6 +65,20 @@ export interface AnalyticsEvents {
   readonly selection_exported: {
     readonly format: string;
     readonly count: number;
+  };
+  readonly code_export_clicked: {
+    readonly format: CodeExportFormat;
+    readonly scope: CodeExportScope;
+  };
+  readonly code_export_copied: {
+    readonly format: CodeExportFormat;
+    readonly scope: CodeExportScope;
+    readonly layers: number;
+  };
+  readonly code_export_failed: {
+    readonly format: CodeExportFormat;
+    readonly scope: CodeExportScope;
+    readonly reason: CodeExportFailure;
   };
   readonly organization_created: Readonly<Record<string, never>>;
   readonly organization_renamed: Readonly<Record<string, never>>;
@@ -142,6 +162,11 @@ export type EventArgs<E extends AnalyticsEvent> =
 export interface ServerAnalyticsEvents {
   readonly mcp_connected: Readonly<Record<string, never>>;
   readonly design_created: { readonly source: DesignCreatedSource };
+  readonly code_exported: {
+    readonly format: CodeExportFormat;
+    readonly scope: CodeExportScope;
+    readonly layers: number;
+  };
   readonly project_prompt_set: { readonly source: "mcp" };
 }
 

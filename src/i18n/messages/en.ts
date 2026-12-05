@@ -2056,6 +2056,11 @@ export const en = {
       exported:
         "{count, plural, one {Image exported} other {# images exported}}",
       exportFailed: "The selection couldn't be exported",
+      codeCopied: "{format} code copied",
+      codeCopiedWithWarnings:
+        "{count, plural, one {# note about the export} other {# notes about the export}}",
+      codeNothing: "Select a layer to export its code",
+      codeCopyFailed: "The code couldn't be copied to the clipboard",
       externalUpdated: "Project updated with the latest changes",
       externalLoadFailed:
         "The latest changes couldn't load. Trying again soon.",
@@ -2184,6 +2189,9 @@ export const en = {
       filled: "Fill",
       export: "Export",
       exporting: "Exporting…",
+      copyReact: "Copy React",
+      copyHtml: "Copy HTML",
+      copyCodeHint: "React + Tailwind or HTML, laid out like the canvas",
       quality: "{level} · {scale}x",
       qualities: {
         LOW: "Low",

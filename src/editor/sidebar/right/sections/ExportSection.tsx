@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useAccountGate } from "../../../hooks/useAccountGate";
 import { useExportSelection } from "../../../hooks/useExportSelection";
 import { PropertySection } from "../../primitives/PropertySection";
+import { CodeExportButtons } from "./CodeExportButtons";
 import { useTranslations } from "next-intl";
 
 export function ExportSection() {
@@ -12,10 +13,13 @@ export function ExportSection() {
 
   return (
     <PropertySection title={t("export")}>
-      <ExportButton
-        isPending={exportSelection.isPending}
-        onExport={() => runOrGate("export", () => exportSelection.mutate())}
-      />
+      <div className="flex flex-col gap-2">
+        <ExportButton
+          isPending={exportSelection.isPending}
+          onExport={() => runOrGate("export", () => exportSelection.mutate())}
+        />
+        <CodeExportButtons scope="selection" />
+      </div>
     </PropertySection>
   );
 }

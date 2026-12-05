@@ -144,6 +144,11 @@ Clients that support MCP authorization (Claude, ChatGPT) only need `<pixel-kit-u
 | `search_icons`       | Icons from Lucide, Tabler, Phosphor, Material Design and more                                                 |
 | `search_fonts`       | Font families available on the canvas                                                                         |
 | `screenshot`         | PNG of a page or a layer, drawn like the editor's export                                                      |
+| `export_code`        | React + Tailwind or HTML for a page or some layers, to copy into your repo                                    |
+
+### Export to code
+
+`export_code` turns a page, or the layers you pick, into code you can paste into a repo. `format: "react"` returns one component styled with Tailwind classes; `format: "html"` returns plain HTML with inline styles. Pass `nodeIds: null` for the whole page, or layer ids from `get_page_tree` for a section. Every layer is positioned absolutely at its canvas size, so the code looks like the design; the result lists the fonts to load and warnings (for example an image without a source). The editor has the same export: select layers (or none, for the page) and use _Copy React_ or _Copy HTML_ in the right sidebar.
 
 ### Variables
 
