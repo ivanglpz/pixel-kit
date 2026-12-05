@@ -1157,7 +1157,9 @@ export const es: Messages = {
       "No pudimos cancelar la invitación. Inténtalo de nuevo.",
     organizationCreated: "Organización creada",
     organizationPublished: "Tu organización es pública",
-    organizationRenamed: "Organización renombrada",
+    organizationNameFailed: "No pudimos guardar el nombre de la organización",
+    organizationGalleryFailed:
+      "No pudimos guardar los ajustes de la galería pública",
     organizationSettingsSaved: "Ajustes guardados",
     projectCreated: "Proyecto creado",
     projectDuplicated: "Proyecto duplicado",

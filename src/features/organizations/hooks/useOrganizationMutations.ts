@@ -64,7 +64,6 @@ export function useCreateOrganization() {
 }
 
 export function useRenameOrganization(organizationId: string) {
-  const t = useTranslations("toasts");
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
@@ -81,12 +80,11 @@ export function useRenameOrganization(organizationId: string) {
         queryKey: [ORGANIZATIONS_QUERY_KEY],
       });
       track("organization_renamed");
-      toast.success(t("organizationRenamed"));
     },
   });
 
   return {
-    rename: mutation.mutate,
+    renameAsync: mutation.mutateAsync,
     reset: mutation.reset,
     isPending: mutation.isPending,
     errorKind: toCreateOrganizationErrorKind(mutation.error),

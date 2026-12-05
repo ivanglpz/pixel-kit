@@ -9,8 +9,7 @@ import { suggestOrganizationSlug } from "@/domain/organization-slug";
 import { findOrganization } from "@/domain/project-list";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/router";
-import { OrganizationNameForm } from "./OrganizationNameForm";
-import { PublicProfileForm } from "./PublicProfileForm";
+import { OrganizationSettingsForm } from "./OrganizationSettingsForm";
 
 interface OrganizationSettingsViewProps {
   readonly organizationId: string | null;
@@ -128,17 +127,11 @@ function OrganizationSettingsBody({
   return (
     <div className="flex w-full max-w-5xl flex-col gap-6">
       <OrganizationSettingsHeader organization={organization} />
-      <OrganizationNameForm
-        key={organization.name}
-        organizationId={organization._id}
-        name={organization.name}
-        canManage={canManage}
-      />
       {isPending && <SettingsLoadingState />}
       {isError && <LoadErrorState message={t("loadError")} onRetry={onRetry} />}
       {data !== null && (
-        <PublicProfileForm
-          key={JSON.stringify(data)}
+        <OrganizationSettingsForm
+          key={organization._id}
           organizationId={organization._id}
           organizationName={organization.name}
           initial={data}

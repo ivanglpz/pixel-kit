@@ -44,8 +44,10 @@ function OrganizationNav({ organizationId }: OrganizationNavProps) {
               href={SECTION_HREF[section](organizationId)}
               aria-current={section === activeSection ? "page" : undefined}
               className={cn(
-                "relative inline-flex h-10 items-center px-2 text-xs font-medium text-subtle outline-none transition-colors duration-100 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-text after:opacity-0 hover:text-text focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-inset motion-reduce:transition-none",
-                section === activeSection && "text-text after:opacity-100",
+                "relative inline-flex h-10 items-center px-2 text-xs font-medium text-subtle outline-none transition-colors duration-100 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-text after:opacity-0 focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-inset motion-reduce:transition-none",
+                section === activeSection
+                  ? "text-text after:opacity-100"
+                  : "hover:text-text/70",
               )}
             >
               {t(section)}
