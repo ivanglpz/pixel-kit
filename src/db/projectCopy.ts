@@ -82,6 +82,7 @@ async function insertProjectCopy(
     currentPageId: null,
     isPublic: false,
     guestImportId: null,
+    prompt: "",
   });
   await writeDocument(tx, project.id, doc);
   return project;

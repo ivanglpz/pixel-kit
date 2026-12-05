@@ -473,7 +473,7 @@ export const es: Messages = {
       description:
         "Pixel Kit trae un servidor MCP. Crea un token de acceso, conéctalo al agente de código que ya usas y pídele que diseñe: lee tus páginas, construye capas en el canvas y revisa su propio trabajo.",
       cta: "Conecta tu IA",
-      guide: "Lee la guía de conexión",
+      guide: "Ver la guía en 3 pasos",
       panelTitle: "Conecta un cliente de IA",
       panelSubtitle: "Ajustes · Integraciones · Tokens de acceso",
       oneClick: "Instalar en 1 clic",
@@ -594,6 +594,87 @@ export const es: Messages = {
       product: "Producto",
       resources: "Recursos",
       legal: "Legal",
+    },
+  },
+  mcpLanding: {
+    seo: {
+      title: "Diseña con tu agente de IA por MCP · Pixel Kit",
+      description:
+        "Conecta Claude Code, Cursor, Claude Desktop o Windsurf a Pixel Kit en 3 pasos y deja que tu agente de IA diseñe pantallas reales en el lienzo. Gratis, con prompts listos para copiar.",
+      keywords:
+        "Pixel Kit MCP, agente de IA para diseño, diseñar con Claude Code, diseñar con Cursor, Claude Desktop MCP, Windsurf MCP, diseñar con IA, servidor MCP, prototipos con IA",
+    },
+    hero: {
+      eyebrow: "Servidor MCP",
+      title: "El canvas donde tu agente de IA diseña de verdad.",
+      description:
+        "Conecta Claude Code, Cursor o cualquier agente MCP a Pixel Kit. Lee tus páginas, construye capas en un lienzo real y revisa su trabajo con capturas. Gratis.",
+      cta: "Conectar mi agente",
+      how: "Ver los 3 pasos",
+      guide: "¿Prefieres la guía técnica completa?",
+    },
+    steps: {
+      title: "Conéctalo en 3 pasos",
+      description:
+        "Elige tu agente y sigue los pasos. Toma cerca de un minuto.",
+      tabs: "Agente",
+      token: {
+        title: "Crea tu cuenta y un token",
+        description:
+          "Regístrate gratis y crea un token de acceso. Permite que tu agente actúe como tú y puedes revocarlo cuando quieras.",
+        cta: "Obtener mi token",
+      },
+      config: {
+        title: "Agrega Pixel Kit a {agent}",
+        otherLabel: "Otro agente",
+        otherHint:
+          "Agrega este servidor HTTP remoto a la configuración MCP de tu agente. Si tu cliente usa otra clave para la URL, como serverUrl, renómbrala:",
+        tokenHint: "Reemplaza {placeholder} con el token del paso 1.",
+      },
+      ask: {
+        title: "Pídele a tu agente que diseñe",
+        description:
+          "Reinicia {agent}, comprueba que pixel-kit aparece conectado y pide un diseño. Copia un prompt listo más abajo.",
+      },
+    },
+    prompts: {
+      title: "Prompts para empezar",
+      description:
+        "Copia uno, pégalo en tu agente y míralo construir en el lienzo.",
+      copy: "Copiar prompt",
+      copied: "Copiado",
+      items: {
+        landing: {
+          title: "Landing de SaaS",
+          text: "Usando pixel-kit, crea un proyecto con una landing page para un SaaS que ayuda a equipos a planear su semana: hero, tres funciones, prueba social y una llamada a la acción. Toma una captura al terminar.",
+        },
+        dashboard: {
+          title: "Dashboard de analítica",
+          text: "Usando pixel-kit, diseña un dashboard de analítica con barra lateral, cuatro tarjetas de métricas, un área con gráfico de líneas y una tabla de actividad reciente. Usa variables de diseño para los colores.",
+        },
+        mobile: {
+          title: "App móvil",
+          text: "Usando pixel-kit, diseña tres pantallas móviles para una app de hábitos: bienvenida, hábitos de hoy y vista de progreso. Usa auto layout y revisa cada pantalla con una captura.",
+        },
+        onboarding: {
+          title: "Flujo de onboarding",
+          text: "Usando pixel-kit, crea un flujo de onboarding de cuatro pasos para una app web, un frame por paso, con indicador de progreso y botones principales claros.",
+        },
+        portfolio: {
+          title: "Sitio de portafolio",
+          text: "Usando pixel-kit, diseña una página de portafolio para un diseñador de producto: presentación, una cuadrícula de seis proyectos y una sección de contacto. Elige un par de fuentes que combinen.",
+        },
+        designSystem: {
+          title: "Sistema de diseño",
+          text: "Usando pixel-kit, crea una página con un sistema de diseño pequeño: variables de color y espaciado, un botón con tres variantes y un componente de tarjeta, y reutilízalos en una pantalla de ejemplo.",
+        },
+      },
+    },
+    final: {
+      title: "Tu agente está a un token de diseñar.",
+      description:
+        "Cuenta gratis y una sola configuración. Conéctalo y pide tu primer diseño.",
+      cta: "Conectar mi agente",
     },
   },
   docs: {
@@ -1623,6 +1704,8 @@ export const es: Messages = {
   remix: {
     cta: "Usar este diseño",
     ctaLabel: "Usar este diseño: {name}",
+    ctaConnect: "Hazlo tú",
+    ctaConnectLabel: "Haz el tuyo a partir de {name} con tu IA",
     viewDesign: "Ver {name}",
     copying: "Copiando el diseño a tu espacio de trabajo…",
     noOrganization:
@@ -1650,27 +1733,37 @@ export const es: Messages = {
     website: "Sitio web: {label}",
     shareGallery: "Copiar enlace",
     linkCopied: "Enlace de la galería copiado",
+    promptLabel: "Prompt",
+    copyPrompt: "Copiar prompt",
+    promptCopied: "Prompt copiado",
+    remixWithAgent: "Remix con tu agente",
   },
   onboarding: {
     cta: "Hazlo con tu IA",
     ctaHint: "Conecta Claude, Cursor o Gemini y diseña desde el chat",
     connect: {
-      title: "Conecta tu IA",
+      title: "Conecta tu agente",
       subtitle: "Tu IA diseña en pixel-kit por ti. Un solo paso.",
       otherClient: "Otro cliente",
-      idleHint:
-        "Crea un token para {client} y te muestra el comando listo para pegar.",
-      create: "Crear token y mostrar comando",
-      creating: "Creando token…",
-      onceNote:
-        "El token se muestra una sola vez. Revócalo cuando quieras en Ajustes.",
+      creating: "Preparando tu comando…",
       stepRun: "Ejecuta esto en tu terminal",
-      stepRunCursor: "Agrégalo a Cursor",
+      stepConfig: "Agrégalo a {client}",
       stepAsk: "Pídeselo a tu IA",
+      ideaLabel: "¿Qué quieres diseñar?",
+      ideaDefault: "una cafetería",
       prompt:
-        "Crea en pixel-kit una landing para una cafetería: portada, menú y ubicación.",
-      promptLabel: "Prompt de ejemplo",
+        "Usando pixel-kit, diseña una landing para {idea}: portada, secciones clave y un llamado a la acción.",
+      promptSample:
+        'Usando pixel-kit, abre el proyecto "{project}" y rediséñalo para {idea}. Mantén la estructura y cambia los textos, colores e imágenes.',
+      sampleReady: 'Agregamos el proyecto de ejemplo "{project}" a tu espacio.',
+      remixReady:
+        'Copiamos "{project}" a tu espacio. Pídele a tu IA que lo haga tuyo.',
+      galleryPromptNote:
+        "Guardamos el prompt que hizo este diseño. Pégalo en tu IA para partir de él.",
+      openSample: "Abrir proyecto de ejemplo",
+      promptLabel: "Prompt",
       copyPrompt: "Copiar prompt",
+      openIn: "Abrir en {client}",
       promptCopied: "Prompt copiado",
       limit: "Llegaste al límite de {limit} tokens.",
       manageTokens: "Gestionar tokens",
@@ -1680,6 +1773,7 @@ export const es: Messages = {
       waitingHint: "Ejecuta el comando y envía el prompt.",
       connected: "Conectado",
       seeProjects: "Ver mis proyectos",
+      skip: "Omitir por ahora",
       timedOut: "¿No conecta? Revisa la guía",
     },
     welcome: {
@@ -1957,6 +2051,23 @@ export const es: Messages = {
     },
   },
   editor: {
+    agentEdit: {
+      live: "Tu IA está editando…",
+      done: "{count, plural, =0 {Tu IA cambió el diseño} one {Tu IA cambió # capa} other {Tu IA cambió # capas}}",
+      undo: "Deshacer lo de la IA",
+      undoing: "Deshaciendo…",
+      dismiss: "Cerrar",
+      undone: "Se deshizo lo último que hizo tu IA",
+      failed: {
+        stale:
+          "El diseño cambió desde entonces, así que ya no se puede deshacer",
+        unsaved: "Guarda tus cambios primero y vuelve a deshacer",
+        unavailable: "Ya no se puede deshacer lo último que hizo la IA",
+        rejected: "No se pudo deshacer lo último que hizo la IA",
+        network:
+          "No se pudo deshacer. Revisa tu conexión e inténtalo de nuevo.",
+      },
+    },
     toasts: {
       iconLoadFailed: "No se pudo cargar el icono",
       saveFailed:
@@ -1964,6 +2075,11 @@ export const es: Messages = {
       exported:
         "{count, plural, one {Imagen exportada} other {# imágenes exportadas}}",
       exportFailed: "No se pudo exportar la selección",
+      codeCopied: "Código {format} copiado",
+      codeCopiedWithWarnings:
+        "{count, plural, one {# aviso de la exportación} other {# avisos de la exportación}}",
+      codeNothing: "Selecciona una capa para exportar su código",
+      codeCopyFailed: "No se pudo copiar el código al portapapeles",
       externalUpdated: "Proyecto actualizado con los últimos cambios",
       externalLoadFailed:
         "No se pudieron cargar los últimos cambios. Se volverá a intentar pronto.",
@@ -2098,6 +2214,9 @@ export const es: Messages = {
       filled: "Rellenar",
       export: "Exportar",
       exporting: "Exportando…",
+      copyReact: "Copiar React",
+      copyHtml: "Copiar HTML",
+      copyCodeHint: "React + Tailwind o HTML, con el mismo orden que el lienzo",
       quality: "{level} · {scale}x",
       qualities: {
         LOW: "Baja",
@@ -2634,6 +2753,10 @@ export const es: Messages = {
         reserved: "Esa dirección está reservada. Prueba con otra.",
         "slug-taken": "Otro proyecto de esta organización usa esa dirección.",
       },
+      prompt: "Prompt",
+      promptHint:
+        "El pedido que hizo este diseño. Se muestra en la galería pública para que otros lo remezclen.",
+      promptPlaceholder: "Diseña una landing para una cafetería…",
       cover: "Página de portada",
       coverHint:
         "La página que se dibuja en la lista de proyectos y en las vistas previas al compartir.",
@@ -2710,6 +2833,7 @@ export const es: Messages = {
     },
     public: {
       emptyPage: "Esta página está vacía",
+      madeWith: "Hecho con Pixel Kit",
       by: "por {name}",
       copyLink: "Copiar enlace",
       openInEditor: "Abrir en el editor",

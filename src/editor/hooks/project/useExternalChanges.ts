@@ -23,6 +23,7 @@ import {
   useProject,
   type ProjectDetail,
 } from "./useProject";
+import { refreshAgentEdit } from "./useAgentEdit";
 import {
   PROJECT_REVISION_QUERY_KEY,
   useProjectRevision,
@@ -64,7 +65,7 @@ export interface ExternalChanges {
   readonly dialog: ExternalChangeDialogState;
 }
 
-function pendingChoiceOf(
+export function pendingChoiceOf(
   isKeeping: boolean,
   isLoadingByChoice: boolean,
 ): ExternalChangeChoice | null {
@@ -72,7 +73,7 @@ function pendingChoiceOf(
   return isLoadingByChoice ? "load-new" : null;
 }
 
-function failedChoiceOf(
+export function failedChoiceOf(
   keepFailed: boolean,
   loadFailed: boolean,
 ): ExternalChangeChoice | null {
@@ -151,6 +152,7 @@ async function fetchLatest(
   const view = carryViewState(core.getSnapshot(), detail.doc);
   const nextCore = editorSessions.replace(projectId, view.doc);
   nextCore?.select(view.selectedIds);
+  void refreshAgentEdit(queryClient, projectId);
   return "loaded";
 }
 

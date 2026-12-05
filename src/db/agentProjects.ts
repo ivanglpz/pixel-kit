@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import {
+  buildAgentEdit,
   planAgentEditFrom,
+  type AgentEditCapture,
   type Command,
   type DocumentState,
   type ProjectChanges,
@@ -9,7 +11,7 @@ import {
 import { syncDocumentVariables } from "@/editor/variables";
 import { NO_SERVER_TIMING } from "@/utils/server-timing";
 import { getDatabase } from "./ports/database";
-import type { ProjectRecord } from "./ports/records";
+import { NO_DETAILS_PATCH, type ProjectRecord } from "./ports/records";
 import type { AllowedProjectAccess } from "./projectAccess";
 import { applyProjectChanges, readDocumentState } from "./projectDocument";
 import { loadVariableIndex } from "./variables";
@@ -112,8 +114,10 @@ export type AgentCommit<Value, Failure> =
   | {
       readonly kind: "committed";
       readonly rev: number;
+      readonly fromRev: number;
       readonly value: Value;
       readonly changedCount: number;
+      readonly edit: AgentEditCapture | null;
     }
   | { readonly kind: "failed"; readonly failure: Failure }
   | {
@@ -170,8 +174,10 @@ async function commitPlan<Value, Failure>(
       return {
         kind: "committed",
         rev: result.saved.rev,
+        fromRev: loaded.rev,
         value,
         changedCount: plan.changed.length,
+        edit: buildAgentEdit(loaded.saved, plan.ops),
       };
     case "conflict":
       return retry === null ? result : retry();
@@ -201,8 +207,10 @@ async function attemptAgentEdit<Value, Failure>(
     return {
       kind: "committed",
       rev: loaded.rev,
+      fromRev: loaded.rev,
       value: built.value,
       changedCount: 0,
+      edit: null,
     };
   }
   const canRetry = expectedRev === null && attemptsLeft > 1;
@@ -227,6 +235,21 @@ export async function commitAgentEdit<Value, Failure>(
 }
 
 export type AgentRename = "renamed" | "forbidden" | "not-found";
+
+export type AgentPromptSave = "saved" | "forbidden" | "not-found";
+
+export async function setAgentProjectPrompt(
+  access: AllowedProjectAccess,
+  prompt: string,
+): Promise<AgentPromptSave> {
+  if (!access.canEdit) return "forbidden";
+  const db = await getDatabase();
+  const updated = await db.projects.updateDetails(access.projectId, {
+    ...NO_DETAILS_PATCH,
+    prompt,
+  });
+  return updated === null ? "not-found" : "saved";
+}
 
 export async function renameAgentProject(
   access: AllowedProjectAccess,

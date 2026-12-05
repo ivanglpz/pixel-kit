@@ -301,6 +301,7 @@ export const applyOperationsTool = defineTool({
       operations,
     );
     const outcome = await runAgentEdit({
+      tool: "apply_operations",
       access,
       pageId: input.pageId,
       operations,

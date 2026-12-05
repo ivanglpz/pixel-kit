@@ -85,8 +85,8 @@ describe("readAuthNext consent path", () => {
 });
 
 describe("resolvePostLoginPath", () => {
-  it("sends a new account without a return path to the welcome screen", () => {
-    expect(resolvePostLoginPath("signed_up", null)).toBe("/app/welcome");
+  it("sends a new account without a return path to connect its agent", () => {
+    expect(resolvePostLoginPath("signed_up", null)).toBe("/app/connect");
   });
 
   it("sends an existing account without a return path to the app", () => {

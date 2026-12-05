@@ -470,7 +470,7 @@ export const en = {
       description:
         "Pixel Kit ships an MCP server. Create an access token, plug it into the coding agent you already use and ask it to design: it reads your pages, builds layers on the canvas and checks its own work.",
       cta: "Connect your AI",
-      guide: "Read the setup guide",
+      guide: "See the 3-step guide",
       panelTitle: "Connect an AI client",
       panelSubtitle: "Settings · Integrations · Access tokens",
       oneClick: "1-click install",
@@ -590,6 +590,87 @@ export const en = {
       product: "Product",
       resources: "Resources",
       legal: "Legal",
+    },
+  },
+  mcpLanding: {
+    seo: {
+      title: "Design with your AI agent over MCP · Pixel Kit",
+      description:
+        "Connect Claude Code, Cursor, Claude Desktop or Windsurf to Pixel Kit in 3 steps and let your AI agent design real screens on the canvas. Free, with ready-to-copy prompts.",
+      keywords:
+        "Pixel Kit MCP, AI design agent, Claude Code design, Cursor design, Claude Desktop MCP, Windsurf MCP, design with AI, MCP server, AI prototyping",
+    },
+    hero: {
+      eyebrow: "MCP server",
+      title: "The canvas where your AI agent really designs.",
+      description:
+        "Connect Claude Code, Cursor or any MCP agent to Pixel Kit. It reads your pages, builds layers on a real canvas and checks its own work with screenshots. Free to use.",
+      cta: "Connect my agent",
+      how: "See the 3 steps",
+      guide: "Prefer the full technical guide?",
+    },
+    steps: {
+      title: "Connect in 3 steps",
+      description:
+        "Pick your agent and follow the steps. It takes about a minute.",
+      tabs: "Agent",
+      token: {
+        title: "Create your account and a token",
+        description:
+          "Sign up for free and create an access token. It lets your agent act as you, and you can revoke it anytime.",
+        cta: "Get my token",
+      },
+      config: {
+        title: "Add Pixel Kit to {agent}",
+        otherLabel: "Other agent",
+        otherHint:
+          "Add this remote HTTP server to your agent's MCP config. If your client uses another key for the URL, such as serverUrl, rename it:",
+        tokenHint: "Replace {placeholder} with the token from step 1.",
+      },
+      ask: {
+        title: "Ask your agent to design",
+        description:
+          "Restart {agent}, check that pixel-kit shows as connected and ask for a design. Copy a ready-made prompt below.",
+      },
+    },
+    prompts: {
+      title: "Prompts to start with",
+      description:
+        "Copy one, paste it into your agent and watch it build on the canvas.",
+      copy: "Copy prompt",
+      copied: "Copied",
+      items: {
+        landing: {
+          title: "SaaS landing page",
+          text: "Using pixel-kit, create a project with a landing page for a SaaS that helps teams plan their week: hero, three features, social proof and a call to action. Take a screenshot when you finish.",
+        },
+        dashboard: {
+          title: "Analytics dashboard",
+          text: "Using pixel-kit, design an analytics dashboard with a sidebar, four metric cards, a line chart area and a recent activity table. Use design variables for colors.",
+        },
+        mobile: {
+          title: "Mobile app",
+          text: "Using pixel-kit, design three mobile screens for a habit tracker app: onboarding, today's habits and a progress view. Use auto layout and check each screen with a screenshot.",
+        },
+        onboarding: {
+          title: "Onboarding flow",
+          text: "Using pixel-kit, create a four-step onboarding flow for a web app, one frame per step, with a progress indicator and clear primary buttons.",
+        },
+        portfolio: {
+          title: "Portfolio site",
+          text: "Using pixel-kit, design a portfolio page for a product designer: intro, a grid of six projects and a contact section. Pick a pair of fonts that fit.",
+        },
+        designSystem: {
+          title: "Design system",
+          text: "Using pixel-kit, create a page with a small design system: color and spacing variables, a button with three variants and a card component, then reuse them on a sample screen.",
+        },
+      },
+    },
+    final: {
+      title: "Your agent is one token away from designing.",
+      description:
+        "Free account, no setup beyond one config. Connect it and ask for your first design.",
+      cta: "Connect my agent",
     },
   },
   docs: {
@@ -1608,6 +1689,8 @@ export const en = {
   remix: {
     cta: "Use this design",
     ctaLabel: "Use this design: {name}",
+    ctaConnect: "Make yours",
+    ctaConnectLabel: "Make your own from {name} with your AI",
     viewDesign: "View {name}",
     copying: "Copying the design to your workspace…",
     noOrganization:
@@ -1635,26 +1718,38 @@ export const en = {
     website: "Website: {label}",
     shareGallery: "Copy link",
     linkCopied: "Gallery link copied",
+    promptLabel: "Prompt",
+    copyPrompt: "Copy prompt",
+    promptCopied: "Prompt copied",
+    remixWithAgent: "Remix with your agent",
   },
   onboarding: {
     cta: "Make it with your AI",
     ctaHint: "Connect Claude, Cursor or Gemini and design from chat",
     connect: {
-      title: "Connect your AI",
+      title: "Connect your agent",
       subtitle: "Your AI designs in pixel-kit for you. One step.",
       otherClient: "Other client",
-      idleHint:
-        "Creates a token for {client} and shows the command, ready to paste.",
-      create: "Create token and show command",
-      creating: "Creating token…",
-      onceNote: "The token is shown only once. Revoke it anytime in Settings.",
+      creating: "Preparing your command…",
       stepRun: "Run this in your terminal",
-      stepRunCursor: "Add it to Cursor",
+      stepConfig: "Add it to {client}",
       stepAsk: "Ask your AI",
+      ideaLabel: "What do you want to design?",
+      ideaDefault: "a coffee shop",
       prompt:
-        "Create in pixel-kit a landing page for a coffee shop: hero, menu and location.",
-      promptLabel: "Example prompt",
+        "Using pixel-kit, design a landing page for {idea}: hero, key sections and a call to action.",
+      promptSample:
+        'Using pixel-kit, open the project "{project}" and redesign it for {idea}. Keep the layout and update the texts, colors and images.',
+      sampleReady:
+        'We added the example project "{project}" to your workspace.',
+      remixReady:
+        'We copied "{project}" to your workspace. Ask your AI to make it yours.',
+      galleryPromptNote:
+        "We kept the prompt that made this design. Paste it in your AI to start from it.",
+      openSample: "Open example project",
+      promptLabel: "Prompt",
       copyPrompt: "Copy prompt",
+      openIn: "Open in {client}",
       promptCopied: "Prompt copied",
       limit: "You reached the limit of {limit} tokens.",
       manageTokens: "Manage tokens",
@@ -1664,6 +1759,7 @@ export const en = {
       waitingHint: "Run the command and send the prompt.",
       connected: "Connected",
       seeProjects: "See my projects",
+      skip: "Skip for now",
       timedOut: "Not connecting? Check the guide",
     },
     welcome: {
@@ -1939,12 +2035,32 @@ export const en = {
     },
   },
   editor: {
+    agentEdit: {
+      live: "Your AI is editing…",
+      done: "{count, plural, =0 {Your AI changed the design} one {Your AI changed # layer} other {Your AI changed # layers}}",
+      undo: "Undo what the AI did",
+      undoing: "Undoing…",
+      dismiss: "Dismiss",
+      undone: "Undid your AI's last changes",
+      failed: {
+        stale: "The design changed since then, so it can't be undone",
+        unsaved: "Save your changes first, then undo again",
+        unavailable: "The AI's last changes can't be undone anymore",
+        rejected: "The AI's last changes couldn't be undone",
+        network: "Couldn't undo. Check your connection and try again.",
+      },
+    },
     toasts: {
       iconLoadFailed: "Couldn't load the icon",
       saveFailed: "Your changes couldn't be saved. Trying again soon.",
       exported:
         "{count, plural, one {Image exported} other {# images exported}}",
       exportFailed: "The selection couldn't be exported",
+      codeCopied: "{format} code copied",
+      codeCopiedWithWarnings:
+        "{count, plural, one {# note about the export} other {# notes about the export}}",
+      codeNothing: "Select a layer to export its code",
+      codeCopyFailed: "The code couldn't be copied to the clipboard",
       externalUpdated: "Project updated with the latest changes",
       externalLoadFailed:
         "The latest changes couldn't load. Trying again soon.",
@@ -2073,6 +2189,9 @@ export const en = {
       filled: "Fill",
       export: "Export",
       exporting: "Exporting…",
+      copyReact: "Copy React",
+      copyHtml: "Copy HTML",
+      copyCodeHint: "React + Tailwind or HTML, laid out like the canvas",
       quality: "{level} · {scale}x",
       qualities: {
         LOW: "Low",
@@ -2603,6 +2722,10 @@ export const en = {
         reserved: "That address is reserved. Try another one.",
         "slug-taken": "Another project in this organization uses that address.",
       },
+      prompt: "Prompt",
+      promptHint:
+        "The request that made this design. It shows in the public gallery so others can remix it.",
+      promptPlaceholder: "Design a landing page for a coffee shop…",
       cover: "Cover page",
       coverHint: "The page drawn in the project list and in shared previews.",
       coverAuto: "Automatic (the page you are on)",
@@ -2678,6 +2801,7 @@ export const en = {
     },
     public: {
       emptyPage: "This page is empty",
+      madeWith: "Made with Pixel Kit",
       by: "by {name}",
       copyLink: "Copy link",
       openInEditor: "Open in editor",

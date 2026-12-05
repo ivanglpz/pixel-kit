@@ -29,6 +29,7 @@ export interface ProjectRecord {
   readonly mode: string;
   readonly isPublic: boolean;
   readonly guestImportId: string | null;
+  readonly prompt: string;
   readonly createdAt: Date | null;
   readonly updatedAt: Date | null;
 }
@@ -45,6 +46,7 @@ export interface NewProjectRecord {
   readonly currentPageId: string | null;
   readonly isPublic: boolean;
   readonly guestImportId: string | null;
+  readonly prompt: string;
 }
 
 export interface NodesStoragePatch {
@@ -77,6 +79,7 @@ export interface ProjectDetailsPatch {
   readonly previewUrl: string | null;
   readonly coverPage: CoverPagePatch;
   readonly isPublic: boolean | null;
+  readonly prompt: string | null;
 }
 
 export const NO_DETAILS_PATCH: ProjectDetailsPatch = {
@@ -84,6 +87,7 @@ export const NO_DETAILS_PATCH: ProjectDetailsPatch = {
   previewUrl: null,
   coverPage: { kind: "keep" },
   isPublic: null,
+  prompt: null,
 };
 
 export interface AuthorRecord {
@@ -316,6 +320,21 @@ export interface AgentAuditRecord {
 }
 
 export type NewAgentAuditRecord = Omit<AgentAuditRecord, "id">;
+
+export interface AgentEditRecord {
+  readonly projectId: string;
+  readonly rev: number;
+  readonly fromRev: number;
+  readonly tool: string;
+  readonly pageId: string | null;
+  readonly changedIds: readonly string[];
+  readonly undoJson: string | null;
+  readonly createdAt: Date;
+}
+
+export type AgentEditSummaryRecord = Omit<AgentEditRecord, "undoJson"> & {
+  readonly canUndo: boolean;
+};
 
 export interface AgentAuditQuery {
   readonly userId: string;

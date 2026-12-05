@@ -9,6 +9,7 @@ import {
   defaultTokenName,
   FEATURED_CONNECT_CLIENTS,
   mcpServerUrl,
+  buildPromptLink,
   resolveConnectStatus,
   TOKEN_PLACEHOLDER,
   type AccessTokenSummary,
@@ -196,11 +197,11 @@ describe("buildConnectSnippet", () => {
 });
 
 describe("FEATURED_CONNECT_CLIENTS", () => {
-  it("features Claude Code, Cursor and Gemini CLI in that order", () => {
+  it("features Claude Code, Cursor and Claude Desktop in that order", () => {
     expect([...FEATURED_CONNECT_CLIENTS]).toEqual([
       "claude-code",
       "cursor",
-      "gemini-cli",
+      "claude-desktop",
     ]);
   });
 
@@ -297,5 +298,20 @@ describe("mcpServerUrl", () => {
     expect(mcpServerUrl("https://example.com")).toBe(
       "https://example.com/api/mcp",
     );
+  });
+});
+
+describe("buildPromptLink", () => {
+  it("loads the prompt into Cursor and Claude Code, encoded", () => {
+    expect(buildPromptLink("cursor", "a b&c")).toBe(
+      "cursor://anysphere.cursor-deeplink/prompt?text=a%20b%26c",
+    );
+    expect(buildPromptLink("claude-code", "a b&c")).toBe(
+      "claude-cli://open?q=a%20b%26c",
+    );
+  });
+
+  it("has no link for clients without a prompt deep link", () => {
+    expect(buildPromptLink("claude-desktop", "hi")).toBeNull();
   });
 });

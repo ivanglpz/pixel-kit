@@ -76,6 +76,7 @@ function ShowcaseCaption({ design }: { readonly design: ShowcaseDesign }) {
           projectId={design.projectId}
           name={design.title}
           source="showcase"
+          goal="edit"
           variant="outline"
           size="sm"
           className="shrink-0"

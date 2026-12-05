@@ -37,6 +37,7 @@ function toGalleryProject(
     ),
     name: project.name,
     previewUrl: project.previewUrl === null ? "" : project.previewUrl,
+    prompt: project.prompt,
     updatedAt:
       project.updatedAt === null ? null : project.updatedAt.toISOString(),
   };

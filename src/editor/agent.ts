@@ -27,6 +27,12 @@ export {
   type ComponentSlotRow,
 } from "./core/agent/component-listing";
 export {
+  CODE_FORMATS,
+  exportPageCode,
+  type CodeExport,
+  type CodeFormat,
+} from "./core/code-export";
+export {
   freshComponentIndex,
   type ComponentIndex,
 } from "./core/components/index-components";
@@ -104,6 +110,12 @@ export {
   planAgentEditFrom,
   type AgentEditPlan,
 } from "./core/agent/plan-edit";
+export {
+  buildAgentEdit,
+  parseAgentEditUndo,
+  type AgentEditCapture,
+  type AgentEditUndo,
+} from "./core/agent/edit-record";
 export { applyCommands, type BatchResult } from "./core/batch";
 export type { Command, RejectReason } from "./core/commands/types";
 export {

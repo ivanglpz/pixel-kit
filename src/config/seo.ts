@@ -5,6 +5,7 @@ import {
   projectSharePathOf,
   type ProjectShareLink,
 } from "@/domain/share-paths";
+import { MCP_LANDING_PATH } from "@/domain/access-tokens";
 import { TUTORIALS_PATH, TUTORIAL_SLUGS, tutorialPath } from "./tutorials";
 import {
   CONNECT_AI_PATH,
@@ -340,6 +341,7 @@ const SITEMAP_PATHS = [
   SECURITY_PATH,
   SECURITY_CONTACT_PATH,
   CONNECT_AI_PATH,
+  MCP_LANDING_PATH,
   TUTORIALS_PATH,
   ...TUTORIAL_SLUGS.map(tutorialPath),
 ] as const;

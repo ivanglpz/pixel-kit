@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { AUTHOR_GITHUB_URL, AUTHOR_X_URL } from "@/config/links";
 import { TUTORIALS_PATH } from "@/config/tutorials";
+import { MCP_LANDING_PATH } from "@/domain/access-tokens";
 import {
   CONNECT_AI_PATH,
   LOGIN_PATH,
@@ -66,7 +67,7 @@ const FOOTER_GROUPS = [
     links: [
       { href: "/#showcase", id: "showcase" },
       { href: "/#features", id: "features" },
-      { href: "/#mcp", id: "mcp" },
+      { href: MCP_LANDING_PATH, id: "mcp" },
       { href: LOGIN_PATH, id: "login" },
     ],
   },

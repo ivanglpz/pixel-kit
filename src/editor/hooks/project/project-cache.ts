@@ -7,7 +7,8 @@ type ProjectSummaryPatch =
   | { readonly name: string }
   | { readonly isPublic: boolean }
   | { readonly slug: string; readonly organizationSlug: string | null }
-  | { readonly coverPageId: string | null };
+  | { readonly coverPageId: string | null }
+  | { readonly prompt: string };
 
 export function patchProjectCaches(
   queryClient: QueryClient,

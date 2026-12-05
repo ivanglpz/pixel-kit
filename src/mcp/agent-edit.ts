@@ -1,4 +1,5 @@
 import { v4 as createId } from "uuid";
+import { recordAgentEdit } from "@/db/agentEdits";
 import { commitAgentEdit } from "@/db/agentProjects";
 import { findOrganizationAssetImages } from "@/db/assets";
 import type { AllowedProjectAccess } from "@/db/projectAccess";
@@ -17,6 +18,7 @@ import {
 import { AgentToolError } from "./define-tool";
 
 export interface AgentEditInput {
+  readonly tool: string;
   readonly access: AllowedProjectAccess;
   readonly pageId: string | null;
   readonly operations: readonly AgentOperation[];
@@ -168,6 +170,15 @@ export async function runAgentEdit(
     OperationFailure
   >(input.access, plannerFor(input), input.expectedRev);
   if (result.kind === "committed") {
+    if (result.edit !== null) {
+      await recordAgentEdit({
+        projectId: input.access.projectId,
+        tool: input.tool,
+        rev: result.rev,
+        fromRev: result.fromRev,
+        capture: result.edit,
+      });
+    }
     return {
       rev: result.rev,
       created: result.value,

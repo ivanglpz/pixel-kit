@@ -7,6 +7,7 @@ export type Topic =
   | "viewport"
   | "tool"
   | "interaction"
+  | "marks"
   | `node:${string}`;
 
 export type Listener = () => void;

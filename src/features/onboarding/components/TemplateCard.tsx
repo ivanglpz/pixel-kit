@@ -24,6 +24,7 @@ export function TemplateCard({ design }: TemplateCardProps) {
     track("remix_clicked", {
       source: "onboarding",
       signed_in: session === "signed-in",
+      goal: "edit",
     });
   };
 

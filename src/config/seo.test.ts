@@ -183,6 +183,7 @@ const firstProject = {
   path: SHARE.path,
   name: "Landing page",
   previewUrl: SHARE.previewUrl,
+  prompt: "",
   updatedAt: SHARE.updatedAt,
 };
 const gallery = {
@@ -306,6 +307,7 @@ describe("organization links", () => {
       "/security",
       "/security/contact",
       "/connect-ai",
+      "/mcp",
       "/tutorials",
       "/tutorials/getting-started",
       "/tutorials/organizations",

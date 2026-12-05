@@ -128,6 +128,7 @@ Clients that support MCP authorization (Claude, ChatGPT) only need `<pixel-kit-u
 | `get_project`        | A project's pages and its current `rev`                                                                       |
 | `create_project`     | New project with one empty page                                                                               |
 | `rename_project`     | Changes a project's name                                                                                      |
+| `set_project_prompt` | Saves the request a project answers, shown next to the design in the public gallery                           |
 | `delete_project`     | Deletes a project with its pages, layers and images (owners and admins; pass its exact name as `confirmName`) |
 | `create_page`        | Adds a page to a project                                                                                      |
 | `update_page`        | Renames a page, changes its canvas color, reorders it or switches its variable mode (`variableMode`)          |
@@ -143,6 +144,11 @@ Clients that support MCP authorization (Claude, ChatGPT) only need `<pixel-kit-u
 | `search_icons`       | Icons from Lucide, Tabler, Phosphor, Material Design and more                                                 |
 | `search_fonts`       | Font families available on the canvas                                                                         |
 | `screenshot`         | PNG of a page or a layer, drawn like the editor's export                                                      |
+| `export_code`        | React + Tailwind or HTML for a page or some layers, to copy into your repo                                    |
+
+### Export to code
+
+`export_code` turns a page, or the layers you pick, into code you can paste into a repo. `format: "react"` returns one component styled with Tailwind classes; `format: "html"` returns plain HTML with inline styles. Pass `nodeIds: null` for the whole page, or layer ids from `get_page_tree` for a section. Every layer is positioned absolutely at its canvas size, so the code looks like the design; the result lists the fonts to load and warnings (for example an image without a source). The editor has the same export: select layers (or none, for the page) and use _Copy React_ or _Copy HTML_ in the right sidebar.
 
 ### Variables
 
@@ -185,6 +191,12 @@ Variables are an organization's design tokens, shared by all its projects. Each 
 - 120 calls per minute per token (a `screenshot` counts as 5); over that you get `429` with `Retry-After`.
 - Viewers can read but get `forbidden` on writes.
 - If the project is open in the editor, it picks up the agent's changes within a few seconds.
+
+## Watch the agent work
+
+With the project open in the editor, you see the agent work: the canvas loads each change by itself (it checks every 1.5 s while the agent is active), the layers touched by the last call get a violet box for a few seconds, and a bar at the bottom says what the agent did.
+
+Press **Undo what the AI did** to revert the last call in one step. It becomes a normal change in your history, so Ctrl/Cmd+Z brings the AI's version back. Undo is offered only for edits to one page, while you have no unsaved changes and nobody has saved after the agent.
 
 ## 4. Example prompts
 

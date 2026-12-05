@@ -61,7 +61,7 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 4. TEXT fontFamily must be a family from search_fonts and fontWeight one of its weights; another weight draws as the nearest one.
 5. IMAGE layers need image.assetId from list_assets, or from upload_image_from_url for a public https PNG, JPEG, WebP or GIF on the internet (direct image URL; the server resizes and recompresses it); ICON layers need icon.catalogId and icon.name from search_icons. Color an ICON with fillColor or strokeColor; strokeWidth sets the line width of outline icons.
 6. The batch is all or nothing. On rejected, the error names the operation index and why; fix that operation and send the batch again. On conflict, someone changed the project: read it again and retry with the new rev.
-7. create_page, update_page and delete_page manage pages; create_project, rename_project and delete_project manage projects. delete_project can't be undone: only call it when the user asked to delete that project.
+7. create_page, update_page and delete_page manage pages; create_project, rename_project, set_project_prompt and delete_project manage projects. Pass the user's request verbatim as the prompt of create_project (or save it with set_project_prompt): it shows next to the design in the public gallery so others can copy it. delete_project can't be undone: only call it when the user asked to delete that project.
 8. Deleting asks for confirmation. delete_project, delete_page, delete_variable and an apply_operations batch with a delete of an existing layer delete nothing on the first call: they return what would be deleted and a confirm code. Show that to the user; after they agree, repeat the same call with confirm set to that code. A code stops working when the target changes, so ask for a new preview then.
 - The user sees your changes in the open editor within seconds.
 
@@ -69,6 +69,11 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 - screenshot returns a PNG of the page (nodeId null) or of one layer, with the same fonts, images and icons as the editor's export.
 - scale goes from ${MIN_SCREENSHOT_SCALE} to ${MAX_SCREENSHOT_SCALE} and the longest side is capped at maxSide (${MAX_SCREENSHOT_SIDE} at most). Use a small maxSide for a quick look and nodeId for details.
 - Images that can't be loaded are drawn as gray placeholders and listed in warnings, like fonts outside the catalog.
+
+## Export to code
+- export_code returns a page or some layers as React + Tailwind (format react) or HTML with inline styles (format html), to copy into the user's repo.
+- Layers are absolutely positioned at their canvas size. The result lists fonts to load and warnings; load the fonts in the target app.
+- Export one section at a time with nodeIds when the page is large (too_large).
 
 ## Variables
 - Variables are the organization's design tokens: colors, numbers (radius, gap, padding) and text styles, each with a value per mode (Light, Dark). Every project of the organization shares them.

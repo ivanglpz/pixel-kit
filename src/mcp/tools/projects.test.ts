@@ -4,6 +4,7 @@ import {
   getProjectTool,
   createProjectTool,
   renameProjectTool,
+  setProjectPromptTool,
   deleteProjectTool,
 } from "./projects";
 
@@ -35,6 +36,14 @@ const EXPECTED = [
   {
     tool: renameProjectTool,
     name: "rename_project",
+    access: "write",
+    idempotent: true,
+    returnsUserContent: true,
+    openWorld: false,
+  },
+  {
+    tool: setProjectPromptTool,
+    name: "set_project_prompt",
     access: "write",
     idempotent: true,
     returnsUserContent: true,

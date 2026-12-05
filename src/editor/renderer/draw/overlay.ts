@@ -23,6 +23,8 @@ interface BoxPaint {
 
 const PRIMARY = "#51a2ff";
 const MARQUEE_FILL = "rgba(75, 172, 252, 0.1)";
+const AGENT = "#a78bfa";
+const AGENT_FILL = "rgba(167, 139, 250, 0.14)";
 const LINE_WIDTH = 1.5;
 
 const BOX_PAINTS: Readonly<Record<OverlayBoxStyle, BoxPaint>> = {
@@ -34,6 +36,12 @@ const BOX_PAINTS: Readonly<Record<OverlayBoxStyle, BoxPaint>> = {
     dash: [],
   },
   draft: { stroke: PRIMARY, fill: null, width: LINE_WIDTH, dash: [6, 4] },
+  agent: {
+    stroke: AGENT,
+    fill: AGENT_FILL,
+    width: LINE_WIDTH,
+    dash: [],
+  },
 };
 
 export function viewMatrix(viewport: Viewport, dpr: number): Matrix {

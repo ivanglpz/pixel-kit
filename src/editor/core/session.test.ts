@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { DocumentState } from "@/editor/core/document";
 import { createEditorCore } from "@/editor/core/session";
 import { buildVariableIndex } from "@/editor/core/variables/resolve";
@@ -90,5 +90,24 @@ describe("createEditorCore", () => {
     const props = cardOf(core.getSnapshot().doc).props;
     expect(props.bindings).toEqual([{ prop: "fillColor", variableId: "lime" }]);
     expect(props.fillColor).toBe("#84cc16");
+  });
+});
+
+describe("markAgentChanges", () => {
+  it("publishes the marks once and ignores identical ones", () => {
+    const core = createEditorCore(
+      makeDoc([makePage("page", [boundCard()])], []),
+    );
+    const listener = vi.fn();
+    core.subscribe("marks", listener);
+
+    core.markAgentChanges(["card"]);
+    core.markAgentChanges(["card"]);
+    expect(core.getSnapshot().agentMarks).toEqual(["card"]);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    core.markAgentChanges([]);
+    expect(core.getSnapshot().agentMarks).toEqual([]);
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });
