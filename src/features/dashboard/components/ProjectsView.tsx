@@ -27,7 +27,6 @@ import { useRouter } from "next/router";
 import { useState } from "react";
 import { CreateProjectDialog } from "./CreateProjectDialog";
 import { DeleteProjectDialog } from "./DeleteProjectDialog";
-import { InvitationsBanner } from "./InvitationsBanner";
 import { ProjectCard } from "./ProjectCard";
 import { PROJECT_ROW_GRID_CLASS, ProjectRow } from "./ProjectRow";
 import { ProjectsStates } from "./ProjectsStates";
@@ -230,7 +229,6 @@ function ProjectsHeader({
           </Button>
         )}
       </div>
-      <InvitationsBanner />
       <ProjectsToolbar
         query={query}
         canCreate={canCreate}
