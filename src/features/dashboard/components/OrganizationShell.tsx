@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import type { ReactNode } from "react";
+import { InvitationsInbox } from "./InvitationsInbox";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
 
 const SECTION_HREF: Readonly<
@@ -62,8 +63,9 @@ function OrganizationNav({ organizationId }: OrganizationNavProps) {
 function OrganizationHeader({ organizationId }: OrganizationNavProps) {
   return (
     <header className="bg-bg">
-      <div className="mx-auto flex max-w-[1400px] items-center px-2 pt-2">
+      <div className="mx-auto flex max-w-[1400px] items-center justify-between px-2 pt-2">
         <OrganizationSwitcher activeOrganizationId={organizationId} />
+        <InvitationsInbox />
       </div>
       <OrganizationNav organizationId={organizationId} />
     </header>

@@ -1476,6 +1476,9 @@ export const es: Messages = {
       deleting: "Eliminando...",
       submit: "Eliminar proyecto",
     },
+    invitationsInbox: {
+      label: "Bandeja de invitaciones, {count} pendientes",
+    },
     invitationsBanner: {
       pending:
         "{count, plural, one {Tienes 1 invitación pendiente} other {Tienes # invitaciones pendientes}}",
@@ -1495,8 +1498,6 @@ export const es: Messages = {
       organizations: "Organizaciones",
       loading: "Cargando organizaciones",
       switch: "Cambiar de organización, actual: {name}",
-      invitationsLabel: "Invitaciones, {count} pendientes",
-      invitations: "Invitaciones",
       createOrganization: "Crear organización",
     },
     actions: {
