@@ -271,7 +271,7 @@ export function buildConnectSnippets(
 export const FEATURED_CONNECT_CLIENTS = [
   "claude-code",
   "cursor",
-  "gemini-cli",
+  "claude-desktop",
 ] as const satisfies readonly ConnectClient[];
 export type FeaturedConnectClient = (typeof FEATURED_CONNECT_CLIENTS)[number];
 
@@ -331,4 +331,16 @@ export function resolveConnectStatus(
   if (token !== null && token.lastUsedAt !== null) return { kind: "connected" };
   if (now - startedAt >= CONNECT_TIMEOUT_MS) return { kind: "timed-out" };
   return { kind: "waiting", startedAt };
+}
+
+export function buildPromptLink(
+  client: ConnectClient,
+  prompt: string,
+): string | null {
+  const text = encodeURIComponent(prompt);
+  if (client === "cursor") {
+    return `cursor://anysphere.cursor-deeplink/prompt?text=${text}`;
+  }
+  if (client === "claude-code") return `claude-cli://open?q=${text}`;
+  return null;
 }

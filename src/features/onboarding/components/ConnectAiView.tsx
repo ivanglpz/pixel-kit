@@ -1,18 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { track } from "@/analytics/client";
+import { buildHomeHref } from "@/config/routes";
 import {
   buildConnectSnippet,
-  connectClientLabel,
-  defaultTokenName,
-  type CreatedAccessToken,
   type FeaturedConnectClient,
 } from "@/domain/access-tokens";
+import type { useTokenConnection } from "@/features/account";
 import {
   CopyField,
   SettingsDialog,
-  useCreateAccessToken,
-  useTokenConnection,
   type CreateTokenError,
 } from "@/features/account";
 import {
@@ -22,45 +19,14 @@ import {
   Sparkles,
   TriangleAlert,
 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useConnectAi, type CreatedConnection } from "../hooks/useConnectAi";
+import type { SampleProject } from "../hooks/useSampleProject";
 import { ConnectClientTabs } from "./ConnectClientTabs";
+import { ConnectPromptStep } from "./ConnectPromptStep";
 import { ConnectStatusNote } from "./ConnectStatusNote";
-
-interface CreatedConnection {
-  readonly token: CreatedAccessToken;
-  readonly startedAt: number;
-}
-
-function readOrigin(): string {
-  return typeof window === "undefined" ? "" : window.location.origin;
-}
-
-function ConnectStep({
-  number,
-  title,
-  children,
-}: {
-  readonly number: number;
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="flex items-center gap-2 text-xs font-medium">
-        <span
-          aria-hidden="true"
-          className="flex size-5 items-center justify-center rounded-full bg-field text-2xs font-medium tabular-nums"
-        >
-          {number}
-        </span>
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
+import { ConnectStep } from "./ConnectStep";
 
 function LimitReachedPanel({
   limit,
@@ -100,46 +66,24 @@ function FailedPanel({ onCreate }: { readonly onCreate: () => void }) {
   );
 }
 
-function IdlePanel({
-  client,
-  isPending,
-  onCreate,
-}: {
-  readonly client: FeaturedConnectClient;
-  readonly isPending: boolean;
-  readonly onCreate: () => void;
-}) {
+function CreatingPanel() {
   const t = useTranslations("onboarding.connect");
   return (
-    <div className="flex flex-col items-start gap-3">
-      <p className="text-xs text-subtle">
-        {t("idleHint", { client: connectClientLabel(client) })}
-      </p>
-      <Button type="button" size="sm" disabled={isPending} onClick={onCreate}>
-        {isPending ? (
-          <Loader2
-            aria-hidden="true"
-            className="animate-spin motion-reduce:animate-none"
-          />
-        ) : (
-          <KeyRound aria-hidden="true" />
-        )}
-        {isPending ? t("creating") : t("create")}
-      </Button>
-      <p className="text-2xs text-subtle">{t("onceNote")}</p>
-    </div>
+    <p className="flex items-center gap-2 text-xs text-subtle" role="status">
+      <Loader2
+        aria-hidden="true"
+        className="size-4 animate-spin motion-reduce:animate-none"
+      />
+      {t("creating")}
+    </p>
   );
 }
 
 function CreateTokenPanel({
-  client,
-  isPending,
   error,
   onCreate,
   onManageTokens,
 }: {
-  readonly client: FeaturedConnectClient;
-  readonly isPending: boolean;
   readonly error: CreateTokenError | null;
   readonly onCreate: () => void;
   readonly onManageTokens: () => void;
@@ -152,9 +96,7 @@ function CreateTokenPanel({
 
   if (error?.kind === "failed") return <FailedPanel onCreate={onCreate} />;
 
-  return (
-    <IdlePanel client={client} isPending={isPending} onCreate={onCreate} />
-  );
+  return <CreatingPanel />;
 }
 
 function InstallLinkButton({
@@ -231,7 +173,11 @@ function ConnectRunStep({ client, origin, token }: ConnectRunStepProps) {
   return (
     <ConnectStep
       number={1}
-      title={snippet.codeKind === "command" ? t("stepRun") : t("stepRunCursor")}
+      title={
+        snippet.codeKind === "command"
+          ? t("stepRun")
+          : t("stepConfig", { client: snippet.label })
+      }
     >
       {snippet.installLink !== null && (
         <InstallLinkButton
@@ -261,13 +207,13 @@ function ConnectSteps({
   client,
   connection,
   origin,
+  sample,
 }: {
   readonly client: FeaturedConnectClient;
   readonly connection: CreatedConnection;
   readonly origin: string;
+  readonly sample: SampleProject | null;
 }) {
-  const t = useTranslations("onboarding.connect");
-
   return (
     <>
       <ConnectRunStep
@@ -275,19 +221,26 @@ function ConnectSteps({
         origin={origin}
         token={connection.token.token}
       />
-      <ConnectStep number={2} title={t("stepAsk")}>
-        <CopyField
-          id="connect-ai-prompt"
-          label={t("promptLabel")}
-          value={t("prompt")}
-          copyLabel={t("copyPrompt")}
-          copiedMessage={t("promptCopied")}
-          display="code"
-          autoFocus={false}
-          onCopy={null}
-        />
-      </ConnectStep>
+      <ConnectPromptStep client={client} sample={sample} />
     </>
+  );
+}
+
+function SkipConnectLink() {
+  const t = useTranslations("onboarding.connect");
+  const handleSkip = () => track("onboarding_path_chosen", { path: "skip" });
+
+  return (
+    <Button
+      asChild
+      variant="link"
+      size="sm"
+      className="self-center text-subtle"
+    >
+      <Link href={buildHomeHref()} onClick={handleSkip}>
+        {t("skip")}
+      </Link>
+    </Button>
   );
 }
 
@@ -306,56 +259,11 @@ function ConnectAiHeader() {
   );
 }
 
-function useConnectToken(client: FeaturedConnectClient) {
-  const locale = useLocale();
-  const createToken = useCreateAccessToken("connect");
-  const [connection, setConnection] = useState<CreatedConnection | null>(null);
-
-  const status = useTokenConnection(
-    connection === null
-      ? null
-      : { tokenId: connection.token.id, startedAt: connection.startedAt },
-  );
-
-  const handleCreate = () => {
-    createToken.create(defaultTokenName(client, new Date(), locale), {
-      onSuccess: (token) => {
-        createToken.reset();
-        setConnection({ token, startedAt: Date.now() });
-      },
-    });
-  };
-
-  return { createToken, connection, status, handleCreate };
-}
-
-function useConnectAi() {
-  const [client, setClient] = useState<FeaturedConnectClient>("claude-code");
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [origin] = useState(readOrigin);
-  const token = useConnectToken(client);
-
-  const handleSettingsOpenChange = (isOpen: boolean) => {
-    setIsSettingsOpen(isOpen);
-    if (!isOpen) token.createToken.reset();
-  };
-
-  return {
-    client,
-    setClient,
-    isSettingsOpen,
-    setIsSettingsOpen,
-    origin,
-    token,
-    handleSettingsOpenChange,
-  };
-}
-
 interface ConnectAiContentProps {
   readonly client: FeaturedConnectClient;
   readonly origin: string;
   readonly connection: CreatedConnection | null;
-  readonly isPending: boolean;
+  readonly sample: SampleProject | null;
   readonly error: CreateTokenError | null;
   readonly status: ReturnType<typeof useTokenConnection>;
   readonly onClientChange: (client: FeaturedConnectClient) => void;
@@ -367,7 +275,7 @@ function ConnectAiContent({
   client,
   origin,
   connection,
-  isPending,
+  sample,
   error,
   status,
   onClientChange,
@@ -380,8 +288,6 @@ function ConnectAiContent({
       <ConnectClientTabs client={client} onClientChange={onClientChange}>
         {connection === null ? (
           <CreateTokenPanel
-            client={client}
-            isPending={isPending}
             error={error}
             onCreate={onCreate}
             onManageTokens={onManageTokens}
@@ -391,6 +297,7 @@ function ConnectAiContent({
             client={client}
             connection={connection}
             origin={origin}
+            sample={sample}
           />
         )}
       </ConnectClientTabs>
@@ -400,6 +307,7 @@ function ConnectAiContent({
           <ConnectStatusNote status={status} />
         </>
       )}
+      {status.kind !== "connected" && <SkipConnectLink />}
     </div>
   );
 }
@@ -417,10 +325,10 @@ export function ConnectAiView() {
         client={ai.client}
         origin={ai.origin}
         connection={connection}
-        isPending={createToken.isPending}
+        sample={ai.sample}
         error={createToken.error}
         status={status}
-        onClientChange={ai.setClient}
+        onClientChange={ai.handleClientChange}
         onCreate={ai.token.handleCreate}
         onManageTokens={handleManageTokens}
       />

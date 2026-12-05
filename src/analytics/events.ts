@@ -61,6 +61,13 @@ export interface AnalyticsEvents {
     readonly surface: McpCopySurface;
   };
   readonly onboarding_path_chosen: { readonly path: OnboardingPath };
+  readonly onboarding_connect_viewed: Readonly<Record<string, never>>;
+  readonly onboarding_client_selected: { readonly client: ConnectClient };
+  readonly onboarding_prompt_copied: { readonly client: ConnectClient };
+  readonly onboarding_prompt_opened: { readonly client: ConnectClient };
+  readonly onboarding_sample_project_created: Readonly<Record<string, never>>;
+  readonly onboarding_sample_project_opened: Readonly<Record<string, never>>;
+  readonly onboarding_connected: { readonly client: ConnectClient };
   readonly access_token_revoked: Readonly<Record<string, never>>;
   readonly guest_started: {
     readonly source: "template" | "remix";
