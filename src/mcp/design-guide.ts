@@ -70,6 +70,11 @@ export const DESIGN_GUIDE = `# Designing in pixel-kit
 - scale goes from ${MIN_SCREENSHOT_SCALE} to ${MAX_SCREENSHOT_SCALE} and the longest side is capped at maxSide (${MAX_SCREENSHOT_SIDE} at most). Use a small maxSide for a quick look and nodeId for details.
 - Images that can't be loaded are drawn as gray placeholders and listed in warnings, like fonts outside the catalog.
 
+## Export to code
+- export_code returns a page or some layers as React + Tailwind (format react) or HTML with inline styles (format html), to copy into the user's repo.
+- Layers are absolutely positioned at their canvas size. The result lists fonts to load and warnings; load the fonts in the target app.
+- Export one section at a time with nodeIds when the page is large (too_large).
+
 ## Variables
 - Variables are the organization's design tokens: colors, numbers (radius, gap, padding) and text styles, each with a value per mode (Light, Dark). Every project of the organization shares them.
 - Call list_variables before designing. When it has a variable for a brand color, a radius, a spacing step or a text style, bind it with { "var": "<id or folder/name>" } instead of repeating the literal, so a later change of the variable restyles every layer.

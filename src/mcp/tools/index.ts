@@ -1,5 +1,6 @@
 import type { AgentTool } from "../define-tool";
 import { listAssetsTool, uploadImageFromUrlTool } from "./assets";
+import { exportCodeTool } from "./export-code";
 import { searchFontsTool } from "./fonts";
 import { getDesignSystemTool } from "./get-design-system";
 import { searchIconsTool } from "./icons";
@@ -48,6 +49,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   listComponentsTool,
   getDesignSystemTool,
   screenshotPagesTool,
+  exportCodeTool,
 ];
 
 export const AGENT_TOOL_COSTS: Readonly<Record<string, number>> =

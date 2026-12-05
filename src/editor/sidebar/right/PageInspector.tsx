@@ -3,6 +3,7 @@ import { useCoreSelector } from "../../bridge/useCoreSelector";
 import { useDispatch } from "../../bridge/useDispatch";
 import { ColorInput } from "../primitives/ColorInput";
 import { PropertySection } from "../primitives/PropertySection";
+import { CodeExportButtons } from "./sections/CodeExportButtons";
 import { useTranslations } from "next-intl";
 
 export function PageInspector() {
@@ -19,12 +20,17 @@ export function PageInspector() {
   };
 
   return (
-    <PropertySection title={t("canvas")}>
-      <ColorInput
-        aria-label={t("canvasColor")}
-        value={color}
-        onCommit={handleChange}
-      />
-    </PropertySection>
+    <>
+      <PropertySection title={t("canvas")}>
+        <ColorInput
+          aria-label={t("canvasColor")}
+          value={color}
+          onCommit={handleChange}
+        />
+      </PropertySection>
+      <PropertySection title={t("export")}>
+        <CodeExportButtons scope="page" />
+      </PropertySection>
+    </>
   );
 }
