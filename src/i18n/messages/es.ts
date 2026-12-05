@@ -1704,6 +1704,8 @@ export const es: Messages = {
   remix: {
     cta: "Usar este diseño",
     ctaLabel: "Usar este diseño: {name}",
+    ctaConnect: "Hazlo tú",
+    ctaConnectLabel: "Haz el tuyo a partir de {name} con tu IA",
     viewDesign: "Ver {name}",
     copying: "Copiando el diseño a tu espacio de trabajo…",
     noOrganization:
@@ -1731,6 +1733,10 @@ export const es: Messages = {
     website: "Sitio web: {label}",
     shareGallery: "Copiar enlace",
     linkCopied: "Enlace de la galería copiado",
+    promptLabel: "Prompt",
+    copyPrompt: "Copiar prompt",
+    promptCopied: "Prompt copiado",
+    remixWithAgent: "Remix con tu agente",
   },
   onboarding: {
     cta: "Hazlo con tu IA",
@@ -1750,6 +1756,10 @@ export const es: Messages = {
       promptSample:
         'Usando pixel-kit, abre el proyecto "{project}" y rediséñalo para {idea}. Mantén la estructura y cambia los textos, colores e imágenes.',
       sampleReady: 'Agregamos el proyecto de ejemplo "{project}" a tu espacio.',
+      remixReady:
+        'Copiamos "{project}" a tu espacio. Pídele a tu IA que lo haga tuyo.',
+      galleryPromptNote:
+        "Guardamos el prompt que hizo este diseño. Pégalo en tu IA para partir de él.",
       openSample: "Abrir proyecto de ejemplo",
       promptLabel: "Prompt",
       copyPrompt: "Copiar prompt",
@@ -2735,6 +2745,10 @@ export const es: Messages = {
         reserved: "Esa dirección está reservada. Prueba con otra.",
         "slug-taken": "Otro proyecto de esta organización usa esa dirección.",
       },
+      prompt: "Prompt",
+      promptHint:
+        "El pedido que hizo este diseño. Se muestra en la galería pública para que otros lo remezclen.",
+      promptPlaceholder: "Diseña una landing para una cafetería…",
       cover: "Página de portada",
       coverHint:
         "La página que se dibuja en la lista de proyectos y en las vistas previas al compartir.",
@@ -2811,6 +2825,7 @@ export const es: Messages = {
     },
     public: {
       emptyPage: "Esta página está vacía",
+      madeWith: "Hecho con Pixel Kit",
       by: "por {name}",
       copyLink: "Copiar enlace",
       openInEditor: "Abrir en el editor",

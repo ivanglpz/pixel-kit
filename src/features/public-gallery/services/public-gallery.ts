@@ -23,6 +23,7 @@ function toGalleryProject(value: unknown): PublicGalleryProject | null {
     path: value.path,
     name: value.name,
     previewUrl: value.previewUrl,
+    prompt: typeof value.prompt === "string" ? value.prompt : "",
     updatedAt: value.updatedAt,
   };
 }

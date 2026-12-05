@@ -28,6 +28,7 @@ export interface PublicGalleryProject {
   readonly path: string;
   readonly name: string;
   readonly previewUrl: string;
+  readonly prompt: string;
   readonly updatedAt: string | null;
 }
 

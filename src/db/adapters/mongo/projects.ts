@@ -1,3 +1,4 @@
+import { readProjectPrompt } from "@/domain/project-prompt";
 import { Types } from "mongoose";
 import {
   type AuthorRecord,
@@ -25,7 +26,7 @@ import { claimFreeSlug, claimSlug } from "./shareSlugs";
 import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
 const PROJECT_FIELDS =
-  "name slug organization createdBy previewUrl coverPageId version rev lastChangeId storage schemaVersion currentPageId mode isPublic guestImportId createdAt updatedAt";
+  "name slug organization createdBy previewUrl coverPageId version rev lastChangeId storage schemaVersion currentPageId mode isPublic guestImportId prompt createdAt updatedAt";
 
 const REVISION_FIELDS = "rev storage isPublic";
 
@@ -50,6 +51,7 @@ interface StoredProject {
   readonly mode?: string;
   readonly isPublic?: boolean;
   readonly guestImportId?: string | null;
+  readonly prompt?: string;
   readonly createdAt?: Date;
   readonly updatedAt?: Date;
 }
@@ -116,6 +118,7 @@ function toProjectRecord(row: StoredProject): ProjectRecord {
     mode: readOptionalText(row.mode) ?? DEFAULT_MODE,
     isPublic: row.isPublic === true,
     guestImportId: row.guestImportId ?? null,
+    prompt: readProjectPrompt(row.prompt),
     createdAt: readOptionalDate(row.createdAt),
     updatedAt: readOptionalDate(row.updatedAt),
   };
@@ -138,6 +141,7 @@ function toStoredInput(input: NewProjectRecord, slug: string) {
     currentPageId: input.currentPageId,
     isPublic: input.isPublic,
     guestImportId: input.guestImportId,
+    prompt: input.prompt,
   };
 }
 
@@ -186,6 +190,7 @@ export function detailFields(
         ["name", patch.name],
         ["previewUrl", patch.previewUrl],
         ["isPublic", patch.isPublic],
+        ["prompt", patch.prompt],
       ].filter(([, value]) => value !== null),
     ),
     ...cover,

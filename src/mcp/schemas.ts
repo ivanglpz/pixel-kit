@@ -14,6 +14,8 @@ import {
   type PropRule,
 } from "@/editor/agent";
 
+import { PROJECT_PROMPT_MAX_LENGTH } from "@/domain/project-prompt";
+
 export const MAX_LIST_LIMIT = 50;
 export const DEFAULT_LIST_LIMIT = 20;
 export const MAX_TREE_NODES = 1500;
@@ -26,6 +28,8 @@ const MAX_QUERY_LENGTH = 100;
 const MAX_VARIABLE_REF_LENGTH = 200;
 const MAX_LAYER_TARGET_LENGTH = (MAX_ID_LENGTH + 1) * (MAX_INSTANCE_DEPTH + 1);
 const MAX_VARIANT_VALUES = 20;
+
+export const promptSchema = z.string().trim().max(PROJECT_PROMPT_MAX_LENGTH);
 
 export const idSchema = z.string().trim().min(1).max(MAX_ID_LENGTH);
 

@@ -26,11 +26,12 @@ const SAMPLE_TEMPLATE =
 export function canStartSample(
   targetId: string | null,
   projectCount: number | null,
+  isEnabled: boolean,
 ): boolean {
-  return targetId !== null && projectCount === 0;
+  return isEnabled && targetId !== null && projectCount === 0;
 }
 
-function useSampleTargetId(): string | null {
+export function useSampleTargetId(): string | null {
   const organizations = useOrganizations();
   const lastOrganizationId = useLastOrganization();
   if (!organizations.isSuccess) return null;
@@ -40,12 +41,12 @@ function useSampleTargetId(): string | null {
 }
 
 export function toSampleProject(
-  project: IProject | undefined,
+  project: Pick<IProject, "_id" | "name"> | undefined,
 ): SampleProject | null {
   return project === undefined ? null : { id: project._id, name: project.name };
 }
 
-export function useSampleProject(): SampleProject | null {
+export function useSampleProject(isEnabled: boolean): SampleProject | null {
   const targetId = useSampleTargetId();
   const projects = useProjects(targetId);
   const hasStarted = useRef(false);
@@ -53,7 +54,11 @@ export function useSampleProject(): SampleProject | null {
 
   const canStart =
     SAMPLE_TEMPLATE !== null &&
-    canStartSample(targetId, projects.isSuccess ? projects.data.length : null);
+    canStartSample(
+      targetId,
+      projects.isSuccess ? projects.data.length : null,
+      isEnabled,
+    );
 
   const start = useEffectEvent(() => {
     if (SAMPLE_TEMPLATE === null || targetId === null) return;

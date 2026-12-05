@@ -47,6 +47,7 @@ async function createImportedProject(input: GuestImportInput): Promise<string> {
       mode: "DESIGN_MODE",
       isPublic: false,
       guestImportId: body.importId,
+      prompt: "",
     });
     await writeDocument(tx, project.id, body.doc);
     return project.id;

@@ -5,6 +5,7 @@ import type { Route } from "next";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import type { RemixGoal } from "@/domain/remix";
 import { useRemixProject, type RemixStatus } from "../hooks/useRemixProject";
 
 function RemixMessage({
@@ -47,9 +48,9 @@ function RemixMessage({
   );
 }
 
-export function RemixView() {
+export function RemixView({ goal }: { readonly goal: RemixGoal }) {
   const t = useTranslations("remix");
-  const { projectId, status } = useRemixProject();
+  const { projectId, status } = useRemixProject(goal);
 
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center bg-bg p-6">
