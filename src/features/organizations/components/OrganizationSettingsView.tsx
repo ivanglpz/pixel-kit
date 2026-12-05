@@ -5,12 +5,9 @@ import { useOrganizations } from "@/features/organizations/hooks/useOrganization
 import { useOrganizationVisibility } from "@/features/organizations/hooks/useOrganizationVisibility";
 import { canManageOrganizationSettings } from "@/domain/organization-permissions";
 import type { OrganizationVisibility } from "@/domain/organization-visibility";
-import { buildOrganizationHref } from "@/config/routes";
 import { suggestOrganizationSlug } from "@/domain/organization-slug";
 import { findOrganization } from "@/domain/project-list";
-import { ChevronLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/router";
 import { OrganizationNameForm } from "./OrganizationNameForm";
 import { PublicProfileForm } from "./PublicProfileForm";
@@ -98,12 +95,6 @@ function OrganizationSettingsHeader({
   const t = useTranslations("organizationSettings");
   return (
     <div className="flex flex-col items-start gap-1 pt-6">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1 text-xs">
-        <Link href={buildOrganizationHref(organization._id)}>
-          <ChevronLeft aria-hidden="true" />
-          {t("projects")}
-        </Link>
-      </Button>
       <p
         className="max-w-full truncate text-xs text-subtle"
         title={organization.name}
