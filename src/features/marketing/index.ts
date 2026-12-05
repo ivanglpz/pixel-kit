@@ -8,6 +8,7 @@ export { HomeView } from "./components/home/HomeView";
 export { HomeHeader } from "./components/home/HomeHeader";
 export { HomeHero } from "./components/home/HomeHero";
 export { HomeLearn } from "./components/home/HomeLearn";
+export { McpLandingView } from "./components/mcp/McpLandingView";
 export { HomeMcp } from "./components/home/HomeMcp";
 export { HomeShare } from "./components/home/HomeShare";
 export { HomeShowcase } from "./components/home/HomeShowcase";

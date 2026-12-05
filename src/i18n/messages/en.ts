@@ -470,7 +470,7 @@ export const en = {
       description:
         "Pixel Kit ships an MCP server. Create an access token, plug it into the coding agent you already use and ask it to design: it reads your pages, builds layers on the canvas and checks its own work.",
       cta: "Connect your AI",
-      guide: "Read the setup guide",
+      guide: "See the 3-step guide",
       panelTitle: "Connect an AI client",
       panelSubtitle: "Settings · Integrations · Access tokens",
       oneClick: "1-click install",
@@ -590,6 +590,87 @@ export const en = {
       product: "Product",
       resources: "Resources",
       legal: "Legal",
+    },
+  },
+  mcpLanding: {
+    seo: {
+      title: "Design with your AI agent over MCP · Pixel Kit",
+      description:
+        "Connect Claude Code, Cursor, Claude Desktop or Windsurf to Pixel Kit in 3 steps and let your AI agent design real screens on the canvas. Free, with ready-to-copy prompts.",
+      keywords:
+        "Pixel Kit MCP, AI design agent, Claude Code design, Cursor design, Claude Desktop MCP, Windsurf MCP, design with AI, MCP server, AI prototyping",
+    },
+    hero: {
+      eyebrow: "MCP server",
+      title: "The canvas where your AI agent really designs.",
+      description:
+        "Connect Claude Code, Cursor or any MCP agent to Pixel Kit. It reads your pages, builds layers on a real canvas and checks its own work with screenshots. Free to use.",
+      cta: "Connect my agent",
+      how: "See the 3 steps",
+      guide: "Prefer the full technical guide?",
+    },
+    steps: {
+      title: "Connect in 3 steps",
+      description:
+        "Pick your agent and follow the steps. It takes about a minute.",
+      tabs: "Agent",
+      token: {
+        title: "Create your account and a token",
+        description:
+          "Sign up for free and create an access token. It lets your agent act as you, and you can revoke it anytime.",
+        cta: "Get my token",
+      },
+      config: {
+        title: "Add Pixel Kit to {agent}",
+        otherLabel: "Other agent",
+        otherHint:
+          "Add this remote HTTP server to your agent's MCP config. If your client uses another key for the URL, such as serverUrl, rename it:",
+        tokenHint: "Replace {placeholder} with the token from step 1.",
+      },
+      ask: {
+        title: "Ask your agent to design",
+        description:
+          "Restart {agent}, check that pixel-kit shows as connected and ask for a design. Copy a ready-made prompt below.",
+      },
+    },
+    prompts: {
+      title: "Prompts to start with",
+      description:
+        "Copy one, paste it into your agent and watch it build on the canvas.",
+      copy: "Copy prompt",
+      copied: "Copied",
+      items: {
+        landing: {
+          title: "SaaS landing page",
+          text: "Using pixel-kit, create a project with a landing page for a SaaS that helps teams plan their week: hero, three features, social proof and a call to action. Take a screenshot when you finish.",
+        },
+        dashboard: {
+          title: "Analytics dashboard",
+          text: "Using pixel-kit, design an analytics dashboard with a sidebar, four metric cards, a line chart area and a recent activity table. Use design variables for colors.",
+        },
+        mobile: {
+          title: "Mobile app",
+          text: "Using pixel-kit, design three mobile screens for a habit tracker app: onboarding, today's habits and a progress view. Use auto layout and check each screen with a screenshot.",
+        },
+        onboarding: {
+          title: "Onboarding flow",
+          text: "Using pixel-kit, create a four-step onboarding flow for a web app, one frame per step, with a progress indicator and clear primary buttons.",
+        },
+        portfolio: {
+          title: "Portfolio site",
+          text: "Using pixel-kit, design a portfolio page for a product designer: intro, a grid of six projects and a contact section. Pick a pair of fonts that fit.",
+        },
+        designSystem: {
+          title: "Design system",
+          text: "Using pixel-kit, create a page with a small design system: color and spacing variables, a button with three variants and a card component, then reuse them on a sample screen.",
+        },
+      },
+    },
+    final: {
+      title: "Your agent is one token away from designing.",
+      description:
+        "Free account, no setup beyond one config. Connect it and ask for your first design.",
+      cta: "Connect my agent",
     },
   },
   docs: {

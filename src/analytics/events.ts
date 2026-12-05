@@ -5,6 +5,11 @@ import type {
   McpCopySurface,
   TokenCreationSource,
 } from "@/domain/access-tokens";
+import type {
+  McpLandingAgent,
+  McpLandingCtaLocation,
+  McpLandingPrompt,
+} from "@/domain/mcp-landing";
 import type { UploadFailure } from "@/features/assets";
 import type { VisibilityUpdateErrorKind } from "@/features/organizations";
 import type { GuestEntry } from "@/domain/guest-entry";
@@ -59,6 +64,18 @@ export interface AnalyticsEvents {
   readonly mcp_command_copied: {
     readonly client: ConnectClient;
     readonly surface: McpCopySurface;
+  };
+  readonly mcp_landing_viewed: { readonly signed_in: boolean };
+  readonly mcp_landing_agent_selected: { readonly agent: McpLandingAgent };
+  readonly mcp_landing_cta_clicked: {
+    readonly location: McpLandingCtaLocation;
+    readonly agent: McpLandingAgent;
+    readonly signed_in: boolean;
+  };
+  readonly mcp_landing_config_copied: { readonly agent: McpLandingAgent };
+  readonly mcp_landing_prompt_copied: {
+    readonly prompt: McpLandingPrompt;
+    readonly agent: McpLandingAgent;
   };
   readonly onboarding_path_chosen: { readonly path: OnboardingPath };
   readonly onboarding_connect_viewed: Readonly<Record<string, never>>;

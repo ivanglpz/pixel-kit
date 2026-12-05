@@ -473,7 +473,7 @@ export const es: Messages = {
       description:
         "Pixel Kit trae un servidor MCP. Crea un token de acceso, conéctalo al agente de código que ya usas y pídele que diseñe: lee tus páginas, construye capas en el canvas y revisa su propio trabajo.",
       cta: "Conecta tu IA",
-      guide: "Lee la guía de conexión",
+      guide: "Ver la guía en 3 pasos",
       panelTitle: "Conecta un cliente de IA",
       panelSubtitle: "Ajustes · Integraciones · Tokens de acceso",
       oneClick: "Instalar en 1 clic",
@@ -594,6 +594,87 @@ export const es: Messages = {
       product: "Producto",
       resources: "Recursos",
       legal: "Legal",
+    },
+  },
+  mcpLanding: {
+    seo: {
+      title: "Diseña con tu agente de IA por MCP · Pixel Kit",
+      description:
+        "Conecta Claude Code, Cursor, Claude Desktop o Windsurf a Pixel Kit en 3 pasos y deja que tu agente de IA diseñe pantallas reales en el lienzo. Gratis, con prompts listos para copiar.",
+      keywords:
+        "Pixel Kit MCP, agente de IA para diseño, diseñar con Claude Code, diseñar con Cursor, Claude Desktop MCP, Windsurf MCP, diseñar con IA, servidor MCP, prototipos con IA",
+    },
+    hero: {
+      eyebrow: "Servidor MCP",
+      title: "El canvas donde tu agente de IA diseña de verdad.",
+      description:
+        "Conecta Claude Code, Cursor o cualquier agente MCP a Pixel Kit. Lee tus páginas, construye capas en un lienzo real y revisa su trabajo con capturas. Gratis.",
+      cta: "Conectar mi agente",
+      how: "Ver los 3 pasos",
+      guide: "¿Prefieres la guía técnica completa?",
+    },
+    steps: {
+      title: "Conéctalo en 3 pasos",
+      description:
+        "Elige tu agente y sigue los pasos. Toma cerca de un minuto.",
+      tabs: "Agente",
+      token: {
+        title: "Crea tu cuenta y un token",
+        description:
+          "Regístrate gratis y crea un token de acceso. Permite que tu agente actúe como tú y puedes revocarlo cuando quieras.",
+        cta: "Obtener mi token",
+      },
+      config: {
+        title: "Agrega Pixel Kit a {agent}",
+        otherLabel: "Otro agente",
+        otherHint:
+          "Agrega este servidor HTTP remoto a la configuración MCP de tu agente. Si tu cliente usa otra clave para la URL, como serverUrl, renómbrala:",
+        tokenHint: "Reemplaza {placeholder} con el token del paso 1.",
+      },
+      ask: {
+        title: "Pídele a tu agente que diseñe",
+        description:
+          "Reinicia {agent}, comprueba que pixel-kit aparece conectado y pide un diseño. Copia un prompt listo más abajo.",
+      },
+    },
+    prompts: {
+      title: "Prompts para empezar",
+      description:
+        "Copia uno, pégalo en tu agente y míralo construir en el lienzo.",
+      copy: "Copiar prompt",
+      copied: "Copiado",
+      items: {
+        landing: {
+          title: "Landing de SaaS",
+          text: "Usando pixel-kit, crea un proyecto con una landing page para un SaaS que ayuda a equipos a planear su semana: hero, tres funciones, prueba social y una llamada a la acción. Toma una captura al terminar.",
+        },
+        dashboard: {
+          title: "Dashboard de analítica",
+          text: "Usando pixel-kit, diseña un dashboard de analítica con barra lateral, cuatro tarjetas de métricas, un área con gráfico de líneas y una tabla de actividad reciente. Usa variables de diseño para los colores.",
+        },
+        mobile: {
+          title: "App móvil",
+          text: "Usando pixel-kit, diseña tres pantallas móviles para una app de hábitos: bienvenida, hábitos de hoy y vista de progreso. Usa auto layout y revisa cada pantalla con una captura.",
+        },
+        onboarding: {
+          title: "Flujo de onboarding",
+          text: "Usando pixel-kit, crea un flujo de onboarding de cuatro pasos para una app web, un frame por paso, con indicador de progreso y botones principales claros.",
+        },
+        portfolio: {
+          title: "Sitio de portafolio",
+          text: "Usando pixel-kit, diseña una página de portafolio para un diseñador de producto: presentación, una cuadrícula de seis proyectos y una sección de contacto. Elige un par de fuentes que combinen.",
+        },
+        designSystem: {
+          title: "Sistema de diseño",
+          text: "Usando pixel-kit, crea una página con un sistema de diseño pequeño: variables de color y espaciado, un botón con tres variantes y un componente de tarjeta, y reutilízalos en una pantalla de ejemplo.",
+        },
+      },
+    },
+    final: {
+      title: "Tu agente está a un token de diseñar.",
+      description:
+        "Cuenta gratis y una sola configuración. Conéctalo y pide tu primer diseño.",
+      cta: "Conectar mi agente",
     },
   },
   docs: {

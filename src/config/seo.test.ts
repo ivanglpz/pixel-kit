@@ -306,6 +306,7 @@ describe("organization links", () => {
       "/security",
       "/security/contact",
       "/connect-ai",
+      "/mcp",
       "/tutorials",
       "/tutorials/getting-started",
       "/tutorials/organizations",
