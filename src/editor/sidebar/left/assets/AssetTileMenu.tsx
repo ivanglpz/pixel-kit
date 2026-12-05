@@ -56,7 +56,7 @@ export function AssetTileMenu(props: AssetTileMenuProps) {
           </DropdownMenu>
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent className="w-52">
+      <ContextMenuContent>
         <AssetContextItems {...props} />
       </ContextMenuContent>
     </ContextMenu>
@@ -107,28 +107,22 @@ function AssetContextItems(props: AssetMenuActions) {
   return (
     <>
       {onInsert !== null && (
-        <ContextMenuItem className="text-xs" onSelect={onInsert}>
-          {t("insert")}
-        </ContextMenuItem>
+        <ContextMenuItem onSelect={onInsert}>{t("insert")}</ContextMenuItem>
       )}
       {onUseAsFill !== null && (
-        <ContextMenuItem className="text-xs" onSelect={onUseAsFill}>
+        <ContextMenuItem onSelect={onUseAsFill}>
           {t("useAsFill")}
         </ContextMenuItem>
       )}
       {organizationAssetsHref !== null && (
-        <ContextMenuItem asChild className="text-xs">
+        <ContextMenuItem asChild>
           <Link href={organizationAssetsHref}>{t("showInOrganization")}</Link>
         </ContextMenuItem>
       )}
       {onDelete !== null && (
         <>
           <ContextMenuSeparator />
-          <ContextMenuItem
-            variant="destructive"
-            className="text-xs"
-            onSelect={onDelete}
-          >
+          <ContextMenuItem variant="destructive" onSelect={onDelete}>
             {t("delete")}
           </ContextMenuItem>
         </>

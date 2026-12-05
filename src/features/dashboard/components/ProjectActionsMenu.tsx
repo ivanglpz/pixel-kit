@@ -167,7 +167,6 @@ function ContextActionGroups({
           <ContextMenuItem
             key={action.id}
             variant={action.id === "delete" ? "destructive" : "default"}
-            className={ITEM_CLASS}
             onSelect={() => onAction(action.id)}
           >
             <Icon aria-hidden="true" />
@@ -240,7 +239,7 @@ export function ProjectActionsMenu({
           />
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent className="w-52">
+      <ContextMenuContent>
         <ContextActionGroups
           groups={groups}
           actionLabel={actionLabel}

@@ -43,11 +43,7 @@ function SettingsItem({
   const t = useTranslations("editor.tab");
 
   return (
-    <ContextMenuItem
-      className="text-xs"
-      disabled={!canEdit}
-      onSelect={onOpenSettings}
-    >
+    <ContextMenuItem disabled={!canEdit} onSelect={onOpenSettings}>
       <Settings2 size={14} />
       {t("settings")}
     </ContextMenuItem>
@@ -66,11 +62,7 @@ function ShareItems({
 
   return (
     <>
-      <ContextMenuItem
-        className="text-xs"
-        disabled={!canEdit}
-        onSelect={onRename}
-      >
+      <ContextMenuItem disabled={!canEdit} onSelect={onRename}>
         <Pencil size={14} />
         {t("rename")}
       </ContextMenuItem>
@@ -82,11 +74,7 @@ function ShareItems({
       >
         {t("public")}
       </ContextMenuCheckboxItem>
-      <ContextMenuItem
-        className="text-xs"
-        disabled={!isPublic}
-        onSelect={onCopyLink}
-      >
+      <ContextMenuItem disabled={!isPublic} onSelect={onCopyLink}>
         <Copy size={14} />
         {t("copyLink")}
       </ContextMenuItem>
@@ -100,12 +88,11 @@ function CloseItems({ onClose, onCloseOthers }: CloseItemsProps) {
 
   return (
     <>
-      <ContextMenuItem className="text-xs" onSelect={onClose}>
+      <ContextMenuItem onSelect={onClose}>
         <X size={14} />
         {t("closeTab")}
       </ContextMenuItem>
       <ContextMenuItem
-        className="text-xs"
         disabled={onCloseOthers === null}
         onSelect={() => {
           if (onCloseOthers !== null) onCloseOthers();
@@ -132,10 +119,7 @@ export function ProjectTabMenu({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent
-        className="w-48"
-        onCloseAutoFocus={(event) => event.preventDefault()}
-      >
+      <ContextMenuContent onCloseAutoFocus={(event) => event.preventDefault()}>
         <ShareItems
           isPublic={isPublic}
           canEdit={canEdit}

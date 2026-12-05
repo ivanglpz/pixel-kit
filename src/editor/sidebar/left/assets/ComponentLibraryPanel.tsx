@@ -278,19 +278,12 @@ function ComponentLibraryRowMenu(props: ComponentLibraryRowPartProps) {
   const { item, canEdit, insertLabel, onInsert, onGoTo } = props;
 
   return (
-    <ContextMenuContent
-      className="w-44"
-      onCloseAutoFocus={(event) => event.preventDefault()}
-    >
-      <ContextMenuItem
-        className="text-xs"
-        disabled={!canEdit}
-        onClick={() => onInsert(item)}
-      >
+    <ContextMenuContent onCloseAutoFocus={(event) => event.preventDefault()}>
+      <ContextMenuItem disabled={!canEdit} onClick={() => onInsert(item)}>
         <Plus size={14} />
         {insertLabel}
       </ContextMenuItem>
-      <ContextMenuItem className="text-xs" onClick={() => onGoTo(item)}>
+      <ContextMenuItem onClick={() => onGoTo(item)}>
         <ArrowUpRight size={14} />
         {tInstance("goTo")}
       </ContextMenuItem>

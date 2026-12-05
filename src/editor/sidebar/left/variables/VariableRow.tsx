@@ -193,10 +193,7 @@ export function VariableRow(props: VariableRowProps) {
           )}
         </li>
       </ContextMenuTrigger>
-      <ContextMenuContent
-        className="w-44"
-        onCloseAutoFocus={menu.handleCloseAutoFocus}
-      >
+      <ContextMenuContent onCloseAutoFocus={menu.handleCloseAutoFocus}>
         <MenuEntries entries={menu.entries} kind="context" />
       </ContextMenuContent>
     </ContextMenu>
