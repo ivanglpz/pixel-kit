@@ -4,7 +4,6 @@ import {
   fitCover,
   insetRect,
   siteHost,
-  sizeLabel,
   truncateToWidth,
   wrapLines,
 } from "./ogCard";
@@ -133,11 +132,5 @@ describe("siteHost", () => {
       "pixel-kit.vercel.app",
     );
     expect(siteHost("http://localhost:3000/")).toBe("localhost:3000");
-  });
-});
-
-describe("sizeLabel", () => {
-  it("rounds the size and joins it with a multiplication sign", () => {
-    expect(sizeLabel({ width: 1440, height: 899.6 })).toBe("1440 × 900");
   });
 });

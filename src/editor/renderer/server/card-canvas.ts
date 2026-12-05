@@ -41,7 +41,6 @@ export const CARD_COLORS = {
   placeholderBorder: "rgba(255, 255, 255, 0.08)",
   accent: "#51a2ff",
   accentSoft: "rgba(81, 162, 255, 0.18)",
-  onAccent: "#050505",
   handle: "#ffffff",
   title: "#fafafa",
   muted: "#a1a1aa",
@@ -312,6 +311,23 @@ export function drawImageCover(
   );
 }
 
+export function drawRoundedImage(
+  context: SKRSContext2D,
+  image: Image,
+  rect: CardRect,
+  radius: number,
+): void {
+  context.save();
+  roundedRectPath(context, rect, radius);
+  context.clip();
+  context.drawImage(image, rect.x, rect.y, rect.width, rect.height);
+  context.restore();
+  roundedRectPath(context, rect, radius);
+  context.strokeStyle = CARD_COLORS.placeholderBorder;
+  context.lineWidth = 1;
+  context.stroke();
+}
+
 export function drawPlaceholder(context: SKRSContext2D, rect: CardRect): void {
   context.fillStyle = CARD_COLORS.logoTile;
   context.fillRect(rect.x, rect.y, rect.width, rect.height);
@@ -360,28 +376,4 @@ export function drawSelection(context: SKRSContext2D, rect: CardRect): void {
       selectionHandleSize,
     );
   });
-}
-
-export function drawSizeLabel(
-  context: SKRSContext2D,
-  label: string,
-  rect: CardRect,
-): void {
-  const { sizeLabelGap, sizeLabelHeight, sizeLabelPaddingX, sizeLabelRadius } =
-    OG_CARD_LAYOUT.project;
-  context.font = cardFont(600, OG_CARD_LAYOUT.frameLabelFontSize);
-  const width = context.measureText(label).width + sizeLabelPaddingX * 2;
-  const x = rect.x + (rect.width - width) / 2;
-  const y = rect.y + rect.height + sizeLabelGap;
-  roundedRectPath(
-    context,
-    { x, y, width, height: sizeLabelHeight },
-    sizeLabelRadius,
-  );
-  context.fillStyle = CARD_COLORS.accent;
-  context.fill();
-  context.fillStyle = CARD_COLORS.onAccent;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(label, x + width / 2, y + sizeLabelHeight / 2);
 }
