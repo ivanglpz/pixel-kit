@@ -47,7 +47,6 @@ interface CanvasMenuItemsProps {
   readonly canEdit: boolean;
 }
 
-const ITEM_CLASS = "text-xs";
 const COPY_SHORTCUT_LABEL = "⌘C";
 const CUT_SHORTCUT_LABEL = "⌘X";
 const PASTE_SHORTCUT_LABEL = "⌘V";
@@ -93,10 +92,7 @@ export function CanvasContextMenu({
       <ContextMenuTrigger asChild onContextMenu={selectUnderPointer}>
         {children}
       </ContextMenuTrigger>
-      <ContextMenuContent
-        className="w-60"
-        onCloseAutoFocus={(event) => event.preventDefault()}
-      >
+      <ContextMenuContent onCloseAutoFocus={(event) => event.preventDefault()}>
         <CanvasMenuItems isReadOnly={isReadOnly} canEdit={canEdit} />
       </ContextMenuContent>
     </ContextMenu>
@@ -155,16 +151,12 @@ function ClipboardMenuItems({
 
   return (
     <>
-      <ContextMenuItem className={ITEM_CLASS} onClick={actions.copy}>
+      <ContextMenuItem onClick={actions.copy}>
         <Lucide.Copy size={14} />
         {t("copy")}
         <ContextMenuShortcut>{COPY_SHORTCUT_LABEL}</ContextMenuShortcut>
       </ContextMenuItem>
-      <ContextMenuItem
-        className={ITEM_CLASS}
-        disabled={isStructureLocked}
-        onClick={actions.cut}
-      >
+      <ContextMenuItem disabled={isStructureLocked} onClick={actions.cut}>
         <Lucide.Scissors size={14} />
         {t("cut")}
         <ContextMenuShortcut>{CUT_SHORTCUT_LABEL}</ContextMenuShortcut>
@@ -179,11 +171,7 @@ function PasteItem() {
   const actions = useCanvasMenuActions(false);
 
   return (
-    <ContextMenuItem
-      className={ITEM_CLASS}
-      disabled={!actions.canPaste()}
-      onClick={actions.paste}
-    >
+    <ContextMenuItem disabled={!actions.canPaste()} onClick={actions.paste}>
       <Lucide.ClipboardPaste size={14} />
       {t("paste")}
       <ContextMenuShortcut>{PASTE_SHORTCUT_LABEL}</ContextMenuShortcut>
@@ -201,19 +189,11 @@ function StructureMenuItems({
 
   return (
     <>
-      <ContextMenuItem
-        className={ITEM_CLASS}
-        disabled={isStructureLocked}
-        onClick={actions.duplicate}
-      >
+      <ContextMenuItem disabled={isStructureLocked} onClick={actions.duplicate}>
         <Lucide.CopyPlus size={14} />
         {t("duplicate")}
       </ContextMenuItem>
-      <ContextMenuItem
-        className={ITEM_CLASS}
-        disabled={isStructureLocked}
-        onClick={actions.group}
-      >
+      <ContextMenuItem disabled={isStructureLocked} onClick={actions.group}>
         <Lucide.Group size={14} />
         {t("group")}
         <ContextMenuShortcut>{GROUP_SHORTCUT_LABEL}</ContextMenuShortcut>
@@ -235,7 +215,6 @@ function ArrangeMenuItems({
   return (
     <>
       <ContextMenuItem
-        className={ITEM_CLASS}
         disabled={isStructureLocked}
         onClick={() => actions.arrange("front")}
       >
@@ -243,7 +222,6 @@ function ArrangeMenuItems({
         {t("bringToFront")}
       </ContextMenuItem>
       <ContextMenuItem
-        className={ITEM_CLASS}
         disabled={isStructureLocked}
         onClick={() => actions.arrange("back")}
       >
@@ -262,17 +240,11 @@ function StateMenuItems() {
 
   return (
     <>
-      <ContextMenuItem
-        className={ITEM_CLASS}
-        onClick={() => updateSelected({ isLocked: !isLocked })}
-      >
+      <ContextMenuItem onClick={() => updateSelected({ isLocked: !isLocked })}>
         {isLocked ? <Lucide.Unlock size={14} /> : <Lucide.Lock size={14} />}
         {isLocked ? t("unlock") : t("lock")}
       </ContextMenuItem>
-      <ContextMenuItem
-        className={ITEM_CLASS}
-        onClick={() => updateSelected({ visible: isHidden })}
-      >
+      <ContextMenuItem onClick={() => updateSelected({ visible: isHidden })}>
         {isHidden ? <Lucide.Eye size={14} /> : <Lucide.EyeOff size={14} />}
         {isHidden ? t("show") : t("hide")}
       </ContextMenuItem>
@@ -311,7 +283,6 @@ function DeleteItem({
 
   return (
     <ContextMenuItem
-      className={ITEM_CLASS}
       variant="destructive"
       disabled={isStructureLocked}
       onClick={actions.deleteSelection}
@@ -328,7 +299,7 @@ function SelectAllItem() {
   const actions = useCanvasMenuActions(true);
 
   return (
-    <ContextMenuItem className={ITEM_CLASS} onClick={actions.selectAll}>
+    <ContextMenuItem onClick={actions.selectAll}>
       <Lucide.BoxSelect size={14} />
       {t("selectAll")}
     </ContextMenuItem>
@@ -341,21 +312,15 @@ function ZoomMenuItems() {
 
   return (
     <>
-      <ContextMenuItem
-        className={ITEM_CLASS}
-        onClick={() => zoom.zoomStep("in")}
-      >
+      <ContextMenuItem onClick={() => zoom.zoomStep("in")}>
         <Lucide.ZoomIn size={14} />
         {t("zoomIn")}
       </ContextMenuItem>
-      <ContextMenuItem
-        className={ITEM_CLASS}
-        onClick={() => zoom.zoomStep("out")}
-      >
+      <ContextMenuItem onClick={() => zoom.zoomStep("out")}>
         <Lucide.ZoomOut size={14} />
         {t("zoomOut")}
       </ContextMenuItem>
-      <ContextMenuItem className={ITEM_CLASS} onClick={zoom.fit}>
+      <ContextMenuItem onClick={zoom.fit}>
         <Lucide.Maximize size={14} />
         {t("zoomToFit")}
         <ContextMenuShortcut>{FIT_SHORTCUT_LABEL}</ContextMenuShortcut>
@@ -379,10 +344,7 @@ function SideSidebarItems() {
 
   return (
     <>
-      <ContextMenuItem
-        className={ITEM_CLASS}
-        onClick={() => sidebarLayoutStore.toggle("left")}
-      >
+      <ContextMenuItem onClick={() => sidebarLayoutStore.toggle("left")}>
         <Lucide.PanelLeft size={14} />
         {layout.left === "expanded"
           ? t("minimizeLeftSidebar")
@@ -391,10 +353,7 @@ function SideSidebarItems() {
           {SIDEBAR_SHORTCUT_LABELS.left}
         </ContextMenuShortcut>
       </ContextMenuItem>
-      <ContextMenuItem
-        className={ITEM_CLASS}
-        onClick={() => sidebarLayoutStore.toggle("right")}
-      >
+      <ContextMenuItem onClick={() => sidebarLayoutStore.toggle("right")}>
         <Lucide.PanelRight size={14} />
         {layout.right === "expanded"
           ? t("minimizeRightSidebar")
@@ -412,10 +371,7 @@ function AllPanelsItem() {
   const layout = useStore(sidebarLayoutStore);
 
   return (
-    <ContextMenuItem
-      className={ITEM_CLASS}
-      onClick={sidebarLayoutStore.toggleBoth}
-    >
+    <ContextMenuItem onClick={sidebarLayoutStore.toggleBoth}>
       <Lucide.PanelsTopLeft size={14} />
       {hasExpandedSide(layout) ? t("minimizeAllPanels") : t("showAllPanels")}
       <ContextMenuShortcut>{ALL_PANELS_SHORTCUT_LABEL}</ContextMenuShortcut>

@@ -71,17 +71,13 @@ function CardContextItems({ onStartRename, onDelete }: CardActionsProps) {
   const t = useTranslations("editor.guest.projects");
 
   return (
-    <ContextMenuContent className="w-52">
-      <ContextMenuItem className={ITEM_CLASS} onSelect={onStartRename}>
+    <ContextMenuContent>
+      <ContextMenuItem onSelect={onStartRename}>
         <Pencil aria-hidden="true" />
         {t("rename")}
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuItem
-        variant="destructive"
-        className={ITEM_CLASS}
-        onSelect={onDelete}
-      >
+      <ContextMenuItem variant="destructive" onSelect={onDelete}>
         <Trash2 aria-hidden="true" />
         {t("delete")}
       </ContextMenuItem>

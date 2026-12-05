@@ -142,11 +142,10 @@ function VariantItems({ set, item, onInsert }: IconCellMenuProps) {
   const t = useTranslations("editor.icons");
 
   return (
-    <ContextMenuContent className="w-48">
+    <ContextMenuContent>
       {iconVariants(set, item.name).map((option) => (
         <ContextMenuItem
           key={option}
-          className="text-xs"
           onSelect={() => onInsert(set, item.name, option, false)}
         >
           {t(`variants.${option}`)}
