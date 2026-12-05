@@ -398,15 +398,8 @@ function LayerMenuContent(
   const isInstanceChild = info.role === "instance-child";
 
   return (
-    <ContextMenuContent
-      className="w-44"
-      onCloseAutoFocus={(event) => event.preventDefault()}
-    >
-      <ContextMenuItem
-        className="text-xs"
-        disabled={isInstanceChild}
-        onClick={onRename}
-      >
+    <ContextMenuContent onCloseAutoFocus={(event) => event.preventDefault()}>
+      <ContextMenuItem disabled={isInstanceChild} onClick={onRename}>
         <Lucide.Pencil size={14} />
         {t("rename")}
       </ContextMenuItem>
@@ -420,7 +413,6 @@ function LayerMenuContent(
       <LayerStateMenuItems {...props} />
       <ContextMenuSeparator />
       <ContextMenuItem
-        className="text-xs"
         variant="destructive"
         disabled={isInstanceChild}
         onClick={onDelete}
@@ -440,19 +432,11 @@ function LayerStateMenuItems(props: LayerRowMenuProps) {
 
   return (
     <>
-      <ContextMenuItem
-        className="text-xs"
-        disabled={isLockedByParent}
-        onClick={toggleLock}
-      >
+      <ContextMenuItem disabled={isLockedByParent} onClick={toggleLock}>
         {isLocked ? <Lucide.Unlock size={14} /> : <Lucide.Lock size={14} />}
         {isLocked ? t("unlock") : t("lock")}
       </ContextMenuItem>
-      <ContextMenuItem
-        className="text-xs"
-        disabled={isHiddenByParent}
-        onClick={toggleVisibility}
-      >
+      <ContextMenuItem disabled={isHiddenByParent} onClick={toggleVisibility}>
         {visible ? <Lucide.EyeOff size={14} /> : <Lucide.Eye size={14} />}
         {visible ? t("hide") : t("show")}
       </ContextMenuItem>

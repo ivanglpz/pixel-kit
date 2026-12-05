@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useCore } from "../bridge/CoreContext";
 import { rasterizeActive } from "../canvas/activeRenderer";
-import { planExport, type ExportFormat } from "../utils/exportPlan";
+import { planExport } from "../utils/exportPlan";
 import { useTranslations } from "next-intl";
 
 export function downloadBlob(blob: Blob, fileName: string) {
@@ -22,8 +22,8 @@ export function useExportSelection() {
   const core = useCore();
 
   return useMutation({
-    mutationFn: async (format: ExportFormat) => {
-      const jobs = planExport(core.getSnapshot().selectedIds, format);
+    mutationFn: async () => {
+      const jobs = planExport(core.getSnapshot().selectedIds);
       if (jobs.length === 0) throw new Error("There is nothing to export");
       await jobs.reduce(
         (previous, job) =>
@@ -35,8 +35,8 @@ export function useExportSelection() {
       );
       return jobs.length;
     },
-    onSuccess: (count, format) => {
-      track("selection_exported", { format, count });
+    onSuccess: (count) => {
+      track("selection_exported", { format: "png", count });
       toast.success(t("exported", { count }));
     },
     onError: () => toast.error(t("exportFailed")),

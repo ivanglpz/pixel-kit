@@ -1463,6 +1463,9 @@ export const en = {
       deleting: "Deleting...",
       submit: "Delete project",
     },
+    invitationsInbox: {
+      label: "Invitations inbox, {count} pending",
+    },
     invitationsBanner: {
       pending:
         "{count, plural, one {You have 1 pending invitation} other {You have # pending invitations}}",
@@ -1482,8 +1485,6 @@ export const en = {
       organizations: "Organizations",
       loading: "Loading organizations",
       switch: "Switch organization, current: {name}",
-      invitationsLabel: "Invitations, {count} pending",
-      invitations: "Invitations",
       createOrganization: "Create organization",
     },
     actions: {
@@ -2071,7 +2072,6 @@ export const en = {
       height: "Height",
       filled: "Fill",
       export: "Export",
-      exportQuality: "Export quality",
       exporting: "Exporting…",
       quality: "{level} · {scale}x",
       qualities: {

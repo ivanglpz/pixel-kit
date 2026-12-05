@@ -1,13 +1,11 @@
 import type { Image, SKRSContext2D } from "@napi-rs/canvas";
-import { fitContain, OG_CARD_LAYOUT, sizeLabel } from "@/utils/ogCard";
+import { fitContain, OG_CARD_LAYOUT } from "@/utils/ogCard";
 import {
   createCard,
   drawBackground,
   drawCardText,
-  drawFrameLabel,
   drawPlaceholder,
-  drawSelection,
-  drawSizeLabel,
+  drawRoundedImage,
   loadThumbnail,
 } from "./card-canvas";
 
@@ -21,22 +19,14 @@ export interface ProjectCardInput {
   readonly site: string;
 }
 
-function drawDesign(
-  context: SKRSContext2D,
-  thumbnail: Image | null,
-  name: string,
-): void {
-  const { stage } = OG_CARD_LAYOUT.project;
+function drawDesign(context: SKRSContext2D, thumbnail: Image | null): void {
+  const { stage, radius } = OG_CARD_LAYOUT.project;
   const fitted = thumbnail === null ? null : fitContain(thumbnail, stage);
   if (thumbnail === null || fitted === null) {
     drawPlaceholder(context, stage);
-    drawSelection(context, stage);
     return;
   }
-  drawFrameLabel(context, name, fitted);
-  context.drawImage(thumbnail, fitted.x, fitted.y, fitted.width, fitted.height);
-  drawSelection(context, fitted);
-  drawSizeLabel(context, sizeLabel(thumbnail), fitted);
+  drawRoundedImage(context, thumbnail, fitted, radius);
 }
 
 export async function renderProjectCard(
@@ -46,7 +36,7 @@ export async function renderProjectCard(
   const owner = input.authorName ?? input.organizationName;
   const { canvas, context } = createCard();
   drawBackground(context);
-  drawDesign(context, thumbnail, input.name);
+  drawDesign(context, thumbnail);
   drawCardText(context, {
     badge: input.badge,
     title: input.name,

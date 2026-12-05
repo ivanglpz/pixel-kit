@@ -48,11 +48,8 @@ export const OG_CARD_LAYOUT = {
   placeholderLogoSize: 64,
   maxThumbnailSide: 8192,
   project: {
-    stage: { x: 660, y: 154, width: 440, height: 320 },
-    sizeLabelGap: 12,
-    sizeLabelHeight: 22,
-    sizeLabelPaddingX: 13,
-    sizeLabelRadius: 4,
+    stage: { x: 584, y: 64, width: 552, height: 502 },
+    radius: 20,
   },
   organization: {
     cells: [
@@ -156,11 +153,4 @@ export function wrapLines(
 
 export function siteHost(siteUrl: string): string {
   return new URL(siteUrl).host;
-}
-
-export function sizeLabel(size: {
-  readonly width: number;
-  readonly height: number;
-}): string {
-  return `${Math.round(size.width)} × ${Math.round(size.height)}`;
 }

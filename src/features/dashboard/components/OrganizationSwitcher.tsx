@@ -1,4 +1,3 @@
-import { InvitationsDialog, usePendingInvitations } from "@/features/members";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,7 +13,7 @@ import {
 } from "@/features/organizations";
 import { buildOrganizationHref } from "@/config/routes";
 import { findOrganization } from "@/domain/project-list";
-import { Check, ChevronDown, Mail, Plus } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -89,32 +88,6 @@ function OrganizationListItem({
   );
 }
 
-function InvitationsMenuItem({
-  pendingCount,
-  onSelect,
-}: {
-  readonly pendingCount: number;
-  readonly onSelect: () => void;
-}) {
-  const t = useTranslations("dashboard.organizationSwitcher");
-  return (
-    <DropdownMenuItem
-      className="text-xs"
-      aria-label={t("invitationsLabel", { count: pendingCount })}
-      onSelect={onSelect}
-    >
-      <Mail aria-hidden="true" />
-      {t("invitations")}
-      <span
-        aria-hidden="true"
-        className="ml-auto rounded-full bg-brand px-1.5 text-2xs text-on-brand"
-      >
-        {pendingCount}
-      </span>
-    </DropdownMenuItem>
-  );
-}
-
 type SwitcherOrganization = NonNullable<
   ReturnType<typeof useOrganizations>["data"]
 >[number];
@@ -143,16 +116,12 @@ function OrganizationList({
 interface OrganizationMenuProps {
   readonly organizationList: readonly SwitcherOrganization[];
   readonly activeOrganization: SwitcherOrganization | null;
-  readonly pendingCount: number;
-  readonly onInvitations: () => void;
   readonly onCreate: () => void;
 }
 
 function OrganizationMenu({
   organizationList,
   activeOrganization,
-  pendingCount,
-  onInvitations,
   onCreate,
 }: OrganizationMenuProps) {
   const t = useTranslations("dashboard.organizationSwitcher");
@@ -170,12 +139,6 @@ function OrganizationMenu({
           activeId={activeOrganization?._id ?? null}
         />
         <DropdownMenuSeparator />
-        {pendingCount > 0 && (
-          <InvitationsMenuItem
-            pendingCount={pendingCount}
-            onSelect={onInvitations}
-          />
-        )}
         <DropdownMenuItem className="text-xs" onSelect={onCreate}>
           <Plus aria-hidden="true" />
           {t("createOrganization")}
@@ -192,37 +155,25 @@ function OrganizationSwitcherReady({
   readonly organizationList: readonly SwitcherOrganization[];
   readonly activeOrganizationId: string | null;
 }) {
-  const pendingInvitations = usePendingInvitations();
-
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isInvitationsOpen, setIsInvitationsOpen] = useState(false);
 
   const activeOrganization = findOrganization(
     organizationList,
     activeOrganizationId,
   );
-  const pendingCount =
-    pendingInvitations.data === undefined ? 0 : pendingInvitations.data.length;
 
   const handleCreateSelect = () => setIsCreateOpen(true);
-  const handleInvitationsSelect = () => setIsInvitationsOpen(true);
 
   return (
     <>
       <OrganizationMenu
         organizationList={organizationList}
         activeOrganization={activeOrganization}
-        pendingCount={pendingCount}
-        onInvitations={handleInvitationsSelect}
         onCreate={handleCreateSelect}
       />
       <CreateOrganizationDialog
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
-      />
-      <InvitationsDialog
-        open={isInvitationsOpen}
-        onOpenChange={setIsInvitationsOpen}
       />
     </>
   );

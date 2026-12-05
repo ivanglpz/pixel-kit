@@ -138,7 +138,7 @@ export function organizationGalleryPath(slug: string): string {
   return organizationSharePath(slug);
 }
 
-const CARD_DESIGN = "black-1";
+const CARD_DESIGN = "black-2";
 
 const SITE_CARD_COPY_REVISION_BUMP_WHEN_OG_CARD_SITE_MESSAGES_CHANGE = 1;
 

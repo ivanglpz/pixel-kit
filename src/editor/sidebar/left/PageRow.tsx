@@ -182,11 +182,8 @@ function PageMenuContent({ pageId, canDelete, onStartRename }: PageRowProps) {
   const handleStartRename = usePageRenameStart(pageId, onStartRename);
 
   return (
-    <ContextMenuContent
-      className="w-44"
-      onCloseAutoFocus={(event) => event.preventDefault()}
-    >
-      <ContextMenuItem className="text-xs" onClick={handleStartRename}>
+    <ContextMenuContent onCloseAutoFocus={(event) => event.preventDefault()}>
+      <ContextMenuItem onClick={handleStartRename}>
         <Pencil size={14} />
         {t("rename")}
       </ContextMenuItem>
@@ -217,7 +214,6 @@ function PageDeleteItem({
 
   return (
     <ContextMenuItem
-      className="text-xs"
       variant="destructive"
       disabled={!canDelete}
       onClick={handleDelete}
@@ -235,7 +231,7 @@ function PageDeleteBlockedItem() {
     <Tooltip>
       <TooltipTrigger asChild>
         <span className="block">
-          <ContextMenuItem className="text-xs" variant="destructive" disabled>
+          <ContextMenuItem variant="destructive" disabled>
             <Trash size={14} />
             {t("delete")}
           </ContextMenuItem>

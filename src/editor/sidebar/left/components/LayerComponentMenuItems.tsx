@@ -98,7 +98,7 @@ function FrameMenuItems({ nodeId }: NodeMenuItemsProps) {
   return (
     <>
       <ContextMenuSeparator />
-      <ContextMenuItem className="text-xs" onClick={handleCreate}>
+      <ContextMenuItem onClick={handleCreate}>
         <Lucide.Component size={14} />
         {t("createComponent")}
         <ContextMenuShortcut>
@@ -131,12 +131,11 @@ function ComponentMenuItems({ nodeId }: NodeMenuItemsProps) {
   return (
     <>
       <ContextMenuSeparator />
-      <ContextMenuItem className="text-xs" onClick={handleAddVariant}>
+      <ContextMenuItem onClick={handleAddVariant}>
         <Lucide.Plus size={14} />
         {t("addVariant")}
       </ContextMenuItem>
       <ContextMenuItem
-        className="text-xs"
         disabled={instances === 0}
         onClick={() => actions.selectInstances(nodeId)}
       >
@@ -169,12 +168,11 @@ function InstanceMenuItems({
   return (
     <>
       <ContextMenuSeparator />
-      <ContextMenuItem className="text-xs" onClick={handleGoTo}>
+      <ContextMenuItem onClick={handleGoTo}>
         <Lucide.ArrowUpRight size={14} />
         {t("goToComponent")}
       </ContextMenuItem>
       <ContextMenuItem
-        className="text-xs"
         disabled={!hasOverrides}
         onClick={() => actions.resetOverrides(nodeId, null)}
       >
@@ -200,7 +198,7 @@ function BrokenMenuItems({ nodeId }: NodeMenuItemsProps) {
   return (
     <>
       <ContextMenuSeparator />
-      <ContextMenuItem className="text-xs" onClick={handleRestore}>
+      <ContextMenuItem onClick={handleRestore}>
         <Lucide.Undo2 size={14} />
         {tComponents("instance.restore")}
       </ContextMenuItem>
@@ -214,7 +212,7 @@ function DetachMenuItem({ nodeId }: NodeMenuItemsProps) {
   const actions = useComponentActions();
 
   return (
-    <ContextMenuItem className="text-xs" onClick={() => actions.detach(nodeId)}>
+    <ContextMenuItem onClick={() => actions.detach(nodeId)}>
       <Lucide.Unlink size={14} />
       {t("detachInstance")}
       <ContextMenuShortcut>
@@ -229,10 +227,7 @@ function InstanceChildMenuItem({ nodeId }: NodeMenuItemsProps) {
   const actions = useComponentActions();
 
   return (
-    <ContextMenuItem
-      className="text-xs"
-      onClick={() => actions.resetLayer(nodeId)}
-    >
+    <ContextMenuItem onClick={() => actions.resetLayer(nodeId)}>
       <Lucide.RotateCcw size={14} />
       {t("resetLayerChanges")}
     </ContextMenuItem>
