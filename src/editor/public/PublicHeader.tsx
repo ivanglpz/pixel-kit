@@ -8,11 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
-import {
-  buildProjectHref,
-  buildProjectShareUrl,
-  buildPublicGalleryHref,
-} from "@/config/routes";
+import { buildProjectHref, buildPublicGalleryHref } from "@/config/routes";
 import type { PublicProjectIndex } from "@/domain/public-project";
 import {
   Building2,
@@ -21,6 +17,7 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import type { ReactNode } from "react";
 import type { PublicOrganizationLink } from "@/config/seo";
 import { useIsOrganizationMember } from "@/features/organizations";
@@ -130,13 +127,12 @@ interface HeaderActionsProps {
 function useCopyProjectLink(projectId: string | null) {
   const tToasts = useTranslations("toasts");
   const { copy } = useCopyToClipboard();
+  const router = useRouter();
 
   return () => {
     if (projectId === null) return;
-    copy(
-      buildProjectShareUrl(window.location.origin, projectId, true),
-      tToasts("linkCopied"),
-    );
+    const [path = ""] = router.asPath.split(/[?#]/);
+    copy(`${window.location.origin}${path}`, tToasts("linkCopied"));
   };
 }
 

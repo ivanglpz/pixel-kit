@@ -1,8 +1,11 @@
+import { suggestShareSlug } from "@/domain/share-slug";
 import { v4 as createId } from "uuid";
 import { DEFAULT_PAGE_COLOR, type PageRow } from "@/editor/document";
 import { getDatabase } from "./ports/database";
+import { transactWithSlugRetry } from "./slugRetry";
 import { DEFAULT_PROJECT_PREVIEW_URL } from "./ports/records";
 import { toProjectResponse } from "./projectResponse";
+import { readOrganizationSlug } from "./shareLinks";
 
 export const FIRST_PAGE_NAME = "Page 1";
 
@@ -38,9 +41,10 @@ export async function createProjectWithFirstPage(
 ): Promise<CreatedProject> {
   const pageId = createId();
   const db = await getDatabase();
-  const project = await db.transaction(async (tx) => {
+  const project = await transactWithSlugRetry(db, async (tx) => {
     const created = await tx.projects.create({
       name: input.name,
+      slugBase: suggestShareSlug("project", input.name),
       organizationId: input.organizationId,
       createdById: input.userId,
       storage: "nodes",
@@ -54,12 +58,15 @@ export async function createProjectWithFirstPage(
     await tx.documents.applyOps(created.id, [
       { kind: "upsertPage", page: firstPage(pageId) },
     ]);
-    return created;
+    return {
+      created,
+      organizationSlug: await readOrganizationSlug(tx, input.organizationId),
+    };
   });
   return {
-    projectId: project.id,
+    projectId: project.created.id,
     pageId,
-    rev: project.rev,
-    project: toProjectResponse(project),
+    rev: project.created.rev,
+    project: toProjectResponse(project.created, project.organizationSlug),
   };
 }

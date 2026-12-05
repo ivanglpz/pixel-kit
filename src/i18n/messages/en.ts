@@ -1540,6 +1540,9 @@ export const en = {
     slugPrivateHint:
       "It opens for visitors once the organization is public and saved.",
     slugCopy: "Copy address",
+    slugChangeHint:
+      "Old links keep working and redirect to the new address. You can change it 3 times freely, then with a waiting period.",
+    slugCooldownHint: "You can change the address again on {date}.",
     readOnly: "Only owners and admins can change these settings.",
     save: "Save",
     saving: "Saving…",
@@ -1572,6 +1575,8 @@ export const en = {
         "Choose a public address to make the organization public.",
       "invalid-visibility": "We couldn't save that. Reload and try again.",
       "slug-taken": "That address is taken. Try another one.",
+      reserved: "That address is reserved. Try another one.",
+      "slug-cooldown": "You can change the address again on {date}.",
       "description-too-long": "Use 280 characters or fewer.",
       "invalid-website": "Use a web address like acme.studio.",
       failed: "We couldn't save the settings. Try again.",
@@ -2576,6 +2581,17 @@ export const en = {
       publicOn: "Anyone with the link can view it.",
       publicOff: "Only your organization can open it.",
       copyLink: "Copy link",
+      slugLabel: "Project address",
+      slugHint:
+        "Lowercase letters, numbers and hyphens. Old addresses keep redirecting here.",
+      slugErrors: {
+        "too-short": "Use at least 3 characters.",
+        "too-long": "Use 60 characters or fewer.",
+        "invalid-characters":
+          "Use only lowercase letters, numbers and single hyphens, without a hyphen at the start or end.",
+        reserved: "That address is reserved. Try another one.",
+        "slug-taken": "Another project in this organization uses that address.",
+      },
       cover: "Cover page",
       coverHint: "The page drawn in the project list and in shared previews.",
       coverAuto: "Automatic (the page you are on)",

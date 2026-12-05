@@ -11,6 +11,8 @@ export type IUser = {
 export type IProject = {
   readonly _id: string;
   readonly name: string;
+  readonly slug: string | null;
+  readonly organizationSlug: string | null;
   readonly isPublic: boolean;
   readonly organization: string;
   readonly previewUrl: string;

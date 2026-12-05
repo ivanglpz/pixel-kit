@@ -127,7 +127,6 @@ describe("decideRoleChange and decideMemberRemoval", () => {
       reason: "not-manager",
     });
   });
-
 });
 
 describe("decideRoleChange and decideMemberRemoval roles", () => {

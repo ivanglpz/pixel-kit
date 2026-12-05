@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import type {
   MemberRecord,
   MemberWithUserRecord,
+  NewOrganizationRecord,
   OrganizationRecord,
   VisibilityRecord,
   VisibilityWriteResult,
@@ -9,11 +10,12 @@ import type {
 import type { OrganizationsRepository } from "@/db/ports/repositories";
 import { Organization } from "./schemas/organizations";
 import { UserSchema } from "./schemas/users";
+import { rethrowAsSlugConflict } from "./duplicateKey";
+import { claimFreeSlug, claimSlug } from "./shareSlugs";
 import { firstCreated, sessionOptions, type MongoSession } from "./session";
 
-const DUPLICATE_KEY_ERROR_CODE = 11000;
-
-const ORGANIZATION_FIELDS = "name members isPublic slug description websiteUrl";
+const ORGANIZATION_FIELDS =
+  "name members isPublic slug slugChangeCount slugChangedAt description websiteUrl";
 
 interface StoredMember {
   readonly user: Types.ObjectId;
@@ -26,6 +28,8 @@ interface StoredOrganization {
   readonly members?: readonly StoredMember[];
   readonly isPublic?: unknown;
   readonly slug?: unknown;
+  readonly slugChangeCount?: unknown;
+  readonly slugChangedAt?: unknown;
   readonly description?: unknown;
   readonly websiteUrl?: unknown;
 }
@@ -57,6 +61,9 @@ function toOrganizationRecord(row: StoredOrganization): OrganizationRecord {
     members: (row.members ?? []).map(toMemberRecord),
     isPublic: row.isPublic === true,
     slug: readOptionalText(row.slug),
+    slugChangeCount:
+      typeof row.slugChangeCount === "number" ? row.slugChangeCount : 0,
+    slugChangedAt: row.slugChangedAt instanceof Date ? row.slugChangedAt : null,
     description: readOptionalText(row.description),
     websiteUrl: readOptionalText(row.websiteUrl),
   };
@@ -83,9 +90,11 @@ function toMemberWithUser(
   };
 }
 
-function toVisibilityUpdate(visibility: VisibilityRecord) {
+function toVisibilityUpdate(
+  visibility: VisibilityRecord,
+  slugChange: SlugChange,
+) {
   const optional = {
-    slug: visibility.slug,
     description: visibility.description,
     websiteUrl: visibility.websiteUrl,
   };
@@ -93,6 +102,8 @@ function toVisibilityUpdate(visibility: VisibilityRecord) {
   return {
     $set: {
       isPublic: visibility.isPublic,
+      slug: visibility.slug,
+      ...slugChange.fields,
       ...Object.fromEntries(entries.filter(([, value]) => value !== null)),
     },
     $unset: Object.fromEntries(
@@ -101,21 +112,29 @@ function toVisibilityUpdate(visibility: VisibilityRecord) {
   };
 }
 
-function isDuplicateKeyError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === DUPLICATE_KEY_ERROR_CODE
-  );
+interface SlugChange {
+  readonly fields: Readonly<Record<string, unknown>>;
+}
+
+export function toSlugChange(
+  current: OrganizationRecord,
+  slug: string,
+  now: Date,
+): SlugChange {
+  if (current.slug === null || current.slug === slug) return { fields: {} };
+  return {
+    fields: {
+      slugChangeCount: current.slugChangeCount + 1,
+      slugChangedAt: now,
+    },
+  };
 }
 
 async function isSlugTakenByAnother(
   session: MongoSession,
   organizationId: string,
-  slug: string | null,
+  slug: string,
 ): Promise<boolean> {
-  if (slug === null) return false;
   const existing = await Organization.exists({
     slug,
     _id: { $ne: organizationId },
@@ -127,37 +146,49 @@ async function writeVisibility(
   session: MongoSession,
   organizationId: string,
   visibility: VisibilityRecord,
+  slugChange: SlugChange,
 ): Promise<VisibilityWriteResult> {
-  try {
-    const row = await Organization.findByIdAndUpdate(
-      organizationId,
-      toVisibilityUpdate(visibility),
-      { new: true, runValidators: true, ...sessionOptions(session) },
-    )
-      .select(ORGANIZATION_FIELDS)
-      .lean<StoredOrganization>();
-    return row === null
-      ? { kind: "not-found" }
-      : { kind: "updated", organization: toOrganizationRecord(row) };
-  } catch (error) {
-    if (isDuplicateKeyError(error)) return { kind: "slug-taken" };
-    throw error;
-  }
+  const row = await Organization.findByIdAndUpdate(
+    organizationId,
+    toVisibilityUpdate(visibility, slugChange),
+    { new: true, runValidators: true, ...sessionOptions(session) },
+  )
+    .select(ORGANIZATION_FIELDS)
+    .lean<StoredOrganization>();
+  return row === null
+    ? { kind: "not-found" }
+    : { kind: "updated", organization: toOrganizationRecord(row) };
 }
 
 function createOrganization(session: MongoSession) {
-  return async (input: {
-    readonly name: string;
-    readonly ownerId: string;
-  }): Promise<OrganizationRecord> => {
-    const created = await Organization.create(
-      [
-        {
-          name: input.name,
-          members: [{ user: new Types.ObjectId(input.ownerId), role: "owner" }],
-        },
-      ],
-      sessionOptions(session),
+  return async (input: NewOrganizationRecord): Promise<OrganizationRecord> => {
+    const id = new Types.ObjectId();
+    const slug = await claimFreeSlug(
+      session,
+      {
+        kind: "organization",
+        scope: "",
+        slugBase: input.slugBase,
+        targetId: id.toString(),
+      },
+      async (candidate) =>
+        (await Organization.exists({ slug: candidate }).session(session)) !==
+        null,
+    );
+    const created = await rethrowAsSlugConflict(() =>
+      Organization.create(
+        [
+          {
+            _id: id,
+            name: input.name,
+            slug,
+            members: [
+              { user: new Types.ObjectId(input.ownerId), role: "owner" },
+            ],
+          },
+        ],
+        sessionOptions(session),
+      ),
     );
     return toOrganizationRecord(firstCreated(created).toObject());
   };
@@ -166,6 +197,16 @@ function createOrganization(session: MongoSession) {
 function findById(session: MongoSession) {
   return async (id: string): Promise<OrganizationRecord | null> => {
     const row = await Organization.findById(id)
+      .select(ORGANIZATION_FIELDS)
+      .session(session)
+      .lean<StoredOrganization>();
+    return toNullableRecord(row);
+  };
+}
+
+function findBySlug(session: MongoSession) {
+  return async (slug: string): Promise<OrganizationRecord | null> => {
+    const row = await Organization.findOne({ slug })
       .select(ORGANIZATION_FIELDS)
       .session(session)
       .lean<StoredOrganization>();
@@ -329,12 +370,38 @@ function updateVisibility(session: MongoSession) {
   return async (
     organizationId: string,
     visibility: VisibilityRecord,
-  ): Promise<VisibilityWriteResult> => {
-    if (await isSlugTakenByAnother(session, organizationId, visibility.slug)) {
-      return { kind: "slug-taken" };
-    }
-    return writeVisibility(session, organizationId, visibility);
-  };
+    now: Date,
+  ): Promise<VisibilityWriteResult> =>
+    rethrowAsSlugConflict(async () => {
+      const current = await findById(session)(organizationId);
+      if (current === null) return { kind: "not-found" };
+      if (
+        await isSlugTakenByAnother(session, organizationId, visibility.slug)
+      ) {
+        return { kind: "slug-taken" };
+      }
+      const claim = await claimSlug(session, {
+        kind: "organization",
+        scope: "",
+        slug: visibility.slug,
+        targetId: organizationId,
+      });
+      if (claim.kind === "taken") return { kind: "slug-taken" };
+      if (current.slug !== null) {
+        await claimSlug(session, {
+          kind: "organization",
+          scope: "",
+          slug: current.slug,
+          targetId: organizationId,
+        });
+      }
+      return writeVisibility(
+        session,
+        organizationId,
+        visibility,
+        toSlugChange(current, visibility.slug, now),
+      );
+    });
 }
 
 function removeOrganization(session: MongoSession) {
@@ -353,6 +420,7 @@ export function createMongoOrganizations(
   return {
     create: createOrganization(session),
     findById: findById(session),
+    findBySlug: findBySlug(session),
     findPublicBySlug: findPublicBySlug(session),
     findNames: findNames(session),
     listByIds: listByIds(session),

@@ -35,7 +35,9 @@ function ShowcaseImageFrame({
   }
   return (
     <Link
-      href={projectSharePath(design.projectId) as Route}
+      href={
+        projectSharePath({ kind: "id", projectId: design.projectId }) as Route
+      }
       aria-label={t("viewDesign", { name: design.title })}
       className={cn(
         frameClass,

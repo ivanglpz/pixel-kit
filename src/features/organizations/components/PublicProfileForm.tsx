@@ -30,7 +30,7 @@ import {
   Link as LinkIcon,
   Lock,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
 interface PublicProfileFormProps {
@@ -209,10 +209,17 @@ interface FieldErrors {
 
 function useFieldErrors(
   errorKind: VisibilityUpdateErrorKind | null,
+  availableAt: string | null,
 ): FieldErrors {
   const t = useTranslations("organizationSettings");
+  const format = useFormatter();
   const field = errorKind === null ? null : visibilityErrorField(errorKind);
-  const message = errorKind === null ? null : t(`errors.${errorKind}`);
+  const date =
+    availableAt === null
+      ? ""
+      : format.dateTime(new Date(availableAt), { dateStyle: "medium" });
+  const message =
+    errorKind === null ? null : t(`errors.${errorKind}`, { date });
   return {
     slug: field === "slug" ? message : null,
     description: field === "description" ? message : null,
@@ -241,12 +248,17 @@ function usePublicProfileDraft(
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const decision = decideVisibilityUpdate(draft);
+    const decision = decideVisibilityUpdate(draft, initial.slug);
     if (decision.kind === "invalid") {
       setClientError(decision.reason);
       return;
     }
-    update.save(decision.visibility);
+    update.save({
+      isPublic: decision.visibility.isPublic,
+      slug: decision.visibility.slug,
+      description: decision.visibility.description,
+      websiteUrl: decision.visibility.websiteUrl,
+    });
   };
 
   return {
@@ -255,6 +267,7 @@ function usePublicProfileDraft(
     handleSubmit,
     isPending: update.isPending,
     errorKind: clientError ?? update.errorKind,
+    errorAvailableAt: update.errorAvailableAt,
     isDirty: !isSameDraft(draft, toDraft(initial, initialSlug)),
   };
 }
@@ -358,10 +371,29 @@ function SlugInput({
   );
 }
 
-function SlugField(props: DraftFieldProps) {
+function CooldownHint({
+  availableAt,
+}: {
+  readonly availableAt: string | null;
+}) {
+  const t = useTranslations("organizationSettings");
+  const format = useFormatter();
+  if (availableAt === null) return null;
+  return (
+    <p role="status" className="text-xs text-subtle">
+      {t("slugCooldownHint", {
+        date: format.dateTime(new Date(availableAt), { dateStyle: "medium" }),
+      })}
+    </p>
+  );
+}
+
+function SlugField(
+  props: DraftFieldProps & { readonly availableAt: string | null },
+) {
   const t = useTranslations("organizationSettings");
   const { copy, isCopied } = useCopyToClipboard();
-  const { draft, ids, error } = props;
+  const { draft, ids, error, availableAt } = props;
   const slugUrl = absoluteUrl(buildPublicGalleryHref(draft.slug), SITE_URL);
 
   const handleCopy = () => copy(slugUrl, t("linkCopied"));
@@ -384,7 +416,9 @@ function SlugField(props: DraftFieldProps) {
       <p id={ids.slugHint} className="text-xs text-subtle">
         {t("slugHint")}
         {!draft.isPublic && ` ${t("slugPrivateHint")}`}
+        {` ${t("slugChangeHint")}`}
       </p>
+      <CooldownHint availableAt={availableAt} />
       <FieldError id={ids.slugError} message={error} />
     </div>
   );
@@ -547,13 +581,15 @@ function PreviewPlaceholders() {
 
 function PreviewFrame({
   draft,
+  currentSlug,
   organizationName,
 }: {
   readonly draft: Draft;
+  readonly currentSlug: string | null;
   readonly organizationName: string;
 }) {
   const t = useTranslations("organizationSettings");
-  const preview = decideVisibilityUpdate(draft);
+  const preview = decideVisibilityUpdate(draft, currentSlug);
   const previewWebsite =
     preview.kind === "valid" ? preview.visibility.websiteUrl : "";
 
@@ -596,12 +632,28 @@ function ProfilePreview({
         <h2 className="text-xs font-semibold">{t("previewTitle")}</h2>
         <p className="text-xs text-subtle">{t("previewHint")}</p>
       </div>
-      <PreviewFrame draft={draft} organizationName={organizationName} />
+      <PreviewFrame
+        draft={draft}
+        currentSlug={initial.slug}
+        organizationName={organizationName}
+      />
       <GalleryLink
         slug={initial.slug ?? draft.slug}
         isPublic={initial.isPublic}
       />
     </aside>
+  );
+}
+
+function SectionHeader({ id }: { readonly id: string }) {
+  const t = useTranslations("organizationSettings");
+  return (
+    <div className="flex flex-col gap-1">
+      <h2 id={id} className="text-sm font-semibold">
+        {t("publicSection")}
+      </h2>
+      <p className="text-xs text-subtle">{t("publicSectionDescription")}</p>
+    </div>
   );
 }
 
@@ -611,6 +663,7 @@ interface ProfileFieldsSectionProps {
   readonly canManage: boolean;
   readonly isDirty: boolean;
   readonly isPending: boolean;
+  readonly availableAt: string | null;
 }
 
 function ProfileFieldsSection({
@@ -619,6 +672,7 @@ function ProfileFieldsSection({
   canManage,
   isDirty,
   isPending,
+  availableAt,
 }: ProfileFieldsSectionProps) {
   const t = useTranslations("organizationSettings");
   return (
@@ -626,19 +680,18 @@ function ProfileFieldsSection({
       aria-labelledby={fieldProps.ids.section}
       className="flex flex-col gap-6"
     >
-      <div className="flex flex-col gap-1">
-        <h2 id={fieldProps.ids.section} className="text-sm font-semibold">
-          {t("publicSection")}
-        </h2>
-        <p className="text-xs text-subtle">{t("publicSectionDescription")}</p>
-      </div>
+      <SectionHeader id={fieldProps.ids.section} />
       {!canManage && (
         <Alert className="text-xs">
           <span>{t("readOnly")}</span>
         </Alert>
       )}
       <PublicToggleRow {...fieldProps} />
-      <SlugField {...fieldProps} error={errors.slug} />
+      <SlugField
+        {...fieldProps}
+        error={errors.slug}
+        availableAt={availableAt}
+      />
       <DescriptionField {...fieldProps} error={errors.description} />
       <WebsiteField {...fieldProps} error={errors.website} />
       {errors.form !== null && (
@@ -660,7 +713,7 @@ export function PublicProfileForm({
 }: PublicProfileFormProps) {
   const id = useId();
   const form = usePublicProfileDraft(organizationId, initial, initialSlug);
-  const errors = useFieldErrors(form.errorKind);
+  const errors = useFieldErrors(form.errorKind, form.errorAvailableAt);
 
   const fieldProps = {
     draft: form.draft,
@@ -681,6 +734,7 @@ export function PublicProfileForm({
         canManage={canManage}
         isDirty={form.isDirty}
         isPending={form.isPending}
+        availableAt={initial.slugChangeAvailableAt}
       />
       <ProfilePreview
         draft={form.draft}

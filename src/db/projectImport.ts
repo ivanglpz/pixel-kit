@@ -1,9 +1,11 @@
+import { suggestShareSlug } from "@/domain/share-slug";
 import {
   resolveCreateRace,
   resolveImportOutcome,
   type GuestImportBody,
 } from "@/domain/guest-import";
 import { getDatabase } from "./ports/database";
+import { transactWithSlugRetry } from "./slugRetry";
 import { DEFAULT_PROJECT_PREVIEW_URL } from "./ports/records";
 import { writeDocument } from "./projectDocument";
 
@@ -32,9 +34,10 @@ async function findImportedProjectId(
 async function createImportedProject(input: GuestImportInput): Promise<string> {
   const { body, userId } = input;
   const db = await getDatabase();
-  return db.transaction(async (tx) => {
+  return transactWithSlugRetry(db, async (tx) => {
     const project = await tx.projects.create({
       name: body.name,
+      slugBase: suggestShareSlug("project", body.name),
       organizationId: body.organizationId,
       createdById: userId,
       storage: "nodes",

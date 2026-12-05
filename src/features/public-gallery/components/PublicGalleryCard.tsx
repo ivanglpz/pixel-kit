@@ -3,9 +3,10 @@ import { usePastDateFormat } from "@/hooks/usePastDateFormat";
 import { useSessionState } from "@/hooks/useSessionState";
 import { track } from "@/analytics/client";
 import type { PublicGalleryProject } from "@/domain/organization-visibility";
-import { buildPublicProjectHref, galleryRemixHref } from "@/config/routes";
+import { galleryRemixHref } from "@/config/routes";
 import { currentDeviceType } from "@/utils/device-type";
 import { useTranslations } from "next-intl";
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import type { MouseEvent } from "react";
@@ -88,7 +89,7 @@ export function PublicGalleryCard({ project, now }: PublicGalleryCardProps) {
   return (
     <li className="min-w-0">
       <Link
-        href={buildPublicProjectHref(project.id)}
+        href={project.path as Route}
         aria-label={t("openDesign", { name })}
         onClick={open.handleClick}
         onAuxClick={open.handleAuxClick}

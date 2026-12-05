@@ -1,6 +1,6 @@
 import type { ProjectTab as ProjectTabData } from "./tabs";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
-import { buildProjectHref } from "@/config/routes";
+import { buildProjectHref, buildProjectShareUrl } from "@/config/routes";
 import { useTranslations } from "next-intl";
 import { useHasUnsavedChanges } from "../bridge/useHasUnsavedChanges";
 import { useAccountGate } from "../hooks/useAccountGate";
@@ -39,7 +39,15 @@ function useShareActions(tab: ProjectTabData) {
   const handleCopyLink = () =>
     runOrGate("share", () =>
       copy(
-        `${window.location.origin}/project/${tab._id}`,
+        buildProjectShareUrl(
+          window.location.origin,
+          {
+            projectId: tab._id,
+            projectSlug: summary?.slug ?? null,
+            organizationSlug: summary?.organizationSlug ?? null,
+          },
+          true,
+        ),
         tToasts("linkCopied"),
       ),
     );

@@ -45,6 +45,7 @@ function newProject(
 ): NewProjectRecord {
   return {
     name: `Contract ${uniqueSuffix()}`,
+    slugBase: "contract-design",
     organizationId,
     createdById,
     previewUrl: "./default_bg.png",
@@ -83,6 +84,7 @@ async function createOwner(db: DatabaseAccess) {
   const user = await db().users.create(newUser("google"));
   const organization = await db().organizations.create({
     name: `Contract org ${uniqueSuffix()}`,
+    slugBase: `contract-${uniqueSuffix()}`,
     ownerId: user.id,
   });
   return { user, organization };
@@ -98,12 +100,13 @@ async function roundTripsEntities(db: DatabaseAccess): Promise<void> {
 
   const organization = await db().organizations.create({
     name: "Contract round trip",
+    slugBase: `contract-${uniqueSuffix()}`,
     ownerId: user.id,
   });
   expect(await db().organizations.findById(organization.id)).toEqual(
     organization,
   );
-  expect(organization.slug).toBeNull();
+  expect(organization.slug).toMatch(/^contract-/);
 
   const project = await db().projects.create(
     newProject(organization.id, user.id, {}),
@@ -181,6 +184,7 @@ async function rollsBackFailedTransaction(db: DatabaseAccess): Promise<void> {
     db().transaction(async (tx) => {
       const organization = await tx.organizations.create({
         name: "Contract rollback",
+        slugBase: `contract-${uniqueSuffix()}`,
         ownerId: user.id,
       });
       created.current = organization.id;
@@ -205,14 +209,166 @@ async function keepsSlugsUnique(db: DatabaseAccess): Promise<void> {
     await db().organizations.updateVisibility(
       first.organization.id,
       visibility,
+      new Date(),
     ),
   ).toMatchObject({ kind: "updated" });
   expect(
     await db().organizations.updateVisibility(
       second.organization.id,
       visibility,
+      new Date(),
     ),
   ).toEqual({ kind: "slug-taken" });
+  await keepsHistoricalSlugReserved(
+    db,
+    first.organization.id,
+    second.organization.id,
+    slug,
+  );
+}
+
+async function keepsHistoricalSlugReserved(
+  db: DatabaseAccess,
+  firstId: string,
+  secondId: string,
+  slug: string,
+): Promise<void> {
+  const visibility = {
+    isPublic: true,
+    slug,
+    description: null,
+    websiteUrl: null,
+  };
+  const renamed = `renamed-${uniqueSuffix()}`;
+  expect(
+    await db().organizations.updateVisibility(
+      firstId,
+      { ...visibility, slug: renamed },
+      new Date(),
+    ),
+  ).toMatchObject({ kind: "updated" });
+  expect(
+    await db().organizations.updateVisibility(secondId, visibility, new Date()),
+  ).toEqual({ kind: "slug-taken" });
+  expect(
+    await db().slugs.resolve({ kind: "organization", scope: "", slug }),
+  ).toMatchObject({ targetId: firstId });
+}
+
+async function reclaimsOwnOldOrganizationSlug(
+  db: DatabaseAccess,
+): Promise<void> {
+  const { organization } = await createOwner(db);
+  const original = `contract-${uniqueSuffix()}`;
+  const next = `contract-${uniqueSuffix()}`;
+  const visibility = {
+    isPublic: true,
+    slug: original,
+    description: null,
+    websiteUrl: null,
+  };
+  await db().organizations.updateVisibility(
+    organization.id,
+    visibility,
+    new Date(),
+  );
+  await db().organizations.updateVisibility(
+    organization.id,
+    { ...visibility, slug: next },
+    new Date(),
+  );
+  const back = await db().organizations.updateVisibility(
+    organization.id,
+    visibility,
+    new Date(),
+  );
+  expect(back).toMatchObject({ kind: "updated" });
+  expect(await db().organizations.findById(organization.id)).toMatchObject({
+    slug: original,
+  });
+  expect(
+    await db().slugs.resolve({
+      kind: "organization",
+      scope: "",
+      slug: next,
+    }),
+  ).toMatchObject({ targetId: organization.id });
+}
+
+async function createMovedProject(
+  db: DatabaseAccess,
+  owner: { readonly organizationId: string; readonly userId: string },
+  slugBase: string,
+  remaining: number,
+): Promise<readonly string[]> {
+  if (remaining === 0) return [];
+  const project = await db().projects.create(
+    newProject(owner.organizationId, owner.userId, { slugBase }),
+  );
+  await db().projects.setSlug(project.id, `moved-${uniqueSuffix()}`);
+  return [
+    String(project.slug),
+    ...(await createMovedProject(db, owner, slugBase, remaining - 1)),
+  ];
+}
+
+async function skipsTrimmedAndForeignAliases(
+  db: DatabaseAccess,
+): Promise<void> {
+  const { user, organization } = await createOwner(db);
+  const slugs = await createMovedProject(
+    db,
+    { organizationId: organization.id, userId: user.id },
+    "a".repeat(60),
+    3,
+  );
+  expect(new Set(slugs).size).toBe(3);
+  expect(slugs.every((slug) => slug.length <= 60)).toBe(true);
+}
+
+async function numbersProjectSlugsPerOrganization(
+  db: DatabaseAccess,
+): Promise<void> {
+  const { user, organization } = await createOwner(db);
+  const first = await db().projects.create(
+    newProject(organization.id, user.id, {}),
+  );
+  const second = await db().projects.create(
+    newProject(organization.id, user.id, {}),
+  );
+  expect(first.slug).toBe("contract-design");
+  expect(second.slug).toBe("contract-design-2");
+  const other = await createOwner(db);
+  const elsewhere = await db().projects.create(
+    newProject(other.organization.id, other.user.id, {}),
+  );
+  expect(elsewhere.slug).toBe("contract-design");
+}
+
+async function keepsOldProjectSlugClaimed(db: DatabaseAccess): Promise<void> {
+  const { user, organization } = await createOwner(db);
+  const project = await db().projects.create(
+    newProject(organization.id, user.id, {}),
+  );
+  const renamed = `renamed-${uniqueSuffix()}`;
+  expect(await db().projects.setSlug(project.id, renamed)).toMatchObject({
+    kind: "updated",
+  });
+  const old = await db().slugs.resolve({
+    kind: "project",
+    scope: organization.id,
+    slug: String(project.slug),
+  });
+  expect(old?.targetId).toBe(project.id);
+  const another = await db().projects.create(
+    newProject(organization.id, user.id, {}),
+  );
+  expect(await db().projects.setSlug(another.id, renamed)).toEqual({
+    kind: "slug-taken",
+  });
+  expect(await db().projects.setSlug(another.id, String(project.slug))).toEqual(
+    { kind: "slug-taken" },
+  );
 }
 
 async function rejectsRepeatedGuestImport(db: DatabaseAccess): Promise<void> {
@@ -497,6 +653,14 @@ function describeRecords(db: DatabaseAccess): void {
 
 function describeConstraints(db: DatabaseAccess): void {
   it("keeps organization slugs unique", () => keepsSlugsUnique(db));
+  it("lets an organization take back its own old slug", () =>
+    reclaimsOwnOldOrganizationSlug(db));
+  it("skips aliases of trimmed candidates when numbering slugs", () =>
+    skipsTrimmedAndForeignAliases(db));
+  it("numbers project slugs per organization", () =>
+    numbersProjectSlugsPerOrganization(db));
+  it("keeps an old project slug claimed by its project", () =>
+    keepsOldProjectSlugClaimed(db));
   it("rejects a repeated guest import but lets projects without one coexist", () =>
     rejectsRepeatedGuestImport(db));
   it("refuses to link an OAuth identity that belongs to another user", () =>

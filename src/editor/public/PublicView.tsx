@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import type { PublicProjectIndex } from "@/domain/public-project";
 import { Loader2 } from "lucide-react";
 import { usePublicProjectIndex } from "@/editor/hooks/project/usePublicProject";
-import { useRouteProjectId } from "@/editor/hooks/project/useRouteProjectId";
 import { useStopZoom } from "../hooks/useStopZoom";
 import { PublicCanvas } from "./PublicCanvas";
 import { PublicHeader } from "./PublicHeader";
@@ -26,6 +25,7 @@ function resolvePublicProjectStatus({
 
 interface PublicViewProps {
   readonly initialIndex: PublicProjectIndex | null;
+  readonly projectId: string | null;
 }
 
 function ProjectLoadError({ onRetry }: { readonly onRetry: () => void }) {
@@ -58,8 +58,7 @@ function ProjectLoading() {
   );
 }
 
-export function PublicView({ initialIndex }: PublicViewProps) {
-  const projectId = useRouteProjectId();
+export function PublicView({ initialIndex, projectId }: PublicViewProps) {
   const project = usePublicProjectIndex(projectId, initialIndex);
 
   const status = resolvePublicProjectStatus({

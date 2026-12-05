@@ -8,17 +8,23 @@ import { findMembership } from "./organizationMembers";
 import {
   findOrganizationVisibility,
   updateOrganizationVisibility,
+  type VisibilityUpdateResult,
 } from "./organizationVisibility";
 
 type VisibilityErrorReason =
   | VisibilityRejection
   | "not-member"
   | "not-manager"
-  | "slug-taken";
+  | "slug-taken"
+  | "slug-cooldown";
 
 export type VisibilityBody =
   | { readonly data: OrganizationVisibility }
-  | { readonly error: string; readonly reason?: VisibilityErrorReason };
+  | {
+      readonly error: string;
+      readonly reason?: VisibilityErrorReason;
+      readonly availableAt?: string;
+    };
 
 export interface VisibilityReply {
   readonly status: number;
@@ -52,6 +58,26 @@ export async function readVisibility(
     : { status: 200, body: { data: visibility } };
 }
 
+function toWriteReply(result: VisibilityUpdateResult): VisibilityReply {
+  switch (result.kind) {
+    case "slug-cooldown":
+      return {
+        status: 429,
+        body: {
+          error: "The address was changed too recently",
+          reason: "slug-cooldown",
+          availableAt: result.availableAt.toISOString(),
+        },
+      };
+    case "slug-taken":
+      return fail(409, "That address is already taken", "slug-taken");
+    case "not-found":
+      return fail(404, "Organization not found");
+    case "updated":
+      return { status: 200, body: { data: result.visibility } };
+  }
+}
+
 export async function writeVisibility(
   userId: string,
   input: {
@@ -70,18 +96,18 @@ export async function writeVisibility(
       "not-manager",
     );
   }
-  const decision = decideVisibilityUpdate(input);
+  const current = await findOrganizationVisibility(membership.organizationId);
+  const decision = decideVisibilityUpdate(
+    input,
+    current === null ? null : current.slug,
+  );
   if (decision.kind === "invalid") {
     return fail(400, "Invalid visibility", decision.reason);
   }
-  const result = await updateOrganizationVisibility(
-    membership.organizationId,
-    decision.visibility,
+  return toWriteReply(
+    await updateOrganizationVisibility(
+      membership.organizationId,
+      decision.visibility,
+    ),
   );
-  if (result.kind === "slug-taken") {
-    return fail(409, "That address is already taken", "slug-taken");
-  }
-  return result.kind === "not-found"
-    ? fail(404, "Organization not found")
-    : { status: 200, body: { data: result.visibility } };
 }

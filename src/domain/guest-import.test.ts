@@ -83,7 +83,6 @@ describe("parseGuestImportBody", () => {
       kind: "too-large",
     });
   });
-
 });
 
 describe("parseGuestImportBody documents", () => {
@@ -171,10 +170,7 @@ describe("planGuestImport", () => {
   });
 });
 
-const imported = (
-  importId: string,
-  projectId: string,
-): GuestImportResult => ({
+const imported = (importId: string, projectId: string): GuestImportResult => ({
   kind: "ok",
   importId,
   projectId,
@@ -206,7 +202,6 @@ describe("summarizeGuestImport", () => {
       organizationIds: [ORGANIZATION_ID],
     });
   });
-
 });
 
 describe("summarizeGuestImport partial", () => {

@@ -1,6 +1,8 @@
+import { suggestOrganizationSlug } from "@/domain/organization-slug";
 import { normalizeRole } from "@/domain/organization-permissions";
 import type { OrganizationSummary } from "@/domain/organizations";
 import { isEntityId } from "@/domain/ids";
+import { transactWithSlugRetry } from "./slugRetry";
 import { getDatabase } from "./ports/database";
 import type { OrganizationRecord } from "./ports/records";
 
@@ -40,7 +42,13 @@ export async function createOrganization(
   name: string,
 ): Promise<OrganizationSummary> {
   const db = await getDatabase();
-  const organization = await db.organizations.create({ name, ownerId: userId });
+  const organization = await transactWithSlugRetry(db, (tx) =>
+    tx.organizations.create({
+      name,
+      slugBase: suggestOrganizationSlug(name),
+      ownerId: userId,
+    }),
+  );
   return { _id: organization.id, name, role: "owner" };
 }
 

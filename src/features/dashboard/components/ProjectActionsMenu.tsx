@@ -76,7 +76,11 @@ function useCopyProjectLink(project: IProject) {
   return () => {
     const url = buildProjectShareUrl(
       window.location.origin,
-      project._id,
+      {
+        projectId: project._id,
+        projectSlug: project.slug,
+        organizationSlug: project.organizationSlug,
+      },
       project.isPublic,
     );
     copy(url, t("linkCopied"));
