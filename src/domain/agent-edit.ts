@@ -5,7 +5,7 @@ export const AGENT_EDIT_RETENTION_SECONDS =
 export const AGENT_EDIT_LIVE_MS = 8000;
 export const AGENT_EDIT_MARK_MS = 8000;
 export const AGENT_EDIT_BAR_MS = 15 * 60 * 1000;
-export const AGENT_EDIT_POLL_FAST_MS = 1500;
+export const AGENT_EDIT_POLL_FAST_MS = 2500;
 export const AGENT_EDIT_FAST_WINDOW_MS = 2 * 60 * 1000;
 
 export interface AgentEditSummary {
