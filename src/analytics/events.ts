@@ -16,6 +16,13 @@ export type OnboardingPath = "mcp" | "template" | "skip";
 
 export type McpCtaSource = "gallery" | "public_view";
 
+export type AgentEditUndoFailure =
+  | "stale"
+  | "unsaved"
+  | "unavailable"
+  | "rejected"
+  | "network";
+
 export type DesignCreatedSource = "editor" | "remix" | "mcp";
 
 export interface AnalyticsEvents {
@@ -81,6 +88,21 @@ export interface AnalyticsEvents {
   readonly guest_gate_shown: { readonly reason: GateReason };
   readonly guest_login_abandoned: { readonly provider: AuthMethod };
   readonly guest_imported: { readonly droppedCount: number };
+  readonly agent_edit_seen: {
+    readonly tool: string;
+    readonly changed_count: number;
+    readonly can_undo: boolean;
+  };
+  readonly agent_edit_undo_clicked: { readonly tool: string };
+  readonly agent_edit_undo_done: {
+    readonly tool: string;
+    readonly changed_count: number;
+  };
+  readonly agent_edit_undo_failed: {
+    readonly tool: string;
+    readonly reason: AgentEditUndoFailure;
+  };
+  readonly agent_edit_dismissed: { readonly tool: string };
 }
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

@@ -1,9 +1,15 @@
 import { isAxiosError } from "axios";
+import {
+  parseAgentEditSummary,
+  type AgentEditSummary,
+} from "@/domain/agent-edit";
 import type { ShareSlugError } from "@/domain/share-slug";
 import type { IProject } from "@/domain/types";
 import {
   isRecord,
+  parseAgentEditUndo,
   parsePageRow,
+  type AgentEditUndo,
   type PageRow,
   type ProjectChanges,
 } from "@/editor/document";
@@ -312,3 +318,32 @@ export async function uploadProjectThumbnail(params: {
   });
   return toThumbnail(response.data);
 }
+
+export interface AgentEditResult {
+  readonly summary: AgentEditSummary | null;
+  readonly undo: AgentEditUndo | null;
+}
+
+function readAgentEdit(body: unknown): AgentEditResult {
+  const data = isRecord(body) ? body.data : null;
+  if (!isRecord(data)) {
+    throw new Error("The agent edit response has an unexpected shape");
+  }
+  return {
+    summary: parseAgentEditSummary(data.summary),
+    undo: parseAgentEditUndo(data.undo),
+  };
+}
+
+export const fetchAgentEdit = async (
+  projectId: string,
+  includeUndo: boolean,
+  signal: AbortSignal | undefined,
+): Promise<AgentEditResult> => {
+  const response = await api.get<unknown>(`/projects/${projectId}/agent-edit`, {
+    timeout: REVISION_TIMEOUT_MS,
+    ...(signal === undefined ? {} : { signal }),
+    ...(includeUndo ? { params: { undo: "1" } } : {}),
+  });
+  return readAgentEdit(response.data);
+};

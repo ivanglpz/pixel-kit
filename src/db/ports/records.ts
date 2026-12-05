@@ -317,6 +317,21 @@ export interface AgentAuditRecord {
 
 export type NewAgentAuditRecord = Omit<AgentAuditRecord, "id">;
 
+export interface AgentEditRecord {
+  readonly projectId: string;
+  readonly rev: number;
+  readonly fromRev: number;
+  readonly tool: string;
+  readonly pageId: string | null;
+  readonly changedIds: readonly string[];
+  readonly undoJson: string | null;
+  readonly createdAt: Date;
+}
+
+export type AgentEditSummaryRecord = Omit<AgentEditRecord, "undoJson"> & {
+  readonly canUndo: boolean;
+};
+
 export interface AgentAuditQuery {
   readonly userId: string;
   readonly limit: number;

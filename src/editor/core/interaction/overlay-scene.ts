@@ -3,7 +3,7 @@ import type { RenderNode } from "../scene";
 import type { Rect } from "../spatial-index";
 import type { LineCap, LineJoin } from "../types";
 
-export type OverlayBoxStyle = "selection" | "drop-target" | "draft";
+export type OverlayBoxStyle = "selection" | "drop-target" | "draft" | "agent";
 
 export interface OverlayBox {
   readonly style: OverlayBoxStyle;

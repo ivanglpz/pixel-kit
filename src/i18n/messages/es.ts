@@ -1960,6 +1960,23 @@ export const es: Messages = {
     },
   },
   editor: {
+    agentEdit: {
+      live: "Tu IA está editando…",
+      done: "{count, plural, =0 {Tu IA cambió el diseño} one {Tu IA cambió # capa} other {Tu IA cambió # capas}}",
+      undo: "Deshacer lo de la IA",
+      undoing: "Deshaciendo…",
+      dismiss: "Cerrar",
+      undone: "Se deshizo lo último que hizo tu IA",
+      failed: {
+        stale:
+          "El diseño cambió desde entonces, así que ya no se puede deshacer",
+        unsaved: "Guarda tus cambios primero y vuelve a deshacer",
+        unavailable: "Ya no se puede deshacer lo último que hizo la IA",
+        rejected: "No se pudo deshacer lo último que hizo la IA",
+        network:
+          "No se pudo deshacer. Revisa tu conexión e inténtalo de nuevo.",
+      },
+    },
     toasts: {
       iconLoadFailed: "No se pudo cargar el icono",
       saveFailed:

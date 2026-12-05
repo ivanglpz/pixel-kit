@@ -9,7 +9,9 @@ import { instanceIdsOn } from "./components/view-page";
 import {
   getCurrentPage,
   getNode,
+  getPage,
   hasUnsavedChanges,
+  isPagePending,
   hydratePage as hydrateDocumentPage,
   markSaved as markSavedDocument,
   setPageViewport,
@@ -18,6 +20,7 @@ import {
   type PageState,
 } from "./document";
 import {
+  applyPatch,
   canRedo,
   canUndo,
   composePatches,
@@ -53,6 +56,7 @@ export interface EditorSnapshot {
   readonly drawConfig: DrawConfig;
   readonly interaction: Interaction;
   readonly caches: ComponentCaches;
+  readonly agentMarks: readonly string[];
 }
 
 export const INITIAL_DRAW_CONFIG: DrawConfig = {
@@ -91,6 +95,8 @@ export interface EditorCore {
   readonly setInteraction: (interaction: Interaction) => void;
   readonly setViewport: (viewport: Viewport) => void;
   readonly setVariables: (index: VariableIndex) => void;
+  readonly markAgentChanges: (nodeIds: readonly string[]) => void;
+  readonly applyPatch: (patch: Patch) => DispatchResult;
   readonly hydratePage: (pageId: string, hydration: PageHydration) => void;
   readonly undo: () => DispatchResult;
   readonly redo: () => DispatchResult;
@@ -286,15 +292,12 @@ function syncHistoryStep(step: HistoryStep, pageId: string): SyncedDocument {
   return { doc: synced.doc, changed: addIds(step.changed, synced.changed) };
 }
 
-function moveInHistory(store: EditorStore, move: HistoryMove): DispatchResult {
-  const { doc, history } = store.getState();
-  if (doc.currentPageId === null) {
-    return { kind: "rejected", reason: "unknown-page" };
-  }
-  const step = move(history, doc, doc.currentPageId);
-  if (step === null) return { kind: "rejected", reason: "empty-history" };
-
-  const variables = syncHistoryStep(step, doc.currentPageId);
+function commitHistoryStep(
+  store: EditorStore,
+  step: HistoryStep,
+  pageId: string,
+): DispatchResult {
+  const variables = syncHistoryStep(step, pageId);
   const { doc: instancesDoc, changed } = withInstances(
     variables.doc,
     variables.changed,
@@ -307,6 +310,39 @@ function moveInHistory(store: EditorStore, move: HistoryMove): DispatchResult {
     ["history"],
   );
   return { kind: "ok", changed };
+}
+
+function moveInHistory(store: EditorStore, move: HistoryMove): DispatchResult {
+  const { doc, history } = store.getState();
+  if (doc.currentPageId === null) {
+    return { kind: "rejected", reason: "unknown-page" };
+  }
+  const step = move(history, doc, doc.currentPageId);
+  if (step === null) return { kind: "rejected", reason: "empty-history" };
+  return commitHistoryStep(store, step, doc.currentPageId);
+}
+
+function applyHistoryPatch(store: EditorStore, patch: Patch): DispatchResult {
+  const { doc, history } = store.getState();
+  const page = getPage(doc, patch.pageId);
+  if (page === null || isPagePending(page)) {
+    return { kind: "rejected", reason: "unknown-page" };
+  }
+  return commitHistoryStep(
+    store,
+    {
+      history: recordPatch(history, patch),
+      doc: applyPatch(doc, patch),
+      changed: patch.nodes.map((change) => change.id),
+    },
+    patch.pageId,
+  );
+}
+
+function markAgentChanges(store: EditorStore, nodeIds: readonly string[]) {
+  const current = store.getState();
+  if (hasSameIds(current.agentMarks, nodeIds)) return;
+  store.setState({ ...current, agentMarks: nodeIds }, ["marks"]);
 }
 
 function hasHistory(store: EditorStore, check: HistoryCheck): boolean {
@@ -390,6 +426,7 @@ function createInitialSnapshot(initial: DocumentState): EditorSnapshot {
     drawConfig: INITIAL_DRAW_CONFIG,
     interaction: IDLE_INTERACTION,
     caches: createComponentCaches(),
+    agentMarks: [],
   };
 }
 
@@ -407,6 +444,8 @@ export function createEditorCore(initial: DocumentState): EditorCore {
     setInteraction: (interaction) => setInteraction(store, interaction),
     setViewport: (viewport) => setViewport(store, viewport),
     setVariables: (index) => setVariables(store, index),
+    markAgentChanges: (nodeIds) => markAgentChanges(store, nodeIds),
+    applyPatch: (patch) => applyHistoryPatch(store, patch),
     hydratePage: (pageId, hydration) => hydratePage(store, pageId, hydration),
     undo: () => moveInHistory(store, undo),
     redo: () => moveInHistory(store, redo),

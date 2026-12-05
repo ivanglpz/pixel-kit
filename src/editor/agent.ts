@@ -104,6 +104,12 @@ export {
   planAgentEditFrom,
   type AgentEditPlan,
 } from "./core/agent/plan-edit";
+export {
+  buildAgentEdit,
+  parseAgentEditUndo,
+  type AgentEditCapture,
+  type AgentEditUndo,
+} from "./core/agent/edit-record";
 export { applyCommands, type BatchResult } from "./core/batch";
 export type { Command, RejectReason } from "./core/commands/types";
 export {

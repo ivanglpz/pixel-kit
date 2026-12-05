@@ -55,6 +55,7 @@ export const createPageTool = defineTool({
   run: async (ctx, input) => {
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
     const outcome = await runAgentEdit({
+      tool: "create_page",
       access,
       pageId: null,
       operations: [
@@ -112,6 +113,7 @@ export const updatePageTool = defineTool({
     }
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
     const outcome = await runAgentEdit({
+      tool: "update_page",
       access,
       pageId: null,
       operations: [
@@ -171,6 +173,7 @@ export const deletePageTool = defineTool({
       };
     }
     const outcome = await runAgentEdit({
+      tool: "delete_page",
       access,
       pageId: null,
       operations: [{ kind: "delete_page", page: input.pageId }],

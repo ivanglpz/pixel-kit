@@ -102,6 +102,7 @@ export function connectCore(
     core.subscribe("viewport", () => syncViewport(core, renderer)),
     core.subscribe("selection", scheduleOverlay),
     core.subscribe("interaction", scheduleOverlay),
+    core.subscribe("marks", scheduleOverlay),
     core.subscribe("doc", scheduleOverlay),
   ];
   schedule();

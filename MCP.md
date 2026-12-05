@@ -186,6 +186,12 @@ Variables are an organization's design tokens, shared by all its projects. Each 
 - Viewers can read but get `forbidden` on writes.
 - If the project is open in the editor, it picks up the agent's changes within a few seconds.
 
+## Watch the agent work
+
+With the project open in the editor, you see the agent work: the canvas loads each change by itself (it checks every 1.5 s while the agent is active), the layers touched by the last call get a violet box for a few seconds, and a bar at the bottom says what the agent did.
+
+Press **Undo what the AI did** to revert the last call in one step. It becomes a normal change in your history, so Ctrl/Cmd+Z brings the AI's version back. Undo is offered only for edits to one page, while you have no unsaved changes and nobody has saved after the agent.
+
 ## 4. Example prompts
 
 - "List my pixel-kit projects and tell me which pages each one has."
