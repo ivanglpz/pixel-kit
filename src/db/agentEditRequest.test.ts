@@ -38,7 +38,7 @@ afterEach(() => {
 
 describe("agentEditReply access", () => {
   it("rejects a missing project id", async () => {
-    expect((await ask(false, undefined)).status).toBe(400);
+    expect((await ask(false, null)).status).toBe(400);
   });
 
   it("answers 404 when the project is not reachable", async () => {

@@ -51,9 +51,11 @@ function openProject() {
       },
     ],
   });
-  const core = editorSessions.replace("p1", doc);
-  if (core === null) throw new Error("the session was not created");
-  return core;
+  const opened = editorSessions.open("p1", doc);
+  if (opened.kind === "restore-failed") {
+    throw new Error("the session was not created");
+  }
+  return opened.core;
 }
 
 function undoWith(core: ReturnType<typeof openProject>, localRev: number) {
