@@ -64,11 +64,8 @@ jobs:
         env:
           PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
       - run: pnpm exec next typegen
-      - name: guardrails check sobre un tercio de src (reparto completo por NR % 3)
-        run: |
-          git ls-files 'src/**/*.ts' 'src/**/*.tsx' | awk -v s=${{ matrix.shard }} 'NR % 3 == s' > "$RUNNER_TEMP/shard.txt"
-          wc -l < "$RUNNER_TEMP/shard.txt"
-          xargs -a "$RUNNER_TEMP/shard.txt" pnpm exec guardrails check --json
+      - name: guardrails check sobre un tercio de src
+        run: pnpm exec guardrails check --json --shard ${{ matrix.shard }}/3
         env:
           NODE_OPTIONS: --max-old-space-size=4096
 
