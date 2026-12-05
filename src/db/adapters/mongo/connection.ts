@@ -5,13 +5,17 @@ declare global {
   var mongoConnection: Promise<typeof mongoose> | undefined;
 }
 
-const MAX_POOL_SIZE = 10;
+const MAX_POOL_SIZE = 3;
+const MIN_POOL_SIZE = 0;
+const MAX_IDLE_TIME_MS = 10_000;
 const SERVER_SELECTION_TIMEOUT_MS = 10_000;
 
 function connect(config: MongoConfig): Promise<typeof mongoose> {
   return mongoose
     .connect(config.uri, {
       maxPoolSize: MAX_POOL_SIZE,
+      minPoolSize: MIN_POOL_SIZE,
+      maxIdleTimeMS: MAX_IDLE_TIME_MS,
       serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS,
       autoIndex: config.autoIndex,
     })
