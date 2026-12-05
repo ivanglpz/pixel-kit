@@ -211,8 +211,8 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(vitest@5.1.1)
       '@whil/guardrails':
-        specifier: 0.2.1
-        version: 0.2.1
+        specifier: 0.4.0
+        version: 0.4.0
       eslint:
         specifier: 10.14.0
         version: 10.14.0(jiti@2.6.1)
@@ -2322,8 +2322,8 @@ packages:
   '@vitest/spy@5.1.1':
     resolution: {integrity: sha512-6K8C6alQG1/Yc8/ZI22iJS7JEsxPdVzqtqDq+/xM4Z0mGVykemMVjLhqMy/q6/IHYG3kKD8hKSwRen/ZdyI9vQ==}
 
-  '@whil/guardrails@0.2.1':
-    resolution: {integrity: sha512-keRqx5GbQxYo9qSjblC21XFtc0A/LGcwkzHeqSQAP7XeYJcjt2UKrpFO5OMvgfDzeH4j+dbGO1yM7IKFC9SA8w==}
+  '@whil/guardrails@0.4.0':
+    resolution: {integrity: sha512-NKO5Q4OaPKtZolMgihIT3Hq+S3Uw5MajZIuQSifMcPhYB5oI9ppTBPYpz6lW732WiHHGqCe5OzFnkiSe4HuLgA==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -6231,7 +6231,7 @@ snapshots:
 
   '@vitest/spy@5.1.1': {}
 
-  '@whil/guardrails@0.2.1': {}
+  '@whil/guardrails@0.4.0': {}
 
   accepts@2.0.0:
     dependencies:

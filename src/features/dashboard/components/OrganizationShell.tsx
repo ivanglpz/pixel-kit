@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import type { ReactNode } from "react";
+import { OrganizationSwitcher } from "./OrganizationSwitcher";
 
 const SECTION_HREF: Readonly<
   Record<OrganizationSection, (organizationId: string) => Route>
@@ -58,6 +59,17 @@ function OrganizationNav({ organizationId }: OrganizationNavProps) {
   );
 }
 
+function OrganizationHeader({ organizationId }: OrganizationNavProps) {
+  return (
+    <header className="bg-bg">
+      <div className="mx-auto flex max-w-[1400px] items-center px-2 pt-2">
+        <OrganizationSwitcher activeOrganizationId={organizationId} />
+      </div>
+      <OrganizationNav organizationId={organizationId} />
+    </header>
+  );
+}
+
 interface OrganizationShellProps {
   readonly organizationId: string | null;
   readonly children: ReactNode;
@@ -70,7 +82,7 @@ export function OrganizationShell({
   if (organizationId === null) return children;
   return (
     <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
-      <OrganizationNav organizationId={organizationId} />
+      <OrganizationHeader organizationId={organizationId} />
       {children}
     </div>
   );
