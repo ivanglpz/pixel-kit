@@ -32,10 +32,10 @@ jobs:
   static:
     name: static
     runs-on: ubuntu-latest
-    env:
-      GUARDRAILS_CACHE_DIR: ${{ runner.temp }}/ci-cache/guardrails
     steps:
       - uses: actions/checkout@v4
+      - name: Carpeta de caché del CLI
+        run: echo "GUARDRAILS_CACHE_DIR=$RUNNER_TEMP/ci-cache/guardrails" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
