@@ -13,11 +13,9 @@ import { useWindowKeyDown } from "@/hooks/useWindowKeyDown";
 import { PROJECT_SORTS } from "@/features/dashboard/utils/project-list";
 import { ChevronDown, LayoutGrid, List, Search, X } from "lucide-react";
 import { useRef, type RefObject } from "react";
-import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { useTranslations } from "next-intl";
 
 interface ProjectsToolbarProps {
-  readonly activeOrganizationId: string | null;
   readonly query: string;
   readonly canCreate: boolean;
   readonly onQueryChange: (query: string) => void;
@@ -227,7 +225,6 @@ function ProjectsViewToggle({
 }
 
 export function ProjectsToolbar({
-  activeOrganizationId,
   query,
   canCreate,
   onQueryChange,
@@ -240,7 +237,6 @@ export function ProjectsToolbar({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <OrganizationSwitcher activeOrganizationId={activeOrganizationId} />
       <ProjectsSearchField
         query={query}
         searchRef={searchRef}
