@@ -31,6 +31,7 @@ import {
   isRefreshToken,
   verifyPkce,
 } from "./oauthCodec";
+import { logOAuthStep } from "./oauthLog";
 import { findMembership } from "./organizationMembers";
 import { listUserOrganizations } from "./organizations";
 import { getDatabase } from "./ports/database";
@@ -45,7 +46,10 @@ export type RegisterOutcome =
 
 export async function registerClient(body: unknown): Promise<RegisterOutcome> {
   const parsed = parseClientRegistration(body);
-  if (parsed.kind === "invalid") return parsed;
+  if (parsed.kind === "invalid") {
+    logOAuthStep("register", { status: 400 });
+    return parsed;
+  }
   const client: OAuthClientRecord = {
     clientId: createClientId(),
     name: parsed.name,
@@ -53,6 +57,7 @@ export async function registerClient(body: unknown): Promise<RegisterOutcome> {
   };
   const db = await getDatabase();
   await db.oauth.createClient(client);
+  logOAuthStep("register", { status: 201 });
   return { kind: "ok", client };
 }
 
@@ -362,10 +367,7 @@ async function refreshGrant(form: TokenForm, now: Date): Promise<TokenOutcome> {
     : INVALID_GRANT;
 }
 
-export function exchangeToken(
-  form: TokenForm,
-  now: Date,
-): Promise<TokenOutcome> {
+function dispatchToken(form: TokenForm, now: Date): Promise<TokenOutcome> {
   if (form.grant_type === "authorization_code") return exchangeCode(form, now);
   if (form.grant_type === "refresh_token") return refreshGrant(form, now);
   return Promise.resolve(
@@ -374,6 +376,20 @@ export function exchangeToken(
       "grant_type must be authorization_code or refresh_token.",
     ),
   );
+}
+
+export async function exchangeToken(
+  form: TokenForm,
+  now: Date,
+): Promise<TokenOutcome> {
+  const outcome = await dispatchToken(form, now);
+  logOAuthStep(
+    "token",
+    outcome.kind === "ok"
+      ? { status: 200 }
+      : { status: 400, error: outcome.error },
+  );
+  return outcome;
 }
 
 export async function revokeOAuthToken(
