@@ -8,6 +8,7 @@ import {
   stateCookie,
   type CallbackUrl,
 } from "@/db/oauthStart";
+import { logOAuthStep, pathOf } from "@/db/oauthLog";
 import { getDatabase } from "@/db/ports/database";
 import type { OAuthAccountRecord, UserRecord } from "@/db/ports/records";
 import { toAccountMatch } from "@/db/userAccount";
@@ -329,6 +330,11 @@ function redirectToLogin(
   secure: boolean,
   next: string | null,
 ): void {
+  logOAuthStep("login-failed", {
+    provider: failure.provider,
+    error: failure.code,
+    hasNext: next !== null,
+  });
   res.setHeader("Set-Cookie", [
     stateCookie("", secure, 0),
     nextCookie("", secure, 0),
@@ -426,7 +432,14 @@ async function finishLogin(
         method: provider,
       }),
     );
-    res.redirect(302, resolvePostLoginPath(result.event, next));
+    const destination = resolvePostLoginPath(result.event, next);
+    logOAuthStep("login-finish", {
+      provider,
+      event: result.event,
+      hasNext: next !== null,
+      destination: pathOf(destination),
+    });
+    res.redirect(302, destination);
   } catch (error) {
     return redirectToLogin(
       res,
