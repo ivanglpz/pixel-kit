@@ -47,7 +47,7 @@ const EXPECTED = [
     access: "write",
     idempotent: true,
     returnsUserContent: true,
-    openWorld: false,
+    openWorld: true,
   },
   {
     tool: deleteProjectTool,
@@ -85,6 +85,12 @@ describe("projects tool metadata", () => {
       expect(row.tool.meta.title.trim()).not.toBe("");
       expect(row.tool.meta.description.trim()).not.toBe("");
     }
+  });
+
+  it("tells that set_project_prompt publishes and needs an explicit request", () => {
+    const description = setProjectPromptTool.meta.description;
+    expect(description).toContain("public");
+    expect(description).toContain("explicitly asks");
   });
 
   it("explains the confirm code of its destructive paths", () => {

@@ -82,8 +82,9 @@ describe("TOOL_REGISTRY annotations", () => {
     );
   });
 
-  it("marks only the tool that fetches a URL as open world", () => {
-    expect(namesOf((tool) => tool.openWorld)).toEqual([
+  it("marks only the tools that reach outside as open world", () => {
+    expect(namesOf((tool) => tool.openWorld).toSorted()).toEqual([
+      "set_project_prompt",
       "upload_image_from_url",
     ]);
   });
