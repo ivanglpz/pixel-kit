@@ -22,7 +22,6 @@ import {
   getProjectTool,
   listProjectsTool,
   renameProjectTool,
-  setProjectPromptTool,
 } from "./projects";
 
 export const AGENT_TOOLS: readonly AgentTool[] = [
@@ -37,7 +36,6 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   listVariablesTool,
   createProjectTool,
   renameProjectTool,
-  setProjectPromptTool,
   deleteProjectTool,
   createPageTool,
   updatePageTool,
