@@ -3,6 +3,7 @@ import {
   oauthErrorPath,
   oauthStartPath,
   readAuthNext,
+  readConsentNext,
   resolvePostLoginPath,
   withAuthNext,
 } from "./auth-next";
@@ -81,6 +82,48 @@ describe("readAuthNext consent path", () => {
   it("ignores values that are not text", () => {
     expect(readAuthNext(undefined)).toBeNull();
     expect(readAuthNext(42)).toBeNull();
+  });
+});
+
+describe("readConsentNext", () => {
+  const base = "/oauth/authorize?client_id=pkcl_abc";
+
+  it("re-encodes a raw scope with colons so login returns to consent", () => {
+    expect(readConsentNext(`${base}&scope=mcp:read%20mcp:edit`)).toBe(
+      `${base}&scope=mcp%3Aread+mcp%3Aedit`,
+    );
+  });
+
+  it("re-encodes a raw resource URL so login returns to consent", () => {
+    expect(
+      readConsentNext(`${base}&resource=https://pixel-kit.vercel.app/api/mcp`),
+    ).toBe(`${base}&resource=https%3A%2F%2Fpixel-kit.vercel.app%2Fapi%2Fmcp`);
+  });
+
+  it("keeps an already encoded consent url unchanged", () => {
+    const consent = `${base}&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&state=a+b`;
+    expect(readConsentNext(consent)).toBe(consent);
+  });
+
+  it("still returns the app paths", () => {
+    expect(readConsentNext("/app/connect")).toBe("/app/connect");
+  });
+
+  it("keeps a raw url inside a value, never as a destination", () => {
+    expect(readConsentNext("/oauth/authorize?x=https://evil.example")).toBe(
+      "/oauth/authorize?x=https%3A%2F%2Fevil.example",
+    );
+  });
+
+  it.each([
+    "/oauth/authorize",
+    "/oauth/authorize?",
+    "//oauth/authorize?a=1",
+    "https://evil.example/oauth/authorize?a=1",
+    "/login?a=1",
+    `/oauth/authorize?a=${"b".repeat(4097)}`,
+  ])("rejects %j", (value) => {
+    expect(readConsentNext(value)).toBeNull();
   });
 });
 
