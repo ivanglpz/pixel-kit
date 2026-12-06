@@ -22,3 +22,13 @@ export const openAiAppsChallenge = (): string | null => {
   const value = process.env.OPENAI_APPS_CHALLENGE?.trim();
   return value ? value : null;
 };
+
+export const embedFrameAncestors = (): readonly string[] => {
+  const raw = process.env.EMBED_FRAME_ANCESTORS;
+  return raw === undefined
+    ? []
+    : raw
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter((origin) => origin !== "");
+};

@@ -673,6 +673,10 @@ export const en = {
       cta: "Connect my agent",
     },
   },
+  mcpWidget: {
+    pages: "Page",
+    openFailed: "The design couldn't be shown. Ask your AI to show it again.",
+  },
   docs: {
     hub: {
       tutorialsTitle: "Guides",
@@ -2809,6 +2813,11 @@ export const en = {
       organizationLink: "See every public design by {name}",
       page: "Page: {name}",
       pages: "Pages",
+    },
+    embed: {
+      expired:
+        "This preview link expired. Ask your AI to show the design again.",
+      invalid: "This preview link isn't valid.",
     },
     zoom: {
       label: "Zoom",

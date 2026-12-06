@@ -677,6 +677,11 @@ export const es: Messages = {
       cta: "Conectar mi agente",
     },
   },
+  mcpWidget: {
+    pages: "Página",
+    openFailed:
+      "No se pudo mostrar el diseño. Pide a tu IA que lo muestre otra vez.",
+  },
   docs: {
     hub: {
       tutorialsTitle: "Guías",
@@ -2841,6 +2846,11 @@ export const es: Messages = {
       organizationLink: "Ver todos los diseños públicos de {name}",
       page: "Página: {name}",
       pages: "Páginas",
+    },
+    embed: {
+      expired:
+        "Este enlace de vista previa caducó. Pide a tu IA que muestre el diseño otra vez.",
+      invalid: "Este enlace de vista previa no es válido.",
     },
     zoom: {
       label: "Zoom",

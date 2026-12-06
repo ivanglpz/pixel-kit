@@ -12,8 +12,17 @@ import {
   type AgentPropKey,
   type VariableType,
 } from "@/editor/agent";
+import { SITE_URL } from "@/config/seo";
+import { en } from "@/i18n/messages/en";
+import { es } from "@/i18n/messages/es";
 import { DESIGN_GUIDE } from "./design-guide";
 import { REDESIGN_GUIDE, REDESIGN_GUIDE_URI } from "./redesign-guide";
+import {
+  buildDesignWidgetHtml,
+  buildWidgetResourceMeta,
+  DESIGN_WIDGET_URI,
+  WIDGET_MIME_TYPE,
+} from "./widget/design-widget";
 
 const NODE_SCHEMA_URI = "pixelkit://docs/node-schema";
 const DESIGN_GUIDE_URI = "pixelkit://docs/design-guide";
@@ -88,6 +97,36 @@ export function registerResources(server: McpServer): void {
     }),
   );
   registerRedesignGuide(server);
+  registerDesignWidget(server);
+}
+
+function registerDesignWidget(server: McpServer): void {
+  const widgetMeta = buildWidgetResourceMeta(SITE_URL);
+  const html = buildDesignWidgetHtml(SITE_URL, {
+    en: en.mcpWidget,
+    es: es.mcpWidget,
+  });
+  server.registerResource(
+    "design-widget",
+    DESIGN_WIDGET_URI,
+    {
+      title: "Design viewer",
+      description:
+        "Interactive viewer that shows a page of a project with pan and zoom.",
+      mimeType: WIDGET_MIME_TYPE,
+      _meta: widgetMeta,
+    },
+    (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: WIDGET_MIME_TYPE,
+          text: html,
+          _meta: widgetMeta,
+        },
+      ],
+    }),
+  );
 }
 
 function registerRedesignGuide(server: McpServer): void {

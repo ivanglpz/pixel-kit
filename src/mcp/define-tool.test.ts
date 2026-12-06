@@ -6,7 +6,12 @@ import { z } from "zod";
 import type { AgentContext } from "@/db/accessTokens";
 import { recordAgentCall } from "@/db/agentAudit";
 import type { McpScope } from "@/domain/mcp-oauth";
-import { AgentToolError, defineTool, type AgentTool } from "./define-tool";
+import {
+  AgentToolError,
+  defineTool,
+  defineWidgetTool,
+  type AgentTool,
+} from "./define-tool";
 import { isOrganizationAllowed } from "./project-context";
 
 vi.mock("@/db/agentAudit", () => ({
@@ -319,5 +324,79 @@ describe("organization reach", () => {
     expect(isOrganizationAllowed(contextWith(["mcp:read"], null), "o2")).toBe(
       true,
     );
+  });
+});
+
+const WIDGET_URI = "ui://widget/demo-v1.html";
+
+function widgetTool(
+  image: Readonly<{ base64: string; mimeType: "image/png" }> | null,
+) {
+  return defineWidgetTool({
+    name: "demo_tool",
+    title: "Demo widget",
+    description: "Shows demo data.",
+    access: "read",
+    idempotent: true,
+    openWorld: false,
+    returnsUserContent: false,
+    cost: 1,
+    widgetUri: WIDGET_URI,
+    input: { count: z.number().int().min(1) },
+    run: async () => ({
+      text: "width: 10",
+      image,
+      structured: { pageId: "home" },
+      hiddenMeta: { embedUrls: { en: "https://pixel.test/embed/x" } },
+    }),
+  });
+}
+
+describe("defineWidgetTool registration", () => {
+  it("links the viewer in both metadata keys next to the security schemes", async () => {
+    const tool = widgetTool(null);
+    const client = await connect(tool);
+    const { tools } = await client.listTools();
+
+    expect(tool.meta.widgetUri).toBe(WIDGET_URI);
+    expect(tools[0]?._meta).toEqual({
+      securitySchemes: [{ type: "oauth2", scopes: ["mcp:read"] }],
+      ui: { resourceUri: WIDGET_URI },
+      "openai/outputTemplate": WIDGET_URI,
+    });
+  });
+
+  it("leaves plain tools without a viewer", async () => {
+    const tool = demoTool(async () => ({ text: "x" }), false);
+    const client = await connect(tool);
+    const { tools } = await client.listTools();
+
+    expect(tool.meta.widgetUri).toBeNull();
+    expect(tools[0]?._meta).not.toHaveProperty("ui");
+    expect(tools[0]?._meta).not.toHaveProperty("openai/outputTemplate");
+  });
+});
+
+describe("defineWidgetTool results", () => {
+  it("returns the PNG and the text in content, with structured and hidden data", async () => {
+    const result = await call(
+      widgetTool({ base64: "AAAA", mimeType: "image/png" }),
+      { count: 1 },
+    );
+
+    expect(result.content).toEqual([
+      { type: "image", data: "AAAA", mimeType: "image/png" },
+      { type: "text", text: "width: 10" },
+    ]);
+    expect(result.structuredContent).toEqual({ pageId: "home" });
+    expect(result._meta).toEqual({
+      embedUrls: { en: "https://pixel.test/embed/x" },
+    });
+  });
+
+  it("returns only the text when the PNG is left out", async () => {
+    const result = await call(widgetTool(null), { count: 1 });
+
+    expect(result.content).toEqual([{ type: "text", text: "width: 10" }]);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TOOL_REGISTRY } from "./registry";
+import { DESIGN_WIDGET_URI } from "./widget/design-widget";
 
 const MAX_TOOL_NAME_LENGTH = 64;
 const NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
@@ -90,5 +91,28 @@ describe("TOOL_REGISTRY annotations", () => {
 
   it("charges at least one call per tool", () => {
     expect(namesOf((tool) => tool.cost < 1)).toEqual([]);
+  });
+});
+
+describe("TOOL_REGISTRY widgets", () => {
+  it("registers show_design as a read, idempotent, closed tool with the viewer", () => {
+    const tool = TOOL_REGISTRY.find((entry) => entry.name === "show_design");
+
+    expect(tool).toMatchObject({
+      access: "read",
+      idempotent: true,
+      openWorld: false,
+      widgetUri: DESIGN_WIDGET_URI,
+    });
+  });
+
+  it("only lets read tools open the design viewer", () => {
+    const withWidget = TOOL_REGISTRY.filter((tool) => tool.widgetUri !== null);
+
+    expect(withWidget.length).toBeGreaterThan(0);
+    expect(withWidget.filter((tool) => tool.access !== "read")).toEqual([]);
+    expect(
+      withWidget.filter((tool) => tool.widgetUri !== DESIGN_WIDGET_URI),
+    ).toEqual([]);
   });
 });
