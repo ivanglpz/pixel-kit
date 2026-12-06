@@ -3,12 +3,14 @@ import type { OrganizationSummary } from "@/domain/organizations";
 import { readAuthNext } from "@/domain/auth-next";
 import {
   buildConnectProjectHref,
+  buildEmbedUrl,
   buildGuestHref,
   buildGuestKeepHref,
   buildGuestProjectHref,
   buildHomeHref,
   buildMembersHref,
   buildNewProjectHref,
+  isEmbedPath,
   buildOrganizationHref,
   buildOrganizationSettingsHref,
   buildProjectsHref,
@@ -194,5 +196,32 @@ describe("mcpCtaHref", () => {
 
   it("sends a signed-out visitor to log in and come back to connect", () => {
     expect(mcpCtaHref("signed-out")).toBe("/login?next=%2Fapp%2Fconnect");
+  });
+});
+
+describe("buildEmbedUrl", () => {
+  it("builds the viewer link without a prefix in the default language", () => {
+    expect(buildEmbedUrl("https://pixel.test", "v1.a.b", "en")).toBe(
+      "https://pixel.test/embed/v1.a.b",
+    );
+  });
+
+  it("prefixes the Spanish viewer link", () => {
+    expect(buildEmbedUrl("https://pixel.test", "v1.a.b", "es")).toBe(
+      "https://pixel.test/es/embed/v1.a.b",
+    );
+  });
+});
+
+describe("isEmbedPath", () => {
+  it("matches the viewer in both languages", () => {
+    expect(isEmbedPath("/embed/v1.a.b")).toBe(true);
+    expect(isEmbedPath("/es/embed/v1.a.b")).toBe(true);
+  });
+
+  it("does not match other routes that start with the same letters", () => {
+    expect(isEmbedPath("/embedding")).toBe(false);
+    expect(isEmbedPath("/")).toBe(false);
+    expect(isEmbedPath("/es/app")).toBe(false);
   });
 });

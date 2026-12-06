@@ -143,7 +143,14 @@ Clients that support MCP authorization (Claude, ChatGPT) only need `<pixel-kit-u
 | `search_icons`       | Icons from Lucide, Tabler, Phosphor, Material Design and more                                                 |
 | `search_fonts`       | Font families available on the canvas                                                                         |
 | `screenshot`         | PNG of a page or a layer, drawn like the editor's export                                                      |
+| `show_design`        | Shows a page in an interactive viewer (pan, zoom, page selector) in ChatGPT; other clients get a PNG          |
 | `export_code`        | React + Tailwind or HTML for a page or some layers, to copy into your repo                                    |
+
+### Design viewer in ChatGPT
+
+`show_design` takes a `projectId` and a `pageId`. In ChatGPT it opens a viewer in the chat with pan, zoom and a page selector; asking for changes and calling it again updates it. The viewer loads a private link that expires in 15 minutes, is never listed and doesn't publish the project. Clients without widgets get a PNG of the page, like `screenshot`. It counts as 5 calls in the rate limit.
+
+To let another origin frame the viewer, set `EMBED_FRAME_ANCESTORS` to a comma-separated list of `https://host` or `https://*.host` origins; without it only the site itself can.
 
 ### Export to code
 

@@ -10,6 +10,7 @@ import { listOrganizationsTool } from "./organizations";
 import { createPageTool, deletePageTool, updatePageTool } from "./pages";
 import { screenshotTool } from "./screenshot";
 import { screenshotPagesTool } from "./screenshot-pages";
+import { showDesignTool } from "./show-design";
 import {
   createVariableTool,
   deleteVariableTool,
@@ -50,6 +51,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   getDesignSystemTool,
   screenshotPagesTool,
   exportCodeTool,
+  showDesignTool,
 ];
 
 export const AGENT_TOOL_COSTS: Readonly<Record<string, number>> =

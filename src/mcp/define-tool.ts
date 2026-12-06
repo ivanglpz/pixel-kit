@@ -65,7 +65,15 @@ export interface ImagesToolResult extends ToolResult {
   readonly images: readonly ToolImage[];
 }
 
-type AnyToolResult = ToolResult | ImageToolResult | ImagesToolResult;
+export interface WidgetToolResult extends ToolResult {
+  readonly image: ToolImage | null;
+  readonly structured: Readonly<Record<string, unknown>>;
+  readonly hiddenMeta: Readonly<Record<string, unknown>>;
+}
+
+type PlainToolResult = ToolResult | ImageToolResult | ImagesToolResult;
+
+type AnyToolResult = PlainToolResult | WidgetToolResult;
 
 export type ToolAccess = AgentToolAccess;
 
@@ -78,6 +86,7 @@ export interface ToolMeta {
   readonly openWorld: boolean;
   readonly returnsUserContent: boolean;
   readonly cost: number;
+  readonly widgetUri: string | null;
 }
 
 export interface AgentTool {
@@ -87,13 +96,21 @@ export interface AgentTool {
   readonly register: (server: McpServer, ctx: AgentContext) => void;
 }
 
-interface ToolDefinition<Shape extends z.ZodRawShape> extends ToolMeta {
+interface ToolDefinition<
+  Shape extends z.ZodRawShape,
+  Result extends AnyToolResult = PlainToolResult,
+> extends Omit<ToolMeta, "widgetUri"> {
   readonly permission?: ToolPermission;
   readonly input: Shape;
   readonly run: (
     ctx: AgentContext,
     input: Readonly<z.output<z.ZodObject<Shape>>>,
-  ) => Promise<AnyToolResult>;
+  ) => Promise<Result>;
+}
+
+interface WidgetToolDefinition<Shape extends z.ZodRawShape>
+  extends ToolDefinition<Shape, WidgetToolResult> {
+  readonly widgetUri: string;
 }
 
 function errorResult(payload: AgentErrorPayload): CallToolResult {
@@ -110,8 +127,22 @@ function errorResult(payload: AgentErrorPayload): CallToolResult {
 
 function imagesOf(result: AnyToolResult): readonly ToolImage[] {
   if ("images" in result) return result.images;
-  if ("image" in result) return [result.image];
+  if ("image" in result) return result.image === null ? [] : [result.image];
   return [];
+}
+
+function contentOf(
+  result: AnyToolResult,
+  text: string,
+): CallToolResult["content"] {
+  return [
+    ...imagesOf(result).map((image) => ({
+      type: "image" as const,
+      data: image.base64,
+      mimeType: image.mimeType,
+    })),
+    { type: "text", text },
+  ];
 }
 
 function successResult(
@@ -121,21 +152,16 @@ function successResult(
   const text = returnsUserContent
     ? withUserContentNotice(result.text)
     : result.text;
-  const images = imagesOf(result);
-  if (images.length === 0) {
-    return { content: [{ type: "text", text }], isError: false };
+  const content = contentOf(result, text);
+  if ("structured" in result) {
+    return {
+      content,
+      structuredContent: { ...result.structured },
+      _meta: { ...result.hiddenMeta },
+      isError: false,
+    };
   }
-  return {
-    content: [
-      ...images.map((image) => ({
-        type: "image" as const,
-        data: image.base64,
-        mimeType: image.mimeType,
-      })),
-      { type: "text", text },
-    ],
-    isError: false,
-  };
+  return { content, isError: false };
 }
 
 function toAnnotations(meta: ToolMeta) {
@@ -195,7 +221,8 @@ async function audit(
 }
 
 function toMeta<Shape extends z.ZodRawShape>(
-  definition: ToolDefinition<Shape>,
+  definition: ToolDefinition<Shape, AnyToolResult>,
+  widgetUri: string | null,
 ): ToolMeta {
   return {
     name: definition.name,
@@ -208,6 +235,20 @@ function toMeta<Shape extends z.ZodRawShape>(
     openWorld: definition.openWorld,
     returnsUserContent: definition.returnsUserContent,
     cost: definition.cost,
+    widgetUri,
+  };
+}
+
+function registrationMeta(
+  permission: ToolPermission,
+  widgetUri: string | null,
+): Record<string, unknown> {
+  const securitySchemes = securitySchemesFor(permission);
+  if (widgetUri === null) return { securitySchemes };
+  return {
+    securitySchemes,
+    ui: { resourceUri: widgetUri },
+    "openai/outputTemplate": widgetUri,
   };
 }
 
@@ -232,7 +273,7 @@ function failureOf(name: string, error: unknown): CallFailure {
 }
 
 async function callTool<Shape extends z.ZodRawShape>(
-  definition: ToolDefinition<Shape>,
+  definition: ToolDefinition<Shape, AnyToolResult>,
   meta: ToolMeta,
   ctx: AgentContext,
   args: unknown,
@@ -259,10 +300,11 @@ async function callTool<Shape extends z.ZodRawShape>(
   }
 }
 
-export function defineTool<Shape extends z.ZodRawShape>(
-  definition: ToolDefinition<Shape>,
+function build<Shape extends z.ZodRawShape>(
+  definition: ToolDefinition<Shape, AnyToolResult>,
+  widgetUri: string | null,
 ): AgentTool {
-  const meta = toMeta(definition);
+  const meta = toMeta(definition, widgetUri);
   const inputSchema: z.ZodRawShape = definition.input;
   const permission =
     definition.permission ?? permissionForAccess(definition.access);
@@ -275,10 +317,22 @@ export function defineTool<Shape extends z.ZodRawShape>(
         description: meta.description,
         inputSchema,
         annotations: toAnnotations(meta),
-        _meta: { securitySchemes: securitySchemesFor(permission) },
+        _meta: registrationMeta(permission, widgetUri),
       },
       (args: unknown) => callTool(definition, meta, ctx, args),
     );
   };
   return { name: meta.name, cost: meta.cost, meta, register };
+}
+
+export function defineTool<Shape extends z.ZodRawShape>(
+  definition: ToolDefinition<Shape>,
+): AgentTool {
+  return build(definition, null);
+}
+
+export function defineWidgetTool<Shape extends z.ZodRawShape>(
+  definition: WidgetToolDefinition<Shape>,
+): AgentTool {
+  return build(definition, definition.widgetUri);
 }

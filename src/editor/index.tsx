@@ -9,6 +9,13 @@ export const PixelKitPublicApp = dynamic(
   },
 );
 
+export const PixelKitEmbedApp = dynamic(
+  () => import("./public/EmbedView").then((module) => module.EmbedView),
+  {
+    ssr: false,
+  },
+);
+
 export const PixelEditorApp = dynamic(
   () => import("./components/EditorView").then((module) => module.EditorView),
   {

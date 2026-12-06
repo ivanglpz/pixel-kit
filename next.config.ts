@@ -1,28 +1,13 @@
 import type { NextConfig } from "next";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/config";
 import { LEGACY_DOCS_REDIRECTS } from "./src/config/legacy-redirects";
+import { securityHeaderRules } from "./src/config/security-headers";
 import { WELL_KNOWN_REWRITES } from "./src/config/well-known";
 import { SECURITY_TXT_PATH, SECURITY_TXT_ROUTE } from "./src/config/trust";
 import {
   buildAnalyticsRewrites,
   resolvePosthogRegion,
 } from "./src/utils/analytics";
-
-const HSTS_MAX_AGE_SECONDS = 63072000;
-
-const SECURITY_HEADERS = [
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "X-Frame-Options", value: "DENY" },
-  {
-    key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
-  },
-  {
-    key: "Strict-Transport-Security",
-    value: `max-age=${HSTS_MAX_AGE_SECONDS}; includeSubDomains`,
-  },
-];
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -40,7 +25,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   typedRoutes: true,
   i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE },
-  headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
+  headers: async () => securityHeaderRules(),
   skipTrailingSlashRedirect: true,
   redirects: async () => [...LEGACY_DOCS_REDIRECTS],
   rewrites: async () => [
