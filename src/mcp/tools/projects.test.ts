@@ -4,7 +4,6 @@ import {
   getProjectTool,
   createProjectTool,
   renameProjectTool,
-  setProjectPromptTool,
   deleteProjectTool,
 } from "./projects";
 
@@ -42,14 +41,6 @@ const EXPECTED = [
     openWorld: false,
   },
   {
-    tool: setProjectPromptTool,
-    name: "set_project_prompt",
-    access: "write",
-    idempotent: true,
-    returnsUserContent: true,
-    openWorld: true,
-  },
-  {
     tool: deleteProjectTool,
     name: "delete_project",
     access: "destructive",
@@ -85,12 +76,6 @@ describe("projects tool metadata", () => {
       expect(row.tool.meta.title.trim()).not.toBe("");
       expect(row.tool.meta.description.trim()).not.toBe("");
     }
-  });
-
-  it("tells that set_project_prompt publishes and needs an explicit request", () => {
-    const description = setProjectPromptTool.meta.description;
-    expect(description).toContain("public");
-    expect(description).toContain("explicitly asks");
   });
 
   it("explains the confirm code of its destructive paths", () => {
