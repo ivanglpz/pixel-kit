@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { describe, expect, it, vi } from "vitest";
+import { verifyToken } from "../accessTokens";
 import { withAccessToken } from "./accessToken";
 
 vi.mock("../ports/database", () => ({ getDatabase: vi.fn() }));
@@ -18,11 +19,18 @@ function reply() {
   };
 }
 
-function request(body: unknown): NextApiRequest {
+function request(
+  body: unknown,
+  extraHeaders: Readonly<Record<string, string>> = {},
+): NextApiRequest {
   return {
     method: "POST",
     body,
-    headers: { host: "pixel-kit.test", "x-forwarded-proto": "https" },
+    headers: {
+      host: "pixel-kit.test",
+      "x-forwarded-proto": "https",
+      ...extraHeaders,
+    },
   } as never;
 }
 
@@ -31,15 +39,12 @@ const handled = vi.fn(async () => undefined);
 const run = withAccessToken(() => ({ kind: "ok", cost: 1 }), handled);
 
 describe("withAccessToken without a token", () => {
-  it("answers a tool call with 401, isError and the oauth challenge", async () => {
+  it("answers a tool call with 200, isError and the oauth challenge", async () => {
     const { res, json, status, setHeader } = reply();
     await run(request({ jsonrpc: "2.0", id: 3, method: "tools/call" }), res);
 
-    expect(status).toHaveBeenCalledWith(401);
-    expect(setHeader).toHaveBeenCalledWith(
-      "WWW-Authenticate",
-      expect.stringContaining("resource_metadata="),
-    );
+    expect(status).toHaveBeenCalledWith(200);
+    expect(setHeader).not.toHaveBeenCalled();
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 3,
@@ -65,6 +70,32 @@ describe("withAccessToken without a token", () => {
     expect(status).toHaveBeenCalledWith(401);
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({ error: expect.anything(), id: 4 }),
+    );
+  });
+});
+
+describe("withAccessToken with an invalid token", () => {
+  it("answers a tool call with 401, the header and the oauth challenge", async () => {
+    vi.mocked(verifyToken).mockResolvedValueOnce({ kind: "invalid" });
+    const { res, json, status, setHeader } = reply();
+    await run(
+      request(
+        { jsonrpc: "2.0", id: 5, method: "tools/call" },
+        { authorization: `Bearer pk_${"a".repeat(43)}` },
+      ),
+      res,
+    );
+
+    expect(status).toHaveBeenCalledWith(401);
+    expect(setHeader).toHaveBeenCalledWith(
+      "WWW-Authenticate",
+      expect.stringContaining("resource_metadata="),
+    );
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 5,
+        result: expect.objectContaining({ isError: true }),
+      }),
     );
   });
 });

@@ -61,6 +61,14 @@ function rejectUnauthorized(req: NextApiRequest, res: NextApiResponse) {
   );
 }
 
+function challengeMissingToken(req: NextApiRequest, res: NextApiResponse) {
+  const origin = requestOrigin(req.headers);
+  const challengeBody =
+    origin === null ? null : toolAuthChallengeBody(origin, req.body);
+  if (challengeBody !== null) return res.status(200).json(challengeBody);
+  return rejectUnauthorized(req, res);
+}
+
 type CallCost = (req: NextApiRequest) => RequestCost;
 
 const BATCH_TOO_LARGE_MESSAGE = `batch_too_large: a request can cost at most ${MCP_RATE_LIMIT.limit} (a screenshot costs ${SCREENSHOT_CALL_COST}). Split the batch.`;
@@ -71,7 +79,7 @@ export function withAccessToken(costOf: CallCost, handler: AgentHandler) {
     if (token === null && isPublicMcpBody(req.body)) {
       return handler(req, res, DISCOVERY_CONTEXT);
     }
-    if (token === null) return rejectUnauthorized(req, res);
+    if (token === null) return challengeMissingToken(req, res);
     const cost = costOf(req);
     if (cost.kind === "too-expensive") {
       return sendJsonRpcError(req, res, 400, BATCH_TOO_LARGE_MESSAGE);
