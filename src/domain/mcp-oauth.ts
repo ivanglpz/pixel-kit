@@ -10,7 +10,7 @@ export const AUTHORIZATION_CODE_TTL_SECONDS = 10 * 60;
 export const CLIENT_NAME_MAX_LENGTH = 100;
 export const CLIENT_REDIRECT_URI_LIMIT = 5;
 export const CLIENT_REDIRECT_URI_MAX_LENGTH = 512;
-export const CLIENT_STATE_MAX_LENGTH = 512;
+export const CLIENT_STATE_MAX_LENGTH = 2048;
 
 export const MCP_RESOURCE_PATH = "/api/mcp";
 export const OAUTH_AUTHORIZE_PATH = "/oauth/authorize";
