@@ -6,6 +6,7 @@ import {
   buildProtectedResourceMetadata,
   buildRedirectUrl,
   buildWwwAuthenticate,
+  CLIENT_STATE_MAX_LENGTH,
   securitySchemesFor,
   decideRefresh,
   formatScopes,
@@ -252,6 +253,42 @@ describe("parseAuthorizeParams", () => {
         ORIGIN,
       ),
     ).toEqual({ kind: "client-error", reason: "invalid_redirect_uri" });
+  });
+});
+
+describe("parseAuthorizeParams state length", () => {
+  const OPENAI_PREFIX = "openai_platform_oauth_relay__";
+
+  it("accepts the 757 character state OpenAI sends and keeps it intact", () => {
+    const state = `${OPENAI_PREFIX}${"A".repeat(757 - OPENAI_PREFIX.length)}`;
+    expect(state).toHaveLength(757);
+    expect(parseAuthorizeParams({ ...validRaw, state }, ORIGIN)).toMatchObject({
+      kind: "ok",
+      params: { state },
+    });
+  });
+
+  it("accepts a state of exactly the maximum length", () => {
+    const state = "s".repeat(CLIENT_STATE_MAX_LENGTH);
+    expect(parseAuthorizeParams({ ...validRaw, state }, ORIGIN).kind).toBe(
+      "ok",
+    );
+  });
+
+  it("rejects a state of 2049 characters", () => {
+    const state = "s".repeat(2049);
+    expect(parseAuthorizeParams({ ...validRaw, state }, ORIGIN)).toMatchObject({
+      kind: "redirect-error",
+      error: "invalid_request",
+    });
+  });
+
+  it("sends the state back untouched in the redirect url", () => {
+    const state = `${OPENAI_PREFIX}${"Zm9v+/=".repeat(100)}`;
+    const url = new URL(
+      buildRedirectUrl(CLAUDE_CALLBACK, { code: "c", state }),
+    );
+    expect(url.searchParams.get("state")).toBe(state);
   });
 });
 

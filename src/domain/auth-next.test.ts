@@ -127,6 +127,29 @@ describe("readConsentNext", () => {
   });
 });
 
+describe("readConsentNext with a long state", () => {
+  const BASE = "/oauth/authorize?client_id=pkcl_abc";
+
+  it("keeps the full authorize url with a 757 character state", () => {
+    const state = `openai_platform_oauth_relay__${"Zm9v-_".repeat(122)}`.slice(
+      0,
+      757,
+    );
+    const consent = `${BASE}&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fconnector%2Foauth%2Fcb&response_type=code&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&scope=mcp%3Aread+mcp%3Aedit&resource=https%3A%2F%2Fpixel-kit.vercel.app%2Fapi%2Fmcp&state=${state}`;
+    expect(state).toHaveLength(757);
+    expect(readConsentNext(consent)).toBe(consent);
+    expect(readAuthNext(consent)).toBe(consent);
+  });
+
+  it("keeps a long state whose base64 symbols are encoded", () => {
+    const state = encodeURIComponent(
+      `openai_platform_oauth_relay__${"ab+/".repeat(182)}==`,
+    );
+    const consent = `${BASE}&state=${state}`;
+    expect(readConsentNext(consent)).toBe(consent);
+  });
+});
+
 describe("resolvePostLoginPath", () => {
   it("sends a new account without a return path to connect its agent", () => {
     expect(resolvePostLoginPath("signed_up", null)).toBe("/app/connect");
