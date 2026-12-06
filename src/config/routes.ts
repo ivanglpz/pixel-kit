@@ -15,7 +15,12 @@ import type { RemixGoal } from "@/domain/remix";
 import type { OrganizationSummary } from "@/domain/organizations";
 import type { Route } from "next";
 import { toProjectShareLink, type ProjectShareIds } from "@/domain/share-paths";
-import { organizationGalleryPath, projectSharePath } from "./seo";
+import type { Locale } from "@/i18n/config";
+import {
+  localizedPath,
+  organizationGalleryPath,
+  projectSharePath,
+} from "./seo";
 
 export function readOrganizationIdParam(
   param: string | readonly string[] | undefined,
@@ -170,4 +175,20 @@ export function galleryRemixHref(projectId: string): Route {
     remix: projectId,
     [GUEST_ENTRY_PARAM]: guestEntryParam("gallery"),
   }) as Route;
+}
+
+export const EMBED_PATH_PREFIX = "/embed";
+
+export function isEmbedPath(pathname: string): boolean {
+  return [EMBED_PATH_PREFIX, `/es${EMBED_PATH_PREFIX}`].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+export function buildEmbedUrl(
+  origin: string,
+  token: string,
+  locale: Locale,
+): string {
+  return `${origin}${localizedPath(`${EMBED_PATH_PREFIX}/${token}`, locale)}`;
 }
