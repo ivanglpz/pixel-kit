@@ -1,5 +1,5 @@
 import type { GetServerSidePropsResult } from "next";
-import { readAuthNext, withAuthNext } from "@/domain/auth-next";
+import { readConsentNext, withAuthNext } from "@/domain/auth-next";
 import type { ConsentOrganization, McpScope } from "@/domain/mcp-oauth";
 import { requestOrigin, type OriginHeaders } from "@/domain/oauth";
 import { DEFAULT_LOCALE, toLocale } from "@/i18n/config";
@@ -47,7 +47,7 @@ function loginRedirect(
   const prefix = resolved === DEFAULT_LOCALE ? "" : `/${resolved}`;
   return {
     redirect: {
-      destination: `${prefix}${withAuthNext("/login", readAuthNext(resolvedUrl))}`,
+      destination: `${prefix}${withAuthNext("/login", readConsentNext(resolvedUrl))}`,
       permanent: false,
     },
   };
