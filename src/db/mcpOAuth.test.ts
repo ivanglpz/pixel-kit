@@ -1,5 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
-import { denyAuthorization, loadAuthorizeContext } from "./mcpOAuth";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  denyAuthorization,
+  exchangeToken,
+  loadAuthorizeContext,
+  registerClient,
+} from "./mcpOAuth";
 
 const ORIGIN = "https://pixel-kit.test";
 const REDIRECT = "https://chatgpt.com/connector/oauth/cb_1";
@@ -47,5 +52,36 @@ describe("authorize responses carry iss (RFC 9207)", () => {
     const url = outcome.kind === "redirect" ? new URL(outcome.url) : null;
     expect(url?.searchParams.get("error")).toBe("invalid_scope");
     expect(url?.searchParams.get("iss")).toBe(ORIGIN);
+  });
+});
+
+describe("register and token logging", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("logs the 400 status of an invalid registration", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+    await registerClient({});
+
+    expect(JSON.parse(String(info.mock.calls[0]?.[0]))).toEqual({
+      scope: "oauth",
+      step: "register",
+      status: 400,
+    });
+  });
+
+  it("logs the 400 status and error code of a rejected token request", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+    await exchangeToken({ grant_type: "password" }, new Date());
+
+    expect(JSON.parse(String(info.mock.calls[0]?.[0]))).toEqual({
+      scope: "oauth",
+      step: "token",
+      status: 400,
+      error: "unsupported_grant_type",
+    });
   });
 });

@@ -4,6 +4,7 @@ import type { ConsentOrganization, McpScope } from "@/domain/mcp-oauth";
 import { requestOrigin, type OriginHeaders } from "@/domain/oauth";
 import { DEFAULT_LOCALE, toLocale } from "@/i18n/config";
 import { loadAuthorizeContext } from "./mcpOAuth";
+import { errorCodeOf, hostOf, logOAuthStep } from "./oauthLog";
 import { readSessionUserIdFromCookies } from "./middleware/auth";
 
 export interface AuthorizeView {
@@ -53,20 +54,46 @@ function loginRedirect(
   };
 }
 
+function logPage(
+  result: string,
+  hasSession: boolean,
+  fields: Readonly<Record<string, string | null>> = {},
+): void {
+  logOAuthStep("authorize-page", { result, hasSession, ...fields });
+}
+
+function errorRedirect(
+  url: string,
+): GetServerSidePropsResult<AuthorizePageProps> {
+  logPage("error-redirect", true, {
+    error: errorCodeOf(url),
+    redirectHost: hostOf(url),
+  });
+  return { redirect: { destination: url, permanent: false } };
+}
+
 export async function resolveAuthorizePage(
   input: Readonly<AuthorizePageInput>,
 ): Promise<GetServerSidePropsResult<AuthorizePageProps>> {
   const origin = requestOrigin(input.headers);
-  if (origin === null) return { props: { kind: "invalid" } };
+  if (origin === null) {
+    logPage("invalid", false, { reason: "no-origin" });
+    return { props: { kind: "invalid" } };
+  }
   const userId = readSessionUserIdFromCookies(input.cookies);
-  if (userId === null) return loginRedirect(input.resolvedUrl, input.locale);
+  if (userId === null) {
+    logPage("login-redirect", false);
+    return loginRedirect(input.resolvedUrl, input.locale);
+  }
   const params = firstValues(input.query);
   const context = await loadAuthorizeContext(userId, params, origin);
-  if (context.kind === "redirect") {
-    return { redirect: { destination: context.url, permanent: false } };
+  if (context.kind === "redirect") return errorRedirect(context.url);
+  if (context.kind === "client-error") {
+    logPage("invalid", true, { reason: "client-error" });
+    return { props: { kind: "invalid" } };
   }
-  if (context.kind === "client-error") return { props: { kind: "invalid" } };
   const { request } = context;
+  logPage("consent", true, { redirectHost: request.redirectHost });
   return {
     props: {
       kind: "consent",

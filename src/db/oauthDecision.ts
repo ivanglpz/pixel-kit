@@ -1,6 +1,7 @@
 import { requestOrigin, type OriginHeaders } from "@/domain/oauth";
 import { isRecord } from "@/editor/document";
 import { approveAuthorization, denyAuthorization } from "./mcpOAuth";
+import { hostOf, logOAuthStep } from "./oauthLog";
 
 export type DecisionResponse =
   | { readonly status: 200; readonly redirectTo: string }
@@ -45,11 +46,22 @@ export async function decideAuthorization(
           now: new Date(),
         })
       : await denyAuthorization(raw, origin);
+  const decision = body.decision === "allow" ? "allow" : "deny";
   if (outcome.kind === "redirect") {
+    logOAuthStep("decision", {
+      decision,
+      result: "redirect",
+      redirectHost: hostOf(outcome.url),
+    });
     return { status: 200, redirectTo: outcome.url };
   }
   if (outcome.kind === "organization-not-allowed") {
+    logOAuthStep("decision", {
+      decision,
+      result: "organization-not-allowed",
+    });
     return { status: 403, error: "Organization not allowed" };
   }
+  logOAuthStep("decision", { decision, result: "client-error" });
   return { status: 400, error: "Invalid authorization request" };
 }

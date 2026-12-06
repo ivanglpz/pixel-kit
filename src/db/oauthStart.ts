@@ -1,4 +1,5 @@
 import { readServiceEnv } from "@/config/services";
+import { logOAuthStep } from "@/db/oauthLog";
 import type { OAuthIntent, OAuthStatePayload } from "@/domain/account-linking";
 import {
   buildAuthorizeUrl,
@@ -107,6 +108,7 @@ export function startOAuthHandler(provider: OAuthProvider) {
       callback.secure,
     );
     const next = readAuthNext(req.query[AUTH_NEXT_PARAM]);
+    logOAuthStep("login-start", { provider, nextStored: next !== null });
     res.setHeader("Set-Cookie", [
       state.cookie,
       next === null

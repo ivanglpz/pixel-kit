@@ -633,7 +633,11 @@ export default defineConfig([
     rules: { "no-console": ["error", { allow: ["error"] }] },
   },
   {
-    files: ["src/instrumentation.ts", "src/instrumentation.node.ts"],
+    files: [
+      "src/instrumentation.ts",
+      "src/instrumentation.node.ts",
+      "src/db/oauthLog.ts",
+    ],
     rules: { "no-console": ["error", { allow: ["info"] }] },
   },
   {
