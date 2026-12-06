@@ -8,6 +8,8 @@ export const WELCOME_PATH = "/app/welcome";
 export const CONNECT_PATH = "/app/connect";
 
 const SAFE_NEXT_PATTERN = /^\/app(?:\/[A-Za-z0-9_-]+)*\/?$/;
+const CONSENT_PREFIX = "/oauth/authorize?";
+const CONSENT_QUERY_MAX = 4096;
 const CONSENT_NEXT_PATTERN =
   /^\/oauth\/authorize\?[A-Za-z0-9_.~%=&+-]{1,4096}$/;
 
@@ -56,6 +58,14 @@ export function readAuthNext(value: unknown): Route | null {
   const isSafe =
     SAFE_NEXT_PATTERN.test(next) || CONSENT_NEXT_PATTERN.test(next);
   return isSafe ? (next as Route) : null;
+}
+
+export function readConsentNext(resolvedUrl: string): Route | null {
+  if (!resolvedUrl.startsWith(CONSENT_PREFIX)) return readAuthNext(resolvedUrl);
+  const query = resolvedUrl.slice(CONSENT_PREFIX.length);
+  if (query.length > CONSENT_QUERY_MAX) return null;
+  const params = new URLSearchParams(query).toString();
+  return readAuthNext(`${CONSENT_PREFIX}${params}`);
 }
 
 export function resolvePostLoginPath(
