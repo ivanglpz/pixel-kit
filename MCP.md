@@ -128,7 +128,7 @@ Clients that support MCP authorization (Claude, ChatGPT) only need `<pixel-kit-u
 | `get_project`        | A project's pages and its current `rev`                                                                       |
 | `create_project`     | New project with one empty page                                                                               |
 | `rename_project`     | Changes a project's name                                                                                      |
-| `set_project_prompt` | Saves the request a project answers, shown next to the design in the public gallery                           |
+| `set_project_prompt` | Publishes a text next to the design in the public gallery (only when you ask to share the design)             |
 | `delete_project`     | Deletes a project with its pages, layers and images (owners and admins; pass its exact name as `confirmName`) |
 | `create_page`        | Adds a page to a project                                                                                      |
 | `update_page`        | Renames a page, changes its canvas color, reorders it or switches its variable mode (`variableMode`)          |
