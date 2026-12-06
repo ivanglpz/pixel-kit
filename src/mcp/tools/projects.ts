@@ -6,7 +6,7 @@ import {
   setAgentProjectPrompt,
 } from "@/db/agentProjects";
 import type { AllowedProjectAccess } from "@/db/projectAccess";
-import { createProjectWithPrompt } from "@/db/projectCreation";
+import { createProjectWithFirstPage } from "@/db/projectCreation";
 import { deleteProjectWithDocuments } from "@/db/projectDeletion";
 import {
   canDeleteProjectsByAgent,
@@ -116,11 +116,6 @@ export const createProjectTool = defineTool({
   input: {
     organizationId: organizationIdSchema,
     name: nameSchema.describe("Project name"),
-    prompt: promptSchema
-      .default("")
-      .describe(
-        "The user's request that this design answers, verbatim. It shows next to the design in the public gallery so others can remix it. Empty if there is none",
-      ),
   },
   run: async (ctx, input) => {
     const membership = await requireOrganization(ctx, input.organizationId);
@@ -130,11 +125,10 @@ export const createProjectTool = defineTool({
         `your role (${membership.role}) can't create projects in this organization. Ask an owner or admin.`,
       );
     }
-    const created = await createProjectWithPrompt({
+    const created = await createProjectWithFirstPage({
       name: sanitizeInput(input.name),
       organizationId: membership.organizationId,
       userId: ctx.userId,
-      prompt: sanitizeInput(input.prompt),
     });
     await captureServerEvent("design_created", ctx.userId, ctx.clientIp, {
       source: "mcp",
@@ -185,16 +179,18 @@ export const renameProjectTool = defineTool({
 export const setProjectPromptTool = defineTool({
   name: "set_project_prompt",
   access: "write",
-  openWorld: false,
+  openWorld: true,
   idempotent: true,
   returnsUserContent: true,
   cost: DEFAULT_CALL_COST,
   title: "Set project prompt",
   description:
-    "Saves the user's request that this project answers, verbatim, so it shows next to the design in the public gallery and others can copy it. An empty prompt clears it.",
+    "Publishes the text you pass as this project's prompt: it becomes public, shown next to the design in the public gallery where anyone can read and copy it. Only call it when the user explicitly asks to share or publish this design, and pass only the text they agreed to publish. An empty prompt clears it.",
   input: {
     projectId: projectIdSchema,
-    prompt: promptSchema.describe("The user's request, or empty to clear"),
+    prompt: promptSchema.describe(
+      "The text to publish in the public gallery, or empty to clear",
+    ),
   },
   run: async (ctx, input) => {
     const access = await requireProjectAccess(ctx, input.projectId, "edit");
