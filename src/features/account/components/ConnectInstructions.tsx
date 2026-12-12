@@ -9,6 +9,7 @@ import {
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { CopyField } from "./CopyField";
+import { McpNextStep } from "./McpNextStep";
 import { useTranslations } from "next-intl";
 
 interface ConnectInstructionsProps {
@@ -26,6 +27,32 @@ type ConnectSnippet = ReturnType<typeof buildConnectSnippets>[number];
 interface SnippetPanelProps {
   readonly snippet: ConnectSnippet;
   readonly surface: McpCopySurface;
+}
+
+function SnippetCopy({ snippet, surface }: SnippetPanelProps) {
+  const t = useTranslations("settings.connect");
+  const [hasCopied, setHasCopied] = useState(false);
+
+  const handleCopy = () => {
+    track("mcp_command_copied", { client: snippet.client, surface });
+    setHasCopied(true);
+  };
+
+  return (
+    <>
+      <CopyField
+        id={`connect-${snippet.client}`}
+        label={t("setup", { client: snippet.label })}
+        value={snippet.code}
+        copyLabel={t(`copy.${snippet.codeKind}`)}
+        copiedMessage={t(`copied.${snippet.codeKind}`)}
+        display="code"
+        autoFocus={false}
+        onCopy={handleCopy}
+      />
+      {hasCopied && <McpNextStep />}
+    </>
+  );
 }
 
 function SnippetPanel({ snippet, surface }: SnippetPanelProps) {
@@ -51,18 +78,7 @@ function SnippetPanel({ snippet, surface }: SnippetPanelProps) {
           alternative: snippet.instruction.isAlternative ? "yes" : "no",
         })}
       </p>
-      <CopyField
-        id={`connect-${snippet.client}`}
-        label={t("setup", { client: snippet.label })}
-        value={snippet.code}
-        copyLabel={t(`copy.${snippet.codeKind}`)}
-        copiedMessage={t(`copied.${snippet.codeKind}`)}
-        display="code"
-        autoFocus={false}
-        onCopy={() =>
-          track("mcp_command_copied", { client: snippet.client, surface })
-        }
-      />
+      <SnippetCopy snippet={snippet} surface={surface} />
     </TabsContent>
   );
 }

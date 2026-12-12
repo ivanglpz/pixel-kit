@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { track } from "@/analytics/client";
-import { buildProjectHref } from "@/config/routes";
 import {
   browserPromptStorage,
   clearGalleryPrompt,
@@ -13,9 +12,8 @@ import {
   type FeaturedConnectClient,
 } from "@/domain/access-tokens";
 import { CopyField } from "@/features/account";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import type { ChangeEvent } from "react";
 import { useState } from "react";
 import type { ConnectTarget } from "../hooks/useConnectAi";
@@ -25,35 +23,6 @@ import { ConnectStep } from "./ConnectStep";
 interface ConnectPromptStepProps {
   readonly client: FeaturedConnectClient;
   readonly target: ConnectTarget;
-}
-
-function SampleProjectNote({
-  sample,
-  isRemix,
-}: {
-  readonly sample: SampleProject;
-  readonly isRemix: boolean;
-}) {
-  const t = useTranslations("onboarding.connect");
-  const handleOpened = () => track("onboarding_sample_project_opened");
-
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <p className="text-2xs text-subtle">
-        {isRemix
-          ? t("remixReady", { project: sample.name })
-          : t("sampleReady", { project: sample.name })}
-      </p>
-      <Link
-        href={buildProjectHref(sample.id)}
-        onClick={handleOpened}
-        className="inline-flex items-center gap-1 rounded-sm text-2xs text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand/60"
-      >
-        {t("openSample")}
-        <ArrowRight aria-hidden="true" className="size-3" />
-      </Link>
-    </div>
-  );
 }
 
 function IdeaField({
@@ -129,7 +98,7 @@ function buildDesignPrompt(
 export function ConnectPromptStep({ client, target }: ConnectPromptStepProps) {
   const t = useTranslations("onboarding.connect");
   const [idea, setIdea] = useState(() => t("ideaDefault"));
-  const { sample, isRemix, galleryPrompt } = target;
+  const { sample, galleryPrompt } = target;
 
   const prompt = galleryPrompt ?? buildDesignPrompt(t, idea, sample);
   const promptLink = buildPromptLink(client, prompt);
@@ -141,9 +110,6 @@ export function ConnectPromptStep({ client, target }: ConnectPromptStepProps) {
 
   return (
     <ConnectStep number={2} title={t("stepAsk")}>
-      {sample !== null && (
-        <SampleProjectNote sample={sample} isRemix={isRemix} />
-      )}
       {galleryPrompt === null ? (
         <IdeaField value={idea} onChange={setIdea} />
       ) : (
