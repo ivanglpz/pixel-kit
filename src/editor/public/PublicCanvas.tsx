@@ -108,15 +108,26 @@ function ShareOverlay({
         <MadeWithBadge />
       </div>
       {canRemix && (
-        <RemixButton
-          projectId={projectId}
-          name={name}
-          source="public_view"
-          goal="connect"
-          variant="default"
-          size="lg"
-          className="pointer-events-auto shadow-lg"
-        />
+        <div className="flex flex-col items-stretch justify-center gap-2 sm:flex-row">
+          <RemixButton
+            projectId={projectId}
+            name={name}
+            source="public_view"
+            goal="edit"
+            variant="default"
+            size="lg"
+            className="pointer-events-auto shadow-lg"
+          />
+          <RemixButton
+            projectId={projectId}
+            name={name}
+            source="public_view"
+            goal="connect"
+            variant="outline"
+            size="lg"
+            className="pointer-events-auto bg-panel shadow-lg"
+          />
+        </div>
       )}
     </div>
   );

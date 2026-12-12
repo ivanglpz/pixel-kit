@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { PublicOrganizationGallery } from "@/domain/organization-visibility";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { usePublicGalleryProjects } from "@/features/public-gallery/hooks/usePublicGalleryProjects";
-import { buildPublicGalleryHref } from "@/config/routes";
+import { buildGuestHref, buildPublicGalleryHref } from "@/config/routes";
 import { LayoutDashboard, Link as LinkIcon, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -35,8 +35,11 @@ function PublicGalleryHeader() {
           <Button asChild variant="ghost" size="sm">
             <Link href={LOGIN_PATH}>{tCommon("login")}</Link>
           </Button>
-          <Button asChild size="sm">
+          <Button asChild variant="outline" size="sm" className="max-sm:hidden">
             <Link href={LOGIN_PATH}>{tCommon("signup")}</Link>
+          </Button>
+          <Button asChild size="sm">
+            <Link href={buildGuestHref()}>{tCommon("tryWithoutAccount")}</Link>
           </Button>
         </div>
       </div>
@@ -147,7 +150,7 @@ function PublicGalleryFooter() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-6">
         <p className="text-xs text-subtle">{t("madeWith")}</p>
         <Button asChild variant="outline" size="sm">
-          <Link href={LOGIN_PATH}>{t("tryIt")}</Link>
+          <Link href={buildGuestHref()}>{t("tryIt")}</Link>
         </Button>
       </div>
     </footer>

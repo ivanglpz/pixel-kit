@@ -9,6 +9,7 @@ import {
 import type { useTokenConnection } from "@/features/account";
 import {
   CopyField,
+  McpNextStep,
   SettingsDialog,
   type CreateTokenError,
 } from "@/features/account";
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useState } from "react";
 import {
   useConnectAi,
   type ConnectTarget,
@@ -31,6 +33,7 @@ import { ConnectClientTabs } from "./ConnectClientTabs";
 import { ConnectPromptStep } from "./ConnectPromptStep";
 import { ConnectStatusNote } from "./ConnectStatusNote";
 import { ConnectStep } from "./ConnectStep";
+import { SampleProjectBanner } from "./SampleProjectBanner";
 
 function LimitReachedPanel({
   limit,
@@ -138,9 +141,12 @@ function CommandCopyField({
 }: CommandCopyFieldProps) {
   const t = useTranslations("settings.connect");
   const tTokens = useTranslations("settings.tokens");
+  const [hasCopied, setHasCopied] = useState(false);
 
-  const handleCommandCopied = () =>
+  const handleCommandCopied = () => {
     track("mcp_command_copied", { client, surface: "connect" });
+    setHasCopied(true);
+  };
 
   return (
     <>
@@ -158,6 +164,7 @@ function CommandCopyField({
         <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
         {tTokens("copyNow")}
       </p>
+      {hasCopied && <McpNextStep />}
     </>
   );
 }
@@ -263,6 +270,15 @@ function ConnectAiHeader() {
   );
 }
 
+function ConnectAiTop({ target }: { readonly target: ConnectTarget }) {
+  return (
+    <>
+      <ConnectAiHeader />
+      <SampleProjectBanner target={target} />
+    </>
+  );
+}
+
 interface ConnectAiContentProps {
   readonly client: FeaturedConnectClient;
   readonly origin: string;
@@ -288,7 +304,7 @@ function ConnectAiContent({
 }: ConnectAiContentProps) {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-10">
-      <ConnectAiHeader />
+      <ConnectAiTop target={target} />
       <ConnectClientTabs client={client} onClientChange={onClientChange}>
         {connection === null ? (
           <CreateTokenPanel

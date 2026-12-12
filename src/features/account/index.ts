@@ -3,6 +3,7 @@ export { ConnectInstructions } from "./components/ConnectInstructions";
 export { ConsentInvalid, ConsentView } from "./components/ConsentView";
 export type { ConsentViewProps } from "./components/ConsentView";
 export { CopyField } from "./components/CopyField";
+export { McpNextStep } from "./components/McpNextStep";
 export { LoginView } from "./components/LoginView";
 export { OAuthButtons } from "./components/OAuthButtons";
 export { OAuthProviderButton } from "./components/OAuthProviderButton";
