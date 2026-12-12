@@ -72,6 +72,7 @@ export const es: Messages = {
     homeLink: "Inicio de Pixel kit",
     login: "Iniciar sesión",
     signup: "Registrarse",
+    tryWithoutAccount: "Pruébalo sin cuenta",
     language: "Idioma",
     dates: {
       recently: "recientemente",
@@ -359,7 +360,7 @@ export const es: Messages = {
       mcp: "MCP",
       docs: "Tutoriales",
       teams: "Equipos",
-      tryEditor: "Prueba el editor",
+      tryEditor: "Pruébalo sin cuenta",
     },
     hero: {
       pill: "Nuevo: deja que la IA diseñe en tu canvas con MCP",
@@ -367,7 +368,7 @@ export const es: Messages = {
       titleEnd: "que tu IA usa.",
       description:
         "Diseña pantallas en tu navegador, o conecta Claude Code, Cursor o Codex y deja que la IA las construya en el mismo canvas.",
-      primaryCta: "Prueba el editor gratis",
+      primaryCta: "Pruébalo sin cuenta",
       secondaryCta: "Mira lo que hizo la IA",
       note: "Sin cuenta. Ábrelo y empieza a diseñar.",
     },
@@ -1481,6 +1482,9 @@ export const es: Messages = {
         command: "Comando copiado",
         config: "Configuración copiada",
       },
+      nextStep:
+        "Siguiente: pégalo, reinicia tu herramienta de IA y pídele que diseñe algo.",
+      nextStepLink: "Leer la guía de MCP",
     },
     shortcuts: {
       title: "Atajos",
@@ -1707,8 +1711,8 @@ export const es: Messages = {
     siteTagline: "Diseña a mano o deja que tu IA diseñe por MCP",
   },
   remix: {
-    cta: "Usar este diseño",
-    ctaLabel: "Usar este diseño: {name}",
+    cta: "Remix",
+    ctaLabel: "Remix de {name}",
     ctaConnect: "Hazlo tú",
     ctaConnectLabel: "Haz el tuyo a partir de {name} con tu IA",
     viewDesign: "Ver {name}",

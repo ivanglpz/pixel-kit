@@ -70,6 +70,7 @@ export const en = {
     navigating: "Loading page",
     login: "Log in",
     signup: "Sign up",
+    tryWithoutAccount: "Try without an account",
     language: "Language",
     dates: {
       recently: "recently",
@@ -356,7 +357,7 @@ export const en = {
       mcp: "MCP",
       docs: "Tutorials",
       teams: "Teams",
-      tryEditor: "Try the editor",
+      tryEditor: "Try without an account",
     },
     hero: {
       pill: "New: let AI design on your canvas with MCP",
@@ -364,7 +365,7 @@ export const en = {
       titleEnd: "your AI can use.",
       description:
         "Design screens in your browser, or connect Claude Code, Cursor or Codex and let AI build them on the same canvas.",
-      primaryCta: "Try the editor free",
+      primaryCta: "Try it without an account",
       secondaryCta: "See what AI made",
       note: "No account needed. Open it and start designing.",
     },
@@ -1471,6 +1472,9 @@ export const en = {
         command: "Command copied",
         config: "Config copied",
       },
+      nextStep:
+        "Next: paste it, restart your AI tool and ask it to design something.",
+      nextStepLink: "Read the MCP guide",
     },
     shortcuts: {
       title: "Shortcuts",
@@ -1691,8 +1695,8 @@ export const en = {
     siteTagline: "Design by hand, or let your AI design through MCP",
   },
   remix: {
-    cta: "Use this design",
-    ctaLabel: "Use this design: {name}",
+    cta: "Remix",
+    ctaLabel: "Remix {name}",
     ctaConnect: "Make yours",
     ctaConnectLabel: "Make your own from {name} with your AI",
     viewDesign: "View {name}",
